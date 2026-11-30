@@ -12,7 +12,8 @@ import { AnwesenheitListe } from "./anwesenheit-liste";
 
 // Trainer:innen "Heute" (SR-81, Paket G2): Live-Termine und Praxistage der
 // eigenen Kohorten an einem Tag, blätterbar. Bei Live-Terminen Anwesenheit
-// bestätigen; Praxisberichte prüfen (SR-82) folgt in G3.
+// bestätigen. Praxisberichte prüfen (SR-82) entfällt; die Rechte aus 0032
+// bleiben für die geplante Trainer-Übersicht (docs/decisions.md, 2026-11-30).
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const zeit = (t: string | null) => (t ? t.slice(0, 5) : null);
