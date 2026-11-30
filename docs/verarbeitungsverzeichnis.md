@@ -76,14 +76,16 @@ Seit Migration 0058–0068 (SR-64, SR-65, SR-88 bis SR-92, SR-03). Technischer S
 - **Empfänger:** Lernende derselben Kohorte und derselben Partnerorganisation; Fotos der Trainer:innen sehen ihre Lernenden; Team der Akademie.
 - **Löschfrist:** Foto jederzeit selbst entfernbar; sonst wie Tätigkeit 1 (Datei im Speicher wird beim Löschen des Kontos von Hand entfernt).
 
-### 5. Kohorten-Chat und Fragen-Thread (nur wenn eingeschaltet)
+### 5. Kohorten-Chat (nur wenn für die Kohorte eingeschaltet)
 
-- **Zweck:** Austausch in der Kohorte, Fragen zu Lektionen, Ankündigungen.
+Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); die dort gespeicherten Beiträge wurden am 30.11.2026 gelöscht. Er ist deshalb keine Verarbeitungstätigkeit der Plattform.
+
+- **Zweck:** Austausch in der Kohorte, Ankündigungen.
 - **Betroffene:** Lernende, Trainer:innen, Team der Akademie.
-- **Daten:** Text der Nachricht oder des Beitrags, Zeitpunkt, Kanal bzw. Lektion, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Löschvermerk ohne Text.
+- **Daten:** Text der Nachricht, Zeitpunkt, Kanal, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Löschvermerk ohne Text.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** alle Lernenden der Kohorte (über Partnerorganisationen hinweg), Trainer:innen der Kohorte bzw. Moderierende, Team der Akademie; Löschvermerke nur das Team.
-- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Beim Löschen eines Kontos werden Text **und** Name der Beiträge entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
+- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Beim Löschen eines Kontos werden Text **und** Name der Nachrichten entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
 
 ### 6. Fachsprache-Übungen (nur wenn eingeschaltet)
 

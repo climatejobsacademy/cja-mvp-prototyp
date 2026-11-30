@@ -9,7 +9,7 @@ export default function DatenschutzPage() {
   // Merge). Abschnitt „Kohorten-Chat“ (SR-83) und Speicherdauer der
   // Chat-Nachrichten 2026-10-16 (Entwurf, Prüfung Geschäftsführung auf Staging; Datum
   // „Stand“ beim Merge setzen). Eigene Formulierung, nicht rechtlich geprüft;
-  // offene Punkte in docs/datenschutz-offene-punkte.md.
+  // offene Punkte damals in docs/archiv/datenschutz-offene-punkte.md.
   // Ergänzungen für den Start 02.11. am 2026-10-18 (Geschäftsführung mit Claude, SR folgt):
   // Chat genauer, Fragen-Thread an Live-Lektionen, Fachsprache-Übungen mit
   // Vorlesen, Anwesenheit und Kompetenzfortschritt, Trainer-Bereich,
@@ -18,6 +18,9 @@ export default function DatenschutzPage() {
   // SR-03; Fakten in docs/verarbeitungsverzeichnis.md, Tätigkeit 3a):
   // Abschnitt „Praxisaufträge“, „Uploads“ neu, Hinweise zu Protokollen,
   // automatischer Anrechnung und Speicherdauer. Nicht rechtlich geprüft.
+  // 2026-11-30 (Produkt-Lead): Abschnitt „Fragen und Antworten zu Lektionen“
+  // entfernt; der Fragen-Thread ist auf Production aus (FRAGEN_THREAD, SR-74),
+  // gespeicherte Beiträge auf Production gelöscht.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -135,29 +138,6 @@ export default function DatenschutzPage() {
         Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
         Auswertung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der
         Verbesserung der Qualifizierung).
-      </p>
-
-      <h2>Fragen und Antworten zu Lektionen</h2>
-      <p>
-        Zu einzelnen Lektionen können Teilnehmende Fragen stellen und auf
-        Fragen antworten, sofern diese Funktion für die Lektion freigeschaltet
-        ist; bei Live-Lektionen ist sie in der Regel eingeschaltet. Möglich sind nur Text und Symbole, keine Anhänge. Bitte schreiben
-        Sie keine sensiblen Angaben und keine Daten anderer Personen. Verarbeitet
-        werden der Text Ihres Beitrags, der Zeitpunkt, die Lektion, Ihre
-        Kohorte sowie Ihr Vorname mit dem Anfangsbuchstaben Ihres Nachnamens.
-        Sichtbar sind Ihre Beiträge für die Teilnehmenden Ihrer Kohorte, für
-        Personen, die die Fragen Ihrer Kohorte moderieren, und für das
-        zuständige Personal der Akademie für Klimajobs. Trainerinnen und
-        Trainer sehen die Beiträge nur, wenn sie als Moderierende Ihrer Kohorte
-        eingetragen sind. Eigene Beiträge können Sie
-        jederzeit löschen; der Text und Ihr Name werden dann entfernt.
-        Moderierende und das Personal der Akademie für Klimajobs können
-        Beiträge ebenfalls entfernen. Bei jeder Löschung vermerken wir ohne
-        den Text, wer wann welchen Beitrag gelöscht hat; diesen Vermerk sieht
-        nur das zuständige Personal der Akademie für Klimajobs. Beiträge, die Sie melden möchten, senden
-        Sie bitte an{" "}
-        <a href="mailto:info@climatejobsacademy.com">info@climatejobsacademy.com</a>.
-        Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
       <h2>Kohorten-Chat</h2>
@@ -416,16 +396,14 @@ export default function DatenschutzPage() {
         fest; bis dahin löschen wir auf Anfrage wie oben beschrieben.
       </p>
       <p>
-        Beiträge zu Fragen und Antworten sowie Nachrichten im Kohorten-Chat
-        speichern wir, solange die jeweilige Kohorte besteht; nach ihrem Ende
-        bleiben sie für die Teilnehmenden zum Nachlesen verfügbar (Art. 6 Abs.
-        1 lit. f DSGVO). Wird Ihr
-        Nutzerkonto gelöscht, entfernen wir Text und Namen Ihrer Beiträge und
-        Nachrichten; an ihrer Stelle erscheint ein Hinweis, dass der Beitrag
-        gelöscht wurde, damit Antworten anderer verständlich bleiben. Eine
-        automatische Löschung nach dem Ende der Kohorte
+        Nachrichten im Kohorten-Chat speichern wir, solange die jeweilige
+        Kohorte besteht; nach ihrem Ende bleiben sie für die Teilnehmenden zum
+        Nachlesen verfügbar (Art. 6 Abs. 1 lit. f DSGVO). Wird Ihr
+        Nutzerkonto gelöscht, entfernen wir Text und Namen Ihrer Nachrichten;
+        an ihrer Stelle erscheint ein Hinweis, dass die Nachricht gelöscht
+        wurde. Eine automatische Löschung nach dem Ende der Kohorte
         ist derzeit nicht eingerichtet; auf Anfrage löschen wir sie wie oben
-        beschrieben. Gelöschte Daten und Beiträge können bis
+        beschrieben. Gelöschte Daten können bis
         zu sieben Tage in den täglichen Sicherungskopien (Backups) unseres
         Datenbankdienstes enthalten sein.
       </p>
