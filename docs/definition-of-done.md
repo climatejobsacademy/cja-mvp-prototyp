@@ -1,6 +1,6 @@
 # Definition of Done — AfCJ MVP-Prototyp
 
-Quelle: [MVP April 2027 — Product Development Playbook](https://app.notion.com/p/climatejobsacademy/MVP-April-2027-Product-Development-Playbook-3ce48915565b810db222c7e70679063b) (Notion), Schritt 6a.
+Quelle: Notion-Seite [Wie wir arbeiten](https://app.notion.com/p/3ce48915565b810db222c7e70679063b) (früher „Product Development Playbook“), Schritt 6a.
 
 Ein Pull Request ist fertig, wenn:
 

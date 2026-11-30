@@ -30,7 +30,8 @@ references it and before every release, compare the extract with it and
 regenerate the extract on deviation. Build against the Acceptance Check and name
 the SR in the tests and the PR title. If the Acceptance Check has to change while
 building, change it in Notion first, then regenerate the extract. Where what is
-maintained: Notion page "Quellen und Arbeitsteilung: was wo lebt".
+maintained: Notion page "Was wo lebt"; rules for User Needs and SRs: Notion
+page "Wofür wir es bauen".
 
 ## Stack
 - Next.js (App Router), TypeScript strict, one responsive app;

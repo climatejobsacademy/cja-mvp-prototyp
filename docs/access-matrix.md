@@ -1,6 +1,6 @@
 # Access Matrix — AfCJ MVP-Prototyp
 
-Quelle: [MVP April 2027 — Product Development Playbook](https://app.notion.com/p/climatejobsacademy/MVP-April-2027-Product-Development-Playbook-3ce48915565b810db222c7e70679063b) (Notion), Schritt 4c, ergänzt um Team-Entscheidungen vom 2026-09-11 zu den Fragen aus dem ersten Build-Task (siehe `archiv/open-questions.md`) und um die später entschiedenen Zeilen und Absätze unter der Tabelle.
+Quelle: Notion-Seite [Wie wir arbeiten](https://app.notion.com/p/3ce48915565b810db222c7e70679063b) (früher „Product Development Playbook“), Schritt 4c, ergänzt um Team-Entscheidungen vom 2026-09-11 zu den Fragen aus dem ersten Build-Task (siehe `archiv/open-questions.md`) und um die später entschiedenen Zeilen und Absätze unter der Tabelle.
 
 Diese Tabelle wird wörtlich zu den RLS-Policies in der Datenbank. Weil die Regeln in der Datenbank liegen und nicht in der App, halten sie auch, wenn ein Screen falsch gebaut wird. Zugriff nie über das hier Gelistete hinaus erweitern, keine Rollen erfinden — siehe `data-model.md`.
 
