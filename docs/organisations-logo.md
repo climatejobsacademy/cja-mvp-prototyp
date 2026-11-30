@@ -1,6 +1,6 @@
 # Organisations-Logo im Header
 
-Stand 2026-10-08, SR-76. Schema: `supabase/migrations/0025_organisation_logo.sql`, RLS-Test `supabase/tests/database/014_organisation_logo.test.sql`.
+SR-76. Schema: `supabase/migrations/0025_organisation_logo.sql`, RLS-Test `supabase/tests/database/014_organisation_logo.test.sql`.
 
 ## Was gilt
 

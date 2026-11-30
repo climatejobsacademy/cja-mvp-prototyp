@@ -1,5 +1,8 @@
 # Paket G – Plan für die Datenlücken Nr. 5–7 und 11
 
+> **Archiviert am 30.11.2026.** Planungsanalyse zu den Datenlücken 5–7 und 11 aus dem Oktober 2026. Die Migrationen 0032 bis 0034 sind umgesetzt; der heutige Stand steht in `data-model.md`, `access-matrix.md` und `decisions.md`. Diese Datei wird nicht mehr gepflegt.
+
+
 Stand: 13.10.2026. Analyse ohne Datenbankzugriff, Grundlage sind `supabase/migrations` (bis 0030 auf dev, 0031 in PR #105), `docs/data-model.md`, `docs/access-matrix.md`, `docs/requirements.md`, `docs/sr-registry.json` und der App-Code auf `origin/dev`. Kein Code, keine Migration angewendet. Migrationsentwürfe sind Text, Nummern ab 0032.
 
 Rahmen: Bauzeit Mi 14.10. (ca. 8 h, davon ca. 2 h für den Import aus Paket C) und Do bis 16 Uhr (ca. 7 h). Alle Migrationen bis Do 16 Uhr auf Staging, Fr Release auf Production.

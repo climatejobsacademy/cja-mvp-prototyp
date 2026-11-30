@@ -16,23 +16,76 @@ Jede Art von Information hat genau einen Ort. Gibt es zu einer Sache zwei Fassun
 
 Statusdokumente („Stand vom …“, „offen“, „erledigt“) gehören nicht nach `docs/`. Ein Dokument beschreibt, wie etwas funktioniert oder warum es so entschieden wurde, und bleibt damit gültig, bis sich der Mechanismus ändert. Was sich pro Woche ändert, steht in Asana. Wie die Arbeit mit Claude-Code-Sitzungen abläuft, steht in `arbeitsweise.md`; die Regeln für den Code stehen in `CLAUDE.md` im Wurzelverzeichnis.
 
-## Index
+## Index der aktiven Dokumente
 
-**Spezifikation und Datenmodell.** `requirements.md` ist der Auszug der System Requirements aus Notion (Nummer, Titel, Typ, Acceptance Check) und wird nicht von Hand geändert; die Nummern vergibt ausschließlich die Notion-SR-Datenbank, und `sr-registry.json` führt die dort vergebenen Nummern, gegen die ein Test den Code prüft. `traceability.md` ordnet SR-Nummern den Pull Requests zu und enthält die Tabelle der alten, im Repo vergebenen Nummern. `data-model.md` beschreibt die Entitäten und Attribute, `er-diagram.md` stellt sie als Mermaid-Diagramm dar, und `access-matrix.md` legt fest, welche Rolle welche Daten lesen und schreiben darf.
+**Spezifikation, Datenmodell, Rechte**
 
-**Entscheidungen und offene Fragen.** `decisions.md` ist das Entscheidungslog (neue Einträge unten anhängen, alte nicht umschreiben). `open-questions.md` sammelt Annahmen aus dem ersten Datenbankbau, die eine Antwort brauchten, und `review-checklist-notes.md` hält die Nachweise zur damaligen Review-Checkliste fest.
+| Datei | Zweck |
+|---|---|
+| `requirements.md` | Auszug der System Requirements aus Notion (Nummer, Titel, Typ, Acceptance Check); wird nicht von Hand geändert. |
+| `sr-registry.json` | Die in Notion vergebenen SR-Nummern, gegen die ein Test Code und Doku prüft. |
+| `traceability.md` | Wo jede SR im Code, in Migrationen und Tests umgesetzt ist, dazu die Tabelle der alten, im Repo vergebenen Nummern. |
+| `data-model.md` | Entitäten, Attribute und Beziehungen; verbindlich für neue Migrationen. |
+| `er-diagram.md` | Das Datenmodell als Mermaid-Diagramm. |
+| `access-matrix.md` | Welche Rolle welche Daten lesen und schreiben darf; Grundlage der RLS-Policies. |
 
-**Design.** `design-specifications.md` enthält Design-Tokens, Abläufe und die Grundsätze für Dienste mit Personendaten. In `design_handoff_lernplattform/` liegen die HTML-Referenzen und der Auftrag der Design-Übergabe; sie sind Vorlage und kein Produktionscode.
+**Entscheidungen**
 
-**Betrieb und Release.** `umgebungen.md` zeigt, welche Umgebung (Production, Staging, `demo`, lokal) wofür da ist, gegen welche Datenbank sie läuft und welche Daten darin liegen. `runbook.md` sagt, was zu tun ist, wenn etwas bricht, und wer entscheidet. `release.md` beschreibt den Weg von `dev` nach Production mit Checkliste und Rückweg. `definition-of-done.md` legt fest, wann ein Pull Request fertig ist.
+| Datei | Zweck |
+|---|---|
+| `decisions.md` | Entscheidungslog, chronologisch, jeder Eintrag mit Status `gültig` oder `ersetzt`, dazu die bekannten technischen Schulden. |
 
-**Importe und Skripte.** `import-plan.md` beschreibt den Excel-Import für Stundenplan, Kompetenzen, Aufträge und Fachsprache-Einheiten, `lernende-anlegen.md` das Anlegen von Konten, Profilen und Einschreibungen, `scorm-einspielen.md` das Einspielen von Selbstlern-Paketen und `live-links.md` das Hinterlegen der Teams-Links, `import-pruefprotokolle.md` die Prüfprotokoll-Varianten des Praxisflows mit Vorlagen in `vorlagen/`. `lernmaterialien-upload.md` erklärt, wie Dateien an Lektionen hängen.
+**Funktionen**
 
-**Funktionen im Betrieb.** `fachsprache.md` ist die Betriebsanleitung für die Fachsprache-Einheiten einschließlich Schalter und Fehlersuche. `fragen-thread.md` beschreibt den Fragen-Thread je Lektion, `organisations-logo.md` das Organisations-Logo im Header, und `praxisflow-realbau.md` ist die Analyse und der Migrationsentwurf für den echten Praxisflow.
+| Datei | Zweck |
+|---|---|
+| `praxisflow.md` | Ablauf eines Praxisauftrags: Phasen, Codewort, Einschätzungen, Anrechnung, Labortag. |
+| `fachsprache.md` | Fachsprache-Einheiten, Warm-up, Vokabelklick und Glossar: Sichtbarkeit, Pflege, Fehlersuche. |
+| `fragen-thread.md` | Fragen-Thread je Lektion: Regeln und wie man ihn je Lektion einschaltet. |
+| `organisations-logo.md` | Logo der Organisation im Seitenkopf. |
 
-**Datenschutz.** `datenschutz-offene-punkte.md` führt, was an der Datenschutzerklärung noch zu klären ist, und `datenschutz-kohortenansicht-entwurf.md` enthält den Textvorschlag für die Kohortenansicht. `loeschweg.md` beschreibt, wie die Daten einer Person manuell gelöscht werden, `verarbeitungsverzeichnis.md` ist der Entwurf des Verzeichnisses nach Art. 30 DSGVO und `tia-supabase.md` der Entwurf der Risikoanalyse zur Drittlandübermittlung. Alle Datenschutzdokumente sind Entwürfe ohne rechtliche Prüfung.
+**Design**
 
-**Planung.** `paket-g-plan.md` ist die Analyse zu den Datenlücken 5 bis 7 und 11; sie ist ein Planungsdokument und kein Arbeitsstand.
+| Datei | Zweck |
+|---|---|
+| `design-specifications.md` | Design-Tokens, Abläufe, Begriffsliste und Grundsätze für Dienste mit Personendaten. |
+| `design_handoff_lernplattform/` | HTML-Referenzen und Auftrag der Design-Übergabe; Vorlage, kein Produktionscode. |
+
+**Betrieb und Release**
+
+| Datei | Zweck |
+|---|---|
+| `umgebungen.md` | Umgebungen (Production, Staging, `demo`, lokal), ihre Datenbanken und der einzige Ort für den Stand der Schalter je Umgebung. |
+| `runbook.md` | Was zu tun ist, wenn etwas bricht, wer entscheidet, Variablen, Sicherung und lesender Datenbankzugriff. |
+| `release.md` | Weg von `dev` nach Production mit Checkliste und Rückweg. |
+| `definition-of-done.md` | Wann ein Pull Request fertig ist. |
+| `arbeitsweise.md` | Wie die Arbeit mit Claude-Code-Sitzungen, Branches und Pull Requests abläuft. |
+
+**Importe und Inhalte einspielen**
+
+| Datei | Zweck |
+|---|---|
+| `import-plan.md` | Excel-Import für Stundenplan, Kompetenzen, Aufträge und Fachsprache-Einheiten. |
+| `lernende-anlegen.md` | Konten, Profile und Einschreibungen anlegen. |
+| `scorm-einspielen.md` | Selbstlern-Pakete einspielen und Lektionen veröffentlichen. |
+| `live-links.md` | Teams-Links in Live-Termine schreiben. |
+| `lernmaterialien-upload.md` | Dateien, Links und YouTube-Videos an Lektionen hängen. |
+| `praxis-hilfen-einspielen.md` | Hilfsunterlagen je Praxisaufgabe einspielen. |
+| `import-pruefprotokolle.md` | Prüfprotokoll-Varianten des Praxisflows einspielen; Vorlagen in `vorlagen/`. |
+
+**Datenschutz** (alle ohne rechtliche Prüfung)
+
+| Datei | Zweck |
+|---|---|
+| `verarbeitungsverzeichnis.md` | Verzeichnis der Verarbeitungstätigkeiten nach Art. 30 DSGVO. |
+| `loeschweg.md` | Wie die Daten einer Person gelöscht werden. |
+| `tia-supabase.md` | Risikoanalyse zur Drittlandübermittlung bei Supabase. |
+
+Die Datenschutzerklärung selbst ist Code: `src/app/(rechtliches)/datenschutz/page.tsx`.
+
+## Archiv
+
+`archiv/` enthält Dokumente, die nicht mehr gepflegt werden: abgeschlossene Planungen, umgesetzte Entwürfe und frühe Analysen. Jede Datei nennt oben, wann und warum sie archiviert wurde. Ältere Kommentare in Migrationen und Code verweisen noch auf die alten Pfade `docs/open-questions.md` und `docs/praxisflow-realbau.md` (ohne `archiv/`); gemeint sind die Dateien in `archiv/`.
 
 ## Regeln für neue Dokumente
 

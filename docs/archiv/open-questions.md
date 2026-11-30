@@ -1,5 +1,8 @@
 # Offene Fragen an Produkt-Lead und Fachliche Leitung Praxis
 
+> **Archiviert am 30.11.2026.** Annahmen aus dem ersten Datenbankbau (September 2026). Alle Fragen sind entschieden; die Antworten stehen in `data-model.md`, `access-matrix.md` und im Eintrag vom 2026-09-11 in `decisions.md`. Kommentare in Migrationen und Code verweisen noch auf `docs/open-questions.md`; gemeint ist diese Datei. Diese Datei wird nicht mehr gepflegt.
+
+
 > Aus der Instruktion (data-model.md, 4e): "Baue nichts über das hier Gelistete
 > hinaus. Fehlt aus deiner Sicht etwas: als offene Frage zurückmelden, nicht
 > einfach ergänzen." Diese Datei sammelt jede Stelle, an der Schema oder RLS eine

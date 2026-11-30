@@ -49,7 +49,7 @@ node scripts/scorm-einspielen.mjs --datei "$DIR/scorm-production.csv" --pakete-o
   ```
   Die CLI holt sich damit selbst den Schlüssel des Projekts. Er steht nie im Code, nie in einer Datei des Repos und nie in der Ausgabe.
 - Migration 0055 (Leserecht für ausgepackte Medien) im Ziel. Fehlt sie, warnt der Probelauf und der echte Lauf bricht ab, sobald etwas auszupacken ist.
-- Upload-Grenze des Projekts groß genug für die größte Zip (Dashboard → Storage → Settings, „Upload file size limit“; Stand 17.10.: Pakete bis ca. 180 MB). Der Bucket selbst hat keine eigene Grenze; hätte er eine, prüft das Skript sie vorher.
+- Upload-Grenze des Projekts groß genug für die größte Zip (Dashboard → Storage → Settings, „Upload file size limit“; Pakete bis ca. 180 MB). Der Bucket selbst hat keine eigene Grenze; hätte er eine, prüft das Skript sie vorher.
 - Für Termin-Kennungen: Der Plan ist schon importiert (Kurs und Selbstlern-Lektion gibt es in der Datenbank).
 
 ## Die Liste (CSV)
@@ -139,4 +139,3 @@ Bricht das Hochladen ab, wird nichts eingetragen und nichts veröffentlicht. Sch
 - Zips über 4 GB (ZIP64) werden nicht unterstützt.
 - Modul I Wochen 1–2 (Foliensätze M01-T…) haben ggf. keine passende Termin-Kennung im Stundenplan; dann `lesson_id` verwenden.
 - Gibt es in einer Woche zwei Kurse mit gleichem Namen, bricht das Skript ab; dann `lesson_id` verwenden.
-- Stand 17.10.: Das Eintragen in die Datenbank und das Hochladen sind noch nie gegen ein Projekt gelaufen. Erster Lauf: Probelauf auf Staging, dann ein echter Lauf mit einer einzelnen Lektion auf Staging, Ergebnis in der App ansehen.
