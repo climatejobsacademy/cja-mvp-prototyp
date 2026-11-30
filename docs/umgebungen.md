@@ -22,7 +22,7 @@ Dies ist der einzige Ort für den Stand der Schalter; andere Dokumente verweisen
 | Schalter | Steuert | Ohne Variable | Production | Preview | Development |
 |---|---|---|---|---|---|
 | `FACHSPRACHE_EINHEIT` | Fachsprache-Einheit, Einstieg in Stundenplan und Home, Warm-up, Vokabelklick, Glossar der Woche (`fachsprache.md`) | aus; nur `an` schaltet ein | `an` | `an` | `an` |
-| `PRAXISAUFGABE_LINK` | Links zu Praxisauftrag und Praxistag aus Stundenplan, Home, Programm und Kompetenzen (`praxisflow.md`); die Seiten selbst sind immer erreichbar | aus; nur `an` schaltet ein | `an` | nicht dokumentiert | nicht dokumentiert |
+| `PRAXISAUFGABE_LINK` | Links zu Praxisauftrag und Praxistag aus Stundenplan, Home, Programm und Kompetenzen (`praxisflow.md`); die Seiten selbst sind immer erreichbar | aus; nur `an` schaltet ein | `an` | `an` | ohne Variable (aus) |
 | `NATIVE_SELBSTLERNEN` | native Ansicht der Selbstlern-Lektionen statt SCORM-Player; `aus` ist die Notbremse | **an**; nur `aus` schaltet ab | ohne Variable (an) | ohne Variable (an) | ohne Variable (an) |
 | `FRAGEN_THREAD` | Fragen-Thread in allen Lektionen einschließlich Schreiben (`fragen-thread.md`) | **an** (dann gilt `lesson.chat_aktiv`); nur `aus` schaltet ab | `aus` | ohne Variable | ohne Variable |
 | `WARTUNG` | Wartungsseite statt aller Seiten (Status 503), Pflichtseiten bleiben erreichbar (`runbook.md`, Abschnitt 6) | aus; nur `an` schaltet ein | `aus`, im Notfall `an` | ohne Variable | ohne Variable |

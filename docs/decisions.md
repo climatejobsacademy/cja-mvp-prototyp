@@ -190,7 +190,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ### 2026-09-29 – Demo-SCORM-Zuordnungen (temporär)
 - **Entscheidung:** Für die Demo zeigen 9 Selbstlernmodule dasselbe Platzhalter-Paket „DEMO (temporär)“; die Zuordnung wird nach der Demo zurückgenommen.
 - **Begründung:** Nur ein echtes SCORM-Paket vorhanden.
-- **Status:** gültig. Die Zuordnungen hängen auf Production an unveröffentlichten Lektionen und sind für Lernende nicht sichtbar; auf Staging dienen sie bewusst als Testdaten.
+- **Status:** ersetzt durch 2026-11-30 „Demo-SCORM-Zuordnungen auf Production entfernt“
 - **Belegt:** **aus Projektdoku übernommen** (nur in der Produktionsdatenbank, nicht im Repo)
 
 ### 2026-09-30 – Plattform-Pilot mit Modul 2
@@ -571,6 +571,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. `access-matrix.md` beschreibt die Trainer-Spalte nach dem Code. Umfang und Termin der Trainer-Übersicht stehen in Asana; neue Rechte (etwa Lernfortschritt lesen) brauchen eine SR und eine Migration mit RLS-Test.
 - **Status:** gültig
 - **Belegt:** `0032_trainer_anwesenheit_pruefung.sql`; `access-matrix.md`
+
+### 2026-11-30 – Demo-SCORM-Zuordnungen auf Production entfernt
+
+- **Entscheidung:** (Produkt-Lead) Die 9 Zuordnungen des Platzhalter-Pakets „DEMO (temporär)“ zu unveröffentlichten Selbstlern-Lektionen werden auf Production gelöscht (nur die Zeilen in `scorm_package`). Lektionen, Termine und Fortschritt bleiben. Auf Staging bleiben die Zuordnungen als Testdaten.
+- **Begründung:** Die Zuordnungen waren nur für die Demo gedacht; ohne sie kann eine dieser Lektionen nicht versehentlich mit dem Platzhalter veröffentlicht werden. Keine andere Tabelle verweist auf `scorm_package`.
+- **Folgen:** Die Zip-Datei des Platzhalters bleibt im Speicher, ohne Zuordnung. Echte Pakete für diese Lektionen kommen wie gewohnt über `scorm-einspielen.md`.
+- **Status:** gültig
+- **Belegt:** **aus Projektdoku übernommen** (Datenänderung auf Production mit Probelauf und Freigabe der Produkt-Lead, nicht im Repo)
 
 ### 2026-11-30 – Konten im Supabase-Dashboard, keine Einladungsmail
 
