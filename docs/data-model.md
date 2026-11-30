@@ -1,6 +1,6 @@
 # Data Model — AfCJ MVP-Prototyp
 
-Quelle: [MVP April 2027 — Product Development Playbook](https://app.notion.com/p/climatejobsacademy/MVP-April-2027-Product-Development-Playbook-3ce48915565b810db222c7e70679063b) (Notion), Schritt 4a/4b/4d, ergänzt um Team-Entscheidungen vom 2026-09-11 zu den offenen Fragen aus dem ersten Build-Task (siehe `archiv/open-questions.md`).
+Quelle: Notion-Seite [Wie wir arbeiten](https://app.notion.com/p/3ce48915565b810db222c7e70679063b) (früher „Product Development Playbook“), Schritt 4a/4b/4d, ergänzt um Team-Entscheidungen vom 2026-09-11 zu den offenen Fragen aus dem ersten Build-Task (siehe `archiv/open-questions.md`).
 
 Dieses Dokument ist zusammen mit `/docs/access-matrix.md` die verbindliche Grundlage für Datenbank-Migrationen und RLS-Policies. Nichts über das hier Gelistete hinaus bauen; fehlt etwas, ist das eine Rückfrage, keine Annahme.
 

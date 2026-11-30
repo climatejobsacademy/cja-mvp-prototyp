@@ -1,8 +1,9 @@
 # Design Specifications — Qualifizierungsplattform Elektrofachkraft Erneuerbare Energien (Prototyp)
 
-> Quelle: Notion-Seite "🎨 MVP April 2027: Design Specifications" (schließt die im
-> ursprünglichen Projekt-Briefing vorgesehene, in den Playbook-Schritten 1–6 aber
-> nicht verortete Lücke "Design Specifications").
+> Quelle: Notion-Seite "MVP April 2027: Design Specifications" unter „Wie es
+> aussieht“ (schließt die im ursprünglichen Projekt-Briefing vorgesehene, in den
+> Schritten 1–6 des früheren Playbooks, heute „Wie wir arbeiten“, aber nicht
+> verortete Lücke "Design Specifications").
 >
 > Diese Datei wird zusammen mit `data-model.md` und `access-matrix.md` gelesen —
 > sie liefert das Design-System-Fundament und die kritischsten User-Flows, so

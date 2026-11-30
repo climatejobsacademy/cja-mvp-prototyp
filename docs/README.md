@@ -10,7 +10,7 @@ Jede Art von Information hat genau einen Ort. Gibt es zu einer Sache zwei Fassun
 |---|---|
 | Aufgaben, Status, Prioritäten, Termine, Bauzeiträume | nur in Asana |
 | Technischer Stand, Abläufe, technische Entscheidungen | Repository, dieses Verzeichnis `docs/` |
-| System Requirements (SR-Datenbank, SR-Nummern), Produkt-Handbuch, Datenschutz-Dokumentation, alles mit Personenbezug (Kontaktwege, Listen, Zuständigkeiten mit Namen) | Notion |
+| System Requirements (SR-Datenbank, SR-Nummern, Regeln auf „Wofür wir es bauen“), Produktbeschreibung („Was es ist und wie es funktioniert“), Datenschutz-Dokumentation („Wie wir Daten und Menschen schützen“), alles mit Personenbezug (Kontaktwege, Listen, Zuständigkeiten mit Namen) | Notion |
 | Skizzen und Diagramme ohne Status | Miro |
 | Passwörter, Schlüssel, Zugangsdaten | nur im Team-Passwort-Manager, nie in Chat, Notion, Asana oder Repository |
 
