@@ -78,7 +78,7 @@ Seit Migration 0058–0068 (SR-64, SR-65, SR-88 bis SR-92, SR-03). Technischer S
 
 ### 5. Kohorten-Chat (nur wenn für die Kohorte eingeschaltet)
 
-Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); die dort gespeicherten Beiträge wurden am 30.11.2026 gelöscht. Er ist deshalb keine Verarbeitungstätigkeit der Plattform.
+Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); die dort gespeicherten Beiträge sind gelöscht (`decisions.md`, 2026-11-30). Er ist deshalb keine Verarbeitungstätigkeit der Plattform.
 
 - **Zweck:** Austausch in der Kohorte, Ankündigungen.
 - **Betroffene:** Lernende, Trainer:innen, Team der Akademie.
