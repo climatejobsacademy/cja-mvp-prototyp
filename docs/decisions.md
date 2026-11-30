@@ -190,7 +190,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ### 2026-09-29 – Demo-SCORM-Zuordnungen (temporär)
 - **Entscheidung:** Für die Demo zeigen 9 Selbstlernmodule dasselbe Platzhalter-Paket „DEMO (temporär)“; die Zuordnung wird nach der Demo zurückgenommen.
 - **Begründung:** Nur ein echtes SCORM-Paket vorhanden.
-- **Status:** gültig. Lesend geprüft am 30.11.2026: Auf Production bestehen die 9 Zuordnungen weiter, alle an unveröffentlichten Lektionen, für Lernende also nicht sichtbar. Auf Staging bleiben sie bewusst als Testdaten.
+- **Status:** gültig. Die Zuordnungen hängen auf Production an unveröffentlichten Lektionen und sind für Lernende nicht sichtbar; auf Staging dienen sie bewusst als Testdaten.
 - **Belegt:** **aus Projektdoku übernommen** (nur in der Produktionsdatenbank, nicht im Repo)
 
 ### 2026-09-30 – Plattform-Pilot mit Modul 2
@@ -304,7 +304,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 - **Entscheidung:** Lernende sehen die anderen Lernenden ihrer Kohorte mit Anzeigename (Rufname plus Initial des Nachnamens), der Anzahl und, wenn die Person ein Foto hochgeladen hat, mit dem Foto. Der Upload ist die Freigabe; der Upload-Dialog sagt das ausdrücklich („Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Kohorte sichtbar ist. Du kannst es jederzeit entfernen.“). Nur gleiche Kohorte und gleiche Organisation, nur aktive Einschreibungen. `fn_meine_kohorte()` liefert `person_id`, `anzeigename`, `foto_pfad`; `fn_darf_foto_sehen` bekommt die Kohortenregel. Keine neuen Spalten oder Schalter an `person`.
 - **Begründung:** SR-30 verlangt Namen und Profilbild; die Abgrenzung auf Kohorte und Organisation schützt auch dann, wenn Kohorten später organisationsübergreifend gemischt werden. Ein zusätzlicher Schalter wäre ein zweiter Ort für dieselbe Entscheidung: wer kein Foto hochlädt oder es entfernt, zeigt keins.
-- **Folgen:** Die Datenschutzerklärung sagt heute, das Foto sei „nicht für andere Teilnehmende“ sichtbar. Vor der Veröffentlichung auf Production müssen Abschnitt „Profilfotos“ und ein neuer Abschnitt „Kohortenansicht“ geändert werden (Entwurf in `docs/archiv/datenschutz-kohortenansicht-entwurf.md`, Prüfinstanz offen). Wer ein Foto vor dieser Änderung hochgeladen hat, hat unter dem alten Text zugestimmt; der neue Dialogtext und die Datenschutzerklärung müssen vor dem Release dafür sorgen, dass diese Personen die neue Sichtbarkeit kennen (Entscheidung offen: Hinweis beim nächsten Öffnen oder Foto zurücksetzen). Der Name ist ohne Abwahl sichtbar; eine Abwahl gibt es nicht. Keine Trainer-Liste, keine Vorerfahrung, keine Profilseite.
+- **Folgen:** Die Datenschutzerklärung wurde dafür in den Abschnitten „Profilfotos“ und „Kohortenansicht“ geändert (früherer Entwurf in `archiv/datenschutz-kohortenansicht-entwurf.md`). Ein eigenes Verfahren für Personen, die ihr Foto unter dem alten Text („nicht für andere Teilnehmende“) hochgeladen hatten, ist im Repository nicht dokumentiert. Der Name ist ohne Abwahl sichtbar; eine Abwahl gibt es nicht. Keine Trainer-Liste, keine Vorerfahrung, keine Profilseite.
 - **Status:** gültig (Entscheidung Produkt-Lead)
 - **Belegt:** `0034_kohortensicht.sql`; `023_kohortensicht.test.sql`; `access-matrix.md`; SR-30
 

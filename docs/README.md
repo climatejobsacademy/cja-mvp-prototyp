@@ -85,7 +85,7 @@ Die Datenschutzerklärung selbst ist Code: `src/app/(rechtliches)/datenschutz/pa
 
 ## Archiv
 
-`archiv/` enthält Dokumente, die nicht mehr gepflegt werden: abgeschlossene Planungen, umgesetzte Entwürfe und frühe Analysen. Jede Datei nennt oben, wann und warum sie archiviert wurde. Ältere Kommentare in Migrationen und Code verweisen noch auf die alten Pfade `docs/open-questions.md` und `docs/praxisflow-realbau.md` (ohne `archiv/`); gemeint sind die Dateien in `archiv/`.
+`archiv/` enthält Dokumente, die nicht mehr gepflegt werden: abgeschlossene Planungen, umgesetzte Entwürfe und frühe Analysen. Jede Datei nennt oben, wann und warum sie archiviert wurde. Ältere Kommentare in Migrationen und Code verweisen noch auf die alten Pfade `docs/open-questions.md`, `docs/praxisflow-realbau.md` und `docs/datenschutz-offene-punkte.md` (ohne `archiv/`); gemeint sind die Dateien in `archiv/`. Die Regeln für neue Dokumente gelten für das Archiv nicht: Archivierte Dateien bleiben inhaltlich, wie sie waren, mit Stand-Angaben und Bearbeitungsständen ihrer Zeit.
 
 ## Regeln für neue Dokumente
 
