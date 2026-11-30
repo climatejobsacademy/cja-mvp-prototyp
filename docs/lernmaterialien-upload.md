@@ -1,6 +1,6 @@
 # Lernmaterialien hochladen und an Lektionen hängen
 
-Stand 2026-10-07, SR-68 (bis 08.10.2026 als „SR folgt“ geführt). Schema: `supabase/migrations/0023_lesson_resources_bucket.sql`. Die Anzeige für Lernende folgt in einem eigenen PR.
+SR-68 und SR-102. Schema: `supabase/migrations/0023_lesson_resources_bucket.sql`. Anzeige für Lernende: `src/app/(learner)/content/[lessonId]/`.
 
 ## Was gilt
 

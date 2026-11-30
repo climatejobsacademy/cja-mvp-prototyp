@@ -1,5 +1,8 @@
 # Review-Checkliste — Nachweise
 
+> **Archiviert am 30.11.2026.** Nachweise zur Review-Checkliste aus dem ersten Datenbankbau (September 2026, Migrationen 0001–0009). Der heutige Stand steht in `data-model.md` und `access-matrix.md`. Diese Datei wird nicht mehr gepflegt.
+
+
 Antworten auf die Checkliste aus `data-model.md`, Abschnitt "Review-Checkliste vor
 dem Merge" (4e).
 

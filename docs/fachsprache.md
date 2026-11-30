@@ -30,13 +30,13 @@ In einer Selbstlern-Lektion in der nativen Ansicht (SR-85) sind die Fachwörter 
 
 Ob die Fachsprache in einer Umgebung überhaupt erscheint, entscheidet die serverseitige Umgebungsvariable `FACHSPRACHE_EINHEIT`. Sie ist eine Variable je Vercel-Umgebung (Production, Preview, Development) und hat bewusst kein `NEXT_PUBLIC_`-Präfix, damit der Wert nicht ins Browser-Bundle gelangt. Die Logik steht in `src/lib/schalter.ts` mit Test in `src/lib/schalter.test.ts`. Die Funktion ist nur dann an, wenn der Wert `an` lautet, wobei Groß- und Kleinschreibung und Leerzeichen keine Rolle spielen; `true`, `1`, `ja` oder `on` zählen als aus, ebenso eine fehlende Variable. Eine Änderung wirkt erst nach einem neuen Deployment (Redeploy).
 
-Ist der Schalter aus, liefert die Seite `/fachsprache/<einheitId>` für alle Personen einen 404, auch für Admins, und die Einstiege auf Home und im Stundenplan fehlen. Der vorgesehene Wert je Umgebung steht in `runbook.md`, Abschnitt 7: seit 27.11.2026 in allen Umgebungen `an`, auch in Production. Maßgeblich ist der Wert in Vercel unter Projekt, Settings, Environment Variables; dort ist er vor jeder Veröffentlichung zu prüfen.
+Ist der Schalter aus, liefert die Seite `/fachsprache/<einheitId>` für alle Personen einen 404, auch für Admins, und die Einstiege auf Home und im Stundenplan fehlen. Der Stand je Umgebung steht in `umgebungen.md`, Abschnitt „Schalter je Umgebung“; maßgeblich ist der Wert in Vercel.
 
 ## Sichtbarkeitsregeln
 
 Lernende sehen nur Einheiten mit Status `veroeffentlicht`, und nur wenn sie die Lektion lesen dürfen (Policy `fachsprache_einheit_lesen`, die `fn_kann_lektion_lesen` aus Migration 0023 nutzt). Admins sehen Entwürfe über die direkte Adresse mit einem Entwurfs-Banner. Dafür brauchen sie eine aktive Einschreibung, denn jeder Zugang zum Lernenden-Bereich ohne aktive Einschreibung wird umgeleitet (`requireCurrentLearner` in `src/lib/queries/session.ts`); das gilt auch für Admins. Bilder liest eine lernende Person nur, wenn die Einheit veröffentlicht ist und der Dateiname im Inhalt vorkommt; verwaiste Dateien im Ordner bleiben unsichtbar (Policy `fachsprache_bilder_lesen`). Fehlt eine Datei, zeigt die Karte ohne Hinweis kein Bild.
 
-Der Einstieg erscheint als Kästchen auf Home, wenn an einer Live-Lektion des Tages eine veröffentlichte Einheit hängt, und als Chip je Tag im Stundenplan. Beide sind leer, wenn der Schalter aus ist, die Einheit nicht lesbar oder ein Entwurf ist. Das Vorlesen nutzt die Sprachausgabe des Browsers; die datenschutzrechtliche Bewertung steht in `datenschutz-offene-punkte.md`.
+Der Einstieg erscheint als Kästchen auf Home, wenn an einer Live-Lektion des Tages eine veröffentlichte Einheit hängt, und als Chip je Tag im Stundenplan. Beide sind leer, wenn der Schalter aus ist, die Einheit nicht lesbar oder ein Entwurf ist. Das Vorlesen nutzt die Sprachausgabe des Browsers; die datenschutzrechtliche Bewertung steht in `archiv/datenschutz-offene-punkte.md`.
 
 ## Wenn eine Einheit nicht sichtbar ist
 

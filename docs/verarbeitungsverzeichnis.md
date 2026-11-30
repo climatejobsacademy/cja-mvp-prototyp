@@ -1,6 +1,6 @@
 # Verzeichnis der Verarbeitungstätigkeiten (Art. 30 DSGVO): Lernplattform
 
-Stand 18.10.2026 · **Entwurf** (Geschäftsführung mit Claude), keine rechtliche Prüfung. Abgeleitet aus `docs/data-model.md`, `docs/access-matrix.md`, der Datenschutzerklärung (`src/app/(rechtliches)/datenschutz/page.tsx`), `docs/loeschweg.md` und `docs/runbook.md`.
+Erstellt von der Geschäftsführung mit Claude, ohne rechtliche Prüfung. Abgeleitet aus `docs/data-model.md`, `docs/access-matrix.md`, der Datenschutzerklärung (`src/app/(rechtliches)/datenschutz/page.tsx`), `docs/loeschweg.md` und `docs/runbook.md`.
 
 Gilt für die Lernplattform learn.climatejobsacademy.com (Production, Supabase Frankfurt). Staging enthält keine echten Personen und ist nicht Teil des Verzeichnisses. Werkzeuge rund um den Pilot (Microsoft Teams, Google Drive) stehen vorläufig unter 9 und 10. Ein Gesamtverzeichnis der Akademie gibt es noch nicht (Stand 18.10.2026); dieses Verzeichnis ist der Anfang und wird nach dem Pilot um die übrigen Tätigkeiten der Akademie (z. B. Buchhaltung, Bewerbungen) erweitert.
 
