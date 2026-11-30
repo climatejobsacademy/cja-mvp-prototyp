@@ -1,5 +1,8 @@
 # Praxisflow-Realbau: Analyse und Migrationsentwurf
 
+> **Archiviert am 30.11.2026.** Analyse und Migrationsentwurf für den Praxisflow (Oktober/November 2026). Gebaut wurde eine abweichende Fassung; der tatsächliche Ablauf steht in `praxisflow.md`. Migration 0058 verweist noch auf `praxisflow-realbau.md`; gemeint ist diese Datei. Diese Datei wird nicht mehr gepflegt.
+
+
 Analyse und Entwurf vom 06.11.2026 (Abschnitte 1–10). **Gebaut ist inzwischen eine abweichende Fassung; sie steht in Abschnitt 0 und gilt, wo sich beide unterscheiden.** Das Dokument ersetzt die Fassung vom 13./14.10.2026.
 
 Grundlagen:

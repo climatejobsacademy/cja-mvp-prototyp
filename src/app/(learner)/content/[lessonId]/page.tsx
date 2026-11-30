@@ -14,6 +14,8 @@ import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getLessonDetail } from "@/lib/queries/content";
 import { getHeutigeKompetenzen } from "@/lib/queries/home";
 import { getLektionThread } from "@/lib/queries/lektion-thread";
+import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
+import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
 import { getMeineTrainer } from "@/lib/queries/trainer";
 import { begonnenSetzen } from "@/lib/lektion-begonnen";
@@ -25,11 +27,12 @@ import { BegonnenMarker } from "./begonnen-marker";
 import { LektionThread } from "./lektion-thread";
 import { MarkCompleteButton } from "./mark-complete-button";
 import { MaterialienListe } from "./materialien-liste";
+import { VideoAbschnitt } from "./video-abschnitt";
 import { NativeLektion } from "./native-lektion";
 import { ScormPlayer } from "./scorm-player";
 import { TerminKarte } from "./termin-karte";
 
-// Lektionsseite wie demo (Entscheidungen Anna 2026-10-11/12): Typ als Pill
+// Lektionsseite wie demo (Entscheidungen Geschäftsführung 2026-10-11/12): Typ als Pill
 // (Live ohne Pill -- das Kamera-Symbol steht in der Termin-Karte), groß das
 // Thema, klein das Modul (aus der Modul-Ebene), bei Live der Termin der
 // eigenen Kohorte als Anker-Karte mit "Beitreten", "Wissen festigen" und
@@ -63,6 +66,9 @@ export default async function LessonPage({
     getLessonDetail(lessonId, learner.personId, { cohortId: learner.cohortId, enrolmentId: learner.enrolmentId }),
     getLessonMaterialien(lessonId),
   ]);
+  // YouTube-Links (SR-102) erscheinen als Video unter dem Inhalt, nicht in „Unterlagen“.
+  const videos = materialien.flatMap((m) => (m.art === "link" && youtubeId(m.url) ? [{ id: m.id, titel: m.titel, url: m.url }] : []));
+  const unterlagen = materialien.filter((m) => !(m.art === "link" && youtubeId(m.url)));
 
   if (!lesson) notFound();
 
@@ -74,7 +80,7 @@ export default async function LessonPage({
   const trainerId = lesson.liveSession?.trainerId ?? null;
   const trainer = trainerId ? ((await getMeineTrainer()).get(trainerId) ?? null) : null;
 
-  // "Stärkt"-Pills wie auf Home (Anna 2026-10-20): Kompetenzen über
+  // "Stärkt"-Pills wie auf Home (Geschäftsführung 2026-10-20): Kompetenzen über
   // content_competency_mapping, in Lehrplan-Reihenfolge. Ohne Zuordnung leer.
   const staerkt =
     lesson.contentType === "live"
@@ -101,6 +107,8 @@ export default async function LessonPage({
     NATIVE_SELBSTLERNEN && lesson.contentType === "scorm" && lesson.scorm && ansicht !== "scorm"
       ? await lernkursLaden(lesson.scorm.speicherPfad, lesson.scorm.zipSignedUrl)
       : null;
+  // Vokabelklick (SR-24): Fachwörter des Moduls, nur für die native Ansicht.
+  const vokabeln = nativKurs ? await getVokabelnFuerLektion(lesson.id) : [];
   if (nativKurs) {
     // Der Browser fragt die ersten Bilder schon aus dem Seitenkopf an.
     const ersteBilder = nativKurs.kapitel.flatMap((k) => k.schritte).slice(0, 2).flatMap(schrittBilder).slice(0, 4);
@@ -146,15 +154,15 @@ export default async function LessonPage({
       {/* Unterlagen (SR-68, ergänzt 26.11.2026): bei allen Lektionsarten direkt
           unter dem Titel, damit "Herunterladen" ohne Scrollen sichtbar ist.
           Ohne Unterlagen kein Abschnitt (Material-Lektion: Hinweistext unten). */}
-      {materialien.length > 0 && <MaterialienListe lessonId={lesson.id} materialien={materialien} />}
+      {unterlagen.length > 0 && <MaterialienListe lessonId={lesson.id} materialien={unterlagen} />}
 
       {/* "begonnen" beim ersten Öffnen (SR-73, Datenlücke Nr. 9). */}
       {begonnenSetzen(lesson.contentType, lesson.status) && <BegonnenMarker lessonId={lesson.id} />}
 
       {lesson.contentType === "scorm" && nativKurs && (
-        // Kein Umschalt-Link für Lernende (Anna 2026-10-17); das Team erreicht
+        // Kein Umschalt-Link für Lernende (Geschäftsführung 2026-10-17); das Team erreicht
         // den SCORM-Player zum Vergleich über ?ansicht=scorm.
-        <NativeLektion lessonId={lesson.id} kurs={nativKurs} done={done} gespeichert={lesson.lernStand} />
+        <NativeLektion lessonId={lesson.id} kurs={nativKurs} done={done} gespeichert={lesson.lernStand} vokabeln={vokabeln} />
       )}
 
       {lesson.contentType === "scorm" && !nativKurs && (
@@ -177,7 +185,7 @@ export default async function LessonPage({
       )}
 
       {lesson.contentType === "live" && (
-        // Anker der Seite wie die Fokus-Karte auf Home (Anna 2026-10-12),
+        // Anker der Seite wie die Fokus-Karte auf Home (Geschäftsführung 2026-10-12),
         // "Beitreten" und "Wissen festigen" in derselben Karte.
         <TerminKarte
           termin={lesson.liveSession}
@@ -192,12 +200,15 @@ export default async function LessonPage({
 
       {lesson.contentType === "repository" && (
         <div className="flex flex-col gap-4">
-          {materialien.length === 0 && (
+          {unterlagen.length === 0 && videos.length === 0 && (
             <p className="text-sm text-muted-foreground">Für diese Lektion sind noch keine Unterlagen hinterlegt.</p>
           )}
           <MarkCompleteButton lessonId={lesson.id} done={done} />
         </div>
       )}
+
+      {/* YouTube-Videos der Lektion (SR-102): unter dem Inhalt, Zwei-Klick. */}
+      <VideoAbschnitt videos={videos} />
 
       {thread && <LektionThread lessonId={lesson.id} thread={thread} />}
     </div>

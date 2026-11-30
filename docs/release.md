@@ -11,7 +11,7 @@ Ergänzt `docs/runbook.md` (was tun, wenn etwas bricht). Diese Seite beschreibt 
 5. **Smoke-Test** auf learn.climatejobsacademy.com.
 6. **Inhalte** (Import, SCORM, Fachsprache, Teams-Links), je mit Probelauf und Freigabe.
 
-Migrationen kommen **vor** dem Merge: Die neue App erwartet die neuen Tabellen. Alle Migrationen sind bisher additiv (neue Tabellen, Spalten, Funktionen), die alte App läuft mit ihnen weiter. Ist eine Migration **nicht additiv** (löscht oder benennt etwas um), wird die Reihenfolge für diesen Release eigens festgelegt.
+Migrationen kommen **vor** dem Merge: Die neue App erwartet die neuen Tabellen. Fast alle Migrationen sind additiv (neue Tabellen, Spalten, Funktionen), die alte App läuft mit ihnen weiter. Ist eine Migration **nicht additiv** (löscht oder benennt etwas um), wird die Reihenfolge für diesen Release eigens festgelegt; die Migration sagt das in ihrem Kopfkommentar. Erste nicht additive Migration ist `0075` (entfernt zwei veraltete Spalten): dort erst den Code mergen und den Release-Ordner aktualisieren, dann die Migration einspielen.
 
 ## Regeln
 
@@ -25,7 +25,7 @@ Migrationen kommen **vor** dem Merge: Die neue App erwartet die neuen Tabellen. 
 
 - [ ] **Umfang:** Welche Commits und welche Migrationen gehen mit? Liste mit `git log origin/main..origin/dev` und `ls supabase/migrations`, Abgleich mit `supabase migration list` im Release-Ordner (nur lesend).
 - [ ] **Jede fehlende Migration einmal lesen:** additiv oder nicht? Ändert sie Daten (z. B. 0054 schaltet den Fragen-Thread an allen Live-Lektionen ein)?
-- [ ] **Schalter für Production in Vercel** (Settings → Environment Variables, Umgebung Production): `FACHSPRACHE_EINHEIT` und `PRAXISAUFGABE_LINK` sind nur mit dem Wert `an` eingeschaltet, ohne Variable oder mit jedem anderen Wert sind sie aus. Vor dem Release den Wert beider Variablen in Production lesen und mit der Absicht für diesen Release vergleichen (Mechanismus der Fachsprache: `fachsprache.md`); eine Änderung wirkt erst nach einem neuen Deployment. `NATIVE_SELBSTLERNEN` ist ohne Variable **an** (native Selbstlern-Ansicht); nur `aus` schaltet sie ab. Der Kohorten-Chat ist je Kohorte über `cohort.chat_aktiv` aus (Standard), der Fragen-Thread je Lektion über `lesson.chat_aktiv`; in Production schaltet `FRAGEN_THREAD=aus` ihn unabhängig davon ganz aus (SR-74, `fragen-thread.md`).
+- [ ] **Schalter für Production in Vercel** (Settings → Environment Variables, Umgebung Production): jeden Wert lesen und mit dem Stand in `umgebungen.md`, Abschnitt „Schalter je Umgebung“, vergleichen. Soll sich mit dem Release ein Schalter ändern, zuerst `umgebungen.md` im Release-PR anpassen. Eine Änderung in Vercel wirkt erst nach einem neuen Deployment.
 - [ ] **Backup:** Im Supabase-Dashboard (Frankfurt) unter Database → Backups prüfen, dass die Sicherung der letzten Nacht da ist (tägliche Sicherung, 7 Tage, Storage-Dateien nicht enthalten; Details im Runbook Abschnitt 5). Wurde seit Mitternacht viel auf Production geändert, den Release lieber am nächsten Tag machen.
 - [ ] **Zugänge:** eigenes Supabase-Konto mit Zugriff auf das Frankfurter Projekt, `cja-db-fra` (und für Staging `cja-db-irl`) im Schlüsselbund, `psql` (Postgres.app oder Homebrew) für die Skripte, Admin-Recht im Repository auf GitHub (nur Admins mergen nach `main` ohne Approval), Zugriff auf Vercel.
 - [ ] **Datenschutzerklärung:** Stimmt sie für alles, was mit diesem Release sichtbar wird? Das Datum „Stand dieser Erklärung“ (`src/app/(rechtliches)/datenschutz/page.tsx`) wird im Release-PR gesetzt.

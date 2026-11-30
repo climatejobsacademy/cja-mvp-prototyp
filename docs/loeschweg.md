@@ -1,6 +1,6 @@
 # Löschweg: Daten einer Person löschen (manuell)
 
-Stand 18.10.2026 · Ablauf für den Pilot, Entscheidungen Geschäftsführung 18.10. (siehe unten); keine rechtliche Prüfung. Gilt für Lernende und Trainer:innen, bis die Löschung automatisiert ist (siehe `docs/datenschutz-offene-punkte.md`, Punkt 3, und Abschnitt „Speicherdauer“ in `src/app/(rechtliches)/datenschutz/page.tsx`).
+Ablauf für den Pilot nach den Entscheidungen der Geschäftsführung vom 18.10.2026 (siehe unten); ohne rechtliche Prüfung. Gilt für Lernende und Trainer:innen, solange die Löschung nicht automatisiert ist (Abschnitt „Speicherdauer“ in `src/app/(rechtliches)/datenschutz/page.tsx`).
 
 **Grundregel für jeden Schritt:** Erst auf Staging (Irland, `keijrwvegmwgpvprpoxa`) mit einer Testperson üben. Auf Production (Frankfurt, `vqfnmkcfjsudsujiuoqm`) wird nur gelesen oder geändert, wenn es vorher ausdrücklich freigegeben wurde. **Production-Änderungen laufen nur nach ausdrücklicher Freigabe.**
 
@@ -70,13 +70,14 @@ Stand 18.10.2026 · Ablauf für den Pilot, Entscheidungen Geschäftsführung 18.
 | Storage `profilfotos` | Profilfoto, Ordner `<person_id>/` | bleibt liegen (Storage kaskadiert nicht, `0030`) | Schritt 6, von Hand |
 | `field_job_datei` | Dateien im Praxisflow (Zeilen) | wird gelöscht (`cascade`, `0059`) | — |
 | `praxis_ereignis` | Ereignisse im Praxisflow ohne Inhalte (SR-92) | wird gelöscht (`cascade`, `0064`) | — |
+| `fachsprache_erledigt` | Fachsprache-Einheit durchgearbeitet (SR-84) | wird gelöscht (`cascade`, `0074`) | — |
 | Storage `praxis-dateien` | Dateien im Praxisflow, Ordner `<person_id>/` | bleibt liegen (Storage kaskadiert nicht, `0059`) | Schritt 6, von Hand |
 
 Nicht personenbezogen: Buckets `scorm-packages`, `lesson-resources`, `fachsprache-bilder` und das Organisationslogo (`0016`, `0023`, `0051`, `0025`). Die Prüf-Spalten in `fachsprache_einheit` (`restrict`) sind mit `0053` entfernt.
 
 ## Hintergrund zu den Entscheidungen
 
-- **E1 – Aufbewahrung vs. Löschung von Nachweisen.** Löscht man das Konto, löscht die Datenbank Anwesenheit, Fortschritt, Praxisberichte und Prüfungen der Lernenden sofort mit. CLAUDE.md Regel 7 und SR-07 verlangen, diese als unveränderlich zu behandeln; Storno hält den Verlauf „für AZAV-Prüfungen“ fest (`docs/decisions.md`, E4). Ob eine förderrechtliche Aufbewahrungspflicht (AZAV, Bildungsgutschein) die Löschung aufschiebt, ist rechtlich ungeklärt (`docs/open-questions.md`, „Löschprotokoll DSGVO vs. AZAV“). Mögliche Wege: sofort löschen · Konto sperren und Nachweise bis Fristende behalten · Anonymisieren statt Löschen. **Entscheidet die verantwortliche Person mit Beratung, nicht die Technik.**
+- **E1 – Aufbewahrung vs. Löschung von Nachweisen.** Löscht man das Konto, löscht die Datenbank Anwesenheit, Fortschritt, Praxisberichte und Prüfungen der Lernenden sofort mit. CLAUDE.md Regel 7 und SR-07 verlangen, diese als unveränderlich zu behandeln; Storno hält den Verlauf „für AZAV-Prüfungen“ fest (`docs/decisions.md`, E4). Ob eine förderrechtliche Aufbewahrungspflicht (AZAV, Bildungsgutschein) die Löschung aufschiebt, ist rechtlich ungeklärt (`docs/archiv/open-questions.md`, „Löschprotokoll DSGVO vs. AZAV“). Mögliche Wege: sofort löschen · Konto sperren und Nachweise bis Fristende behalten · Anonymisieren statt Löschen. **Entscheidet die verantwortliche Person mit Beratung, nicht die Technik.**
 - **E2 – Trainer:innen mit bestätigter Anwesenheit oder Prüfungen.** Ihr Konto lässt sich nicht löschen, solange sie in `attendance.bestaetigt_von` oder `verification.verifiziert_von` stehen; leeren geht wegen der Unveränderlichkeit nicht, und die Zeilen zu löschen würde Nachweise anderer Personen zerstören. Braucht eine Entscheidung und danach eine Migration (z. B. Platzhalter „ehemalige Trainer:in“ oder Anonymisierung).
 - **E3 – Verweise auf Trainer:innen leeren.** Ist es in Ordnung, `live_session.trainer_id`, `field_job.instructor_id` und `enrolment.instructor_id` zu leeren (dann fehlt die Angabe, wer den Termin geleitet hat)? Dauerhafte Lösung wäre eine Migration auf „leeren beim Löschen“ — dafür braucht es eine SR-Nummer. Außerdem: Praxistage hängen nicht an der Einschreibung; wird nur die Einschreibung gelöscht, bleiben sie verwaist.
 - **E4 – Anonymisierte Chat- und Thread-Zeilen.** Bleiben als leere „gelöscht“-Zeilen stehen, damit Antworten anderer erhalten bleiben. Reicht das, oder sollen sie hart gelöscht werden? Zu bedenken: Antworten anderer können die Person namentlich erwähnen; das erfasst die Anonymisierung nicht.
@@ -114,6 +115,7 @@ union all select 'chat_meldung', count(*) from chat_meldung where person_id = :p
 union all select 'profilfotos (Dateien)', count(*) from storage.objects where bucket_id = 'profilfotos' and (storage.foldername(name))[1] = :pid::text
 union all select 'field_job_datei', count(*) from field_job_datei where learner_id = :pid
 union all select 'praxis_ereignis', count(*) from praxis_ereignis where learner_id = :pid
+union all select 'fachsprache_erledigt', count(*) from fachsprache_erledigt where learner_id = :pid
 union all select 'praxis-dateien (Dateien)', count(*) from storage.objects where bucket_id = 'praxis-dateien' and (storage.foldername(name))[1] = :pid::text;
 
 -- B) Blockaden lösen, nur nach Entscheidung E3 (UNGETESTET)

@@ -5,12 +5,12 @@ export default function DatenschutzPage() {
   // (SR-74, SR-75) und „Lernmaterialien und externe Links“ (SR-68) ergänzt
   // 2026-10-08; Abschnitt „Profilfotos“ (SR-77, SR-78) und Rufname ergänzt
   // 2026-10-13; Abschnitt „Kohortenansicht“ (SR-30), Sichtbarkeit der Fotos
-  // und Beiträge, Löschweg 2026-10-14 (Entwurf, Datum „Stand“ setzt Vera beim
+  // und Beiträge, Löschweg 2026-10-14 (Entwurf, Datum „Stand“ setzt Produkt-Lead beim
   // Merge). Abschnitt „Kohorten-Chat“ (SR-83) und Speicherdauer der
-  // Chat-Nachrichten 2026-10-16 (Entwurf, Prüfung Anna auf Staging; Datum
+  // Chat-Nachrichten 2026-10-16 (Entwurf, Prüfung Geschäftsführung auf Staging; Datum
   // „Stand“ beim Merge setzen). Eigene Formulierung, nicht rechtlich geprüft;
-  // offene Punkte in docs/datenschutz-offene-punkte.md.
-  // Ergänzungen für den Start 02.11. am 2026-10-18 (Anna mit Claude, SR folgt):
+  // offene Punkte damals in docs/archiv/datenschutz-offene-punkte.md.
+  // Ergänzungen für den Start 02.11. am 2026-10-18 (Geschäftsführung mit Claude, SR folgt):
   // Chat genauer, Fragen-Thread an Live-Lektionen, Fachsprache-Übungen mit
   // Vorlesen, Anwesenheit und Kompetenzfortschritt, Trainer-Bereich,
   // Anonymisieren beim Löschen eines Kontos. Datum „Stand“ im Release setzen.
@@ -18,6 +18,9 @@ export default function DatenschutzPage() {
   // SR-03; Fakten in docs/verarbeitungsverzeichnis.md, Tätigkeit 3a):
   // Abschnitt „Praxisaufträge“, „Uploads“ neu, Hinweise zu Protokollen,
   // automatischer Anrechnung und Speicherdauer. Nicht rechtlich geprüft.
+  // 2026-11-30 (Produkt-Lead): Abschnitt „Fragen und Antworten zu Lektionen“
+  // entfernt; der Fragen-Thread ist auf Production aus (FRAGEN_THREAD, SR-74),
+  // gespeicherte Beiträge auf Production gelöscht.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -137,29 +140,6 @@ export default function DatenschutzPage() {
         Verbesserung der Qualifizierung).
       </p>
 
-      <h2>Fragen und Antworten zu Lektionen</h2>
-      <p>
-        Zu einzelnen Lektionen können Teilnehmende Fragen stellen und auf
-        Fragen antworten, sofern diese Funktion für die Lektion freigeschaltet
-        ist; bei Live-Lektionen ist sie in der Regel eingeschaltet. Möglich sind nur Text und Symbole, keine Anhänge. Bitte schreiben
-        Sie keine sensiblen Angaben und keine Daten anderer Personen. Verarbeitet
-        werden der Text Ihres Beitrags, der Zeitpunkt, die Lektion, Ihre
-        Kohorte sowie Ihr Vorname mit dem Anfangsbuchstaben Ihres Nachnamens.
-        Sichtbar sind Ihre Beiträge für die Teilnehmenden Ihrer Kohorte, für
-        Personen, die die Fragen Ihrer Kohorte moderieren, und für das
-        zuständige Personal der Akademie für Klimajobs. Trainerinnen und
-        Trainer sehen die Beiträge nur, wenn sie als Moderierende Ihrer Kohorte
-        eingetragen sind. Eigene Beiträge können Sie
-        jederzeit löschen; der Text und Ihr Name werden dann entfernt.
-        Moderierende und das Personal der Akademie für Klimajobs können
-        Beiträge ebenfalls entfernen. Bei jeder Löschung vermerken wir ohne
-        den Text, wer wann welchen Beitrag gelöscht hat; diesen Vermerk sieht
-        nur das zuständige Personal der Akademie für Klimajobs. Beiträge, die Sie melden möchten, senden
-        Sie bitte an{" "}
-        <a href="mailto:info@climatejobsacademy.com">info@climatejobsacademy.com</a>.
-        Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
-      </p>
-
       <h2>Kohorten-Chat</h2>
       <p>
         Wenn der Chat für Ihre Kohorte freigeschaltet ist, können Sie sich mit
@@ -205,11 +185,29 @@ export default function DatenschutzPage() {
         heruntergeladen haben, merkt sich nur Ihr Browser im sogenannten
         sessionStorage, um sie als „heruntergeladen“ zu kennzeichnen. Das ist
         kein Cookie, wird nicht an uns übermittelt und beim Schließen des Tabs
-        gelöscht. Einige Lektionen enthalten Verweise auf externe Angebote, etwa
-        Videos. Diese öffnen sich in einem neuen Tab; Inhalte Dritter werden
-        nicht in die Plattform eingebettet. Für die verlinkten Seiten gelten die
-        Datenschutzhinweise der jeweiligen Anbieter. Rechtsgrundlage: Art. 6
-        Abs. 1 lit. b DSGVO.
+        gelöscht. Einige Lektionen enthalten Verweise auf externe Angebote.
+        Diese öffnen sich in einem neuen Tab. Für die verlinkten Seiten gelten
+        die Datenschutzhinweise der jeweiligen Anbieter. Rechtsgrundlage: Art. 6
+        Abs. 1 lit. b DSGVO. Videos von YouTube betten wir wie im nächsten
+        Abschnitt beschrieben ein.
+      </p>
+
+      <h2>Videos von YouTube</h2>
+      <p>
+        In einzelnen Lektionen zeigen wir Erklärvideos von YouTube (Anbieter:
+        Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland).
+        Das Video wird erst geladen, wenn Sie auf „Video laden“ klicken; vorher
+        werden keine Daten an YouTube übertragen, auch kein Vorschaubild. Wir
+        nutzen dafür den erweiterten Datenschutzmodus von YouTube
+        (youtube-nocookie.com). Nach dem Klick überträgt Ihr Browser unter
+        anderem Ihre IP-Adresse, die aufgerufene Seite und technische Angaben
+        zu Browser und Gerät an YouTube; YouTube kann beim Abspielen Daten auf
+        Ihrem Gerät speichern und Daten auch in die USA übermitteln. Ob und
+        welches Video Sie laden, erfassen wir nicht. Rechtsgrundlage ist Ihre
+        Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1
+        TDDDG); Sie können das Video stattdessen auch über den Link „Auf
+        YouTube öffnen“ ansehen. Weitere Informationen finden Sie in der
+        Datenschutzerklärung von Google.
       </p>
 
       <h2>Fachsprache-Übungen</h2>
@@ -217,7 +215,11 @@ export default function DatenschutzPage() {
         Wenn diese Funktion freigeschaltet ist, bieten wir zu einzelnen
         Lektionen Übungen zur Fachsprache an (Wörter, Quiz, Beispielsätze).
         Ihre Antworten im Quiz werden nicht gespeichert und nicht ausgewertet;
-        sie zählen nicht für Ihren Lernfortschritt. Bilder zu den Übungen rufen
+        sie zählen nicht für Ihren Lernfortschritt. Wenn Sie eine Übung bis
+        zum Ende durchgearbeitet haben, speichern wir dies mit Datum, damit
+        Stundenplan und Startseite sie als erledigt anzeigen. Diese Angabe
+        sehen nur Sie selbst und die Administration der Akademie, nicht Ihre
+        Trainer:innen; sie wird mit Ihrem Konto gelöscht. Bilder zu den Übungen rufen
         wir über zeitlich begrenzte Links aus unserem Datenbankdienst ab. Über
         das Lautsprecher-Symbol können Sie sich Wörter und Sätze vorlesen
         lassen. Dafür nutzt die Plattform die Sprachausgabe Ihres Browsers. Je
@@ -394,16 +396,14 @@ export default function DatenschutzPage() {
         fest; bis dahin löschen wir auf Anfrage wie oben beschrieben.
       </p>
       <p>
-        Beiträge zu Fragen und Antworten sowie Nachrichten im Kohorten-Chat
-        speichern wir, solange die jeweilige Kohorte besteht; nach ihrem Ende
-        bleiben sie für die Teilnehmenden zum Nachlesen verfügbar (Art. 6 Abs.
-        1 lit. f DSGVO). Wird Ihr
-        Nutzerkonto gelöscht, entfernen wir Text und Namen Ihrer Beiträge und
-        Nachrichten; an ihrer Stelle erscheint ein Hinweis, dass der Beitrag
-        gelöscht wurde, damit Antworten anderer verständlich bleiben. Eine
-        automatische Löschung nach dem Ende der Kohorte
+        Nachrichten im Kohorten-Chat speichern wir, solange die jeweilige
+        Kohorte besteht; nach ihrem Ende bleiben sie für die Teilnehmenden zum
+        Nachlesen verfügbar (Art. 6 Abs. 1 lit. f DSGVO). Wird Ihr
+        Nutzerkonto gelöscht, entfernen wir Text und Namen Ihrer Nachrichten;
+        an ihrer Stelle erscheint ein Hinweis, dass die Nachricht gelöscht
+        wurde. Eine automatische Löschung nach dem Ende der Kohorte
         ist derzeit nicht eingerichtet; auf Anfrage löschen wir sie wie oben
-        beschrieben. Gelöschte Daten und Beiträge können bis
+        beschrieben. Gelöschte Daten können bis
         zu sieben Tage in den täglichen Sicherungskopien (Backups) unseres
         Datenbankdienstes enthalten sein.
       </p>
@@ -421,7 +421,8 @@ export default function DatenschutzPage() {
         weitergegeben. Eine Weitergabe erfolgt ausschließlich an Ihre
         Partnerorganisation (Anwesenheit und Lernfortschritt, siehe oben), an
         die technischen Dienstleister Vercel (Hosting), Supabase (Datenbank)
-        und Brevo (E-Mail-Versand) sowie, soweit gesetzlich vorgeschrieben, an
+        und Brevo (E-Mail-Versand), beim Laden eines Videos an YouTube (siehe
+        „Videos von YouTube“) sowie, soweit gesetzlich vorgeschrieben, an
         Behörden.
       </p>
 
@@ -454,7 +455,7 @@ export default function DatenschutzPage() {
         <a href="https://learn.climatejobsacademy.com/">
           https://learn.climatejobsacademy.com/
         </a>{" "}
-        und wurde zuletzt am 26.11.2026 aktualisiert.
+        und wurde zuletzt am 30.11.2026 aktualisiert.
       </p>
     </main>
   );

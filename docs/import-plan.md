@@ -39,7 +39,7 @@ node scripts/import-plan.mjs --datei "$DATEI" --ziel production --production-fre
 ## Vor dem Production-Lauf
 
 - Migrationen 0025–0030 (und 0031 für die Kann-Sätze) sind auf Production angewendet.
-- **Die Teilschritte ohne jede Zuordnung sind in der Excel korrigiert** (Stand 13.10.: 9, Liste mit `--nur-analyse`). Solange es welche gibt, bricht das Skript gegen Production ab. Abschalten nur bewusst mit `--ohne-zuordnung-erlauben`.
+- **Die Teilschritte ohne jede Zuordnung sind in der Excel korrigiert** (Liste mit `--nur-analyse`). Solange es welche gibt, bricht das Skript gegen Production ab. Abschalten nur bewusst mit `--ohne-zuordnung-erlauben`.
 - Die Tagesplanung des Praxisblocks Modul II steht in der Excel (seit 16.10.). Production läuft deshalb **mit** Praxis Modul II. Stehen an einem Praxistermin mehrere Aufträge, liegen alle an diesem Tag (siehe „Mehrere Aufträge, Labortag, zweite Trainer:in“).
 - Die Kohorte und ihr Betrieb gibt es schon (nur lesend geprüft am 18.10.): die Pilot-Kohorte mit 20 Stundenplan-Einträgen, alle am Betrieb des Partners. Der Import legt keine Kohorte an. Er nimmt den Betrieb aus den vorhandenen Stundenplan-Einträgen, sonst aus den Einschreibungen; ist er nicht eindeutig, bricht er ab. Lernende müssen für den ersten Import also noch nicht angelegt sein.
 - Trainer-Konten sind im Dashboard angelegt, `trainer-production.csv` ist gepflegt.
@@ -163,7 +163,7 @@ Pflicht ist **P**; unbekannte Spalten (z. B. Quellen, Hinweise) und unbekannte T
 | Tab | Spalten |
 |---|---|
 | Einheit | `Kennung` P (eindeutig), `Titel` P, `Dauer` (ganze Minuten 1–60) |
-| Wörter | `Kennung` P, `Nr` P, `Wort` P, `Erklärung` P, `Beispiel` P, `Bild`, `Bildbeschreibung` (Pflicht, wenn `Bild`) |
+| Wörter | `Kennung` P, `Nr` P, `Wort` P, `Erklärung` P, `Beispiel` P, `Bild`, `Bildbeschreibung` (Pflicht, wenn `Bild`), `Formen` (weitere Schreibweisen für den Vokabelklick, kommagetrennt, z. B. Plural; SR-24) |
 | Fragen | `Kennung` P, `Nr` P, `Frage` P, `Antwort A` P, `Antwort B` P, `Antwort C`, `Antwort D`, `Richtig` P (A–D), `Erklärung` P, `Bild`, `Bildbeschreibung` |
 | Sätze | `Kennung` P, `Nr` P, `Satz` P |
 

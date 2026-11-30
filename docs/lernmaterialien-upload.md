@@ -1,6 +1,6 @@
 # Lernmaterialien hochladen und an Lektionen hängen
 
-Stand 2026-10-07, SR-68 (bis 08.10.2026 als „SR folgt“ geführt). Schema: `supabase/migrations/0023_lesson_resources_bucket.sql`. Die Anzeige für Lernende folgt in einem eigenen PR.
+SR-68 und SR-102. Schema: `supabase/migrations/0023_lesson_resources_bucket.sql`. Anzeige für Lernende: `src/app/(learner)/content/[lessonId]/`.
 
 ## Was gilt
 
@@ -49,6 +49,14 @@ Die Vorlage prüft vorher, dass die Lektion existiert, ein Titel gesetzt ist, de
 ## Hinweise
 
 - Bei Links prüft die Datenbank nur, dass `external_url` gesetzt ist. Die https-Prüfung liegt in der Vorlage und in der Anzeige (PR 2), nicht in der Datenbank.
+
+## YouTube-Videos (SR-102)
+
+- **Anlegen wie einen Link:** in der SQL-Vorlage `p_link` auf die YouTube-Adresse setzen, `p_pfad := null`, Titel wie das Video. Erkannt werden `youtube.com/watch?v=…`, `youtu.be/…`, `/embed/…`, `/shorts/…` und `/live/…`, nur mit `https://`. Eine Startzeit im Link (`t=90` oder `start=90`) wird übernommen.
+- **Anzeige:** unter dem Lektionsinhalt im Abschnitt „Video“ (bei mehreren „Videos“), nicht in „Unterlagen“. Im Stundenplan und auf Home zählt ein Video nicht als Unterlage.
+- **Zwei-Klick:** Bis „Video laden“ wird nichts von YouTube geladen, auch kein Vorschaubild. Danach läuft das Video über youtube-nocookie.com, Untertitel an (Deutsch bevorzugt), ohne fremde Vorschläge am Ende. „Auf YouTube öffnen“ ist immer da.
+- **Untertitel:** Deutsche Untertitel erscheinen nur, wenn das Video sie hat (eigene oder automatische). Vor dem Anlegen auf YouTube prüfen.
+- Andere Videoplattformen werden nicht eingebettet, sondern erscheinen als normaler Link in „Unterlagen“.
 
 ## Entfernen
 

@@ -8,6 +8,10 @@ import {
   type EinheitQuelle,
   type SeitenErgebnis,
 } from "@/lib/fachsprache-laden";
+import { bildPfad, parseInhalt } from "@/lib/fachsprache";
+import { BILD_GUELTIGKEIT_SEKUNDEN } from "@/lib/fachsprache-laden";
+import type { Vokabel } from "@/lib/vokabeln";
+import { glossarAus, type GlossarEintrag } from "@/lib/glossar";
 import { fachspracheEinheitAn } from "@/lib/schalter";
 import { createClient } from "@/lib/supabase/server";
 
@@ -57,7 +61,7 @@ function listeQuelle(supabase: SupabaseServer): EinheitenListeQuelle {
     async fuerLektionen(lessonIds) {
       const { data } = await supabase
         .from("fachsprache_einheit")
-        .select("id, lesson_id, titel, status")
+        .select("id, lesson_id, titel, status, dauer_minuten")
         .in("lesson_id", lessonIds)
         .eq("status", "veroeffentlicht");
       return data ?? [];
@@ -112,5 +116,84 @@ export async function getEinstiegeJeTag(
   const lessonIds = lektionIdsFuerEinstiege(tage);
   if (lessonIds.length === 0) return new Map();
   const links = await getEinheitenFuerLektionen(lessonIds);
-  return einstiegeJeTag(tage, links, von);
+  if (links.size === 0) return new Map();
+  // SR-84 (0074): erledigt nur für die angemeldete Person (RLS: eigene Zeilen).
+  const supabase = await createClient();
+  const { data: erledigt } = await supabase
+    .from("fachsprache_erledigt")
+    .select("einheit_id")
+    .in("einheit_id", [...links.values()].map((l) => l.einheitId));
+  return einstiegeJeTag(tage, links, von, new Set((erledigt ?? []).map((e) => e.einheit_id)));
+}
+
+/**
+ * Glossar der Woche (SR-101): Wortkarten aller veröffentlichten Einheiten der
+ * Live-Lektionen in `tage` (eine Stundenplan-Woche), alphabetisch, jedes Wort
+ * einmal (src/lib/glossar.ts). null bei ausgeschaltetem Schalter (Seite 404),
+ * sonst eine Liste, die leer sein kann. Mit dem Client der angemeldeten
+ * Person: die RLS liefert nur lesbare, veröffentlichte Einheiten.
+ */
+export async function getGlossarWoche(tage: TagMitTerminen[]): Promise<GlossarEintrag[] | null> {
+  if (!fachspracheEinheitAn()) return null;
+  const lessonIds = lektionIdsFuerEinstiege(tage);
+  if (lessonIds.length === 0) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("fachsprache_einheit")
+    .select("inhalt")
+    .in("lesson_id", lessonIds)
+    .eq("status", "veroeffentlicht");
+  const karten = (data ?? []).flatMap((z) => parseInhalt(z.inhalt)?.wortkarten ?? []);
+  return glossarAus(karten);
+}
+
+/**
+ * Vokabelklick (SR-24): Wortkarten aller veröffentlichten Fachsprache-Einheiten
+ * des Moduls, zu dem die Lektion gehört (ohne Modul: des Kurses), mit
+ * signierten Bild-Links. Leer bei ausgeschaltetem Schalter oder ohne Einheiten;
+ * mit dem Client der angemeldeten Person (RLS wie SR-84). Es wird nicht
+ * erfasst, wer welches Wort antippt.
+ */
+export async function getVokabelnFuerLektion(lessonId: string): Promise<Vokabel[]> {
+  if (!fachspracheEinheitAn()) return [];
+  const supabase = await createClient();
+
+  const { data: lektion } = await supabase.from("lesson").select("course_id").eq("id", lessonId).maybeSingle();
+  if (!lektion?.course_id) return [];
+  const { data: kurs } = await supabase.from("course").select("id, module_id").eq("id", lektion.course_id).maybeSingle();
+  if (!kurs) return [];
+  const { data: kurse } = kurs.module_id
+    ? await supabase.from("course").select("id").eq("module_id", kurs.module_id)
+    : { data: [{ id: kurs.id }] };
+  const kursIds = (kurse ?? []).map((k) => k.id);
+  if (kursIds.length === 0) return [];
+  const { data: lektionen } = await supabase.from("lesson").select("id").in("course_id", kursIds);
+  const lessonIds = (lektionen ?? []).map((l) => l.id);
+  if (lessonIds.length === 0) return [];
+
+  const { data: einheiten } = await supabase
+    .from("fachsprache_einheit")
+    .select("id, lesson_id, inhalt")
+    .in("lesson_id", lessonIds)
+    .eq("status", "veroeffentlicht")
+    .order("lesson_id");
+
+  const karten = (einheiten ?? []).flatMap((e) =>
+    (parseInhalt(e.inhalt)?.wortkarten ?? []).map((k, i) => ({ id: `${e.id}:${i}`, lessonId: e.lesson_id, karte: k }))
+  );
+  const pfade = [...new Set(karten.flatMap((k) => (k.karte.bild ? [bildPfad(k.lessonId, k.karte.bild.datei)] : [])))];
+  const links = new Map<string, string>();
+  if (pfade.length > 0) {
+    const { data } = await supabase.storage.from(FACHSPRACHE_BUCKET).createSignedUrls(pfade, BILD_GUELTIGKEIT_SEKUNDEN);
+    for (const e of data ?? []) if (e.path && e.signedUrl && !e.error) links.set(e.path, e.signedUrl);
+  }
+  return karten.map(({ id, lessonId: lid, karte }) => ({
+    id,
+    wort: karte.wort,
+    erklaerung: karte.erklaerung,
+    beispiel: karte.beispiel,
+    bildUrl: karte.bild ? (links.get(bildPfad(lid, karte.bild.datei)) ?? null) : null,
+    bildAlt: karte.bild?.alt ?? null,
+    formen: karte.formen ?? [],
+  }));
 }

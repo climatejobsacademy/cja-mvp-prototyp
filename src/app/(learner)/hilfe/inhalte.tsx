@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
-// Hilfe-Seite (Anna 2026-11-01, SR folgt): dieselben Fragen und Antworten wie
-// die Kurzanleitung (docs/ux/hilfe/). Bilder in public/hilfe, mit den
+// Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01): dieselben Fragen und Antworten wie
+// die Kurzanleitung (Quelle docs/ux/hilfe/ im Branch demo). Die Frage zum
+// Fragen-Thread ist entfallen (Thread auf Production aus, 30.11.2026). Bilder in public/hilfe, mit den
 // Markierungen aus der Anleitung; die Zahl im Text zeigt auf die Markierung.
 
 /** Nummer im Text, passend zur Markierung im Bild. */
@@ -223,23 +224,6 @@ export const HILFE: HilfeGruppe[] = [
           </p>
         ),
         bild: { datei: "frage-09.jpg", breite: 547, hoehe: 141 },
-      },
-      {
-        id: "frage-stellen",
-        titel: "Wie stelle ich eine Frage zur Lektion?",
-        antwort: (
-          <>
-            <p>
-              Unten auf jeder Seite zum Live-Unterricht gibt es <b>Fragen zur Lektion</b> <Nr>1</Nr>. Schreib deine Frage ins Feld und
-              tippe auf den Pfeil. Deine Trainer:in und deine Kohorte sehen sie und können antworten.
-            </p>
-            <p>
-              Mit dem Pfeil-Kreis oben rechts holst du neue Antworten. Bitte schreib keine sensiblen Daten und keine
-              Daten anderer Personen.
-            </p>
-          </>
-        ),
-        bild: { datei: "frage-10.jpg", breite: 547, hoehe: 167 },
       },
     ],
   },

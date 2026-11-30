@@ -1,5 +1,7 @@
 import { plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
+import { youtubeId } from "@/lib/youtube";
+import { requireCurrentLearner } from "@/lib/queries/session";
 import { createClient } from "@/lib/supabase/server";
 import type { ContentType, UnitProgressStatus } from "@/lib/database.types";
 
@@ -93,7 +95,7 @@ export async function getAgendaZeitraum(
 ): Promise<TagesAgenda[]> {
   const supabase = await createClient();
 
-  // Kein Filter auf den Betrieb (Anna 2026-10-20): Kohorten-Termine hängen
+  // Kein Filter auf den Betrieb (Geschäftsführung 2026-10-20): Kohorten-Termine hängen
   // am Betrieb der Kohorte, Team-Testkonten sind in einem eigenen Betrieb
   // eingeschrieben. Sichtbar ist ohnehin nur der eigene Plan (RLS
   // schedule_entry_learner_select: eigene Kohorte oder Einschreibung).
@@ -111,7 +113,7 @@ export async function getAgendaZeitraum(
   const feldEntries = rows.filter((r) => r.art === "feld" && r.field_job_id);
   const theorieEntries = rows.filter((r) => r.art !== "feld");
 
-  // Ladezeit (Anna 2026-10-21): Praxis- und Theorie-Zweig hängen nicht
+  // Ladezeit (Geschäftsführung 2026-10-21): Praxis- und Theorie-Zweig hängen nicht
   // voneinander ab und laufen gleichzeitig.
   const ladeFeld = async () => {
     const feld: (FeldEintrag & { datum: string })[] = [];
@@ -202,7 +204,7 @@ export async function getAgendaZeitraum(
         .map((s) => s.lesson_id)
         .filter((id): id is string => !!id && !lessonIds.includes(id));
       // Live-Termine, die an einem Kurs statt an einer Lektion hängen: Kursnamen
-      // nachladen, sonst stünde dort nur "Live-Termin" (Anna 2026-10-17).
+      // nachladen, sonst stünde dort nur "Live-Termin" (Geschäftsführung 2026-10-17).
       const sessionCourseIds = [
         ...new Set(
           (liveSessions ?? [])
@@ -211,7 +213,7 @@ export async function getAgendaZeitraum(
         ),
       ];
       const allLessonIdsForProgress = [...lessonIds, ...liveSessionLessonIds];
-      // Ladezeit (Anna 2026-10-21): die drei Nachlade-Abfragen gleichzeitig.
+      // Ladezeit (Geschäftsführung 2026-10-21): die drei Nachlade-Abfragen gleichzeitig.
       const [{ data: extraLessons }, { data: extraCourses }, { data: progress }, { data: ressourcen }] = await Promise.all([
         liveSessionLessonIds.length > 0
           ? supabase.from("lesson").select("id, name, thema, content_type, live_lektion_id").in("id", liveSessionLessonIds)
@@ -229,10 +231,12 @@ export async function getAgendaZeitraum(
         // Unterlagen je Lektion (SR-68): nur die Lektions-IDs, RLS wie auf der
         // Lektionsseite (fn_kann_lektion_lesen). Links zählen mit.
         allLessonIdsForProgress.length > 0
-          ? supabase.from("lesson_resource").select("lesson_id").in("lesson_id", allLessonIdsForProgress)
-          : Promise.resolve({ data: [] as { lesson_id: string }[] }),
+          ? supabase.from("lesson_resource").select("lesson_id, external_url").in("lesson_id", allLessonIdsForProgress)
+          : Promise.resolve({ data: [] as { lesson_id: string; external_url: string | null }[] }),
       ]);
-      const mitUnterlagen = new Set((ressourcen ?? []).map((r) => r.lesson_id));
+      // YouTube-Links zählen nicht als Unterlagen: sie erscheinen als Video
+      // unter dem Inhalt, nicht im Abschnitt #unterlagen (SR-102).
+      const mitUnterlagen = new Set((ressourcen ?? []).filter((r) => !youtubeId(r.external_url)).map((r) => r.lesson_id));
       const allLessons = [...(lessons ?? []), ...(extraLessons ?? [])];
       const allCourses = [...(courses ?? []), ...(extraCourses ?? [])];
       const progressByLesson = new Map<string, UnitProgressStatus>((progress ?? []).map((p) => [p.lesson_id, p.status]));
@@ -368,4 +372,13 @@ export async function getNaechsterTermin(
   }
 
   return { datum: entry.datum, art: entry.art, start };
+}
+
+/**
+ * Agenda Montag bis Sonntag der Woche ab `montag` für die angemeldete Person
+ * (Kontext wie im Stundenplan). Für das Glossar der Woche (SR-101).
+ */
+export async function getWocheDerPerson(montag: string): Promise<TagesAgenda[]> {
+  const l = await requireCurrentLearner();
+  return getAgendaZeitraum(l.organisationId, l.cohortId, l.enrolmentId, l.personId, montag, plusTage(montag, 6));
 }

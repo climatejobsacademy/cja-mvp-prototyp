@@ -30,14 +30,17 @@ references it and before every release, compare the extract with it and
 regenerate the extract on deviation. Build against the Acceptance Check and name
 the SR in the tests and the PR title. If the Acceptance Check has to change while
 building, change it in Notion first, then regenerate the extract. Where what is
-maintained: Notion page "Quellen und Arbeitsteilung: was wo lebt".
+maintained: Notion page "Was wo lebt"; rules for User Needs and SRs: Notion
+page "Wofür wir es bauen".
 
 ## Stack
 - Next.js (App Router), TypeScript strict, one responsive app;
-  field-workflow routes are mobile-first and installable (PWA)
-- shadcn/ui + Tailwind for components; design tokens and flows in
-  /docs/design-specifications.md — respect them, don't invent new ones
-- Supabase: Postgres, Auth (magic link), Storage, pgvector. Region EU: Production
+  field-workflow routes are mobile-first. The app is not installable as a
+  PWA yet (no manifest, no app service worker; SR-02)
+- shadcn/ui (on Base UI, not Radix) + Tailwind for components; design tokens
+  and flows in /docs/design-specifications.md — respect them, don't invent new ones
+- Supabase: Postgres, Auth (magic link), Storage. pgvector is not enabled yet;
+  it is planned for field guidance (rule 8). Region EU: Production
   in Frankfurt (AWS eu-central-1, ref vqfnmkcfjsudsujiuoqm), Staging in Ireland
   (AWS eu-west-1, ref keijrwvegmwgpvprpoxa).
 - Environments: Production = Supabase Frankfurt, served by Vercel Production
@@ -46,6 +49,8 @@ maintained: Notion page "Quellen und Arbeitsteilung: was wo lebt".
   its own. Overview, data per environment and what is verified:
   /docs/umgebungen.md. Never run anything against Production unless
   explicitly told; every remote DB action names its `--project-ref` explicitly.
+  Feature switches per environment (Vercel variables and per-cohort settings):
+  /docs/umgebungen.md is the single place for their state.
 
 ## Non-negotiable rules
 1. Multi-tenancy: every employer-owned table has organization_id. No exceptions.
@@ -53,9 +58,12 @@ maintained: Notion page "Quellen und Arbeitsteilung: was wo lebt".
 3. Access rules come from /docs/access-matrix.md. Never widen access or invent roles.
 4. Schema changes only via /supabase/migrations. Never edit schema in the dashboard.
 5. Every policy change has an RLS test in /supabase/tests.
-6. The competency profile is a view over competency_evidence. No table stores it,
-   no UI edits it. Evidence rows are written only by: unit completion, confirmed
-   attendance, approved verification.
+6. The competency profile is computed, never stored: no table holds it, no UI
+   edits it. Progress comes from the view `competency_fulfilment`, fed only by
+   unit completion (`unit_progress`), confirmed attendance at live lessons
+   (`attendance`) and approved verification (`verification`). The view
+   `competency_evidence` lists completion and verification only; the app does
+   not read it.
 7. Confirmed attendance and verification rows must be treated as immutable.
    Migration 0032 blocks every UPDATE on both tables (trigger `unveraenderlich`,
    also for AfCJ admins); a correction is a new storno row with `korrigiert_id`.
@@ -63,9 +71,10 @@ maintained: Notion page "Quellen und Arbeitsteilung: was wo lebt".
    policies, so never write code that deletes them. `unit_progress`,
    `field_capture` and `field_capture_antwort` have no such trigger; treat them
    with the same care and don't assume the database will stop a change.
-8. Field guidance answers only from knowledge_chunk rows of verified sources and
-   returns the source ids with every answer. Nothing found → fixed fallback message.
-   Never answer installation questions from general model knowledge.
+8. Field guidance (not built yet) will answer only from knowledge_chunk rows of
+   verified sources and return the source ids with every answer. Nothing found →
+   fixed fallback message. Never answer installation questions from general
+   model knowledge.
 9. No personal data in logs. Media never leaves Supabase Storage except for the
    LLM call needed for drafting, and only for that call.
 10. No secrets in code.
@@ -95,7 +104,8 @@ maintained: Notion page "Quellen und Arbeitsteilung: was wo lebt".
 - Definition of Done: /docs/definition-of-done.md
 - Product decision unclear → stop and ask. Do not assume.
 - Stacked PR (a branch built on another still-open PR's branch): before the final
-  merge, run `git merge origin/main` (or rebase) and wait for a fresh CI run
+  merge, run `git merge` with the target branch (usually `origin/dev`, for a
+  release `origin/main`) and wait for a fresh CI run
   against that state. A green check on the original PR does not prove the
   post-merge state is correct, and retargeting a PR's base does not by itself
   trigger a new CI run.

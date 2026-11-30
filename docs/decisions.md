@@ -26,7 +26,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ### 2026-09-04 – Verifizierung durch AfCJ admin im Prototyp
 - **Entscheidung:** Selbstauskünfte verifiziert im Prototyp AfCJ admin; ab MVP VEFK/Fachkraft als Instructor/Team Lead.
 - **Begründung:** Der Prototyp soll den Verifizierungsaufwand selbst testen (kleine Kohorte).
-- **Status:** gültig
+- **Status:** ersetzt durch 2026-10-13 „Trainer:innen bestätigen Anwesenheit …“ (Trainer:innen) und 2026-11-06 „Praxisflow im Pilot: Codewort, Einschätzung und automatische Verifizierung“ (automatische Bestätigung beim Abschluss)
 - **Belegt:** `data-model.md`, Open decisions
 
 ### 2026-09-04 – Weitere Grundsatzentscheidungen zum Datenmodell
@@ -38,7 +38,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ### 2026-09-07 – Praxisphase als nachgelagerte Selbstauskunft
 - **Entscheidung:** Kein begleitetes Live-Erfassen; Lernende bestätigen nach dem Einsatz.
 - **Begründung:** Kein Kamera-Live-Zugriff und keine Offline-Fähigkeit nötig, PWA reicht.
-- **Status:** gültig
+- **Status:** ersetzt durch die Praxisflow-Einträge vom 2026-11-06 und 2026-11-09 (geführter Ablauf während des Auftrags, `praxisflow.md`)
 - **Belegt:** `data-model.md`, Open decisions
 
 ### 2026-09-09 – Stundenplan kohortenweit, Praxistage je Learner
@@ -58,7 +58,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** u. a. `status` published/unpublished für Programm, Modul, Kurs, Lektion und Praxisaufgabe (Kompetenzen ohne eigenen Status); `lesson_resource` für mehrere Verweise je Repository-Lektion; Praxistag mit Start- und Abschluss-Selbstauskunft (`field_capture.phase`) und Single-Choice-Fragen; `field_job.status` wird „durchgeführt“, sobald die Bestätigung gesetzt ist.
 - **Begründung:** Lücken und Widersprüche zwischen `data-model.md` und `access-matrix.md` aus dem ersten Build-Task.
 - **Status:** gültig
-- **Belegt:** PR #1; Migrationen `0010`–`0012`; `open-questions.md`; `data-model.md` Group 3/4
+- **Belegt:** PR #1; Migrationen `0010`–`0012`; `archiv/open-questions.md`; `data-model.md` Group 3/4
 
 ### 2026-09-15 – Supabase-Region EU (Irland)
 - **Entscheidung:** Das Supabase-Projekt „Prototyp-MVP“ liegt in `eu-west-1` (Irland); CLAUDE.md wurde von Frankfurt auf Irland korrigiert.
@@ -105,7 +105,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ### 2026-09-22 – Einladungsmail per Skript statt Admin-UI (SR-49)
 - **Entscheidung:** SR-49 wird vorgezogen, aber nur als Skript `scripts/invite-learner.mjs`; die `person`-Zeile legt der Admin weiter händisch an.
 - **Begründung:** Kleinstmögliche Umsetzung, ohne die Zurückstellung der Admin-UI aufzuheben.
-- **Status:** gültig
+- **Status:** ersetzt durch 2026-11-30 „Konten im Supabase-Dashboard, keine Einladungsmail“
 - **Belegt:** PR #35; `traceability.md` SR-49
 
 ### 2026-09-22 – Vercel Function Region Frankfurt (`fra1`)
@@ -121,7 +121,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Belegt:** erster Release-PR #40; Branch-Schutz per GitHub-API geprüft (30.09.); `.github/workflows/ci.yml`
 
 ### 2026-09-23 – Teilschritt ↔ Kompetenz ist N:M (SR-69)
-- **Entscheidung:** Junction-Tabelle `competency_competency_step`; `competency_step.competency_id` bleibt vorerst stehen und wird nicht mehr gelesen, Drop-Column folgt in einer eigenen Migration.
+- **Entscheidung:** Junction-Tabelle `competency_competency_step`; `competency_step.competency_id` bleibt vorerst stehen und wird nicht mehr gelesen, Drop-Column folgt in einer eigenen Migration. *Nachtrag 2026-11-27: mit Migration `0075` entfernt.*
 - **Begründung:** Ein Teilschritt zahlt auf mehrere Kompetenzen ein.
 - **Folgen:** Bis zur Drop-Column-Migration keine Kompetenzen löschen.
 - **Status:** gültig
@@ -130,7 +130,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ### 2026-09-23 – Kompetenz ↔ Programm ist N:M (SR-70)
 - **Entscheidung:** Junction-Tabelle `competency_programme`; `competency.quelle` gilt nicht mehr als Programmzuordnung.
 - **Begründung:** Kompetenzen gehören zu mehreren Programmen.
-- **Folgen:** `competency.quelle` bleibt vorerst als Spalte bestehen und wird nicht mehr als Programmzuordnung gelesen.
+- **Folgen:** `competency.quelle` bleibt vorerst als Spalte bestehen und wird nicht mehr als Programmzuordnung gelesen. *Nachtrag 2026-11-27: mit Migration `0075` entfernt.*
 - **Status:** gültig
 - **Belegt:** PR #45; Migration `0020`
 
@@ -184,13 +184,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ### 2026-09-29 – Kalender-Wochenansicht verschoben
 - **Entscheidung:** Die Wochenansicht bleibt bei Tageskacheln; das Zeitraster kommt später.
 - **Begründung:** Neue Datenabfrage und mobile Lösung nötig, für die Demo zu riskant.
-- **Status:** gültig
+- **Status:** ersetzt: Die Wochenansicht hat inzwischen ein Zeitraster (Stundenplan v2, `design-specifications.md`, Ergänzung 2026-10-10; Code `src/app/(learner)/schedule/`)
 - **Belegt:** PR #63
 
 ### 2026-09-29 – Demo-SCORM-Zuordnungen (temporär)
 - **Entscheidung:** Für die Demo zeigen 9 Selbstlernmodule dasselbe Platzhalter-Paket „DEMO (temporär)“; die Zuordnung wird nach der Demo zurückgenommen.
 - **Begründung:** Nur ein echtes SCORM-Paket vorhanden.
-- **Status:** gültig bis zur Rücknahme
+- **Status:** ersetzt durch 2026-11-30 „Demo-SCORM-Zuordnungen auf Production entfernt“
 - **Belegt:** **aus Projektdoku übernommen** (nur in der Produktionsdatenbank, nicht im Repo)
 
 ### 2026-09-30 – Plattform-Pilot mit Modul 2
@@ -211,12 +211,44 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig; ersetzt 2026-09-15 (Supabase-Region EU/Irland)
 - **Belegt:** Region `eu-central-1` über den Pooler-Host des Frankfurter Projekts; Auto-RLS am 02.10.2026 lesend gegen Irland abgeglichen (`runbook.md`, Abschnitt 5); `CLAUDE.md`, Abschnitt Stack. Vercel Pro, die Umstellung der Production-Variablen und der Verzicht auf den Team-Plan **aus Projektdoku übernommen** (Vercel- und Supabase-Tarife nicht im Repo einsehbar).
 
+### 2026-10-05 – Consent neu bewertet: im Pilot kein Cookie-Banner
+
+- **Entscheidung:** Im Pilot gibt es kein Cookie-Banner und keine gesonderte Einwilligung. Die Plattform setzt nur technisch notwendige Cookies für die Anmeldung; Tracking- und Analysedienste laufen nicht. Beim Onboarding gibt es eine Datenschutzinformation in einfacher Sprache als Information, nicht als Einwilligung. Banner und Einwilligung kommen erst, wenn Analytics eingeführt wird.
+- **Begründung:** Der frühere Beschluss im Playbook (heute Notion-Seite „Wie wir arbeiten“; Banner Pflicht) beruhte auf geplantem Tracking, das es nicht gibt. Das ist eine eigene Einschätzung des Teams und **nicht rechtlich bestätigt**; eine Prüfinstanz gibt es noch nicht.
+- **Folgen:** Wer einen Dienst mit Tracking oder Analyse einbaut (auch einen, der Cookies setzt), muss diese Entscheidung vorher neu bewerten; siehe auch die Grundsätze in `design-specifications.md` und die Regel 11 in `CLAUDE.md`.
+- **Status:** gültig; ersetzt den früheren Banner-Beschluss im Playbook (Notion). Ergänzt durch 2026-11-27 „YouTube-Videos in Lektionen mit Zwei-Klick“.
+- **Belegt:** `src/app/(rechtliches)/datenschutz/page.tsx` (Abschnitt „Cookies und Session-Management“: nur technisch notwendige Cookies); `package.json` enthält keinen Analytics-Dienst; `src/lib/fachsprache-lesend.test.ts` prüft für die Fachsprache auf Tracking. Der Beschluss selbst ist **aus Projektdoku übernommen** (Planungsstand 05.10.).
+
+### 2026-10-05 – Scope für den Piloten: Datei-Upload und Fragen-Thread an Lektionen
+
+- **Entscheidung:** Im Pilot werden zwei Funktionen mit Personenbezug eingesetzt, jeweils an Lektionen gebunden und bewusst schlank: Lernmaterialien, die das Team an Lektionen hängt (Lernende laden nichts hoch), und der Fragen-Thread je Lektion (siehe 2026-10-07). Der Kohorten-Chat kam später dazu (siehe 2026-10-16).
+- **Begründung:** Beides wurde im Pilot getestet; schlanke Varianten halten den Aufwand und die neuen Datenkategorien klein. Beides macht eine Ergänzung der Datenschutzerklärung nötig (neue Datenkategorien, Sichtbarkeit, Fristen, Löschweg) und berührt das Backup-Konzept, weil Dateien im Storage nicht in der Datenbanksicherung stehen.
+- **Folgen:** Neue Funktionen mit Personendaten oder Dateien brauchen vor dem Livegang eine Ergänzung der Datenschutzerklärung (`archiv/datenschutz-offene-punkte.md`) und eine Prüfung des Löschwegs (`loeschweg.md`). Der Aufwand je Funktion war eine Annahme, nicht gemessen.
+- **Status:** gültig
+- **Belegt:** `lernmaterialien-upload.md` (nur AfCJ lädt hoch), `fragen-thread.md`, Migrationen `0023`, `0024`, `0050`; `runbook.md` Abschnitt Backup (Storage nicht gesichert). Der Beschluss selbst ist **aus Projektdoku übernommen** (Planungsstand 05.10.).
+
 ### 2026-10-07 – Fragen-Thread gehört der Kohorte, Ausnahme von SR-06
 - **Entscheidung:** Beiträge im Fragen-Thread lesen alle Lernenden der Kohorte, die Moderierenden und AfCJ admin. Da `cohort` keine `organisation_id` hat, hängt die Sichtbarkeit nicht am Arbeitgeber; das weicht von der Trennung nach Organisation (SR-06) ab. Die `organisation_id` am Beitrag kommt aus der Einschreibung der Autor:in und bleibt zur Nachvollziehbarkeit erhalten. Moderiert wird über `kohorte_moderation`; eingetragen werden können AfCJ admins und Lernende. Admin- und Lernendenkonten bleiben getrennt, weil ein Admin mit Einschreibung die Stundenplan- und Programmsicht anderer Kohorten sähe.
 - **Begründung:** Der Austausch gehört zur Kohorte. Die Pilotkohorte besteht nur aus Mitarbeitenden des Partners, im Piloten sehen sich also nur Personen desselben Betriebs. Kohorten werden in der Regel je Betrieb angelegt.
 - **Folgen:** Bei einer Kohorte mit mehreren Arbeitgebern gilt die Ausnahme weiter und wird dann neu bewertet. Alternative: Threads je Kohorte und Arbeitgeber trennen (PR #74).
 - **Status:** gültig (Entscheidung Produkt-Lead)
 - **Belegt:** PR #74; `0024_lektion_beitrag.sql`; `access-matrix.md`, Zeile „Fragen-Thread“; SR-74, SR-75
+
+### 2026-10-12 – Uhrzeit des Praxistags (SR-13)
+
+- **Entscheidung:** Die Uhrzeit eines Praxistags steht als `field_job.start` und `field_job.ende` (`time`, Berliner Ortszeit, Namen wie bei `live_session`). Beide Werte oder keiner, `ende` nach `start`; ohne Werte zeigt die Oberfläche den Praxistag ganztägig ohne Uhrzeit. Der Ort bleibt `standort` (Freitext).
+- **Begründung:** `field_job` ist schon pro lernender Person, und ein Praxistag kann auch im eigenen Betrieb mit eigener Zeit stattfinden. Ein Praxistag, der für die ganze Kohorte gleich ist, bekommt in jeder Zeile dieselben Werte, wie schon das Datum. Keine eigene Kohorten-Tabelle und nicht an `field_job_type`, denn der Typ ist die Aufgabe, nicht der Termin.
+- **Folgen:** Lernende lesen die neuen Spalten mit der eigenen Zeile und schreiben weiter nur die drei Felder aus dem Eintrag vom 2026-09-11. Die Zeiten setzt AfCJ im Dashboard oder per SQL wie die übrigen Praxistag-Daten.
+- **Status:** gültig
+- **Belegt:** `0026_field_job_uhrzeit.sql`; `015_field_job_uhrzeit.test.sql`; `data-model.md` (Eintrag 2026-10-12 zu `field_job`); `access-matrix.md` (Zeile „Field job“, Eintrag 2026-10-12); SR-13
+
+### 2026-10-12 – Reihenfolge der Kompetenzschritte und Programmfilter der Kompetenzseite (SR-69, SR-70)
+
+- **Entscheidung:** Die Reihenfolge der Kompetenzschritte steht als `competency_competency_step.reihenfolge`, nicht an `competency_step`. Sie ist Pflichtfeld, größer als 0 und je Kompetenz eindeutig; die Eindeutigkeit wird erst am Ende der Transaktion geprüft (deferrable), damit sich Positionen tauschen lassen. Neue Zuordnungen brauchen deshalb immer eine Position. Die Kompetenzseite zeigt nur Kompetenzen des Programms der aktiven Einschreibung, über `competency_programme`.
+- **Begründung:** Derselbe Schritt kann in verschiedenen Kompetenzen an verschiedener Stelle stehen. Die Programmzuordnung ist die N:M-Tabelle aus dem Eintrag vom 2026-09-23.
+- **Folgen:** Der Backfill bei der Migration ordnete nach Lehrplan: (Modul, Kurs, Lektion) der frühesten zugeordneten Lektion, Praxisschritte nach den Theorieschritten ihres Moduls und dann nach `field_job_type.reihenfolge`, Schritte ohne Zuordnung ans Ende, dann nach Name. Die Anzeige sortiert danach (`src/lib/queries/competencies.ts`).
+- **Status:** gültig
+- **Belegt:** `0027_competency_step_reihenfolge.sql`; `016_competency_step_reihenfolge.test.sql`; `data-model.md` (Eintrag 2026-10-12 zu `reihenfolge`); für den Programmfilter `src/app/(learner)/kompetenzen/page.tsx`. Im Repo gibt es für den Programmfilter keine eigene datierte Entscheidung, nur den Code; das Datum gilt für `reihenfolge`.
 
 ### 2026-10-13 – Echte Modul-Ebene über den Wochen
 - **Entscheidung:** Neue Tabelle `modul` über den Wochen; `module` bleibt vorerst die Woche und bekommt `modul_id`, `wochentyp` und `lage` (Migration 0028, additiv). Die Umbenennung von `module` in `woche` folgt nach dem Pilotstart am 02.11.2026 zusammen mit der Code-Umstellung. Zeiträume der Module kommen aus dem Stundenplan der Kohorte (`fn_modul_zeitraum`), ohne Versatz ab Kohortenstart; Module ohne Termine haben keinen Zeitraum. Kompetenzen je Modul stehen explizit in `modul_competency` mit Kürzel und Reihenfolge. Die Nummer einer Woche im Modul wird abgeleitet, nicht gespeichert. Die Prüfungsvorbereitung ist ein Modul mit der Überzeile „Abschluss“.
@@ -250,7 +282,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (E1) Trainer:innen melden sich an (Magic Link wie Lernende). (E2) Sie prüfen Praxisberichte (`verification`). (E3) Eine Trainer:in handelt für alle Termine und Praxisberichte einer Kohorte, in der sie mindestens einen Termin hat (`live_session.trainer_id` oder `field_job.instructor_id`). (E4) `attendance` und `verification` sind für alle Rollen unveränderlich; Korrektur per Storno-Eintrag (`korrigiert_id`). Löschen bleibt AfCJ admin vorbehalten, bis der Löschweg (DSGVO-Löschrecht) entschieden ist.
 - **Begründung:** Ohne Bestätigung zählen Stundenplan-Häkchen und „Heute frei“ (SR-79) keinen Live-Termin. Je Termin ist nur eine Person gespeichert, Vertretungen kommen vor (E3). SR-07 verlangt unveränderliche Nachweise; Storno hält den Verlauf für AZAV-Prüfungen fest.
 - **Folgen:** Überholt den Teil von 0030 „Trainer:innen ohne Login-Nutzung“. Trainer:innen lesen Kohorte, Plan, Einschreibungen, Praxistage und -berichte ihrer Kohorten; Namen der Lernenden nur über `fn_trainer_teilnehmende()`. Datenschutzerklärung ergänzen (Paket G, Übergabe). Oberfläche für Trainer:innen folgt (G2).
-- **Status:** gültig (Entscheidung Produkt-Lead)
+- **Status:** gültig (Entscheidung Produkt-Lead), außer E2 „Sie prüfen Praxisberichte“: SR-82 entfällt, eine Oberfläche zum Prüfen gibt es nicht. Die Rechte aus 0032 bleiben (Eintrag 2026-11-30).
 - **Belegt:** `0032_trainer_anwesenheit_pruefung.sql`; `021_trainer_anwesenheit_pruefung.test.sql`; `access-matrix.md`; SR-07, SR-81, SR-82
 
 ### 2026-10-13 – Eigene Personendaten: nur Rufname und Foto selbst änderbar
@@ -260,13 +292,29 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig (Entscheidung Produkt-Lead)
 - **Belegt:** `0033_person_spaltenrechte.sql`; `022_person_spaltenrechte.test.sql`; `access-matrix.md`; SR-77
 
+### 2026-10-13 – Import-Regeln: Typ-Regel SR-71, eine Trainer:in je Termin, Trainer-Konten im Dashboard
+
+- **Entscheidung:** (1) Die Typ-Regel SR-71 gilt auch für den Plan-Import: Die Analyse der Excel meldet Zuordnungen, die sie ausschließt (theoretische Teilschritte an Aufträgen, praktische an Theorietagen). (2) Je Termin gilt genau eine Trainer:in; ein Team-Eintrag mit zwei Trainer:innen wird nicht als Person angelegt, es gilt die erste, und die betroffenen Termine stehen in der Ausgabe unter `trainer-team`. (3) Der Import legt keine Trainer-Konten an: Das Auth-Konto entsteht im Dashboard, das Skript verknüpft nur die `person` mit der Rolle `trainer`.
+- **Begründung:** (1) Typ-Homogenität, siehe 2026-09-23. (2) Je Termin ist nur eine Person gespeichert, Vertretungen kommen vor (Eintrag 2026-10-13, E3). (3) Es gibt keine Admin-Oberfläche, Admin-Arbeit läuft in Supabase (Eintrag 2026-09-09), und das Skript schreibt nie in `auth.users`.
+- **Folgen:** Fehlt ein Konto oder eine Zeile in der Trainer-Datei, entstehen die Termine ohne Trainer:in und werden gemeldet; ein späterer Lauf trägt sie nach. `import-plan.md` und `archiv/paket-g-plan.md` führen die Regel zu Team-Einträgen mit dem Datum 14.10.
+- **Status:** gültig
+- **Belegt:** `scripts/import-plan/plan.mjs` (Typ-Regel SR-71, Meldung `trainer-team`); `import-plan.md` (Abschnitt Trainer-Konten, Abschnitt Was der Lauf ausgibt); `archiv/paket-g-plan.md`
+
 ### 2026-10-14 – Kohortensicht: Anzeigename und Foto der Kohortenmitglieder
 
 - **Entscheidung:** Lernende sehen die anderen Lernenden ihrer Kohorte mit Anzeigename (Rufname plus Initial des Nachnamens), der Anzahl und, wenn die Person ein Foto hochgeladen hat, mit dem Foto. Der Upload ist die Freigabe; der Upload-Dialog sagt das ausdrücklich („Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Kohorte sichtbar ist. Du kannst es jederzeit entfernen.“). Nur gleiche Kohorte und gleiche Organisation, nur aktive Einschreibungen. `fn_meine_kohorte()` liefert `person_id`, `anzeigename`, `foto_pfad`; `fn_darf_foto_sehen` bekommt die Kohortenregel. Keine neuen Spalten oder Schalter an `person`.
 - **Begründung:** SR-30 verlangt Namen und Profilbild; die Abgrenzung auf Kohorte und Organisation schützt auch dann, wenn Kohorten später organisationsübergreifend gemischt werden. Ein zusätzlicher Schalter wäre ein zweiter Ort für dieselbe Entscheidung: wer kein Foto hochlädt oder es entfernt, zeigt keins.
-- **Folgen:** Die Datenschutzerklärung sagt heute, das Foto sei „nicht für andere Teilnehmende“ sichtbar. Vor der Veröffentlichung auf Production müssen Abschnitt „Profilfotos“ und ein neuer Abschnitt „Kohortenansicht“ geändert werden (Entwurf in `docs/datenschutz-kohortenansicht-entwurf.md`, Prüfinstanz offen). Wer ein Foto vor dieser Änderung hochgeladen hat, hat unter dem alten Text zugestimmt; der neue Dialogtext und die Datenschutzerklärung müssen vor dem Release dafür sorgen, dass diese Personen die neue Sichtbarkeit kennen (Entscheidung offen: Hinweis beim nächsten Öffnen oder Foto zurücksetzen). Der Name ist ohne Abwahl sichtbar; eine Abwahl gibt es nicht. Keine Trainer-Liste, keine Vorerfahrung, keine Profilseite.
+- **Folgen:** Die Datenschutzerklärung wurde dafür in den Abschnitten „Profilfotos“ und „Kohortenansicht“ geändert (früherer Entwurf in `archiv/datenschutz-kohortenansicht-entwurf.md`). Ein eigenes Verfahren für Personen, die ihr Foto unter dem alten Text („nicht für andere Teilnehmende“) hochgeladen hatten, ist im Repository nicht dokumentiert. Der Name ist ohne Abwahl sichtbar; eine Abwahl gibt es nicht. Keine Trainer-Liste, keine Vorerfahrung, keine Profilseite.
 - **Status:** gültig (Entscheidung Produkt-Lead)
 - **Belegt:** `0034_kohortensicht.sql`; `023_kohortensicht.test.sql`; `access-matrix.md`; SR-30
+
+### 2026-10-14 – Zeitpunkt des Praxisflow-Baus
+
+- **Entscheidung:** Der Praxisflow wird nach dem Release 2 und vor dem Praxisblock des Piloten gebaut; Struktur (Datenmodell, Ablauf, Rechte) und Inhalte (Unterlagen, Kriterien, Gate-Texte) entstehen gemeinsam, der Zeitplan steht in Asana. Auflage für den Bau: Die Fremdeinschätzung und die Freigaben dürfen für Lernende vor Abschluss des Praxistags nicht lesbar sein, entweder über eigene Spalten mit Spaltenrechten oder über Lesen nur per RPC, mit einem pgTAP-Test als Beleg.
+- **Begründung:** Ein Praxisflow-Schnitt hätte in Release 2 nichts sicher hineingebracht, weil die Inhalte fehlten. Ein langlebiger Branch erhöht das Risiko für Production, wenn das Team ihn nicht gemeinsam prüfen kann.
+- **Folgen:** Bis zum Bau bleibt der einfache Praxistag aus Migration `0011`; der Link dorthin hängt am Schalter `PRAXISAUFGABE_LINK` (siehe 2026-10-17). Migrationen für den Bau kommen als kleine, additive Pull Requests zuerst nach `dev`.
+- **Status:** ersetzt: Der Praxisflow ist gebaut (Migrationen 0058–0073, `praxisflow.md`); der einfache Praxistag entfällt (2026-11-09 „Praxisflow: einfacher Ablauf entfällt“)
+- **Belegt:** `archiv/praxisflow-realbau.md` (Abschnitt 4.0 und Rechte-Tabelle); der Beschluss selbst ist **aus Projektdoku übernommen**.
 
 ### 2026-10-16 – Kohorten-Chat gehört der Kohorte, Ausnahme von SR-06
 
@@ -281,7 +329,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** Eine Einheit je Lektion in `fachsprache_einheit`. Inhalt als JSON mit Datenbankprüfung (genau eine richtige Antwort je Quizfrage über den Index `richtig`). Veröffentlichung nur mit fachlicher und sprachlicher Prüfung (Person + Datum); bei geändertem Inhalt oder Titel fällt der Status auf `entwurf` und beide Prüfungen werden geleert, bei unverändertem Inhalt nicht. Bilder im privaten Bucket `fachsprache-bilder` (2 MB, PNG/JPEG/WebP, kein SVG), nur Dateiname im JSON, Alternativtext Pflicht. Lesen wie Lernmaterialien über `fn_kann_lektion_lesen`, Schreiben nur AfCJ admin.
 - **Begründung:** Inhalte für Lernende müssen fachlich und sprachlich geprüft sein; SVG im Bucket wäre ausführbarer Inhalt; keine eigene Lernstand-Tabelle, damit kein Nachweis ohne Regel 6 entsteht.
 - **Folgen:** Einstiege (Stundenplan-Chip, Home-Kästchen), Import-Tab und Seite folgen in eigenen Schritten. Offen: ob Prüfende zwei verschiedene Personen sein müssen, Trainer:innen-Lesezugriff, echter Fortschritt. Datenschutz: Vorlesen über die Sprachausgabe des Browsers vor Livegang in der Erklärung nennen.
-- **Status:** gültig, außer der Prüfpflicht (ersetzt durch den Eintrag „Fachsprache-Einheit: keine Prüfungen in der Datenbank“ vom 2026-10-16)
+- **Status:** gültig, außer der Prüfpflicht (ersetzt durch den Eintrag „Fachsprache-Einheit: keine Prüfungen in der Datenbank“ vom 2026-10-16) und außer „keine eigene Lernstand-Tabelle“ (ersetzt durch den Eintrag „Fachsprache als Warm-up, „erledigt“ gespeichert“ vom 2026-11-27)
 - **Ergänzung 2026-10-16:** Prüfpflicht, Prüfspalten und Prüf-Constraints sind aufgehoben (Beschluss Produkt-Lead, Migration 0053), siehe den Eintrag „Fachsprache-Einheit: keine Prüfungen in der Datenbank“ unten. Der Text oben gilt insoweit nicht mehr.
 - **Belegt:** `0051_fachsprache_einheit.sql`; `025_fachsprache_einheit.test.sql`
 
@@ -298,7 +346,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** Die Oberfläche der Fachsprache-Einheit (Seite `/fachsprache/[einheitId]`, Chip im Stundenplan, Kästchen auf Home) hängt am serverseitigen Schalter `FACHSPRACHE_EINHEIT` (`src/lib/schalter.ts`): an nur mit dem Wert `an`, ohne Variable aus; in Vercel für Preview und Development an, für Production aus. Lektion des Tages ist die Live-Lektion mit Termin an diesem Tag; Tage nur mit Selbstlernen bekommen keinen Einstieg (O2). Home und Stundenplan zeigen nur veröffentlichte Einheiten; AfCJ admin kann einen Entwurf über die direkte URL öffnen, mit dem Banner „Entwurf, für Lernende nicht sichtbar“ (O3). Bilder stehen direkt auf der Karte und lassen sich per Klick vergrößern (O5). Das Quiz ist freiwillig: wählen, „Weiter“ prüft, falsch neu wählen, richtig mit Erklärung, beliebig oft wiederholbar; es speichert nichts, zählt nichts und erzeugt keine competency_evidence (Regel 6), der Abschluss zeigt kein Ergebnis und keinen Ring.
 - **Begründung:** Production soll die Funktion erst nach Prüfung der Inhalte und des Datenschutzes zeigen; ein Schalter ohne `NEXT_PUBLIC_`-Präfix kommt nicht ins Browser-Bundle. Die Fachsprache-Einheit hängt laut Import an der ersten Live-Lektion des Kurses. Prüfende brauchen eine Vorschau, Lernende dürfen keine ungeprüften Inhalte sehen.
 - **Folgen:** Vorlesen nutzt die Stimmen des Browsers; auf Staging dürfen alle Stimmen vorlesen, ob auf Production nur lokale Stimmen erlaubt sind, wird vor dem Einschalten entschieden (O4, Datenschutz Punkt 6). Keine Bibliothek für Komponententests (O6): Regeln als reine Funktionen mit `node --test`, die Oberfläche über den Klicktest. Abfragen (`src/lib/queries/fachsprache.ts`) und Oberfläche folgen, sobald 0051 auf Staging liegt.
-- **Status:** gültig (Entscheidung Produkt-Lead)
+- **Status:** gültig (Entscheidung Produkt-Lead), außer „für Production aus“ (ersetzt durch den Eintrag „Fachsprache auf Production eingeschaltet“ vom 2026-11-27), „es speichert nichts“ und der Platz des Chips in „Flexibel“ (ersetzt durch den Eintrag „Fachsprache als Warm-up, „erledigt“ gespeichert“ vom 2026-11-27); Quizantworten werden weiter nicht gespeichert
 - **Belegt:** `src/lib/schalter.ts`, `src/lib/fachsprache.ts`, `src/lib/fachsprache-quiz.ts` mit Tests; SR-84
 
 ### 2026-10-16 – Fachsprache-Einheit: keine Prüfungen in der Datenbank
@@ -314,13 +362,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Geschäftsführung) Neue Live-Lektionen bekommen den Fragen-Thread automatisch (`chat_aktiv = true`), Selbstlern- und Repository-Lektionen nicht. Bestehende Live-Lektionen werden einmal eingeschaltet. Ausschalten bleibt je Lektion möglich.
 - **Begründung:** Mit dem Import neuer Lektionen (ab 02.11.) fehlte der Thread überall, weil der Standard aus war und ihn niemand einzeln eingeschaltet hatte.
 - **Folgen:** Deutsch/Fachdeutsch und Softskills Coaching hängen als Termine am Kurs, nicht an einer Lektion, und bekommen keinen Thread. Auf Staging gilt das auch für die Demo-Lektionen im Oktober, bei denen der Thread bisher aus war.
-- **Status:** gültig (Entscheidung Geschäftsführung)
+- **Status:** gültig für die Datenbank (Trigger aus 0054 schaltet den Thread an neuen Live-Lektionen ein); auf Production ersetzt durch 2026-11-26 „Fragen-Thread auf Production aus, per Schalter“
 - **Belegt:** `0054_thread_live_standard.sql`; `027_thread_live_standard.test.sql`; `013_lektion_beitrag.test.sql`; SR-74
 
 ### 2026-10-17 – Link zur Praxisaufgabe per Schalter
 
 - **Entscheidung:** (Geschäftsführung) Der Link zur Praxisaufgabe (`/praxistag/[fieldJobId]`) hängt am serverseitigen Schalter `PRAXISAUFGABE_LINK` (`src/lib/schalter.ts`): an nur mit dem Wert `an`, ohne Variable aus. Aus heißt: Stundenplan, Home, Programm-Übersicht und Kompetenzen zeigen die Praxisaufgabe als Text ohne Link; „Zur Praxisaufgabe →“ und „Praxisaufgabe öffnen“ entfallen. Die Seite selbst bleibt über die Adresse erreichbar.
-- **Begründung:** Der Praxisflow wird erst gebaut (Realbau ab 02.11., `docs/praxisflow-realbau.md`); bis dahin soll niemand aus der Plattform hineingeführt werden.
+- **Begründung:** Der Praxisflow wird erst gebaut (Realbau ab 02.11., `archiv/praxisflow-realbau.md`); bis dahin soll niemand aus der Plattform hineingeführt werden.
 - **Folgen:** Ohne gesetzte Variable ist der Link in allen Umgebungen aus. Zum Einschalten in Vercel `PRAXISAUFGABE_LINK=an` je Umgebung setzen und neu deployen.
 - **Status:** gültig (Entscheidung Geschäftsführung)
 - **Belegt:** `src/lib/schalter.ts`, `src/lib/schalter.test.ts`, `src/lib/programm-inhalte.test.ts`; SR-13
@@ -341,53 +389,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig (Entscheidung Geschäftsführung)
 - **Belegt:** `supabase/migrations/0055_scorm_entpackt.sql`, `supabase/tests/database/028_scorm_entpackt_access.test.sql`, `src/lib/scorm-entpackt.ts` mit Tests, `src/lib/queries/scorm-paket.ts`, `src/app/(learner)/content/[lessonId]/medium/route.ts`; `data-model.md` Abschnitt SCORM; SR-50, SR-85; PR #138 (Prüfung im Browser auf Staging)
 
-### 2026-10-05 – Consent neu bewertet: im Pilot kein Cookie-Banner
+### 2026-10-18 – Datenschutzerklärung: Vorlesen, Chat nach Kohortenende, Löschvermerk
 
-- **Entscheidung:** Im Pilot gibt es kein Cookie-Banner und keine gesonderte Einwilligung. Die Plattform setzt nur technisch notwendige Cookies für die Anmeldung; Tracking- und Analysedienste laufen nicht. Beim Onboarding gibt es eine Datenschutzinformation in einfacher Sprache als Information, nicht als Einwilligung. Banner und Einwilligung kommen erst, wenn Analytics eingeführt wird.
-- **Begründung:** Der frühere Beschluss im Playbook (Banner Pflicht) beruhte auf geplantem Tracking, das es nicht gibt. Das ist eine eigene Einschätzung des Teams und **nicht rechtlich bestätigt**; eine Prüfinstanz gibt es noch nicht.
-- **Folgen:** Wer einen Dienst mit Tracking oder Analyse einbaut (auch einen, der Cookies setzt), muss diese Entscheidung vorher neu bewerten; siehe auch die Grundsätze in `design-specifications.md` und die Regel 11 in `CLAUDE.md`.
-- **Status:** gültig; ersetzt den früheren Banner-Beschluss im Playbook (Notion)
-- **Belegt:** `src/app/(rechtliches)/datenschutz/page.tsx` (Abschnitt „Cookies und Session-Management“: nur technisch notwendige Cookies); `package.json` enthält keinen Analytics-Dienst; `src/lib/fachsprache-lesend.test.ts` prüft für die Fachsprache auf Tracking. Der Beschluss selbst ist **aus Projektdoku übernommen** (Planungsstand 05.10.).
-
-### 2026-10-05 – Scope für den Piloten: Datei-Upload und Fragen-Thread an Lektionen
-
-- **Entscheidung:** Im Pilot werden zwei Funktionen mit Personenbezug eingesetzt, jeweils an Lektionen gebunden und bewusst schlank: Lernmaterialien, die das Team an Lektionen hängt (Lernende laden nichts hoch), und der Fragen-Thread je Lektion (siehe 2026-10-07). Der Kohorten-Chat kam später dazu (siehe 2026-10-16).
-- **Begründung:** Beides wurde im Pilot getestet; schlanke Varianten halten den Aufwand und die neuen Datenkategorien klein. Beides macht eine Ergänzung der Datenschutzerklärung nötig (neue Datenkategorien, Sichtbarkeit, Fristen, Löschweg) und berührt das Backup-Konzept, weil Dateien im Storage nicht in der Datenbanksicherung stehen.
-- **Folgen:** Neue Funktionen mit Personendaten oder Dateien brauchen vor dem Livegang eine Ergänzung der Datenschutzerklärung (`datenschutz-offene-punkte.md`) und eine Prüfung des Löschwegs (`loeschweg.md`). Der Aufwand je Funktion war eine Annahme, nicht gemessen.
+- **Entscheidung:** (Geschäftsführung) Das Vorlesen in den Fachsprache-Übungen nutzt alle Stimmen des Browsers, auch Online-Stimmen des Browser-Anbieters (kein Umbau auf nur lokale Stimmen). Lernende lesen den Kohorten-Chat nach dem Ende der Kohorte weiter. Löscht eine Person einen eigenen Beitrag, nennt der Löschvermerk die Person; den Vermerk sieht nur das Admin-Team.
+- **Begründung:** Für den Start am 02.11.2026 sollte die Datenschutzerklärung den gebauten Stand beschreiben, ohne die Funktionen umzubauen.
+- **Folgen:** Die Datenschutzerklärung nennt alle drei Punkte. Die Entscheidungen zum Löschweg vom selben Tag stehen in `loeschweg.md`.
 - **Status:** gültig
-- **Belegt:** `lernmaterialien-upload.md` (nur AfCJ lädt hoch), `fragen-thread.md`, Migrationen `0023`, `0024`, `0050`; `runbook.md` Abschnitt Backup (Storage nicht gesichert). Der Beschluss selbst ist **aus Projektdoku übernommen** (Planungsstand 05.10.).
-
-### 2026-10-14 – Zeitpunkt des Praxisflow-Baus
-
-- **Entscheidung:** Der Praxisflow wird nach dem Release 2 und vor dem Praxisblock des Piloten gebaut; Struktur (Datenmodell, Ablauf, Rechte) und Inhalte (Unterlagen, Kriterien, Gate-Texte) entstehen gemeinsam, der Zeitplan steht in Asana. Auflage für den Bau: Die Fremdeinschätzung und die Freigaben dürfen für Lernende vor Abschluss des Praxistags nicht lesbar sein, entweder über eigene Spalten mit Spaltenrechten oder über Lesen nur per RPC, mit einem pgTAP-Test als Beleg.
-- **Begründung:** Ein Praxisflow-Schnitt hätte in Release 2 nichts sicher hineingebracht, weil die Inhalte fehlten. Ein langlebiger Branch erhöht das Risiko für Production, wenn das Team ihn nicht gemeinsam prüfen kann.
-- **Folgen:** Bis zum Bau bleibt der einfache Praxistag aus Migration `0011`; der Link dorthin hängt am Schalter `PRAXISAUFGABE_LINK` (siehe 2026-10-17). Migrationen für den Bau kommen als kleine, additive Pull Requests zuerst nach `dev`.
-- **Status:** gültig
-- **Belegt:** `praxisflow-realbau.md` (Abschnitt 4.0 und Rechte-Tabelle); der Beschluss selbst ist **aus Projektdoku übernommen**.
-
-### 2026-10-12 – Uhrzeit des Praxistags (SR-13)
-
-- **Entscheidung:** Die Uhrzeit eines Praxistags steht als `field_job.start` und `field_job.ende` (`time`, Berliner Ortszeit, Namen wie bei `live_session`). Beide Werte oder keiner, `ende` nach `start`; ohne Werte zeigt die Oberfläche den Praxistag ganztägig ohne Uhrzeit. Der Ort bleibt `standort` (Freitext).
-- **Begründung:** `field_job` ist schon pro lernender Person, und ein Praxistag kann auch im eigenen Betrieb mit eigener Zeit stattfinden. Ein Praxistag, der für die ganze Kohorte gleich ist, bekommt in jeder Zeile dieselben Werte, wie schon das Datum. Keine eigene Kohorten-Tabelle und nicht an `field_job_type`, denn der Typ ist die Aufgabe, nicht der Termin.
-- **Folgen:** Lernende lesen die neuen Spalten mit der eigenen Zeile und schreiben weiter nur die drei Felder aus dem Eintrag vom 2026-09-11. Die Zeiten setzt AfCJ im Dashboard oder per SQL wie die übrigen Praxistag-Daten.
-- **Status:** gültig
-- **Belegt:** `0026_field_job_uhrzeit.sql`; `015_field_job_uhrzeit.test.sql`; `data-model.md` (Eintrag 2026-10-12 zu `field_job`); `access-matrix.md` (Zeile „Field job“, Eintrag 2026-10-12); SR-13
-
-### 2026-10-12 – Reihenfolge der Kompetenzschritte und Programmfilter der Kompetenzseite (SR-69, SR-70)
-
-- **Entscheidung:** Die Reihenfolge der Kompetenzschritte steht als `competency_competency_step.reihenfolge`, nicht an `competency_step`. Sie ist Pflichtfeld, größer als 0 und je Kompetenz eindeutig; die Eindeutigkeit wird erst am Ende der Transaktion geprüft (deferrable), damit sich Positionen tauschen lassen. Neue Zuordnungen brauchen deshalb immer eine Position. Die Kompetenzseite zeigt nur Kompetenzen des Programms der aktiven Einschreibung, über `competency_programme`.
-- **Begründung:** Derselbe Schritt kann in verschiedenen Kompetenzen an verschiedener Stelle stehen. Die Programmzuordnung ist die N:M-Tabelle aus dem Eintrag vom 2026-09-23.
-- **Folgen:** Der Backfill bei der Migration ordnete nach Lehrplan: (Modul, Kurs, Lektion) der frühesten zugeordneten Lektion, Praxisschritte nach den Theorieschritten ihres Moduls und dann nach `field_job_type.reihenfolge`, Schritte ohne Zuordnung ans Ende, dann nach Name. Die Anzeige sortiert danach (`src/lib/queries/competencies.ts`).
-- **Status:** gültig
-- **Belegt:** `0027_competency_step_reihenfolge.sql`; `016_competency_step_reihenfolge.test.sql`; `data-model.md` (Eintrag 2026-10-12 zu `reihenfolge`); für den Programmfilter `src/app/(learner)/kompetenzen/page.tsx`. Im Repo gibt es für den Programmfilter keine eigene datierte Entscheidung, nur den Code; das Datum gilt für `reihenfolge`.
-
-### 2026-10-13 – Import-Regeln: Typ-Regel SR-71, eine Trainer:in je Termin, Trainer-Konten im Dashboard
-
-- **Entscheidung:** (1) Die Typ-Regel SR-71 gilt auch für den Plan-Import: Die Analyse der Excel meldet Zuordnungen, die sie ausschließt (theoretische Teilschritte an Aufträgen, praktische an Theorietagen). (2) Je Termin gilt genau eine Trainer:in; ein Team-Eintrag mit zwei Trainer:innen wird nicht als Person angelegt, es gilt die erste, und die betroffenen Termine stehen in der Ausgabe unter `trainer-team`. (3) Der Import legt keine Trainer-Konten an: Das Auth-Konto entsteht im Dashboard, das Skript verknüpft nur die `person` mit der Rolle `trainer`.
-- **Begründung:** (1) Typ-Homogenität, siehe 2026-09-23. (2) Je Termin ist nur eine Person gespeichert, Vertretungen kommen vor (Eintrag 2026-10-13, E3). (3) Es gibt keine Admin-Oberfläche, Admin-Arbeit läuft in Supabase (Eintrag 2026-09-09), und das Skript schreibt nie in `auth.users`.
-- **Folgen:** Fehlt ein Konto oder eine Zeile in der Trainer-Datei, entstehen die Termine ohne Trainer:in und werden gemeldet; ein späterer Lauf trägt sie nach. `import-plan.md` und `paket-g-plan.md` führen die Regel zu Team-Einträgen mit dem Datum 14.10.
-- **Status:** gültig
-- **Belegt:** `scripts/import-plan/plan.mjs` (Typ-Regel SR-71, Meldung `trainer-team`); `import-plan.md` (Abschnitt Trainer-Konten, Abschnitt Was der Lauf ausgibt); `paket-g-plan.md`
+- **Belegt:** `src/app/(rechtliches)/datenschutz/page.tsx`; vorher geführt in `archiv/datenschutz-offene-punkte.md`
 
 ### 2026-11-03 – Branch-Schutz: was technisch erzwungen wird
 
@@ -434,7 +442,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Die Trainer:innen sind beim Prüfen vor Ort dabei; eine Sicht für weitere Personen bringt im Pilot keinen Nutzen und vergrößert den Datenschutzumfang. Bis zum Abschluss lassen sich falsche Dateien korrigieren, danach bleiben sie Teil der Zusammenfassung (SR-90).
 - **Folgen:** Privater Bucket mit Pfad je lernender Person; Storage-Policies nur für die eigene `auth.uid()`; erreichbar sind die Dateien sonst nur über den Supabase-Zugang des Projekts. Die Datenschutzerklärung (Abschnitt „Uploads“) wird vor dem Einsatz ergänzt.
 - **Status:** gültig
-- **Belegt:** SR-88, `praxisflow-realbau.md` (Abschnitte 5.2 und 7)
+- **Belegt:** SR-88, `archiv/praxisflow-realbau.md` (Abschnitte 5.2 und 7)
 
 ### 2026-11-06 – Praxisflow im Pilot: Codewort, Einschätzung und automatische Verifizierung
 
@@ -442,7 +450,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Prüfen und Bewerten finden im Pilot immer mit der Trainer:in vor Ort statt; das ersetzt die nachträgliche Verifizierung. Die Größenordnung (313 geplante Praxistage auf Production am 06.11.2026, gezählt nur lesend) wäre von Hand nicht zu verifizieren. Ein Codewort je Kohorte ist für die Trainer:innen am einfachsten.
 - **Folgen:** Regel 6 in `CLAUDE.md` bleibt gültig: Nachweise entstehen weiter über eine Verifizierung, die hier das System anlegt. Ohne zugeordnete Trainer:in am Praxistag entsteht keine Verifizierung; Trainer:innen müssen vor der Praxisphase als Personen mit Rolle `trainer` angelegt und den Praxistagen zugeordnet sein. Was Lernende nach einem durchgefallenen K.-o.-Kriterium tun, regelt der Eintrag vom 2026-11-09. Die Verifizierung nach dem Pilot (automatisiert oder über eine Trainer-Ansicht) ist nicht entschieden.
 - **Status:** gültig, außer Punkt (1) zu den Freigaben und der Pflicht zu drei Einschätzungen (ersetzt durch den Eintrag vom 2026-11-09 „Praxisflow nach dem Feedback der Trainer:innen“)
-- **Belegt:** SR-03, SR-65, SR-66 (Stage Later), SR-89, `praxisflow-realbau.md` (Abschnitte 5 und 8)
+- **Belegt:** SR-03, SR-65, SR-66 (Stage Later), SR-89, `archiv/praxisflow-realbau.md` (Abschnitte 5 und 8)
 
 ### 2026-11-06 – Praxisflow: Trainer-Einschätzung nur mit Codewort im selben Schritt
 
@@ -515,6 +523,78 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Werte nur im Dashboard (`runbook.md`, Abschnitt 7), nicht im Code; Datenschutzerklärung und TOM (`verarbeitungsverzeichnis.md`) nennen die Dauer. Eine kürzere Dauer nur für Trainer:innen, die künftig Ergebnisse je Person sehen (SR-100), ginge nur über eigene Logik in der App und ist nicht Teil davon.
 - **Status:** gültig
 - **Belegt:** SR-99
+
+### 2026-11-27 – Fachsprache als Warm-up, „erledigt“ gespeichert
+
+- **Entscheidung:** (Produkt-Lead) Die Fachsprache-Einheit des Tages steht zu Beginn des Tages: Tagesansicht als erste Zeile „Zum Start: Fachsprache“ über dem Zeitraster, Wochenansicht in der Zeile „Start“, Home vor dem Live-Termin. Wer sie bis zum Ende durcharbeitet, ist in der Datenbank als „erledigt“ gespeichert (einmal je Person und Einheit), damit der Haken auf allen Geräten erscheint. Den Stand sieht nur die Person selbst; Trainer:innen nicht.
+- **Begründung:** Sprache ist im Pilot eine Hürde (3 von 8 finden die Wörter zu schwer); als Einstieg in den Unterrichtstag soll die Einheit sichtbar vorne stehen statt in „Flexibel“. Ein Haken nur im Browser hätte auf dem zweiten Gerät gefehlt.
+- **Folgen:** Löst „Fachsprache steht mit in Flexibel“ (2026-10-17) und den Satz „speichert keinen Lernstand“ aus SR-84 ab. Migration 0074 mit eigener Tabelle; kein `unit_progress`, keine `competency_evidence` (Regel 6). Datenschutzerklärung und Verarbeitungsverzeichnis nennen den Stand.
+- **Status:** gültig
+- **Belegt:** SR-84
+
+### 2026-11-27 – Fachsprache auf Production eingeschaltet
+
+- **Entscheidung:** (Produkt-Lead) Der Schalter `FACHSPRACHE_EINHEIT` steht in Vercel in allen Umgebungen auf `an`, auch in Production. Lernende sehen veröffentlichte Fachsprache-Einheiten; Entwürfe bleiben unsichtbar.
+- **Begründung:** Die Fachsprache-Einheiten sind auf Production veröffentlicht; Warm-up, Vokabelklick und Glossar bauen auf ihnen auf und sollen mit dem nächsten Release ohne weiteren Schaltvorgang sichtbar sein.
+- **Folgen:** Löst „für Production aus“ aus dem Eintrag vom 2026-10-16 ab. Stand des Schalters je Umgebung in `umgebungen.md`. Das Vorlesen nutzt auch auf Production alle Stimmen des Browsers; das hat die Geschäftsführung am 18.10.2026 entschieden (O4, `archiv/datenschutz-offene-punkte.md`), die Datenschutzerklärung nennt es im Abschnitt „Fachsprache-Übungen“.
+- **Status:** gültig
+- **Belegt:** SR-84
+
+### 2026-11-27 – Vokabelklick aus den Fachsprache-Einheiten des Moduls, Glossar der Woche
+
+- **Entscheidung:** (Produkt-Lead) Fachwörter werden einmal gepflegt, in den Wortkarten der Fachsprache-Einheiten, und dreifach genutzt: Einheit, Vokabelklick (SR-24) und Glossar der Woche (SR-101). Der Vokabelklick markiert in nativen Selbstlern-Lektionen die Wörter aller veröffentlichten Einheiten des Moduls; weitere Schreibweisen kommen aus der neuen optionalen Excel-Spalte „Formen“. Das Glossar druckt die Wörter einer Stundenplan-Woche alphabetisch, ohne Bilder.
+- **Begründung:** Lernende wünschen Worterklärungen (3 von 8 finden die Wörter zu schwer, 7 von 8 übersetzen selbst) und lernen auf Papier (UN-66). Keine doppelte Pflege für die Learning Designer.
+- **Folgen:** Keine Migration (zusätzliches Feld `formen` im JSON ist erlaubt). Markiert wird nur, was genau so im Lektionstext steht; SCORM-Pakete im Player (auch H5P) bekommen keine Markierung. Kein Tracking von Klicks oder Drucken.
+- **Status:** gültig
+- **Belegt:** SR-24, SR-101
+
+### 2026-11-27 – YouTube-Videos in Lektionen mit Zwei-Klick
+
+- **Entscheidung:** (Produkt-Lead) YouTube-Videos laufen direkt in der Lektion, unter dem Lektionsinhalt im Abschnitt „Video“. Angelegt werden sie wie andere Links (Link-Eintrag an der Lektion, `scripts/sql/lernmaterial_anlegen.sql`); eine YouTube-Adresse wird automatisch als Video gezeigt. Bis zum Klick auf „Video laden“ wird nichts von YouTube geladen; danach läuft das Video über youtube-nocookie.com mit Untertiteln (Deutsch bevorzugt). „Auf YouTube öffnen“ bleibt als Alternative.
+- **Begründung:** Learning Design nutzt Erklärvideos; Lernende sollen sie ohne Wechsel der Seite und mit Untertiteln sehen (Sprachhürde). Ohne Klick keine Datenübertragung an Google, damit keine Einwilligung vorab nötig ist.
+- **Folgen:** Keine Migration. YouTube-Links stehen nicht mehr in „Unterlagen“ und zählen im Stundenplan und auf Home nicht als Unterlage. Datenschutzerklärung (Abschnitt „Videos von YouTube“) und Verarbeitungsverzeichnis (Tätigkeit 6a) nennen die Einbindung; nicht rechtlich geprüft. Kein Tracking, wer ein Video lädt. Massen-Anlage per Excel-Import ist eine eigene Asana-Karte.
+- **Status:** gültig
+- **Belegt:** SR-102
+
+### 2026-11-27 – Wartungsseite per Schalter umgesetzt
+
+- **Entscheidung:** (Geschäftsführung 18.10.2026, umgesetzt 27.11.2026) Die App lässt sich im Notfall vom Netz nehmen: Mit `WARTUNG=an` in Vercel Production und neuem Deployment beantwortet die Middleware jede Anfrage mit einer festen Wartungsseite (Status 503). Impressum, Datenschutz und Barrierefreiheit bleiben erreichbar.
+- **Begründung:** Bei einem Datenschutzvorfall (Runbook Abschnitt 6) muss die Geschäftsführung die App ohne Entwickler:in abschalten können. Die Wartungsseite ist fertiges HTML ohne Login und ohne Datenbank, damit sie auch steht, wenn der Fehler dort liegt. Die Pflichtseiten laufen wie bisher (SR-60); ihre Umleitung auf /login für geschützte Seiten ist im Wartungsfall bewusst durch die Wartungsseite ersetzt.
+- **Folgen:** Schalter in `src/lib/schalter.ts`, Seite in `src/lib/wartungsseite.ts`, Prüfung in `middleware.ts`. Kein Verhalten im Alltag (Production `WARTUNG=aus`). Betriebsthema ohne SR.
+- **Status:** gültig
+- **Belegt:** keine SR (Betrieb)
+
+### 2026-11-30 – Trainer-Rechte aus Migration 0032 bleiben, Ausbau für die Trainer-Übersicht
+
+- **Entscheidung:** (Produkt-Lead) Die Rechte aus 0032 bleiben bestehen, obwohl SR-82 (Praxisberichte prüfen) entfällt: Trainer:innen lesen für Kohorten mit eigenem Termin Kohorte, Plan, Einschreibungen, Praxisaufträge und Praxisberichte und dürfen Anwesenheit und Bestätigungen anlegen. Sie werden für eine geplante Trainer-Übersicht ausgebaut.
+- **Begründung:** Die Trainer-Übersicht braucht diese Rechte; sie zurückzunehmen und kurz danach neu einzuführen wäre doppelte Arbeit.
+- **Folgen:** Keine Migration. `access-matrix.md` beschreibt die Trainer-Spalte nach dem Code. Umfang und Termin der Trainer-Übersicht stehen in Asana; neue Rechte (etwa Lernfortschritt lesen) brauchen eine SR und eine Migration mit RLS-Test.
+- **Status:** gültig
+- **Belegt:** `0032_trainer_anwesenheit_pruefung.sql`; `access-matrix.md`
+
+### 2026-11-30 – Demo-SCORM-Zuordnungen auf Production entfernt
+
+- **Entscheidung:** (Produkt-Lead) Die 9 Zuordnungen des Platzhalter-Pakets „DEMO (temporär)“ zu unveröffentlichten Selbstlern-Lektionen werden auf Production gelöscht (nur die Zeilen in `scorm_package`). Lektionen, Termine und Fortschritt bleiben. Auf Staging bleiben die Zuordnungen als Testdaten.
+- **Begründung:** Die Zuordnungen waren nur für die Demo gedacht; ohne sie kann eine dieser Lektionen nicht versehentlich mit dem Platzhalter veröffentlicht werden. Keine andere Tabelle verweist auf `scorm_package`.
+- **Folgen:** Die Zip-Datei des Platzhalters bleibt im Speicher, ohne Zuordnung. Echte Pakete für diese Lektionen kommen wie gewohnt über `scorm-einspielen.md`.
+- **Status:** gültig
+- **Belegt:** **aus Projektdoku übernommen** (Datenänderung auf Production mit Probelauf und Freigabe der Produkt-Lead, nicht im Repo)
+
+### 2026-11-30 – Fragen-Thread aus der Datenschutzerklärung, Beiträge auf Production gelöscht
+
+- **Entscheidung:** (Produkt-Lead) Der Fragen-Thread in Lektionen wird vorerst nicht genutzt. Die 3 auf Production gespeicherten Beiträge werden gelöscht, und der Abschnitt „Fragen und Antworten zu Lektionen“ fällt aus der Datenschutzerklärung.
+- **Begründung:** Die Datenschutzerklärung soll nur beschreiben, was die Plattform tatsächlich verarbeitet. Ohne gespeicherte Beiträge und bei ausgeschaltetem Thread gibt es dazu nichts mehr zu erklären.
+- **Folgen:** Der Code des Threads bleibt; der Schalter `FRAGEN_THREAD=aus` bleibt auf Production (`umgebungen.md`). Wird der Thread auf Production wieder eingeschaltet, muss vorher die Datenschutzerklärung ergänzt werden. Verarbeitungsverzeichnis Tätigkeit 5 nennt nur noch den Kohorten-Chat.
+- **Status:** gültig
+- **Belegt:** `src/app/(rechtliches)/datenschutz/page.tsx`; Datenänderung auf Production mit Probelauf und Freigabe der Produkt-Lead (nicht im Repo)
+
+### 2026-11-30 – Konten im Supabase-Dashboard, keine Einladungsmail
+
+- **Entscheidung:** (Produkt-Lead) Konten für Lernende und Trainer:innen werden im Supabase-Dashboard angelegt („Create new user“ mit „Auto Confirm User“). Einladungslinks aus dem Dashboard und `scripts/invite-learner.mjs` werden nicht benutzt. Lernende und Trainer:innen melden sich selbst per Magic Link an.
+- **Begründung:** Einladungslinks funktionieren in der App nicht: Der Rückkehrpunkt `src/app/auth/callback` liest nur den Parameter `code`.
+- **Folgen:** Ablauf in `lernende-anlegen.md`; Hinweis im Runbook, Abschnitt 7.
+- **Status:** gültig
+- **Belegt:** `src/app/auth/callback/route.ts`; `lernende-anlegen.md`
 
 ## Offene technische Schulden
 

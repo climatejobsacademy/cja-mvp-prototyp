@@ -37,7 +37,6 @@ export type Rolle = "learner" | "afcj_admin" | "trainer"; // trainer seit 0030 (
 export type CourseTyp = "synchron" | "asynchron";
 export type ContentType = "scorm" | "live" | "repository";
 export type LessonResourceTyp = "datei" | "link";
-export type CompetencyQuelle = "TQ-ARP" | "EFKffT" | "EFK-EE";
 // Woche (Tabelle module, seit 0028)
 export type Wochentyp = "theorie" | "praxis";
 export type WochenLage = "online" | "praesenz" | "betrieb";
@@ -140,6 +139,17 @@ type FachspracheEinheitRow = Flatten<
     inhalt: Json; // Form: src/lib/fachsprache.ts (parseInhalt), Bilder im Bucket fachsprache-bilder
     inhalt_version: number;
     status: FachspracheEinheitStatus;
+  }
+>;
+
+// SR-84 (0074): Fachsprache-Einheit von einer Person bis zum Ende durchgearbeitet.
+type FachspracheErledigtRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    learner_id: string;
+    einheit_id: string;
+    erledigt_am: string;
   }
 >;
 
@@ -356,24 +366,14 @@ type CompetencyRow = Flatten<
     id: string;
     name: string;
     kompetenzbereich: string;
-    /**
-     * @deprecated Seit 0020 (SR-70) nicht mehr als Programm-Zuordnung lesen --
-     * die läuft über `competency_programme` (N:M). Spalte entfällt mit der
-     * Drop-Column-Folgemigration.
-     */
-    quelle: CompetencyQuelle;
+    // competency.quelle mit 0075 entfernt; Programm-Zuordnung über competency_programme (0020).
   }
 >;
 
 type CompetencyStepRow = Flatten<
   Timestamps & {
     id: string;
-    /**
-     * @deprecated Seit 0019 (SR-69) nicht mehr lesen -- Zuordnung zur
-     * Kompetenz läuft über `competency_competency_step` (N:M). Spalte
-     * entfällt mit der Drop-Column-Folgemigration.
-     */
-    competency_id: string;
+    // competency_step.competency_id mit 0075 entfernt; Zuordnung über competency_competency_step.
     name: string;
     typ: CompetencyStepTyp;
     nachweistyp: "binär";
@@ -708,6 +708,7 @@ export type Database = {
         >,
         Partial<FachspracheEinheitRow>
       >;
+      fachsprache_erledigt: Table<FachspracheErledigtRow, never, never>;
       person: Table<
         PersonRow,
         Flatten<
@@ -868,7 +869,7 @@ export type Database = {
       >;
       competency: Table<
         CompetencyRow,
-        Flatten<Partial<Timestamps> & { id?: string; name: string; kompetenzbereich: string; quelle: CompetencyQuelle }>,
+        Flatten<Partial<Timestamps> & { id?: string; name: string; kompetenzbereich: string }>,
         Partial<CompetencyRow>
       >;
       competency_step: Table<
@@ -876,7 +877,6 @@ export type Database = {
         Flatten<
           Partial<Timestamps> & {
             id?: string;
-            competency_id: string;
             name: string;
             typ: CompetencyStepTyp;
             nachweistyp?: "binär";
@@ -1219,6 +1219,7 @@ export type Database = {
       fn_praxis_codewort_entsperren: { Args: { p_job: string; p_gate: PraxisGate }; Returns: undefined };
       // 0061 (SR-89, SR-03): Einschätzung speichern, Abschluss mit automatischer Verifizierung.
       fn_praxis_ereignis_melden: { Args: { p_job: string; p_ereignisse: unknown }; Returns: number };
+      fn_fachsprache_erledigt_setzen: { Args: { p_einheit: string }; Returns: boolean };
       fn_praxis_einschaetzen: {
         Args: { p_job: string; p_rolle: "selbst" | "peer"; p_werte: Record<string, number> };
         Returns: PraxisFortschritt;

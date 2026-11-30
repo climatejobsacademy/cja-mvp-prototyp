@@ -1,5 +1,8 @@
 # Datenschutzerklärung: offene Punkte
 
+> **Archiviert am 30.11.2026.** Arbeitsliste zur Datenschutzerklärung aus dem Oktober 2026. Die Entscheidungen der Geschäftsführung vom 18.10.2026 stehen jetzt in `decisions.md`; noch offene Punkte werden in Asana geführt. Diese Datei wird nicht mehr gepflegt.
+
+
 Stand 14.10.2026. Zur Fassung der Datenschutzerklärung mit Kohortenansicht (SR-30), Sichtbarkeit der Fotos und Beiträge und manuellem Löschweg (Branch `docs/dse-kohortensicht`). Das Datum bei „Stand dieser Erklärung“ ist **nicht** geändert; die Produkt-Lead setzt es beim Merge (Punkt 9).
 
 ## Die neun Punkte

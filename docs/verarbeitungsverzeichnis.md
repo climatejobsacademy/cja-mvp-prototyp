@@ -1,6 +1,6 @@
 # Verzeichnis der Verarbeitungstätigkeiten (Art. 30 DSGVO): Lernplattform
 
-Stand 18.10.2026 · **Entwurf** (Geschäftsführung mit Claude), keine rechtliche Prüfung. Abgeleitet aus `docs/data-model.md`, `docs/access-matrix.md`, der Datenschutzerklärung (`src/app/(rechtliches)/datenschutz/page.tsx`), `docs/loeschweg.md` und `docs/runbook.md`.
+Erstellt von der Geschäftsführung mit Claude, ohne rechtliche Prüfung. Abgeleitet aus `docs/data-model.md`, `docs/access-matrix.md`, der Datenschutzerklärung (`src/app/(rechtliches)/datenschutz/page.tsx`), `docs/loeschweg.md` und `docs/runbook.md`.
 
 Gilt für die Lernplattform learn.climatejobsacademy.com (Production, Supabase Frankfurt). Staging enthält keine echten Personen und ist nicht Teil des Verzeichnisses. Werkzeuge rund um den Pilot (Microsoft Teams, Google Drive) stehen vorläufig unter 9 und 10. Ein Gesamtverzeichnis der Akademie gibt es noch nicht (Stand 18.10.2026); dieses Verzeichnis ist der Anfang und wird nach dem Pilot um die übrigen Tätigkeiten der Akademie (z. B. Buchhaltung, Bewerbungen) erweitert.
 
@@ -11,7 +11,7 @@ Gilt für die Lernplattform learn.climatejobsacademy.com (Production, Supabase F
 | Verantwortliche Stelle | Akademie für Klimajobs UG (haftungsbeschränkt), vertreten durch die Geschäftsführung; Anschrift und Kontakt siehe Impressum |
 | Gemeinsam Verantwortliche | keine für die Plattform; für Microsoft Teams ggf. der Partner (Art. 26 DSGVO, zu klären, siehe Tätigkeit 9) |
 | Datenschutzbeauftragte:r | keine:r benannt; nicht verpflichtend, weil weniger als 20 Personen ständig mit der Verarbeitung personenbezogener Daten beschäftigt sind (§ 38 BDSG, Bestätigung Geschäftsführung 18.10.2026) |
-| Auftragsverarbeiter (Art. 28 DSGVO) | Supabase Pte. Ltd., Singapur (Datenbank, Login, Dateispeicher; Server in der EU, Frankfurt; DPA Version 1 vom 01.08.2026, gilt ohne gesonderte Unterschrift), Vercel Inc., USA (Hosting; Funktionen in Frankfurt, weltweites Netzwerk), Brevo GmbH, Berlin (Versand der Login-Mails; EU-Rechenzentren, Unterauftragsverarbeiter z. B. Cloudflare) |
+| Auftragsverarbeiter (Art. 28 DSGVO) | Supabase Pte. Ltd., Singapur (Datenbank, Login, Dateispeicher; Server in der EU, Frankfurt; DPA Version 1 vom 01.08.2026, gilt ohne gesonderte Unterschrift), Vercel Inc., USA (Hosting; Funktionen in Frankfurt, weltweites Netzwerk), Brevo GmbH, Berlin (Versand der Login-Mails; Hosting laut Unterauftragnehmerliste bei OVH in Frankreich und Deutschland und Google Cloud in Belgien, abgeglichen mit der Notion-Seite „Wie wir es betreiben“ am 27.11.2026) |
 | Drittlandübermittlung (Art. 30 Abs. 1 lit. e) | **Vercel Inc. (USA):** zertifiziert nach dem EU-US Data Privacy Framework, also Angemessenheitsbeschluss (Art. 45 DSGVO); zusätzlich Standardvertragsklauseln im DPA. **Supabase:** Daten auf Servern in Frankfurt; mögliche Zugriffe aus dem Drittland abgesichert über Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO, Durchführungsbeschluss (EU) 2021/914) im DPA; Risikoanalyse (Transfer Impact Assessment) in `docs/tia-supabase.md`. **Unterauftragsverarbeiter von Brevo:** Standardvertragsklauseln bzw. Data Privacy Framework laut Brevo. |
 | Technische und organisatorische Maßnahmen | siehe Abschnitt „TOM“ am Ende |
 
@@ -76,22 +76,33 @@ Seit Migration 0058–0068 (SR-64, SR-65, SR-88 bis SR-92, SR-03). Technischer S
 - **Empfänger:** Lernende derselben Kohorte und derselben Partnerorganisation; Fotos der Trainer:innen sehen ihre Lernenden; Team der Akademie.
 - **Löschfrist:** Foto jederzeit selbst entfernbar; sonst wie Tätigkeit 1 (Datei im Speicher wird beim Löschen des Kontos von Hand entfernt).
 
-### 5. Kohorten-Chat und Fragen-Thread (nur wenn eingeschaltet)
+### 5. Kohorten-Chat (nur wenn für die Kohorte eingeschaltet)
 
-- **Zweck:** Austausch in der Kohorte, Fragen zu Lektionen, Ankündigungen.
+Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); die dort gespeicherten Beiträge sind gelöscht (`decisions.md`, 2026-11-30). Er ist deshalb keine Verarbeitungstätigkeit der Plattform.
+
+- **Zweck:** Austausch in der Kohorte, Ankündigungen.
 - **Betroffene:** Lernende, Trainer:innen, Team der Akademie.
-- **Daten:** Text der Nachricht oder des Beitrags, Zeitpunkt, Kanal bzw. Lektion, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Löschvermerk ohne Text.
+- **Daten:** Text der Nachricht, Zeitpunkt, Kanal, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Löschvermerk ohne Text.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** alle Lernenden der Kohorte (über Partnerorganisationen hinweg), Trainer:innen der Kohorte bzw. Moderierende, Team der Akademie; Löschvermerke nur das Team.
-- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Beim Löschen eines Kontos werden Text **und** Name der Beiträge entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
+- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Beim Löschen eines Kontos werden Text **und** Name der Nachrichten entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
 
 ### 6. Fachsprache-Übungen (nur wenn eingeschaltet)
 
 - **Zweck:** Lernen der Fachsprache.
 - **Betroffene:** Lernende.
-- **Daten:** keine personenbezogenen Daten gespeichert (Quiz wird nicht gespeichert). Beim Vorlesen kann der Browser den Übungstext und Verbindungsdaten an den Browser-Anbieter senden (nicht durch die Akademie veranlasst).
+- **Daten:** gespeichert wird nur, dass eine Person eine Einheit bis zum Ende durchgearbeitet hat, mit Zeitpunkt (`fachsprache_erledigt`, SR-84, 0074); sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen. Quizantworten werden nicht gespeichert. Beim Vorlesen kann der Browser den Übungstext und Verbindungsdaten an den Browser-Anbieter senden (nicht durch die Akademie veranlasst).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
-- **Löschfrist:** entfällt.
+- **Löschfrist:** mit dem Konto der Person (`on delete cascade`, `loeschweg.md`).
+
+### 6a. Videos von YouTube in Lektionen (SR-102)
+
+- **Zweck:** Erklärvideos direkt in der Lektion zeigen.
+- **Betroffene:** Lernende, die ein Video laden.
+- **Daten:** Die Plattform speichert nichts dazu, auch nicht, wer ein Video lädt. Erst nach dem Klick auf „Video laden“ überträgt der Browser IP-Adresse, aufgerufene Seite und technische Angaben zu Browser und Gerät an YouTube (erweiterter Datenschutzmodus, youtube-nocookie.com); vorher wird nichts von YouTube geladen.
+- **Rechtsgrundlage:** Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
+- **Empfänger:** Google Ireland Limited (eigene Verantwortung von YouTube, kein Auftragsverarbeiter); Übermittlung in die USA möglich (Google ist nach dem EU-US Data Privacy Framework zertifiziert).
+- **Löschfrist:** bei der Plattform nichts gespeichert; bei YouTube nach dessen Vorgaben.
 
 ### 7. Betrieb, Sicherheit und Backups
 
@@ -120,7 +131,7 @@ Seit Migration 0058–0068 (SR-64, SR-65, SR-88 bis SR-92, SR-03). Technischer S
 - **Verantwortlich:** Der Teams-Bereich gehört dem Partner. Die Akademie stellt den Link bereit, ihre Trainer:innen leiten die Termine, und sie bestätigt die Anwesenheit auf der Plattform (ggf. anhand der Teams-Liste) für eigene Zwecke. Damit liegt wahrscheinlich eine gemeinsame Verantwortlichkeit (Art. 26 DSGVO) vor; zu klären.
 - **Empfänger:** Microsoft (Auftragsverarbeiter des Partners).
 - **Löschfrist:** nach den Vorgaben des Partners.
-- **Offen:** Mit dem Partner klären (Termin 29.10.2026), wer wofür verantwortlich ist, und eine Vereinbarung nach Art. 26 DSGVO schließen bzw. die Rollen schriftlich festhalten.
+- **Klärung mit dem Partner** (wer wofür verantwortlich ist, Vereinbarung nach Art. 26 DSGVO): Asana-Karte „Datenschutz: Verarbeitungsverzeichnis erweitern und Teams-Verantwortung mit dem Partner klären“.
 
 ### 10. Ablage in Google Drive (vorläufig, außerhalb der Plattform)
 
@@ -144,11 +155,13 @@ Seit Migration 0058–0068 (SR-64, SR-65, SR-88 bis SR-92, SR-03). Technischer S
 - **Änderungen:** Datenbank nur über geprüfte Migrationen, Release mit Probelauf, getippter Freigabe, automatischen Tests (Pflicht-Checks auf `main`) und Prüfung auf Staging; eine Zweitfreigabe durch eine zweite Person ist vorerst keine Pflicht (`docs/release.md`, `docs/decisions.md` 2026-11-04).
 - **Zugänge des Teams:** eigene Konten in Supabase und GitHub; Vercel und Brevo als geteilte Konten (Zwei-Faktor-Anmeldung für Brevo nach dem Start).
 
-## Offen
+## Offene Aufgaben
 
-- Auftragsverarbeitungsverträge: die aktuellen DPAs von Supabase, Vercel und Brevo als PDF mit Datum ablegen (Geschäftsführung, 18.10.2026).
-- Nach dem Pilot: dieses Verzeichnis um die übrigen Tätigkeiten der Akademie erweitern (es gibt kein Gesamtverzeichnis).
-- Teams: gemeinsame Verantwortlichkeit mit dem Partner klären (Abschnitt 9).
-- Aufbewahrungspflichten (AZAV) für Nachweise: Die Geschäftsführung fragt beim Partner nach.
-- Keine rechtliche Prüfinstanz.
-- Ereignisse aus dem Praxisflow (Tätigkeit 3a): automatische Löschung nach zwölf Monaten einrichten.
+Die Aufgaben selbst stehen in Asana; hier nur der Verweis.
+
+- Auftragsverarbeitungsverträge von Supabase, Vercel und Brevo als PDF ablegen: Asana-Karte „Datenschutz: Restpunkte ohne Ort aus dem Doku-Aufräumen klären“.
+- Verzeichnis um die übrigen Tätigkeiten der Akademie erweitern: Asana-Karte „Datenschutz: Verarbeitungsverzeichnis erweitern und Teams-Verantwortung mit dem Partner klären“.
+- Teams: gemeinsame Verantwortlichkeit mit dem Partner (Tätigkeit 9): Asana-Karte „Datenschutz: Verarbeitungsverzeichnis erweitern und Teams-Verantwortung mit dem Partner klären“.
+- Aufbewahrungspflichten (AZAV) für Nachweise: Asana-Karte „Rechtliche Fragen klären“.
+- Rechtliche Prüfinstanz für Datenschutzerklärung, Einwilligung und Löschweg: Asana-Karte „Rechtliche Fragen klären“.
+- Automatische Löschung der Praxisflow-Ereignisse nach zwölf Monaten (Tätigkeit 3a): Asana-Karte „Datenschutz: Praxisflow-Ereignisse nach 12 Monaten automatisch löschen (nach dem Start)“.

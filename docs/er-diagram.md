@@ -8,7 +8,7 @@
 > Aktualisiert 2026-09-11 für die Team-Entscheidungen dieses Datums (neue
 > `status`-Felder, `lesson_resource`, `field_job_type_frage`,
 > `field_capture_antwort`, `field_job.ergebnis`/`problem_beschreibung`,
-> `field_capture.phase`) — siehe `docs/open-questions.md`.
+> `field_capture.phase`) — siehe `docs/archiv/open-questions.md`.
 
 ```mermaid
 erDiagram
@@ -108,11 +108,9 @@ erDiagram
         uuid id PK
         text name
         text kompetenzbereich
-        text quelle "veraltet seit 0020 (SR-70), entfällt"
     }
     competency_step {
         uuid id PK
-        uuid competency_id FK "veraltet seit 0019 (SR-69), entfällt"
         text name
         text typ
         text nachweistyp
