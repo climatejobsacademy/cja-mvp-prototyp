@@ -580,6 +580,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** **aus Projektdoku übernommen** (Datenänderung auf Production mit Probelauf und Freigabe der Produkt-Lead, nicht im Repo)
 
+### 2026-11-30 – Fragen-Thread aus der Datenschutzerklärung, Beiträge auf Production gelöscht
+
+- **Entscheidung:** (Produkt-Lead) Der Fragen-Thread in Lektionen wird vorerst nicht genutzt. Die 3 auf Production gespeicherten Beiträge werden gelöscht, und der Abschnitt „Fragen und Antworten zu Lektionen“ fällt aus der Datenschutzerklärung.
+- **Begründung:** Die Datenschutzerklärung soll nur beschreiben, was die Plattform tatsächlich verarbeitet. Ohne gespeicherte Beiträge und bei ausgeschaltetem Thread gibt es dazu nichts mehr zu erklären.
+- **Folgen:** Der Code des Threads bleibt; der Schalter `FRAGEN_THREAD=aus` bleibt auf Production (`umgebungen.md`). Wird der Thread auf Production wieder eingeschaltet, muss vorher die Datenschutzerklärung ergänzt werden. Verarbeitungsverzeichnis Tätigkeit 5 nennt nur noch den Kohorten-Chat.
+- **Status:** gültig
+- **Belegt:** `src/app/(rechtliches)/datenschutz/page.tsx`; Datenänderung auf Production mit Probelauf und Freigabe der Produkt-Lead (nicht im Repo)
+
 ### 2026-11-30 – Konten im Supabase-Dashboard, keine Einladungsmail
 
 - **Entscheidung:** (Produkt-Lead) Konten für Lernende und Trainer:innen werden im Supabase-Dashboard angelegt („Create new user“ mit „Auto Confirm User“). Einladungslinks aus dem Dashboard und `scripts/invite-learner.mjs` werden nicht benutzt. Lernende und Trainer:innen melden sich selbst per Magic Link an.
