@@ -5,7 +5,7 @@ import { HILFE } from "./inhalte";
 
 // Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01): Fragen und Antworten zur Plattform,
 // aufklappbar in vier Gruppen. Erreichbar über das Account-Menü. Inhalt wie
-// die Kurzanleitung (PDF zum Herunterladen, Quelle docs/ux/hilfe/).
+// die Kurzanleitung (PDF zum Herunterladen, Quelle docs/ux/hilfe/ im Branch demo).
 
 export const metadata = { title: "Hilfe" };
 
@@ -26,7 +26,7 @@ export default function HilfePage() {
           className="mt-1 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-lime px-5 text-sm font-bold text-on-lime outline-none transition-[filter] duration-150 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           <Download className="size-[18px]" aria-hidden="true" />
-          Als PDF herunterladen
+          Kurzanleitung herunterladen
         </a>
       </section>
 
