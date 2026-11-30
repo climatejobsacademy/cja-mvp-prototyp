@@ -528,7 +528,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 - **Entscheidung:** (Produkt-Lead) Der Schalter `FACHSPRACHE_EINHEIT` steht in Vercel in allen Umgebungen auf `an`, auch in Production. Lernende sehen veröffentlichte Fachsprache-Einheiten; Entwürfe bleiben unsichtbar.
 - **Begründung:** Die Fachsprache-Einheiten sind auf Production veröffentlicht; Warm-up, Vokabelklick und Glossar bauen auf ihnen auf und sollen mit dem nächsten Release ohne weiteren Schaltvorgang sichtbar sein.
-- **Folgen:** Löst „für Production aus“ aus dem Eintrag vom 2026-10-16 ab. Wert in `runbook.md`, Abschnitt 7. Ob beim Vorlesen auf Production nur lokale Stimmen des Browsers erlaubt sind (Eintrag 2026-10-16, Datenschutz Punkt 6), ist hier nicht entschieden.
+- **Folgen:** Löst „für Production aus“ aus dem Eintrag vom 2026-10-16 ab. Wert in `runbook.md`, Abschnitt 7. Das Vorlesen nutzt auch auf Production alle Stimmen des Browsers; das hat die Geschäftsführung am 18.10.2026 entschieden (O4, `datenschutz-offene-punkte.md`), die Datenschutzerklärung nennt es im Abschnitt „Fachsprache-Übungen“.
 - **Status:** gültig
 - **Belegt:** SR-84
 
