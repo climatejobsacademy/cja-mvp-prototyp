@@ -131,7 +131,7 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 - **Verantwortlich:** Der Teams-Bereich gehört dem Partner. Die Akademie stellt den Link bereit, ihre Trainer:innen leiten die Termine, und sie bestätigt die Anwesenheit auf der Plattform (ggf. anhand der Teams-Liste) für eigene Zwecke. Damit liegt wahrscheinlich eine gemeinsame Verantwortlichkeit (Art. 26 DSGVO) vor; zu klären.
 - **Empfänger:** Microsoft (Auftragsverarbeiter des Partners).
 - **Löschfrist:** nach den Vorgaben des Partners.
-- **Offen:** Mit dem Partner klären (Termin 29.10.2026), wer wofür verantwortlich ist, und eine Vereinbarung nach Art. 26 DSGVO schließen bzw. die Rollen schriftlich festhalten.
+- **Klärung mit dem Partner** (wer wofür verantwortlich ist, Vereinbarung nach Art. 26 DSGVO): Asana-Karte „Datenschutz: Verarbeitungsverzeichnis erweitern und Teams-Verantwortung mit dem Partner klären“.
 
 ### 10. Ablage in Google Drive (vorläufig, außerhalb der Plattform)
 
@@ -159,10 +159,9 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 
 Die Aufgaben selbst stehen in Asana; hier nur der Verweis.
 
-
 - Auftragsverarbeitungsverträge von Supabase, Vercel und Brevo als PDF ablegen: Asana-Karte „Datenschutz: Restpunkte ohne Ort aus dem Doku-Aufräumen klären“.
-- Nach dem Pilot: dieses Verzeichnis um die übrigen Tätigkeiten der Akademie erweitern (es gibt kein Gesamtverzeichnis).
-- Teams: gemeinsame Verantwortlichkeit mit dem Partner klären (Abschnitt 9).
+- Verzeichnis um die übrigen Tätigkeiten der Akademie erweitern: Asana-Karte „Datenschutz: Verarbeitungsverzeichnis erweitern und Teams-Verantwortung mit dem Partner klären“.
+- Teams: gemeinsame Verantwortlichkeit mit dem Partner (Tätigkeit 9): Asana-Karte „Datenschutz: Verarbeitungsverzeichnis erweitern und Teams-Verantwortung mit dem Partner klären“.
 - Aufbewahrungspflichten (AZAV) für Nachweise: Asana-Karte „Rechtliche Fragen klären“.
 - Rechtliche Prüfinstanz für Datenschutzerklärung, Einwilligung und Löschweg: Asana-Karte „Rechtliche Fragen klären“.
 - Automatische Löschung der Praxisflow-Ereignisse nach zwölf Monaten (Tätigkeit 3a): Asana-Karte „Datenschutz: Praxisflow-Ereignisse nach 12 Monaten automatisch löschen (nach dem Start)“.
