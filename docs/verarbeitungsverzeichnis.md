@@ -155,7 +155,10 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 - **Änderungen:** Datenbank nur über geprüfte Migrationen, Release mit Probelauf, getippter Freigabe, automatischen Tests (Pflicht-Checks auf `main`) und Prüfung auf Staging; eine Zweitfreigabe durch eine zweite Person ist vorerst keine Pflicht (`docs/release.md`, `docs/decisions.md` 2026-11-04).
 - **Zugänge des Teams:** eigene Konten in Supabase und GitHub; Vercel und Brevo als geteilte Konten (Zwei-Faktor-Anmeldung für Brevo nach dem Start).
 
-## Offen
+## Offene Aufgaben
+
+Die Aufgaben selbst stehen in Asana; hier nur der Verweis.
+
 
 - Auftragsverarbeitungsverträge von Supabase, Vercel und Brevo als PDF ablegen: Asana-Karte „Datenschutz: Restpunkte ohne Ort aus dem Doku-Aufräumen klären“.
 - Nach dem Pilot: dieses Verzeichnis um die übrigen Tätigkeiten der Akademie erweitern (es gibt kein Gesamtverzeichnis).
