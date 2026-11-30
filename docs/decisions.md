@@ -298,7 +298,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** Die Oberfläche der Fachsprache-Einheit (Seite `/fachsprache/[einheitId]`, Chip im Stundenplan, Kästchen auf Home) hängt am serverseitigen Schalter `FACHSPRACHE_EINHEIT` (`src/lib/schalter.ts`): an nur mit dem Wert `an`, ohne Variable aus; in Vercel für Preview und Development an, für Production aus. Lektion des Tages ist die Live-Lektion mit Termin an diesem Tag; Tage nur mit Selbstlernen bekommen keinen Einstieg (O2). Home und Stundenplan zeigen nur veröffentlichte Einheiten; AfCJ admin kann einen Entwurf über die direkte URL öffnen, mit dem Banner „Entwurf, für Lernende nicht sichtbar“ (O3). Bilder stehen direkt auf der Karte und lassen sich per Klick vergrößern (O5). Das Quiz ist freiwillig: wählen, „Weiter“ prüft, falsch neu wählen, richtig mit Erklärung, beliebig oft wiederholbar; es speichert nichts, zählt nichts und erzeugt keine competency_evidence (Regel 6), der Abschluss zeigt kein Ergebnis und keinen Ring.
 - **Begründung:** Production soll die Funktion erst nach Prüfung der Inhalte und des Datenschutzes zeigen; ein Schalter ohne `NEXT_PUBLIC_`-Präfix kommt nicht ins Browser-Bundle. Die Fachsprache-Einheit hängt laut Import an der ersten Live-Lektion des Kurses. Prüfende brauchen eine Vorschau, Lernende dürfen keine ungeprüften Inhalte sehen.
 - **Folgen:** Vorlesen nutzt die Stimmen des Browsers; auf Staging dürfen alle Stimmen vorlesen, ob auf Production nur lokale Stimmen erlaubt sind, wird vor dem Einschalten entschieden (O4, Datenschutz Punkt 6). Keine Bibliothek für Komponententests (O6): Regeln als reine Funktionen mit `node --test`, die Oberfläche über den Klicktest. Abfragen (`src/lib/queries/fachsprache.ts`) und Oberfläche folgen, sobald 0051 auf Staging liegt.
-- **Status:** gültig (Entscheidung Produkt-Lead), außer „es speichert nichts“ und der Platz des Chips in „Flexibel“ (ersetzt durch den Eintrag „Fachsprache als Warm-up, „erledigt“ gespeichert“ vom 2026-11-27); Quizantworten werden weiter nicht gespeichert
+- **Status:** gültig (Entscheidung Produkt-Lead), außer „für Production aus“ (ersetzt durch den Eintrag „Fachsprache auf Production eingeschaltet“ vom 2026-11-27), „es speichert nichts“ und der Platz des Chips in „Flexibel“ (ersetzt durch den Eintrag „Fachsprache als Warm-up, „erledigt“ gespeichert“ vom 2026-11-27); Quizantworten werden weiter nicht gespeichert
 - **Belegt:** `src/lib/schalter.ts`, `src/lib/fachsprache.ts`, `src/lib/fachsprache-quiz.ts` mit Tests; SR-84
 
 ### 2026-10-16 – Fachsprache-Einheit: keine Prüfungen in der Datenbank
@@ -521,6 +521,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Die Fachsprache-Einheit des Tages steht zu Beginn des Tages: Tagesansicht als erste Zeile „Zum Start: Fachsprache“ über dem Zeitraster, Wochenansicht in der Zeile „Start“, Home vor dem Live-Termin. Wer sie bis zum Ende durcharbeitet, ist in der Datenbank als „erledigt“ gespeichert (einmal je Person und Einheit), damit der Haken auf allen Geräten erscheint. Den Stand sieht nur die Person selbst; Trainer:innen nicht.
 - **Begründung:** Sprache ist im Pilot eine Hürde (3 von 8 finden die Wörter zu schwer); als Einstieg in den Unterrichtstag soll die Einheit sichtbar vorne stehen statt in „Flexibel“. Ein Haken nur im Browser hätte auf dem zweiten Gerät gefehlt.
 - **Folgen:** Löst „Fachsprache steht mit in Flexibel“ (2026-10-17) und den Satz „speichert keinen Lernstand“ aus SR-84 ab. Migration 0074 mit eigener Tabelle; kein `unit_progress`, keine `competency_evidence` (Regel 6). Datenschutzerklärung und Verarbeitungsverzeichnis nennen den Stand.
+- **Status:** gültig
+- **Belegt:** SR-84
+
+### 2026-11-27 – Fachsprache auf Production eingeschaltet
+
+- **Entscheidung:** (Produkt-Lead) Der Schalter `FACHSPRACHE_EINHEIT` steht in Vercel in allen Umgebungen auf `an`, auch in Production. Lernende sehen veröffentlichte Fachsprache-Einheiten; Entwürfe bleiben unsichtbar.
+- **Begründung:** Die Fachsprache-Einheiten sind auf Production veröffentlicht; Warm-up, Vokabelklick und Glossar bauen auf ihnen auf und sollen mit dem nächsten Release ohne weiteren Schaltvorgang sichtbar sein.
+- **Folgen:** Löst „für Production aus“ aus dem Eintrag vom 2026-10-16 ab. Wert in `runbook.md`, Abschnitt 7. Ob beim Vorlesen auf Production nur lokale Stimmen des Browsers erlaubt sind (Eintrag 2026-10-16, Datenschutz Punkt 6), ist hier nicht entschieden.
 - **Status:** gültig
 - **Belegt:** SR-84
 
