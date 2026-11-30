@@ -30,7 +30,7 @@ In einer Selbstlern-Lektion in der nativen Ansicht (SR-85) sind die Fachwörter 
 
 Ob die Fachsprache in einer Umgebung überhaupt erscheint, entscheidet die serverseitige Umgebungsvariable `FACHSPRACHE_EINHEIT`. Sie ist eine Variable je Vercel-Umgebung (Production, Preview, Development) und hat bewusst kein `NEXT_PUBLIC_`-Präfix, damit der Wert nicht ins Browser-Bundle gelangt. Die Logik steht in `src/lib/schalter.ts` mit Test in `src/lib/schalter.test.ts`. Die Funktion ist nur dann an, wenn der Wert `an` lautet, wobei Groß- und Kleinschreibung und Leerzeichen keine Rolle spielen; `true`, `1`, `ja` oder `on` zählen als aus, ebenso eine fehlende Variable. Eine Änderung wirkt erst nach einem neuen Deployment (Redeploy).
 
-Ist der Schalter aus, liefert die Seite `/fachsprache/<einheitId>` für alle Personen einen 404, auch für Admins, und die Einstiege auf Home und im Stundenplan fehlen. Welchen Wert eine Umgebung gerade hat, steht nicht in diesem Dokument und nicht im Repository. Es steht in Vercel unter Projekt, Settings, Environment Variables, und dort ist es vor jeder Veröffentlichung zu prüfen.
+Ist der Schalter aus, liefert die Seite `/fachsprache/<einheitId>` für alle Personen einen 404, auch für Admins, und die Einstiege auf Home und im Stundenplan fehlen. Der vorgesehene Wert je Umgebung steht in `runbook.md`, Abschnitt 7: seit 27.11.2026 in allen Umgebungen `an`, auch in Production. Maßgeblich ist der Wert in Vercel unter Projekt, Settings, Environment Variables; dort ist er vor jeder Veröffentlichung zu prüfen.
 
 ## Sichtbarkeitsregeln
 

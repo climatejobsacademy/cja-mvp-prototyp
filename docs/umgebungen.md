@@ -13,7 +13,7 @@ Welche Umgebung wofür da ist, gegen welche Datenbank sie läuft und welche Date
 
 Belegt sind Branch und Datenbank von Production (`CLAUDE.md`, `release.md`) und die Werte für lokal (`.env.example`). Die Angaben zu den Daten stammen aus der Projektdoku und sind im Repository nicht prüfbar.
 
-Staging und `demo` laufen gegen dasselbe Supabase-Projekt in Irland, Production gegen das Projekt in Frankfurt. Das ist eine Angabe der Produkt-Lead; die Einstellung steht in Vercel (Settings, Environment Variables, Variable `NEXT_PUBLIC_SUPABASE_URL` je Umgebung) und nicht im Repository. Ebenfalls nur in Vercel stehen die Funktionsschalter (`FACHSPRACHE_EINHEIT`, `PRAXISAUFGABE_LINK`, `NATIVE_SELBSTLERNEN`): Sie haben je Vercel-Umgebung einen eigenen Wert, der nur in Vercel steht (`runbook.md`, Abschnitt 7).
+Staging und `demo` laufen gegen dasselbe Supabase-Projekt in Irland, Production gegen das Projekt in Frankfurt. Das ist eine Angabe der Produkt-Lead; die Einstellung steht in Vercel (Settings, Environment Variables, Variable `NEXT_PUBLIC_SUPABASE_URL` je Umgebung) und nicht im Repository. Ebenfalls nur in Vercel stehen die Funktionsschalter (`FACHSPRACHE_EINHEIT`, `PRAXISAUFGABE_LINK`, `NATIVE_SELBSTLERNEN`, `FRAGEN_THREAD`, `WARTUNG`): Sie haben je Vercel-Umgebung einen eigenen Wert; die vorgesehenen Werte stehen in `runbook.md`, Abschnitt 7.
 
 ## Production
 
