@@ -604,6 +604,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/lib/fachsprache-einstiege.ts` (`einstiegeZusammen`), `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/components/fachsprache/einstieg-kaestchen.tsx`; `fachsprache.md`
 
+### 2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche
+
+- **Entscheidung:** (Produkt-Lead) Der Vokabelklick (SR-24) liest nur die Vokabelquelle (0076), nicht zusätzlich die Fachsprache-Einheiten alter Form. SR-101 wird zum Sprachtrainer je Modul auf der Programmseite umgeschrieben (Flashcards aller veröffentlichten Warm-ups, zufällige Reihenfolge, Filter nach Woche und Tag, Üben ohne Speichern, Druckliste); der Knopf „Glossar der Woche“ entfällt dann.
+- **Begründung:** Neue Inhalte entstehen ab Modul IV nur noch in der Vokabelquelle; die Kohorte in Modul II ist durch. Das tägliche Warm-up mit „erledigt“ bleibt im Stundenplan, der Sprachtrainer ist freies Üben.
+- **Folgen:** In Modul II gibt es keine Markierung mehr. Bis der Sprachtrainer gebaut ist, bleibt das Glossar der Woche mit den Einheiten alter Form.
+- **Status:** gültig
+- **Belegt:** `src/lib/vokabelklick-quelle.ts`; SR-101 in Notion und `requirements.md`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
