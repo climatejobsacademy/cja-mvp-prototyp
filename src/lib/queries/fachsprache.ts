@@ -1,4 +1,11 @@
-import { einstiegeJeTag, lektionIdsFuerEinstiege, type EinstiegEintrag, type TagMitTerminen } from "@/lib/fachsprache-einstiege";
+import {
+  einstiegeJeTag,
+  einstiegeZusammen,
+  lektionIdsFuerEinstiege,
+  warmupsJeTag,
+  type EinstiegEintrag,
+  type TagMitTerminen,
+} from "@/lib/fachsprache-einstiege";
 import {
   einheitFuerLektion as einheitFuerLektionRegel,
   einheitenFuerLektionen as einheitenFuerLektionenRegel,
@@ -14,6 +21,7 @@ import type { Vokabel } from "@/lib/vokabeln";
 import { glossarAus, type GlossarEintrag } from "@/lib/glossar";
 import { fachspracheEinheitAn } from "@/lib/schalter";
 import { createClient } from "@/lib/supabase/server";
+import { getWarmupsFuerLektionen } from "@/lib/queries/warmup";
 
 // Fachsprache-Einheit (Stufe 2, Migration 0051, SR-84): Abfragen mit dem
 // Client der angemeldeten Person. Die RLS entscheidet, was lesbar ist
@@ -102,11 +110,12 @@ export async function getEinheitFuerLektion(lessonId: string, von?: "stundenplan
 }
 
 /**
- * Einstiege für Home und Stundenplan: je Tag die veröffentlichten Einheiten zu
- * den Live-Lektionen des Tages (Regeln in src/lib/fachsprache-einstiege.ts).
- * Leer bei ausgeschaltetem Schalter, nicht lesbaren Einheiten oder Entwürfen,
- * ohne Fehlermeldung; ohne Live-Lektion wird nicht gefragt. Eine Abfrage für
- * alle Tage, mit dem Client der angemeldeten Person (RLS).
+ * Einstiege für Home und Stundenplan: je Tag die veröffentlichten Einheiten
+ * bzw. Warm-ups zu den Live-Lektionen des Tages (Regeln in
+ * src/lib/fachsprache-einstiege.ts; ein Tag mit Warm-up zeigt keine Einheit
+ * alter Form, SR-84 ergänzt 02.12.2026). Leer bei ausgeschaltetem Schalter,
+ * nicht lesbaren Inhalten oder Entwürfen, ohne Fehlermeldung; ohne
+ * Live-Lektion wird nicht gefragt. Mit dem Client der angemeldeten Person (RLS).
  */
 export async function getEinstiegeJeTag(
   tage: TagMitTerminen[],
@@ -115,6 +124,15 @@ export async function getEinstiegeJeTag(
   if (!fachspracheEinheitAn()) return new Map();
   const lessonIds = lektionIdsFuerEinstiege(tage);
   if (lessonIds.length === 0) return new Map();
+  const [einheiten, warmups] = await Promise.all([einheitenEinstiege(tage, lessonIds, von), getWarmupsFuerLektionen(lessonIds)]);
+  return einstiegeZusammen(einheiten, warmupsJeTag(tage, warmups.warmups, von, warmups.erledigt));
+}
+
+async function einheitenEinstiege(
+  tage: TagMitTerminen[],
+  lessonIds: string[],
+  von: "stundenplan" | "home"
+): Promise<Map<string, EinstiegEintrag[]>> {
   const links = await getEinheitenFuerLektionen(lessonIds);
   if (links.size === 0) return new Map();
   // SR-84 (0074): erledigt nur für die angemeldete Person (RLS: eigene Zeilen).

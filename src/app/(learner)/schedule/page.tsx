@@ -102,7 +102,9 @@ export default async function SchedulePage({
   const haupt = haupttyp(wochenTage.map((t) => t.typ));
   // Glossar der Woche (SR-101): nur, wenn in der Woche mindestens eine
   // veröffentlichte Fachsprache-Einheit liegt (Schalter aus: keine Einstiege).
-  const glossar = wochenTage.some((t) => t.fachsprache.length > 0) ? (
+  // Warm-ups (0076) zählen hier noch nicht: das Glossar liest bisher nur die
+  // Einheiten alter Form, sonst stünde dort eine leere Seite.
+  const glossar = wochenTage.some((t) => t.fachsprache.some((e) => e.art === "einheit")) ? (
     <Link
       href={glossarHref(montag)}
       className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-subtle px-4 text-sm font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
