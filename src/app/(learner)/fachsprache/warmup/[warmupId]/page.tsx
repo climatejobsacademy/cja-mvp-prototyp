@@ -24,5 +24,12 @@ export default async function WarmupPage({
   const ergebnis = await getWarmupSeite(warmupId);
   if (ergebnis.art !== "ok") notFound();
 
-  return <WarmupKarten warmup={ergebnis.warmup} zurueck={zurueckZiel(von, datum)} />;
+  // Einstieg in den Sprachtrainer des Moduls (SR-101); die Seite sucht das Modul zum Warm-up.
+  return (
+    <WarmupKarten
+      warmup={ergebnis.warmup}
+      zurueck={zurueckZiel(von, datum)}
+      sprachtrainerHref={`/fachsprache/sprachtrainer?warmup=${ergebnis.warmup.id}`}
+    />
+  );
 }

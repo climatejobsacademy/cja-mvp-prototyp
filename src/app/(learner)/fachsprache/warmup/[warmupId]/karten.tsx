@@ -2,10 +2,9 @@
 
 import { useEffect, useReducer, useRef } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, MessageCircle, PartyPopper, Repeat2, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Dumbbell, MessageCircle, PartyPopper, Repeat2, RotateCcw } from "lucide-react";
 
-import { KartenBild } from "@/components/fachsprache/karten-bild";
-import { VorlesenKnopf } from "@/components/fachsprache/vorlesen";
+import { EIN, FOKUS, FlashcardFlaeche, KARTE, PRIMAER, ZURUECK, ZWEITER } from "@/components/fachsprache/flashcard";
 import { ENTWURF_BANNER } from "@/lib/fachsprache";
 import type { SeitenWarmup } from "@/lib/warmup-laden";
 import { kartenText } from "@/lib/warmup-laden";
@@ -21,24 +20,13 @@ import { warmupErledigt } from "./actions";
 // angekommen ist („erledigt“, 0076), keine einzelnen Karten, kein Ergebnis,
 // keine competency_evidence (Regel 6). Gestaltung wie die Fachsprache-Einheit
 // (einheit.tsx): dieselben Farben, Knöpfe und Abstände, keine neuen Tokens.
-// Tastatur, Focus-Ringe, Ziele ab 44 px, motion-reduce.
-
-const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
-const PRIMAER = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-[15px] font-bold text-on-lime transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
-  FOKUS
-);
-const ZWEITER = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-card px-5 text-[15px] font-semibold text-ink hover:bg-subtle [&_svg]:size-[17px]",
-  FOKUS
-);
-const ZURUECK = cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-ink-muted hover:text-ink", FOKUS);
-const KARTE = "flex flex-col gap-6 rounded-karte bg-card p-5 text-ink shadow-card md:p-7";
-const EIN = "animate-in fade-in-0 slide-in-from-bottom-2 duration-300 motion-reduce:animate-none";
+// Tastatur, Focus-Ringe, Ziele ab 44 px, motion-reduce. Die Karte selbst ist
+// FlashcardFlaeche (auch im Sprachtrainer, SR-101); nach „Geschafft!“ führt
+// ein Knopf zum Sprachtrainer des Moduls.
 
 type Ziel = { href: string; label: string };
 
-export function WarmupKarten({ warmup, zurueck }: { warmup: SeitenWarmup; zurueck: Ziel }) {
+export function WarmupKarten({ warmup, zurueck, sprachtrainerHref }: { warmup: SeitenWarmup; zurueck: Ziel; sprachtrainerHref: string }) {
   const anzahl = warmup.karten.length;
   const [zustand, aktion] = useReducer((z: KartenZustand, a: KartenAktion) => kartenSchritt(z, a, anzahl), KARTEN_START);
 
@@ -119,37 +107,13 @@ export function WarmupKarten({ warmup, zurueck }: { warmup: SeitenWarmup; zuruec
               {zurueck.label} <ArrowRight aria-hidden="true" />
             </Link>
           </div>
+          <Link href={sprachtrainerHref} className={ZWEITER}>
+            <Dumbbell aria-hidden="true" /> Weiter üben im Sprachtrainer
+          </Link>
         </section>
       ) : (
         <section className={KARTE} aria-labelledby="wort">
-          <div
-            key={`${zustand.nr}-${zustand.umgedreht}`}
-            className={cn("flex min-h-72 flex-col gap-5 rounded-zeile p-5 md:p-6", zustand.umgedreht ? "bg-subtle" : "bg-self-tint", EIN)}
-          >
-            <p className="text-sm text-ink-muted">{zustand.umgedreht ? "Rückseite" : "Vorderseite"}</p>
-            <div className="flex items-center gap-3">
-              <h2
-                id="wort"
-                ref={kopf}
-                tabIndex={-1}
-                className={cn("flex-1 font-heading leading-tight outline-none", zustand.umgedreht ? "text-[24px] md:text-[28px]" : "text-[32px] md:text-[40px]")}
-              >
-                {karte.wort}
-              </h2>
-              <VorlesenKnopf text={karte.wort} label={`Wort vorlesen: ${karte.wort}`} />
-            </div>
-            {zustand.umgedreht ? (
-              <>
-                <p className="text-[17px] leading-relaxed">{karte.erklaerung}</p>
-                <div className="flex items-start gap-3 rounded-xl bg-white p-4">
-                  <p className="flex-1 text-[15px] leading-relaxed italic">„{karte.beispiel}“</p>
-                  <VorlesenKnopf text={karte.beispiel} label="Beispiel vorlesen" />
-                </div>
-              </>
-            ) : (
-              karte.bild && <KartenBild bild={karte.bild} />
-            )}
-          </div>
+          <FlashcardFlaeche karte={karte} umgedreht={zustand.umgedreht} kopfRef={kopf} animationsKey={`${zustand.nr}-${zustand.umgedreht}`} />
           <div className="flex flex-wrap items-center gap-3">
             {zustand.nr > 0 && (
               <button type="button" onClick={() => aktion({ typ: "zurueck" })} className={ZURUECK}>
