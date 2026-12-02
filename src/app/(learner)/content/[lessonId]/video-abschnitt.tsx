@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { ExternalLink, Play, Video } from "lucide-react";
 
-import { einbettAdresse, startSekunden, youtubeId } from "@/lib/youtube";
+import { ausschnittText, einbettAdresse, endSekunden, startSekunden, youtubeId } from "@/lib/youtube";
 
 // YouTube-Videos einer Lektion (SR-102): Link-Einträge mit YouTube-Adresse
 // erscheinen hier als Player statt in „Unterlagen“. Zwei-Klick-Lösung: bis
 // zum Klick auf „Video laden“ wird nichts von YouTube geladen (kein
 // Vorschaubild, kein Skript); danach nur über youtube-nocookie.com, mit
-// Untertiteln (deutsch bevorzugt). Es wird nicht erfasst, wer ein Video lädt.
+// Untertiteln (deutsch bevorzugt). Mit Endzeit im Link (`end`) spielt nur
+// der Ausschnitt, mit Hinweis „Ausschnitt m:ss–m:ss“ (ergänzt 02.12.2026).
+// Es wird nicht erfasst, wer ein Video lädt.
 
 export type LektionsVideo = { id: string; titel: string; url: string };
 
@@ -32,13 +34,17 @@ function VideoKarte({ video }: { video: LektionsVideo }) {
   const [geladen, setGeladen] = useState(false);
   const id = youtubeId(video.url);
   if (!id) return null;
+  const ausschnitt = ausschnittText(video.url);
   return (
     <figure className="flex flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5">
-      <figcaption className="text-[15px] font-semibold text-ink">{video.titel}</figcaption>
+      <figcaption className="flex flex-col gap-0.5">
+        <span className="text-[15px] font-semibold text-ink">{video.titel}</span>
+        {ausschnitt && <span className="text-[13px] text-ink-muted">{ausschnitt}</span>}
+      </figcaption>
       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-subtle">
         {geladen ? (
           <iframe
-            src={einbettAdresse(id, startSekunden(video.url))}
+            src={einbettAdresse(id, startSekunden(video.url), endSekunden(video.url))}
             title={`Video: ${video.titel}`}
             className="absolute inset-0 size-full"
             allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
