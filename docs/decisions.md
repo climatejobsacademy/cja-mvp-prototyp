@@ -616,7 +616,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 - **Entscheidung:** (Produkt-Lead) Der Sprachtrainer (SR-101) steht als eigene Karte direkt auf der Programmseite unter der Karte des gewählten Moduls, gut erkennbar beim Öffnen und nicht erst im Seitenpanel. Weitere Einstiege: ein Knopf am Ende des Warm-ups und ein Knopf „Sprachtrainer“ in der Wochenansicht des Stundenplans statt „Glossar der Woche“, gefiltert auf die Woche. Keine Einstiege auf Home und in der Hauptnavigation.
 - **Begründung:** Wer gerade das Warm-up beendet hat, ist im Thema; der Stundenplan-Knopf hält den gewohnten Platz des Glossars und die Druckliste der Woche einen Klick entfernt.
-- **Folgen:** Keine Migration. Das Glossar der Woche (Seite, Abfrage, Regeln) ist entfernt; die Druckliste lebt im Sprachtrainer. Berührt eine Woche zwei Module, öffnet der Stundenplan-Knopf das Modul des ersten Warm-up-Tags (Annahme beim Bau).
+- **Folgen:** Keine Migration. Das Glossar der Woche (Seite, Abfrage, Regeln) ist entfernt; die Druckliste lebt im Sprachtrainer. Berührt eine Woche zwei Module, öffnet der Stundenplan-Knopf das Modul des ersten Warm-up-Tags (mit dem Bauplan vorgelegt und von der Produkt-Lead freigegeben, 02.12.2026).
 - **Status:** gültig
 - **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`, `src/app/(learner)/content/sprachtrainer-karte.tsx`, `src/app/(learner)/schedule/page.tsx`; `fachsprache.md`
 
