@@ -22,13 +22,13 @@ import { planModell } from "../schedule/plan-modell";
 import { InhaltePanel } from "./inhalte-panel";
 import { KohorteKarten } from "./kohorte-karten";
 import { ModulPfad, type PfadModul } from "./modul-pfad";
-import { SprachtrainerKarte } from "./sprachtrainer-karte";
+import { SprachtrainerStreifen } from "./sprachtrainer-streifen";
 import { TrackingKarte, type Kachel } from "./tracking-karte";
 
 // Programmseite (docs/design_handoff_programm_v8; SR-14, SR-59): Überblick
 // über das ganze Programm -- Kopf, Modulpfad "Dein Weg", Tracking des
 // gewählten Moduls, Kohorte und Ansprechpersonen; die Wochen mit Kursen und
-// Lektionen im Seitenpanel "Inhalte des Moduls"; unter der Modul-Karte der
+// Lektionen im Seitenpanel "Inhalte des Moduls"; in der Modul-Karte unten der
 // Einstieg in den Sprachtrainer des Moduls (SR-101). Seit Paket D auf der
 // Modul-Ebene (0028): Module aus `modul`, Zeiträume aus dem Stundenplan der
 // Kohorte (fn_modul_zeitraum), Wochen über module.modul_id, Kompetenzen je
@@ -173,9 +173,9 @@ export default async function ProgrammPage({
               />
             }
             kompetenzenHref={imModul.length > 0 ? `/kompetenzen?modul=${gewaehlt.id}${nowZusatz}` : null}
+            sprachtrainer={sprachtrainerWoerter > 0 ? <SprachtrainerStreifen modulId={gewaehlt.id} woerter={sprachtrainerWoerter} /> : null}
           />
         )}
-        {gewaehlt && sprachtrainerWoerter > 0 && <SprachtrainerKarte modulId={gewaehlt.id} woerter={sprachtrainerWoerter} />}
         <KohorteKarten kohortenName={learner.cohortName} mitglieder={mitglieder} trainer={[...trainer.values()]} />
       </div>
     </div>

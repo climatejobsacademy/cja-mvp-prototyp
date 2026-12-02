@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 // Programmseite (docs/design_handoff_programm_v8, Brief 2.4; SR-14):
 // kurzes Tracking zum gewählten Modul -- drei Kacheln, Knopf zu den Inhalten,
 // Link zur Kompetenzseite. Fehlt eine Zahl, fällt ihre Kachel weg (Brief 4).
+// Unten optional der Streifen „Sprachtrainer“ (SR-101).
 
 const STATUS: Record<ModulStatus, { text: string; klasse: string }> = {
   abgeschlossen: { text: "Abgeschlossen", klasse: "bg-subtle text-progress" },
@@ -25,6 +26,7 @@ export function TrackingKarte({
   kacheln,
   inhalte,
   kompetenzenHref,
+  sprachtrainer,
 }: {
   ueberzeile: string;
   zeitraum: string | null;
@@ -34,6 +36,8 @@ export function TrackingKarte({
   /** Knopf "Inhalte des Moduls" mit Seitenpanel (InhaltePanel) */
   inhalte: ReactNode;
   kompetenzenHref: string | null;
+  /** Streifen „Sprachtrainer“ des Moduls (SprachtrainerStreifen); null = keiner */
+  sprachtrainer?: ReactNode;
 }) {
   return (
     <section aria-labelledby="tracking-titel" className="flex flex-col gap-5 rounded-karte bg-card p-5 shadow-card md:p-7">
@@ -74,6 +78,8 @@ export function TrackingKarte({
           </Link>
         )}
       </div>
+
+      {sprachtrainer}
     </section>
   );
 }
