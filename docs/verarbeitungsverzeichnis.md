@@ -91,7 +91,7 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 
 - **Zweck:** Lernen der Fachsprache.
 - **Betroffene:** Lernende.
-- **Daten:** gespeichert wird nur, dass eine Person eine Einheit bis zum Ende durchgearbeitet hat, mit Zeitpunkt (`fachsprache_erledigt`, SR-84, 0074); sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen. Quizantworten werden nicht gespeichert. Beim Vorlesen kann der Browser den Übungstext und Verbindungsdaten an den Browser-Anbieter senden (nicht durch die Akademie veranlasst).
+- **Daten:** gespeichert wird nur, dass eine Person eine Einheit bis zum Ende durchgearbeitet hat, mit Zeitpunkt (`fachsprache_erledigt`, SR-84, 0074); ebenso, dass eine Person ein Warm-up bis zur letzten Karte durchgeblättert hat (`warmup_erledigt`, SR-84, 0076); sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen. Quizantworten werden nicht gespeichert. Beim Vorlesen kann der Browser den Übungstext und Verbindungsdaten an den Browser-Anbieter senden (nicht durch die Akademie veranlasst).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 - **Löschfrist:** mit dem Konto der Person (`on delete cascade`, `loeschweg.md`).
 
