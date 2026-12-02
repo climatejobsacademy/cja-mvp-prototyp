@@ -184,11 +184,11 @@ Importiert Fachwörter in die Vokabelquelle (`vokabel`) und ordnet sie Warm-ups 
 
 ```sh
 DIR="$HOME/Projects/import-daten"
-# Probelauf (Standard, ROLLBACK) -- solange 0076 nicht auf Staging liegt, mit --migration-vorab
+# Probelauf (Standard, ROLLBACK) -- ist 0076 in der Zieldatenbank nicht angewendet, mit --migration-vorab
 node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
   --vokabel-datei "$DIR/vokabel-import-vorlage.xlsx" --ziel staging --nur-vokabeln \
   --migration-vorab supabase/migrations/0076_vokabelquelle_warmup.sql
-# Echter Lauf (erst nach Freigabe und nach db push 0076): ohne --migration-vorab, mit --ausfuehren
+# Echter Lauf (nach Freigabe, 0076 in der Zieldatenbank angewendet): ohne --migration-vorab, mit --ausfuehren
 ```
 
 `--module` muss das Modul der Termine enthalten (Standard ist `I,II`), sonst findet der Import die Termin-Kennungen nicht. `--vokabeln` (ohne `nur-`) importiert zusätzlich zum Plan; `--nur-vokabeln` und `--nur-fachsprache` lassen sich kombinieren, aber nicht mit `--vokabeln` bzw. `--fachsprache` mischen.
@@ -207,17 +207,17 @@ Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen. Fehler
 1. **Die Kennung einer Vokabel nie ändern.** Gleiche Kennung = dasselbe Wort; ein erneuter Import ändert das Wort, statt es zu verdoppeln. Eine neue Kennung legt ein neues Wort an.
 2. **Ein Wort darf in mehreren Warm-ups stehen**, aber nicht zweimal im selben. Wie viele Karten ein Warm-up hat, legt das Learning Design fest; technisch gibt es keine Grenze.
 3. **Ein Warm-up je Kurs.** Der Termin steht für den Kurs; das Warm-up hängt an dessen erster Live-Lektion. Zwei Termine desselben Kurses sind nur mit genau gleicher Kartenliste erlaubt. Nur Theorie-Termine mit Kurs sind möglich.
-4. **Bilder zuerst hochladen, dann importieren.** Bucket `fachsprache-bilder`, Ordner `vokabeln/<programme_id>/` (der Probelauf nennt ihn, Meldung `bilder`). PNG, JPG oder WebP, höchstens 2 MB. Ein neues Bild bekommt einen neuen Dateinamen.
+4. **Bilder zuerst hochladen, dann importieren.** Bucket `fachsprache-bilder`, Ordner `vokabeln/<programme_id>/` (der Probelauf nennt ihn, Meldung `bilder`); hochladen im Dashboard unter diesem Pfad. PNG, JPG oder WebP, höchstens 2 MB. Ein neues Bild bekommt einen neuen Dateinamen.
 5. **Der Status steht nicht in der Excel.** Neue Warm-ups starten als Entwurf. Ändert sich die Kartenliste oder eines ihrer Wörter, fällt ein veröffentlichtes Warm-up auf Entwurf (Trigger aus 0076; Meldung `status` im Probelauf).
 
 ### Was der Import tut
 
 - **Vokabeln:** Upsert über (Programm, Kennung); neu, geändert oder unverändert. Löscht nie eine Vokabel; Wörter, die nur noch in der Datenbank stehen, meldet er (`vokabel nicht in datei`). Wörter in keinem Warm-up der Datei meldet schon die Analyse (`vokabel ungenutzt`).
-- **Warm-ups:** Termin → Kurs → erste Live-Lektion wie bei der Fachsprache. Weicht die Kartenliste ab, wird sie als Ganzes ersetzt; der Import prüft danach, dass der Status auf `entwurf` steht. Hat die Lektion noch eine alte Fachsprache-Einheit, meldet er `alte einheit` (gezeigt wird dann das Warm-up).
+- **Warm-ups:** Termin → Kurs → erste Live-Lektion wie bei der Fachsprache. Weicht die Kartenliste ab, wird sie als Ganzes ersetzt; der Import prüft danach, dass der Status auf `entwurf` steht. Hat die Lektion noch eine alte Fachsprache-Einheit, meldet er `alte einheit` (nach SR-84 soll dann nur das Warm-up erscheinen).
 - **Bilder:** wie bei der Fachsprache nur geprüft, nie hochgeladen; fehlt eine Datei, bricht der echte Lauf ab, außer mit `--bilder-spaeter`.
 - Der zweite Durchgang muss leer sein (Idempotenz).
 
 ### Offene Punkte
 
 - Die Tests für `scripts/import-plan/` laufen in `npm test` und damit in der CI (auch einzeln: `node --test scripts/import-plan/*.test.mjs`).
-- Der Admin-Weg zum Hochladen der Bilder (Skript, auch für `vokabeln/`) und zum Eintragen der Prüfungen fehlt noch; bis dahin Upload im Dashboard unter dem Pfad `<lesson_id>/<dateiname>`.
+- Der Admin-Weg zum Hochladen der Bilder (Skript) und zum Eintragen der Prüfungen fehlt noch; bis dahin Upload im Dashboard unter dem Pfad `<lesson_id>/<dateiname>`.
