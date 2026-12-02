@@ -545,7 +545,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Fachwörter werden einmal gepflegt, in den Wortkarten der Fachsprache-Einheiten, und dreifach genutzt: Einheit, Vokabelklick (SR-24) und Glossar der Woche (SR-101). Der Vokabelklick markiert in nativen Selbstlern-Lektionen die Wörter aller veröffentlichten Einheiten des Moduls; weitere Schreibweisen kommen aus der neuen optionalen Excel-Spalte „Formen“. Das Glossar druckt die Wörter einer Stundenplan-Woche alphabetisch, ohne Bilder.
 - **Begründung:** Lernende wünschen Worterklärungen (3 von 8 finden die Wörter zu schwer, 7 von 8 übersetzen selbst) und lernen auf Papier (UN-66). Keine doppelte Pflege für die Learning Designer.
 - **Folgen:** Keine Migration (zusätzliches Feld `formen` im JSON ist erlaubt). Markiert wird nur, was genau so im Lektionstext steht; SCORM-Pakete im Player (auch H5P) bekommen keine Markierung. Kein Tracking von Klicks oder Drucken.
-- **Status:** gültig
+- **Status:** ersetzt durch „2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche“ (Quelle des Vokabelklicks, SR-101); das Glossar der Woche im Code liest weiter die Einheiten alter Form
 - **Belegt:** SR-24, SR-101
 
 ### 2026-11-27 – YouTube-Videos in Lektionen mit Zwei-Klick
@@ -603,6 +603,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Kein neues Feld und kein neuer Schalter. Der Link „Glossar der Woche“ erscheint nur in Wochen mit Einheit alter Form, solange das Glossar die Vokabelquelle nicht liest (SR-101).
 - **Status:** gültig
 - **Belegt:** `src/lib/fachsprache-einstiege.ts` (`einstiegeZusammen`), `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/components/fachsprache/einstieg-kaestchen.tsx`; `fachsprache.md`
+
+### 2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche
+
+- **Entscheidung:** (Produkt-Lead) Der Vokabelklick (SR-24) liest nur die Vokabelquelle (0076), nicht zusätzlich die Fachsprache-Einheiten alter Form. SR-101 wird zum Sprachtrainer je Modul auf der Programmseite umgeschrieben (Flashcards aller veröffentlichten Warm-ups, zufällige Reihenfolge, Filter nach Woche und Tag, Üben ohne Speichern, Druckliste); der Knopf „Glossar der Woche“ entfällt dann.
+- **Begründung:** Neue Inhalte entstehen ab Modul IV nur noch in der Vokabelquelle; die Kohorte in Modul II ist durch. Das tägliche Warm-up mit „erledigt“ bleibt im Stundenplan, der Sprachtrainer ist freies Üben.
+- **Folgen:** In Modul II gibt es keine Markierung mehr. Das Glossar der Woche im Code liest die Einheiten alter Form; SR-101 in Notion beschreibt den Sprachtrainer, der es ablöst.
+- **Status:** gültig
+- **Belegt:** `src/lib/vokabelklick-quelle.ts`; SR-101 in Notion und `requirements.md`
 
 ## Offene technische Schulden
 
