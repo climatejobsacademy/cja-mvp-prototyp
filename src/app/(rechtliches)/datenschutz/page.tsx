@@ -21,6 +21,8 @@ export default function DatenschutzPage() {
   // 2026-11-30 (Produkt-Lead): Abschnitt „Fragen und Antworten zu Lektionen“
   // entfernt; der Fragen-Thread ist auf Production aus (FRAGEN_THREAD, SR-74),
   // gespeicherte Beiträge auf Production gelöscht.
+  // 2026-12-02 (SR-84, ergänzt 02.12.2026): Fachsprache-Übungen auch als
+  // Wortkarten (Warm-up, 0076); „erledigt“ wie bisher, einzelne Karten nicht.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -213,10 +215,11 @@ export default function DatenschutzPage() {
       <h2>Fachsprache-Übungen</h2>
       <p>
         Wenn diese Funktion freigeschaltet ist, bieten wir zu einzelnen
-        Lektionen Übungen zur Fachsprache an (Wörter, Quiz, Beispielsätze).
-        Ihre Antworten im Quiz werden nicht gespeichert und nicht ausgewertet;
-        sie zählen nicht für Ihren Lernfortschritt. Wenn Sie eine Übung bis
-        zum Ende durchgearbeitet haben, speichern wir dies mit Datum, damit
+        Lektionen Übungen zur Fachsprache an (Wörter, Quiz, Beispielsätze oder
+        Wortkarten zum Umdrehen). Ihre Antworten im Quiz werden nicht
+        gespeichert und nicht ausgewertet; welche Karten Sie ansehen, erfassen
+        wir nicht. Beides zählt nicht für Ihren Lernfortschritt. Wenn Sie eine
+        Übung bis zum Ende durchgearbeitet haben, speichern wir dies mit Datum, damit
         Stundenplan und Startseite sie als erledigt anzeigen. Diese Angabe
         sehen nur Sie selbst und die Administration der Akademie, nicht Ihre
         Trainer:innen; sie wird mit Ihrem Konto gelöscht. Bilder zu den Übungen rufen

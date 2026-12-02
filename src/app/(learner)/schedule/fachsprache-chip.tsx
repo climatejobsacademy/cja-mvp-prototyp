@@ -4,6 +4,7 @@ import { MessageCircle } from "lucide-react";
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 import type { EinstiegEintrag } from "@/lib/fachsprache-einstiege";
 import { cn } from "@/lib/utils";
+import { kartenText } from "@/lib/warmup-laden";
 
 import { BLOCK_RAND } from "./plan-bausteine";
 
@@ -19,7 +20,10 @@ import { BLOCK_RAND } from "./plan-bausteine";
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
+// Einheit alter Form: Dauer in Minuten; Flashcard-Warm-up (SR-84, ergänzt
+// 02.12.2026): Zahl der Karten (Entscheidung Produkt-Lead 02.12.2026).
 function dauer(e: EinstiegEintrag): string {
+  if (e.karten) return ` · ${kartenText(e.karten)}`;
   return e.dauerMinuten ? ` · ${e.dauerMinuten} Min` : "";
 }
 

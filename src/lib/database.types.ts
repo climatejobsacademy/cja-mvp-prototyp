@@ -153,6 +153,50 @@ type FachspracheErledigtRow = Flatten<
   }
 >;
 
+// SR-104/SR-84 (0076): Vokabelquelle und Warm-ups. Die App liest nur; geschrieben
+// wird über den Import (scripts/import-plan) und fn_warmup_erledigt_setzen.
+type VokabelRow = Flatten<
+  Timestamps & {
+    id: string;
+    programme_id: string;
+    kennung: string;
+    wort: string;
+    erklaerung: string;
+    beispiel: string;
+    formen: string[];
+    bild: string | null; // Dateiname im Bucket fachsprache-bilder unter vokabeln/<programme_id>/
+    bild_alt: string | null;
+  }
+>;
+
+type WarmupRow = Flatten<
+  Timestamps & {
+    id: string;
+    lesson_id: string;
+    status: FachspracheEinheitStatus;
+    inhalt_version: number;
+  }
+>;
+
+type WarmupVokabelRow = Flatten<
+  Timestamps & {
+    id: string;
+    warmup_id: string;
+    vokabel_id: string;
+    reihenfolge: number;
+  }
+>;
+
+type WarmupErledigtRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    learner_id: string;
+    warmup_id: string;
+    erledigt_am: string;
+  }
+>;
+
 type PersonRow = Flatten<
   Timestamps & {
     id: string;
@@ -709,6 +753,10 @@ export type Database = {
         Partial<FachspracheEinheitRow>
       >;
       fachsprache_erledigt: Table<FachspracheErledigtRow, never, never>;
+      vokabel: Table<VokabelRow, never, never>;
+      warmup: Table<WarmupRow, never, never>;
+      warmup_vokabel: Table<WarmupVokabelRow, never, never>;
+      warmup_erledigt: Table<WarmupErledigtRow, never, never>;
       person: Table<
         PersonRow,
         Flatten<
@@ -1220,6 +1268,7 @@ export type Database = {
       // 0061 (SR-89, SR-03): Einschätzung speichern, Abschluss mit automatischer Verifizierung.
       fn_praxis_ereignis_melden: { Args: { p_job: string; p_ereignisse: unknown }; Returns: number };
       fn_fachsprache_erledigt_setzen: { Args: { p_einheit: string }; Returns: boolean };
+      fn_warmup_erledigt_setzen: { Args: { p_warmup: string }; Returns: boolean };
       fn_praxis_einschaetzen: {
         Args: { p_job: string; p_rolle: "selbst" | "peer"; p_werte: Record<string, number> };
         Returns: PraxisFortschritt;

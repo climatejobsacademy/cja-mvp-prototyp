@@ -4,7 +4,9 @@
 // Service-Role-Key, keine Ablage von Ergebnissen im Browser (Beschluss
 // 2026-10-16). Einzige Ausnahme seit SR-84 (ergänzt 27.11.2026, 0074): die
 // Server Action, die „erledigt“ über fn_fachsprache_erledigt_setzen speichert
-// (eigene Prüfung unten). Prüft den Quelltext ohne Kommentare. Ausführen mit `npm test`.
+// (eigene Prüfung unten); ebenso seit SR-84 (ergänzt 02.12.2026, 0076) die
+// Server Action des Flashcard-Warm-ups mit fn_warmup_erledigt_setzen. Prüft den
+// Quelltext ohne Kommentare. Ausführen mit `npm test`.
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -19,6 +21,9 @@ const ORTE = [
   "src/lib/fachsprache-quiz.ts",
   "src/lib/schalter.ts",
   "src/lib/queries/fachsprache.ts",
+  "src/lib/warmup-laden.ts",
+  "src/lib/warmup-karten.ts",
+  "src/lib/queries/warmup.ts",
   "src/components/fachsprache",
   "src/app/(learner)/fachsprache",
   "src/app/(learner)/schedule/fachsprache-chip.tsx",
@@ -46,11 +51,16 @@ const VERBOTEN: [string, RegExp][] = [
   ["Service-Role-Key", /service_role|SERVICE_ROLE|createServiceClient/],
 ];
 
-// SR-84 (0074): einzige schreibende Stelle, eigens geprüft.
+// SR-84: die einzigen schreibenden Stellen, eigens geprüft (0074 Einheit, 0076 Warm-up).
 const ERLEDIGT_AKTION = "src/app/(learner)/fachsprache/[einheitId]/actions.ts";
+const WARMUP_AKTION = "src/app/(learner)/fachsprache/warmup/[warmupId]/actions.ts";
+const AKTIONEN: [string, string][] = [
+  [ERLEDIGT_AKTION, "fn_fachsprache_erledigt_setzen"],
+  [WARMUP_AKTION, "fn_warmup_erledigt_setzen"],
+];
 
 test("Fachsprache-Code: nur Lesen, kein Lernstand, kein Tracking", () => {
-  const alle = ORTE.flatMap(dateien).filter((d) => /\.(ts|tsx)$/.test(d) && !/\.test\.ts$/.test(d) && d !== ERLEDIGT_AKTION);
+  const alle = ORTE.flatMap(dateien).filter((d) => /\.(ts|tsx)$/.test(d) && !/\.test\.ts$/.test(d) && !AKTIONEN.some(([a]) => a === d));
   assert.ok(alle.length >= 11, `zu wenige Dateien geprüft: ${alle.length}`);
   const funde: string[] = [];
   for (const datei of alle) {
@@ -73,11 +83,19 @@ test("Query: nur der Client der angemeldeten Person, kein Service-Role", () => {
   assert.match(q, /@\/lib\/supabase\/server/);
 });
 
-test("SR-84 erledigt: die Server Action ruft nur fn_fachsprache_erledigt_setzen auf, sonst nichts Verbotenes", () => {
-  const quelltext = ohneKommentare(readFileSync(join(WURZEL, ERLEDIGT_AKTION), "utf8"));
-  const rpcs = [...quelltext.matchAll(/\.rpc\s*\(\s*"([a-z_]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(rpcs, ["fn_fachsprache_erledigt_setzen"]);
-  const ausnahmen = new Set(["rpc-Aufruf", "Server Action"]);
-  const funde = VERBOTEN.filter(([name, m]) => !ausnahmen.has(name) && m.test(quelltext)).map(([name]) => name);
-  assert.deepEqual(funde, []);
+for (const [aktion, funktion] of AKTIONEN) {
+  test(`SR-84 erledigt: ${aktion} ruft nur ${funktion} auf, sonst nichts Verbotenes`, () => {
+    const quelltext = ohneKommentare(readFileSync(join(WURZEL, aktion), "utf8"));
+    const rpcs = [...quelltext.matchAll(/\.rpc\s*\(\s*"([a-z_]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(rpcs, [funktion]);
+    const ausnahmen = new Set(["rpc-Aufruf", "Server Action"]);
+    const funde = VERBOTEN.filter(([name, m]) => !ausnahmen.has(name) && m.test(quelltext)).map(([name]) => name);
+    assert.deepEqual(funde, []);
+  });
+}
+
+test("Warm-up-Query: nur der Client der angemeldeten Person, kein Service-Role", () => {
+  const q = readFileSync(join(WURZEL, "src/lib/queries/warmup.ts"), "utf8");
+  assert.match(q, /createClient\(\)/);
+  assert.match(q, /@\/lib\/supabase\/server/);
 });

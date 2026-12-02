@@ -596,6 +596,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/auth/callback/route.ts`; `lernende-anlegen.md`
 
+### 2026-12-02 – Flashcard-Warm-up: Kartenzahl statt Dauer, Vorrang vor der Einheit alter Form
+
+- **Entscheidung:** (Produkt-Lead) Stundenplan und Home zeigen beim Flashcard-Warm-up die Zahl der Karten („Zum Start: Fachsprache · 8 Karten“) statt Minuten. Hat ein Tag ein veröffentlichtes Warm-up, erscheint dort keine Fachsprache-Einheit alter Form (SR-84, ergänzt 02.12.2026). Das Warm-up nutzt denselben Schalter `FACHSPRACHE_EINHEIT`.
+- **Begründung:** Ein Warm-up hat keine eigene Dauer (`warmup` in 0076 hat kein solches Feld); die Kartenzahl ergibt sich aus der Liste und legt das Learning Design fest.
+- **Folgen:** Kein neues Feld und kein neuer Schalter. Der Link „Glossar der Woche“ erscheint nur in Wochen mit Einheit alter Form, solange das Glossar die Vokabelquelle nicht liest (SR-101).
+- **Status:** gültig
+- **Belegt:** `src/lib/fachsprache-einstiege.ts` (`einstiegeZusammen`), `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/components/fachsprache/einstieg-kaestchen.tsx`; `fachsprache.md`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

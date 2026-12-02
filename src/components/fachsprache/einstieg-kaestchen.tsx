@@ -5,9 +5,11 @@ import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 
 import type { EinstiegEintrag } from "@/lib/fachsprache-einstiege";
 import { cn } from "@/lib/utils";
+import { kartenText } from "@/lib/warmup-laden";
 
 // Warm-up (SR-84, ergänzt 27.11.2026): steht auf Home vor dem Live-Termin,
-// mit Dauer und, wenn durchgearbeitet, Haken („erledigt“, 0074).
+// mit Dauer und, wenn durchgearbeitet, Haken („erledigt“, 0074). Ab Modul IV
+// (ergänzt 02.12.2026) auch Flashcard-Warm-ups, mit Kartenzahl statt Dauer.
 // Fachsprache-Einheit (Etappe 2, SR-84): Kästchen "Fachsprache" auf Home, wenn
 // an einer Live-Lektion des Tages eine veröffentlichte Einheit hängt (wie in der
 // Demo). Mehrere Einheiten am Tag erscheinen alle. Ohne Einheit (Schalter aus,
@@ -40,7 +42,7 @@ export function FachspracheKaestchen({ einheiten }: { einheiten: EinstiegEintrag
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm text-ink-muted">
-                  Fachsprache zu heute{e.dauerMinuten ? ` · ${e.dauerMinuten} Min` : ""}
+                  Fachsprache zu heute{e.karten ? ` · ${kartenText(e.karten)}` : e.dauerMinuten ? ` · ${e.dauerMinuten} Min` : ""}
                 </span>
                 <span className="text-[17px] leading-snug font-semibold">{e.titel}</span>
               </span>
