@@ -25,6 +25,8 @@ const ORTE = [
   "src/lib/warmup-karten.ts",
   "src/lib/queries/warmup.ts",
   "src/lib/vokabelklick-quelle.ts",
+  "src/lib/sprachtrainer.ts",
+  "src/lib/queries/sprachtrainer.ts",
   "src/components/fachsprache",
   "src/app/(learner)/fachsprache",
   "src/app/(learner)/schedule/fachsprache-chip.tsx",

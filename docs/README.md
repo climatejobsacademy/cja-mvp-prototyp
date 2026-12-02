@@ -40,7 +40,7 @@ Statusdokumente („Stand vom …“, „offen“, „erledigt“) gehören nich
 | Datei | Zweck |
 |---|---|
 | `praxisflow.md` | Ablauf eines Praxisauftrags: Phasen, Codewort, Einschätzungen, Anrechnung, Labortag. |
-| `fachsprache.md` | Fachsprache-Einheiten, Warm-up, Vokabelklick und Glossar: Sichtbarkeit, Pflege, Fehlersuche. |
+| `fachsprache.md` | Fachsprache-Einheiten, Warm-up, Vokabelklick und Sprachtrainer: Sichtbarkeit, Pflege, Fehlersuche. |
 | `fragen-thread.md` | Fragen-Thread je Lektion: Regeln und wie man ihn je Lektion einschaltet. |
 | `organisations-logo.md` | Logo der Organisation im Seitenkopf. |
 

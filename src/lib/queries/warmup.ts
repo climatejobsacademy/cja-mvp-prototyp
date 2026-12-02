@@ -87,6 +87,17 @@ export async function getWarmupSeite(warmupId: string): Promise<WarmupErgebnis> 
 }
 
 /**
+ * Zu jeder Lektion das veröffentlichte Warm-up mit mindestens einer Karte, ohne
+ * „erledigt“ (Sprachtrainer, SR-101). Leer bei ausgeschaltetem Schalter.
+ */
+export async function getWarmupLinks(lessonIds: string[]): Promise<Map<string, WarmupLink>> {
+  const schalterAn = fachspracheEinheitAn();
+  if (!schalterAn || lessonIds.length === 0) return new Map();
+  const supabase = await createClient();
+  return warmupsFuerLektionen({ schalterAn, lessonIds }, listeQuelle(supabase));
+}
+
+/**
  * Zu jeder Lektion das veröffentlichte Warm-up, dazu die Ids, die die
  * angemeldete Person schon durchgeblättert hat (RLS: nur eigene Zeilen).
  * Leer bei ausgeschaltetem Schalter.
@@ -95,11 +106,9 @@ export async function getWarmupsFuerLektionen(
   lessonIds: string[]
 ): Promise<{ warmups: Map<string, WarmupLink>; erledigt: Set<string> }> {
   const leer = { warmups: new Map<string, WarmupLink>(), erledigt: new Set<string>() };
-  const schalterAn = fachspracheEinheitAn();
-  if (!schalterAn || lessonIds.length === 0) return leer;
-  const supabase = await createClient();
-  const warmups = await warmupsFuerLektionen({ schalterAn, lessonIds }, listeQuelle(supabase));
+  const warmups = await getWarmupLinks(lessonIds);
   if (warmups.size === 0) return leer;
+  const supabase = await createClient();
   const { data } = await supabase
     .from("warmup_erledigt")
     .select("warmup_id")

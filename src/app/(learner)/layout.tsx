@@ -17,7 +17,7 @@ export default async function LearnerLayout({
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      {/* Beim Drucken (Glossar SR-101, Auftragsakte SR-90) keine Navigation. */}
+      {/* Beim Drucken (Sprachtrainer-Liste SR-101, Auftragsakte SR-90) keine Navigation. */}
       <div className="contents print:hidden">
       <AppNav
         name={learner.name}

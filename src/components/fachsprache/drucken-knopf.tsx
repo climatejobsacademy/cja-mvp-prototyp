@@ -2,7 +2,7 @@
 
 import { Printer } from "lucide-react";
 
-/** „Drucken / als PDF speichern“ über den Druckdialog des Browsers (SR-101), selbst nicht gedruckt. */
+/** „Drucken / als PDF speichern“ über den Druckdialog des Browsers (SR-101 Sprachtrainer, Druckliste), selbst nicht gedruckt. */
 export function DruckenKnopf() {
   return (
     <button

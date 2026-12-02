@@ -1,3 +1,4 @@
+import { requireCurrentLearner } from "@/lib/queries/session";
 import { createClient } from "@/lib/supabase/server";
 
 import { getAgendaZeitraum, type TagesAgenda } from "./schedule";
@@ -50,4 +51,14 @@ export async function getKohortenStart(cohortId: string): Promise<string | null>
   const supabase = await createClient();
   const { data } = await supabase.from("cohort").select("start_datum").eq("id", cohortId).maybeSingle();
   return data?.start_datum ?? null;
+}
+
+/**
+ * Stundenplan der angemeldeten Person von `von` bis `bis` (Kontext wie im
+ * Stundenplan). Für den Sprachtrainer (SR-101), damit dessen Code keine
+ * Einschreibung anfasst.
+ */
+export async function getStundenplanDerPerson(von: string, bis: string): Promise<Plantag[]> {
+  const l = await requireCurrentLearner();
+  return getStundenplan({ organisationId: l.organisationId, cohortId: l.cohortId, enrolmentId: l.enrolmentId, learnerId: l.personId }, von, bis);
 }

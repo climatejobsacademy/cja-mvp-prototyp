@@ -1,0 +1,163 @@
+// Sprachtrainer (SR-101, umgeschrieben 02.12.2026): je Modul alle Wörter der
+// veröffentlichten Warm-ups aus der Vokabelquelle (0076), zum freien Üben als
+// Flashcards und als alphabetische Druckliste. Reine Funktionen ohne Next und
+// ohne Supabase, getestet in src/lib/sprachtrainer.test.ts. Welche Warm-ups an
+// welchem Tag liegen, kommt aus dem Stundenplan der Kohorte (warmupsJeTag);
+// die Daten liest src/lib/queries/sprachtrainer.ts mit dem Client der
+// angemeldeten Person (RLS).
+//
+// Üben speichert nichts: kein „erledigt“, kein Lernstand, keine
+// competency_evidence (Regel 6); es wird nicht erfasst, wer welche Karte ansieht
+// oder druckt.
+
+// @ts-expect-error TS5097: .ts-Endung für node:test nötig
+import { montagDerWoche, plusTage } from "./date.ts";
+import type { SeitenBild } from "./fachsprache-laden.ts";
+
+/** Eine Karte eines Warm-ups, so wie die Abfrage sie liefert (Bild schon signiert oder null). */
+export type WarmupKarte = {
+  warmupId: string;
+  vokabelId: string;
+  wort: string;
+  erklaerung: string;
+  beispiel: string;
+  bild: SeitenBild | null;
+};
+
+/** Ein Wort im Sprachtrainer; `tage` sind die Stundenplan-Tage seiner Warm-ups (aufsteigend). */
+export type TrainerVokabel = {
+  id: string;
+  wort: string;
+  erklaerung: string;
+  beispiel: string;
+  bild: SeitenBild | null;
+  tage: string[];
+};
+
+export type TrainerFilter = { art: "alle" } | { art: "woche"; montag: string } | { art: "tag"; datum: string };
+
+/**
+ * Wörter des Moduls: jede Vokabel einmal, mit allen Tagen, an denen eines
+ * ihrer Warm-ups im Stundenplan liegt. Karten von Warm-ups ohne Tag fallen weg.
+ * Reihenfolge: nach dem ersten Tag, dann nach Wort (die Seite mischt selbst).
+ */
+export function trainerVokabeln(warmupTage: Map<string, string[]>, karten: WarmupKarte[]): TrainerVokabel[] {
+  const jeId = new Map<string, TrainerVokabel>();
+  for (const k of karten) {
+    const tage = warmupTage.get(k.warmupId) ?? [];
+    if (tage.length === 0) continue;
+    const da = jeId.get(k.vokabelId);
+    if (da) {
+      da.tage = [...new Set([...da.tage, ...tage])].sort();
+      if (!da.bild && k.bild) da.bild = k.bild;
+    } else {
+      jeId.set(k.vokabelId, {
+        id: k.vokabelId,
+        wort: k.wort,
+        erklaerung: k.erklaerung,
+        beispiel: k.beispiel,
+        bild: k.bild,
+        tage: [...new Set(tage)].sort(),
+      });
+    }
+  }
+  return [...jeId.values()].sort((a, b) => a.tage[0].localeCompare(b.tage[0]) || a.wort.localeCompare(b.wort, "de"));
+}
+
+/** Wochen (Montage) und Tage, an denen es Wörter gibt, aufsteigend; für die Filter. */
+export function filterOptionen(vokabeln: TrainerVokabel[]): {
+  wochen: string[];
+  tage: string[];
+} {
+  const tage = [...new Set(vokabeln.flatMap((v) => v.tage))].sort();
+  return { wochen: [...new Set(tage.map(montagDerWoche))].sort(), tage };
+}
+
+/** Wörter der Auswahl: alle, die einer Woche (Mo–So) oder die eines Tages. */
+export function gefiltert(vokabeln: TrainerVokabel[], filter: TrainerFilter): TrainerVokabel[] {
+  if (filter.art === "alle") return vokabeln;
+  if (filter.art === "tag") return vokabeln.filter((v) => v.tage.includes(filter.datum));
+  const bis = plusTage(filter.montag, 6);
+  return vokabeln.filter((v) => v.tage.some((t) => t >= filter.montag && t <= bis));
+}
+
+/** Zufällige Reihenfolge (Fisher-Yates); `zufall` liefert Zahlen in [0, 1). Die Eingabe bleibt unverändert. */
+export function gemischt<T>(liste: readonly T[], zufall: () => number = Math.random): T[] {
+  const kopie = [...liste];
+  for (let i = kopie.length - 1; i > 0; i--) {
+    const j = Math.floor(zufall() * (i + 1));
+    [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
+  }
+  return kopie;
+}
+
+// ---------- Druckliste (früher Glossar der Woche) ----------
+
+export type ListenEintrag = {
+  wort: string;
+  erklaerung: string;
+  beispiel: string;
+};
+
+const ARTIKEL = /^(der|die|das)\s+/i;
+const SORTIERUNG = new Intl.Collator("de", {
+  sensitivity: "base",
+  numeric: true,
+});
+
+/** Sortierschlüssel: ohne bestimmten Artikel, damit „die Diode“ unter D steht. */
+export function sortierWort(wort: string): string {
+  return wort.trim().replace(ARTIKEL, "");
+}
+
+/** Gleich, wenn das Wort ohne Groß-/Kleinschreibung und Leerraum gleich ist (der erste Eintrag gewinnt). */
+function schluessel(wort: string): string {
+  return wort.trim().replace(/\s+/g, " ").toLocaleLowerCase("de");
+}
+
+/** Alphabetisch nach Wort ohne Artikel, jedes Wort einmal, leere Wörter fallen weg, ohne Bilder. */
+export function druckListe(eintraege: ListenEintrag[]): ListenEintrag[] {
+  const gesehen = new Set<string>();
+  const ergebnis: ListenEintrag[] = [];
+  for (const e of eintraege) {
+    const s = schluessel(e.wort);
+    if (s === "" || gesehen.has(s)) continue;
+    gesehen.add(s);
+    ergebnis.push({
+      wort: e.wort.trim(),
+      erklaerung: e.erklaerung.trim(),
+      beispiel: e.beispiel.trim(),
+    });
+  }
+  return ergebnis.sort((a, b) => SORTIERUNG.compare(sortierWort(a.wort), sortierWort(b.wort)) || SORTIERUNG.compare(a.wort, b.wort));
+}
+
+// ---------- Adressen und Parameter ----------
+
+const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Gültiges Datum aus einem Parameter, sonst null. */
+export function datumParam(wert: string | string[] | undefined): string | null {
+  return typeof wert === "string" && DATUM.test(wert) && !Number.isNaN(Date.parse(`${wert}T00:00:00Z`)) ? wert : null;
+}
+
+/** Filter aus den Parametern `tag` und `woche`; `tag` geht vor, die Woche wird auf ihren Montag gelegt. */
+export function filterAus(tag: string | string[] | undefined, woche: string | string[] | undefined): TrainerFilter {
+  const t = datumParam(tag);
+  if (t) return { art: "tag", datum: t };
+  const w = datumParam(woche);
+  return w ? { art: "woche", montag: montagDerWoche(w) } : { art: "alle" };
+}
+
+/** Adresse der Seite (`ansicht: "liste"` = Druckliste) für Modul und Filter. */
+export function sprachtrainerHref(modulId: string, filter: TrainerFilter = { art: "alle" }, ansicht?: "liste"): string {
+  const teile = [`modul=${encodeURIComponent(modulId)}`];
+  if (filter.art === "woche") teile.push(`woche=${filter.montag}`);
+  if (filter.art === "tag") teile.push(`tag=${filter.datum}`);
+  return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?${teile.join("&")}`;
+}
+
+/** "1 Wort", "12 Wörter". */
+export function woerterText(anzahl: number): string {
+  return anzahl === 1 ? "1 Wort" : `${anzahl} Wörter`;
+}

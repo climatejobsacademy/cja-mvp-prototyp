@@ -545,7 +545,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Fachwörter werden einmal gepflegt, in den Wortkarten der Fachsprache-Einheiten, und dreifach genutzt: Einheit, Vokabelklick (SR-24) und Glossar der Woche (SR-101). Der Vokabelklick markiert in nativen Selbstlern-Lektionen die Wörter aller veröffentlichten Einheiten des Moduls; weitere Schreibweisen kommen aus der neuen optionalen Excel-Spalte „Formen“. Das Glossar druckt die Wörter einer Stundenplan-Woche alphabetisch, ohne Bilder.
 - **Begründung:** Lernende wünschen Worterklärungen (3 von 8 finden die Wörter zu schwer, 7 von 8 übersetzen selbst) und lernen auf Papier (UN-66). Keine doppelte Pflege für die Learning Designer.
 - **Folgen:** Keine Migration (zusätzliches Feld `formen` im JSON ist erlaubt). Markiert wird nur, was genau so im Lektionstext steht; SCORM-Pakete im Player (auch H5P) bekommen keine Markierung. Kein Tracking von Klicks oder Drucken.
-- **Status:** ersetzt durch „2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche“ (Quelle des Vokabelklicks, SR-101); das Glossar der Woche im Code liest weiter die Einheiten alter Form
+- **Status:** ersetzt durch „2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche“
 - **Belegt:** SR-24, SR-101
 
 ### 2026-11-27 – YouTube-Videos in Lektionen mit Zwei-Klick
@@ -600,7 +600,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 - **Entscheidung:** (Produkt-Lead) Stundenplan und Home zeigen beim Flashcard-Warm-up die Zahl der Karten („Zum Start: Fachsprache · 8 Karten“) statt Minuten. Hat ein Tag ein veröffentlichtes Warm-up, erscheint dort keine Fachsprache-Einheit alter Form (SR-84, ergänzt 02.12.2026). Das Warm-up nutzt denselben Schalter `FACHSPRACHE_EINHEIT`.
 - **Begründung:** Ein Warm-up hat keine eigene Dauer (`warmup` in 0076 hat kein solches Feld); die Kartenzahl ergibt sich aus der Liste und legt das Learning Design fest.
-- **Folgen:** Kein neues Feld und kein neuer Schalter. Der Link „Glossar der Woche“ erscheint nur in Wochen mit Einheit alter Form, solange das Glossar die Vokabelquelle nicht liest (SR-101).
+- **Folgen:** Kein neues Feld und kein neuer Schalter. Den Knopf „Glossar der Woche“ ersetzt der Knopf „Sprachtrainer“ (Eintrag „2026-12-02 – Sprachtrainer je Modul“).
 - **Status:** gültig
 - **Belegt:** `src/lib/fachsprache-einstiege.ts` (`einstiegeZusammen`), `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/components/fachsprache/einstieg-kaestchen.tsx`; `fachsprache.md`
 
@@ -608,9 +608,17 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 - **Entscheidung:** (Produkt-Lead) Der Vokabelklick (SR-24) liest nur die Vokabelquelle (0076), nicht zusätzlich die Fachsprache-Einheiten alter Form. SR-101 wird zum Sprachtrainer je Modul auf der Programmseite umgeschrieben (Flashcards aller veröffentlichten Warm-ups, zufällige Reihenfolge, Filter nach Woche und Tag, Üben ohne Speichern, Druckliste); der Knopf „Glossar der Woche“ entfällt dann.
 - **Begründung:** Neue Inhalte entstehen ab Modul IV nur noch in der Vokabelquelle; die Kohorte in Modul II ist durch. Das tägliche Warm-up mit „erledigt“ bleibt im Stundenplan, der Sprachtrainer ist freies Üben.
-- **Folgen:** In Modul II gibt es keine Markierung mehr. Das Glossar der Woche im Code liest die Einheiten alter Form; SR-101 in Notion beschreibt den Sprachtrainer, der es ablöst.
+- **Folgen:** In Modul II gibt es keine Markierung mehr. Das Glossar der Woche ist entfernt; an seiner Stelle steht der Sprachtrainer (Eintrag „2026-12-02 – Sprachtrainer je Modul“).
 - **Status:** gültig
 - **Belegt:** `src/lib/vokabelklick-quelle.ts`; SR-101 in Notion und `requirements.md`
+
+### 2026-12-02 – Sprachtrainer je Modul: Platz und Einstiege
+
+- **Entscheidung:** (Produkt-Lead) Der Sprachtrainer (SR-101) steht als eigene Karte direkt auf der Programmseite unter der Karte des gewählten Moduls, gut erkennbar beim Öffnen und nicht erst im Seitenpanel. Weitere Einstiege: ein Knopf am Ende des Warm-ups und ein Knopf „Sprachtrainer“ in der Wochenansicht des Stundenplans statt „Glossar der Woche“, gefiltert auf die Woche. Keine Einstiege auf Home und in der Hauptnavigation.
+- **Begründung:** Wer gerade das Warm-up beendet hat, ist im Thema; der Stundenplan-Knopf hält den gewohnten Platz des Glossars und die Druckliste der Woche einen Klick entfernt.
+- **Folgen:** Keine Migration. Das Glossar der Woche (Seite, Abfrage, Regeln) ist entfernt; die Druckliste lebt im Sprachtrainer. Berührt eine Woche zwei Module, öffnet der Stundenplan-Knopf das Modul des ersten Warm-up-Tags (Annahme beim Bau).
+- **Status:** gültig
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`, `src/app/(learner)/content/sprachtrainer-karte.tsx`, `src/app/(learner)/schedule/page.tsx`; `fachsprache.md`
 
 ## Offene technische Schulden
 
