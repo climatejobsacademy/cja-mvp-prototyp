@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { einbettAdresse, startSekunden, youtubeId } from "./youtube.ts";
+import { ausschnittText, einbettAdresse, endSekunden, startSekunden, youtubeId } from "./youtube.ts";
 
 const ID = "dQw4w9WgXcQ";
 
@@ -54,4 +54,29 @@ test("SR-102: YouTube: Player nur über youtube-nocookie, Untertitel an, deutsch
   assert.equal(url.searchParams.get("rel"), "0");
   assert.equal(url.searchParams.get("start"), "90");
   assert.equal(new URL(einbettAdresse(ID)).searchParams.get("start"), null);
+});
+
+test("SR-102: YouTube: Endzeit aus end, nur nach dem Start (ergänzt 02.12.2026)", () => {
+  assert.equal(endSekunden(`https://www.youtube.com/watch?v=${ID}&start=73&end=167`), 167);
+  assert.equal(endSekunden(`https://youtu.be/${ID}?t=1m13s&end=2m47s`), 167);
+  assert.equal(endSekunden(`https://youtu.be/${ID}?end=30`), 30);
+  assert.equal(endSekunden(`https://youtu.be/${ID}?start=90&end=60`), null);
+  assert.equal(endSekunden(`https://youtu.be/${ID}?start=90&end=90`), null);
+  assert.equal(endSekunden(`https://youtu.be/${ID}?end=abc`), null);
+  assert.equal(endSekunden(`https://youtu.be/${ID}?t=90`), null);
+});
+
+test("SR-102: YouTube: Hinweis „Ausschnitt m:ss–m:ss“ nur mit gültiger Endzeit", () => {
+  assert.equal(ausschnittText(`https://www.youtube.com/watch?v=${ID}&start=73&end=167`), "Ausschnitt 1:13–2:47");
+  assert.equal(ausschnittText(`https://youtu.be/${ID}?end=45`), "Ausschnitt 0:00–0:45");
+  assert.equal(ausschnittText(`https://youtu.be/${ID}?start=3600&end=3725`), "Ausschnitt 1:00:00–1:02:05");
+  assert.equal(ausschnittText(`https://youtu.be/${ID}?start=90&end=60`), null);
+  assert.equal(ausschnittText(`https://youtu.be/${ID}?t=90`), null);
+});
+
+test("SR-102: YouTube: Player-Adresse mit Endzeit nur, wenn sie nach dem Start liegt", () => {
+  assert.equal(new URL(einbettAdresse(ID, 73, 167)).searchParams.get("end"), "167");
+  assert.equal(new URL(einbettAdresse(ID, null, 45)).searchParams.get("end"), "45");
+  assert.equal(new URL(einbettAdresse(ID, 90, 60)).searchParams.get("end"), null);
+  assert.equal(new URL(einbettAdresse(ID, 90)).searchParams.get("end"), null);
 });
