@@ -614,11 +614,19 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ### 2026-12-02 – Sprachtrainer je Modul: Platz und Einstiege
 
-- **Entscheidung:** (Produkt-Lead) Der Sprachtrainer (SR-101) steht als eigene Karte direkt auf der Programmseite unter der Karte des gewählten Moduls, gut erkennbar beim Öffnen und nicht erst im Seitenpanel. Weitere Einstiege: ein Knopf am Ende des Warm-ups und ein Knopf „Sprachtrainer“ in der Wochenansicht des Stundenplans statt „Glossar der Woche“, gefiltert auf die Woche. Keine Einstiege auf Home und in der Hauptnavigation.
+- **Entscheidung:** (Produkt-Lead) Der Sprachtrainer (SR-101) steht als eigene Karte direkt auf der Programmseite unter der Karte des gewählten Moduls, gut erkennbar beim Öffnen und nicht erst im Seitenpanel. (Platz ersetzt durch „2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte“; die Einstiege gelten weiter.) Weitere Einstiege: ein Knopf am Ende des Warm-ups und ein Knopf „Sprachtrainer“ in der Wochenansicht des Stundenplans statt „Glossar der Woche“, gefiltert auf die Woche. Keine Einstiege auf Home und in der Hauptnavigation.
 - **Begründung:** Wer gerade das Warm-up beendet hat, ist im Thema; der Stundenplan-Knopf hält den gewohnten Platz des Glossars und die Druckliste der Woche einen Klick entfernt.
 - **Folgen:** Keine Migration. Das Glossar der Woche (Seite, Abfrage, Regeln) ist entfernt; die Druckliste lebt im Sprachtrainer. Berührt eine Woche zwei Module, öffnet der Stundenplan-Knopf das Modul des ersten Warm-up-Tags (mit dem Bauplan vorgelegt und von der Produkt-Lead freigegeben, 02.12.2026).
+- **Status:** gültig für die Einstiege; Platz ersetzt (siehe unten)
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`, `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/schedule/page.tsx`; `fachsprache.md`
+
+### 2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte
+
+- **Entscheidung:** (Produkt-Lead) Der Einstieg in den Sprachtrainer sitzt nicht als eigene Karte unter der Modul-Karte, sondern als farbiger Streifen unten in der Modul-Karte (Kacheln und Links darüber bleiben unverändert). Verworfen: vierte Kachel „Wörter“ (zu unauffällig, mobil zu eng) und eigene Karte zwischen Modulpfad und Modul-Karte.
+- **Begründung:** Der Sprachtrainer gehört sichtbar zum gewählten Modul; als eigene Karte weiter unten wirkte er abgesetzt.
+- **Folgen:** Keine Migration, kein neues Token. Die Modul-Karte wird um den Streifen länger, nur wenn das Modul Wörter hat.
 - **Status:** gültig
-- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`, `src/app/(learner)/content/sprachtrainer-karte.tsx`, `src/app/(learner)/schedule/page.tsx`; `fachsprache.md`
+- **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx`; `fachsprache.md`
 
 ## Offene technische Schulden
 
