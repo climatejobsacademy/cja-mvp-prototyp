@@ -628,6 +628,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx`; `fachsprache.md`
 
+### 2026-12-03 – Prüfungsfragen: Pool an der Selbstlern-Lektion, Lösung nur über Funktionen
+
+- **Entscheidung:** (Produkt-Lead, Vorschläge vom 02.12. auf der Notion-Seite „Prüfungsfragen Modul 4“) Der Fragenpool hängt an der Selbstlern-Lektion des Tages, nicht an der Live-Lektion. Der erste bestandene gewertete Durchgang schließt sie ab (`unit_progress`); gewertet werden höchstens drei Durchgänge, bis einschließlich des ersten bestandenen; ein Durchgang zählt erst vollständig und wird bis dahin mit denselben Fragen fortgesetzt. Technisch (SR-105): Lernende lesen `pruefungsfrage` nicht direkt, Fragen ohne Lösung und die Rückmeldung kommen nur über `fn_pruefung_durchgang_fragen` und `fn_pruefung_antworten`; Ziehung, Bewertung und Abschluss rechnet die Datenbank. Lernende dürfen `unit_progress` einer Lektion mit Prüfung nicht mehr selbst auf `abgeschlossen` setzen.
+- **Begründung:** Die Live-Lektion zählt schon über die Anwesenheit; an der Selbstlern-Lektion liegt der asynchrone Teil. Läge die richtige Option in einer lesbaren Tabelle oder entschiede der Browser über das Bestehen, ließe sich die Prüfung über die API umgehen.
+- **Folgen:** Migration `0077`, Policies `unit_progress_learner_write/_update` ersetzt. Beantwortete Fragen sind inhaltlich gesperrt (neue Fragen-ID nötig), Erklärungen bleiben korrigierbar. Der Plan-Import legt die Selbstlern-Lektion je Theorietag schon an; der Fragen-Import veröffentlicht sie.
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0077_pruefung.sql`, `supabase/tests/database/048_pruefung.test.sql`, `src/lib/pruefung.ts`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
