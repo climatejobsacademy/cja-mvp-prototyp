@@ -111,6 +111,77 @@ test("SR-105: Option D mit Erklärung ergibt vier Optionen", () => {
   assert.equal(pruefungen[0].fragen[0].richtige_option, 4);
 });
 
+test("SR-105: Option E ergibt fünf Optionen, E nur mit D, Erklärung E nur mit Option E", () => {
+  const { pruefungen } = erstellePruefungen(
+    tabs({
+      fragen: [
+        frage("F1", "M04-S002", {
+          "Option D": "vier",
+          "Erklärung D": "Nein, weil d.",
+          "Option E": "fünf",
+          "Erklärung E": "Ja, weil e.",
+          Richtig: "e",
+        }),
+      ],
+    }),
+    plan()
+  );
+  assert.deepEqual(pruefungen[0].fragen[0].optionen, ["eins", "zwei", "drei", "vier", "fünf"]);
+  assert.equal(pruefungen[0].fragen[0].erklaerungen.length, 5);
+  assert.equal(pruefungen[0].fragen[0].richtige_option, 5);
+  const m = fehlerVon(
+    tabs({
+      fragen: [
+        frage("F1", "M04-S002", { "Option E": "fünf", "Erklärung E": "x" }),
+        frage("F2", "M04-S002", { "Option D": "vier", "Erklärung D": "x", "Erklärung E": "x" }),
+        frage("F3", "M04-S002", { "Option D": "vier", "Erklärung D": "x", "Option E": "fünf" }),
+        frage("F4", "M04-S002", { "Option D": "vier", "Erklärung D": "x", Richtig: "E" }),
+      ],
+    })
+  );
+  assert.match(m, /^4 Fehler/);
+  assert.match(m, /F1 .*Option E ohne Option D/);
+  assert.match(m, /F2 .*Erklärung E ohne Option E/);
+  assert.match(m, /F3 .*Erklärung fehlt zu Option E/);
+  assert.match(m, /F4 .*Richtig muss ein Buchstabe einer gefüllten Option sein \(A, B, C, D\)/);
+});
+
+test("SR-105: Bild zur Frage nur mit Bildbeschreibung, Bildquelle optional", () => {
+  const { pruefungen } = erstellePruefungen(
+    tabs({
+      fragen: [
+        frage("F1", "M04-S002", { Bild: "schaltung.png", Bildbeschreibung: " Ein Schaltplan ", Bildquelle: " Grafik: Team " }),
+        frage("F2", "M04-S002"),
+      ],
+    }),
+    plan()
+  );
+  const [f1, f2] = pruefungen[0].fragen;
+  assert.equal(f1.bild, "schaltung.png");
+  assert.equal(f1.bild_alt, "Ein Schaltplan");
+  assert.equal(f1.bild_quelle, "Grafik: Team");
+  assert.deepEqual([f2.bild, f2.bild_alt, f2.bild_quelle], [null, null, null]);
+  const m = fehlerVon(
+    tabs({
+      fragen: [
+        frage("F1", "M04-S002", { Bild: "a.png" }),
+        frage("F2", "M04-S002", { Bildbeschreibung: "x" }),
+        frage("F3", "M04-S002", { Bild: "../a.png", Bildbeschreibung: "x" }),
+        frage("F4", "M04-S002", { Bild: "a.gif", Bildbeschreibung: "x" }),
+        frage("F5", "M04-S002", { Bildquelle: "Foto: X" }),
+        frage("F6", "M04-S002", { Bild: "a.png", Bildbeschreibung: "x", Bildquelle: "q".repeat(301) }),
+      ],
+    })
+  );
+  assert.match(m, /^6 Fehler/);
+  assert.match(m, /F1 .*Bild ohne Bildbeschreibung/);
+  assert.match(m, /F2 .*Bildbeschreibung ohne Bild/);
+  assert.match(m, /F3 .*Bild „\.\.\/a\.png“ ungültig/);
+  assert.match(m, /F4 .*Bild „a\.gif“ ungültig/);
+  assert.match(m, /F5 .*Bildquelle ohne Bild/);
+  assert.match(m, /F6 .*Bildquelle länger als 300 Zeichen/);
+});
+
 test("SR-105: Fragetyp-Schreibweisen", () => {
   const typen = ["rechnen", "Verständnis & Ablauf", "  ANWENDUNG ", "Wissen  und Begriffe"];
   const { pruefungen } = erstellePruefungen(tabs({ fragen: typen.map((t, i) => frage(`F${i}`, "M04-S002", { Fragetyp: t })) }), plan());

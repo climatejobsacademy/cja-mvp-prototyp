@@ -3,11 +3,9 @@
 // Gelesen mit der Session der Person (RLS 0077); Fragen und Lösungen nur
 // über fn_pruefung_durchgang_fragen, nie aus pruefungsfrage.
 
-import type { Database } from "@/lib/database.types";
-import type { Durchgang, Frage } from "@/lib/pruefung";
+import { bildPfade, frageAus, PRUEFUNG_BILD_GUELTIGKEIT_SEKUNDEN, type Durchgang, type Frage } from "@/lib/pruefung";
+import { FACHSPRACHE_BUCKET } from "@/lib/queries/fachsprache";
 import { createClient } from "@/lib/supabase/server";
-
-type FrageZeile = Database["public"]["Functions"]["fn_pruefung_durchgang_fragen"]["Returns"][number];
 
 export type PruefungStand = {
   id: string;
@@ -17,34 +15,23 @@ export type PruefungStand = {
   offeneFragen: Frage[] | null;
 };
 
-export function frageAus(z: FrageZeile): Frage {
-  return {
-    position: z.position,
-    id: z.frage_id,
-    rechnen: z.fragetyp === "rechnen",
-    text: z.fragetext,
-    optionen: z.optionen,
-    antwort:
-      z.gewaehlte_option === null || z.richtig === null || z.richtige_option === null
-        ? null
-        : {
-            gewaehlt: z.gewaehlte_option,
-            richtig: z.richtig,
-            richtigeOption: z.richtige_option,
-            erklaerungRichtig: z.erklaerung_richtig ?? "",
-            erklaerungGewaehlt: z.erklaerung_gewaehlt,
-            loesungsweg: z.loesungsweg,
-            quelle: z.quelle,
-          },
-  };
-}
-
-/** Fragen eines eigenen Durchgangs in Anzeigereihenfolge. */
+/**
+ * Fragen eines eigenen Durchgangs in Anzeigereihenfolge. Bilder zur Frage
+ * (0080) bekommen einen signierten Link; signieren darf nur, wer die Lektion
+ * lesen kann (Policy pruefung_bilder_lesen). Pfade werden nicht geloggt.
+ */
 export async function getDurchgangFragen(durchgangId: string): Promise<Frage[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fn_pruefung_durchgang_fragen", { p_durchgang: durchgangId });
   if (error) throw new Error("Die Fragen ließen sich nicht laden.");
-  return (data ?? []).map(frageAus);
+  const zeilen = data ?? [];
+  const pfade = bildPfade(zeilen);
+  let links = new Map<string, string>();
+  if (pfade.length > 0) {
+    const { data: signiert } = await supabase.storage.from(FACHSPRACHE_BUCKET).createSignedUrls(pfade, PRUEFUNG_BILD_GUELTIGKEIT_SEKUNDEN);
+    links = new Map((signiert ?? []).flatMap((e) => (e.path && e.signedUrl && !e.error ? [[e.path, e.signedUrl] as const] : [])));
+  }
+  return zeilen.map((z) => frageAus(z, links));
 }
 
 /** null, wenn die Lektion keinen Fragenpool hat (oder er nicht lesbar ist). */

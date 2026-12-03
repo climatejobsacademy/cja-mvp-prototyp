@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ClipboardCheck, X } from "lucide-react";
 
 import { FormelText } from "@/components/formel-text";
+import { KartenBild } from "@/components/fachsprache/karten-bild";
 import {
   GEWERTETE_DURCHGAENGE,
   durchgangText,
@@ -266,6 +267,9 @@ function DurchgangAnsicht({
           <div className="h-full rounded-full bg-self" style={{ width: `${(lauf.fragen.filter((f) => f.antwort).length / n) * 100}%` }} />
         </div>
       </div>
+
+      {/* Bild zur Frage über dem Fragetext, antippen zum Vergrößern (SR-105, ergänzt 03.12.2026). */}
+      {frage.bild && <KartenBild key={frage.id} bild={frage.bild} />}
 
       <h3 className="text-[20px] leading-snug font-semibold text-ink md:text-[22px]">
         <FormelText text={frage.text} />

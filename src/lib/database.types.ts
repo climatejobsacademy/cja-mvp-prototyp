@@ -1342,6 +1342,11 @@ export type Database = {
           erklaerung_gewaehlt: string | null;
           loesungsweg: string | null;
           quelle: string | null;
+          // ab 0080: Bild zur Frage (Dateiname unter pruefungen/<programme_id>/ im Bucket fachsprache-bilder)
+          programme_id: string;
+          bild: string | null;
+          bild_alt: string | null;
+          bild_quelle: string | null;
         }[];
       };
       // Antwort speichern (unveränderlich), Rückmeldung, nach der letzten Frage Wertung und Abschluss.

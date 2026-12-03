@@ -76,8 +76,8 @@ const NUTZUNG = `Nutzung:
        [--fachsprache-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0051.sql>]
   Vokabelquelle und Warm-ups (Migration 0076, SR-104): --vokabeln | --nur-vokabeln
        [--vokabel-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0076.sql>]
-  Lernziele und Prüfungsfragen (Migration 0077, SR-105): --pruefungen | --nur-pruefungen
-       [--pruefung-datei <pfad.xlsx>] [--migration-vorab <0077.sql>]`;
+  Lernziele und Prüfungsfragen (Migration 0077 und 0080, SR-105): --pruefungen | --nur-pruefungen
+       [--pruefung-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0080.sql>]`;
 
 function abbruch(text) {
   console.error(text);
@@ -397,8 +397,8 @@ ${mitVokabeln
 select pg_temp.vokabel_import(${literal(vokabeln)}, 2, ${arg.ausfuehren}, ${arg["bilder-spaeter"]}) \\g /dev/null`
   : ""}
 ${mitPruefungen
-  ? `select pg_temp.pruefung_import(${literal(pruefungen)}, 1) \\g /dev/null
-select pg_temp.pruefung_import(${literal(pruefungen)}, 2) \\g /dev/null`
+  ? `select pg_temp.pruefung_import(${literal(pruefungen)}, 1, ${arg.ausfuehren}, ${arg["bilder-spaeter"]}) \\g /dev/null
+select pg_temp.pruefung_import(${literal(pruefungen)}, 2, ${arg.ausfuehren}, ${arg["bilder-spaeter"]}) \\g /dev/null`
   : ""}
 set constraints all immediate;
 

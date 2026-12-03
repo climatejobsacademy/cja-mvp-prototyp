@@ -9,6 +9,9 @@
 // Texte nach der Notion-Seite „Prüfungsfragen Modul 4“ (Stand 02.12.2026);
 // die Themen-Empfehlungen kommen mit einer eigenen SR.
 
+import type { Database } from "@/lib/database.types";
+import type { SeitenBild } from "@/lib/fachsprache-laden";
+
 /** Höchstzahl gewerteter Durchgänge. */
 export const GEWERTETE_DURCHGAENGE = 3;
 
@@ -151,10 +154,56 @@ export type Frage = {
   id: string;
   rechnen: boolean;
   text: string;
+  /** Bild über dem Fragetext (ergänzt 03.12.2026, 0080); null ohne Bild oder ohne Link */
+  bild: SeitenBild | null;
   optionen: Option[];
   /** null, solange die Frage offen ist */
   antwort: Antwort | null;
 };
+
+export type FrageZeile = Database["public"]["Functions"]["fn_pruefung_durchgang_fragen"]["Returns"][number];
+
+/** Pfad eines Bilds zur Frage im Bucket fachsprache-bilder (0080, Policy pruefung_bilder_lesen). */
+export function pruefungBildPfad(programmeId: string, datei: string): string {
+  return `pruefungen/${programmeId}/${datei}`;
+}
+
+/**
+ * Gültigkeit der signierten Bildlinks: Alle Fragen eines Durchgangs werden
+ * beim Start geladen, ein Bild aber erst bei seiner Frage angezeigt; zwei
+ * Stunden reichen für einen Durchgang mit Pausen. Danach lädt die Seite neu.
+ */
+export const PRUEFUNG_BILD_GUELTIGKEIT_SEKUNDEN = 2 * 60 * 60;
+
+/** Bildpfade der Zeilen (ohne Doppelte), zum Signieren. */
+export function bildPfade(zeilen: FrageZeile[]): string[] {
+  return [...new Set(zeilen.flatMap((z) => (z.bild ? [pruefungBildPfad(z.programme_id, z.bild)] : [])))];
+}
+
+/** Zeile aus fn_pruefung_durchgang_fragen -> Frage; links: Pfad -> signierter Link. Ohne Link kein Bild. */
+export function frageAus(z: FrageZeile, links: Map<string, string> = new Map()): Frage {
+  const url = z.bild ? links.get(pruefungBildPfad(z.programme_id, z.bild)) : undefined;
+  return {
+    position: z.position,
+    id: z.frage_id,
+    rechnen: z.fragetyp === "rechnen",
+    text: z.fragetext,
+    bild: url ? { url, alt: z.bild_alt ?? "", quelle: z.bild_quelle } : null,
+    optionen: z.optionen,
+    antwort:
+      z.gewaehlte_option === null || z.richtig === null || z.richtige_option === null
+        ? null
+        : {
+            gewaehlt: z.gewaehlte_option,
+            richtig: z.richtig,
+            richtigeOption: z.richtige_option,
+            erklaerungRichtig: z.erklaerung_richtig ?? "",
+            erklaerungGewaehlt: z.erklaerung_gewaehlt,
+            loesungsweg: z.loesungsweg,
+            quelle: z.quelle,
+          },
+  };
+}
 
 /** Index der ersten offenen Frage, sonst die Länge (alle beantwortet). */
 export function ersteOffene(fragen: Frage[]): number {

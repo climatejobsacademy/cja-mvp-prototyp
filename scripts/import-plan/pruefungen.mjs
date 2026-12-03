@@ -15,8 +15,11 @@
 //   (Sekunden oder m:ss, nur mit Link, Ende nach Start), Tabellenbuch.
 // - Tab „Fragen“: Fragen-ID (eindeutig, stabil), Termin, Lernziel-ID (aus
 //   demselben Kurs; Pflicht für die Auswertung je Lernziel), Fragetyp, Frage,
-//   Option A bis D (A bis C Pflicht, D optional), Richtig (Buchstabe einer
-//   gefüllten Option), Erklärung je gefüllter Option, Lösungsweg, Quelle.
+//   Option A bis E (A bis C Pflicht, D und E optional, E nur mit D; 0080),
+//   Richtig (Buchstabe einer gefüllten Option), Erklärung je gefüllter
+//   Option, Lösungsweg, Quelle; optional Bild (Dateiname PNG/JPG/WebP, dann
+//   mit Bildbeschreibung) und Bildquelle (nur mit Bild, höchstens 300
+//   Zeichen), ergänzt 03.12.2026.
 // - Tab „Durchgang“ (optional): Termin, Fragen je Durchgang (1 bis 100;
 //   ohne Angabe 10).
 // - Unbekannte Spalten und Tabs und leere Zeilen sind kein Fehler.
@@ -27,7 +30,10 @@ export const PRUEFUNG_TABS = ["Lernziele", "Fragen"];
 export const ZIEHGROESSE_STANDARD = 10;
 
 const KENNUNG_MUSTER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
-const BUCHSTABEN = ["A", "B", "C", "D"];
+const BUCHSTABEN = ["A", "B", "C", "D", "E"];
+/** Wie bei Vokabeln (vokabeln.mjs) und den Checks in 0080. */
+const BILD_MUSTER = /^[a-z0-9][a-z0-9._-]{0,99}\.(png|jpe?g|webp)$/i;
+export const BILDQUELLE_MAX = 300;
 
 /** Anzeige in der Excel -> Wert in pruefungsfrage.fragetyp */
 export const FRAGETYPEN = {
@@ -198,6 +204,9 @@ export function erstellePruefungen(tabs, plan) {
     ...BUCHSTABEN.map((b) => `Erklärung ${b}`),
     "Lösungsweg",
     "Quelle",
+    "Bild",
+    "Bildbeschreibung",
+    "Bildquelle",
   ];
   const fragenIds = new Map();
   const pools = new Map();
@@ -235,13 +244,18 @@ export function erstellePruefungen(tabs, plan) {
 
     const optionen = BUCHSTABEN.map((b) => text(z[`Option ${b}`]));
     const erklaerungen = BUCHSTABEN.map((b) => text(z[`Erklärung ${b}`]));
-    const anzahl = optionen[3] ? 4 : 3;
     if (optionen.slice(0, 3).some((o) => !o)) {
       fehl(`${wo}: Option A, B und C sind Pflicht.`);
       continue;
     }
-    if (!optionen[3] && erklaerungen[3]) {
-      fehl(`${wo}: Erklärung D ohne Option D.`);
+    if (optionen[4] && !optionen[3]) {
+      fehl(`${wo}: Option E ohne Option D (Optionen lückenlos ab A).`);
+      continue;
+    }
+    const anzahl = optionen[4] ? 5 : optionen[3] ? 4 : 3;
+    const erklaerungOhneOption = BUCHSTABEN.slice(anzahl).find((_, i) => erklaerungen[anzahl + i]);
+    if (erklaerungOhneOption) {
+      fehl(`${wo}: Erklärung ${erklaerungOhneOption} ohne Option ${erklaerungOhneOption}.`);
       continue;
     }
     const ohneErklaerung = BUCHSTABEN.slice(0, anzahl).filter((_, i) => !erklaerungen[i]);
@@ -260,6 +274,30 @@ export function erstellePruefungen(tabs, plan) {
       fehl(
         `${wo}: Richtig muss ein Buchstabe einer gefüllten Option sein (${BUCHSTABEN.slice(0, anzahl).join(", ")}), gefunden „${text(z["Richtig"])}“.`
       );
+      continue;
+    }
+
+    const bild = text(z["Bild"]);
+    const bildAlt = text(z["Bildbeschreibung"]);
+    const bildQuelle = text(z["Bildquelle"]);
+    if (!bild && bildAlt) {
+      fehl(`${wo}: Bildbeschreibung ohne Bild.`);
+      continue;
+    }
+    if (bild && (!BILD_MUSTER.test(bild) || bild.includes(".."))) {
+      fehl(`${wo}: Bild „${bild}“ ungültig (nur Dateiname, PNG/JPG/WebP, keine Pfadanteile).`);
+      continue;
+    }
+    if (bild && !bildAlt) {
+      fehl(`${wo}: Bild ohne Bildbeschreibung.`);
+      continue;
+    }
+    if (bildQuelle && !bild) {
+      fehl(`${wo}: Bildquelle ohne Bild.`);
+      continue;
+    }
+    if ([...bildQuelle].length > BILDQUELLE_MAX) {
+      fehl(`${wo}: Bildquelle länger als ${BILDQUELLE_MAX} Zeichen.`);
       continue;
     }
 
@@ -293,6 +331,9 @@ export function erstellePruefungen(tabs, plan) {
       erklaerungen: erklaerungen.slice(0, anzahl),
       loesungsweg: text(z["Lösungsweg"]) || null,
       quelle: text(z["Quelle"]) || null,
+      bild: bild || null,
+      bild_alt: bild ? bildAlt : null,
+      bild_quelle: bildQuelle || null,
     });
     pools.set(k.schluessel, pool);
   }
