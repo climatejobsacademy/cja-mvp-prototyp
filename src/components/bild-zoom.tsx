@@ -14,7 +14,18 @@ import { cn } from "@/lib/utils";
 
 const STUFEN = [1, 1.5, 2, 3, 4];
 
-export function ZoomFenster({ src, alt, children }: { src: string; alt: string; children: React.ReactNode }) {
+// className (optional): eigene Gestalt des Auslösers, z. B. ein kleiner Knopf neben einer Antwortoption (SR-105).
+export function ZoomFenster({
+  src,
+  alt,
+  children,
+  className,
+}: {
+  src: string;
+  alt: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   const [stufe, setStufe] = useState(0);
   const faktor = STUFEN[stufe];
   const knopf =
@@ -23,7 +34,7 @@ export function ZoomFenster({ src, alt, children }: { src: string; alt: string; 
     <Dialog.Root onOpenChange={(offen) => !offen && setStufe(0)}>
       <Dialog.Trigger
         aria-label={alt ? `Bild vergrößern: ${alt}` : "Bild vergrößern"}
-        className="block w-full cursor-zoom-in rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className={className ?? "block w-full cursor-zoom-in rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand"}
       >
         {children}
       </Dialog.Trigger>

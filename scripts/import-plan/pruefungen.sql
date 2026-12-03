@@ -14,14 +14,19 @@
 --   - Fragen eines Pools, die nicht mehr in der Datei stehen, werden
 --     inaktiv (aktiv = false), nie gelöscht: Antworten verweisen auf sie.
 --     Lernziele, die nicht mehr in der Datei stehen, bleiben (Meldung).
---   - Ist eine Frage schon beantwortet, dürfen Fragetext, Optionen und
---     richtige Option nicht mehr abweichen (Trigger aus 0077); der Import
---     sammelt alle solchen Fragen und bricht mit einer Liste ab.
+--   - Ist eine Frage schon beantwortet, dürfen Fragetext, Optionen,
+--     richtige Option und Bild nicht mehr abweichen (Trigger aus 0077/0080);
+--     der Import sammelt alle solchen Fragen und bricht mit einer Liste ab.
+--     Bildbeschreibung und Bildquelle bleiben änderbar. Ebenso die Bilder der
+--     Antwortoptionen (0081).
+-- Bilder zur Frage (0080) und zu den Optionen (0081) werden nie hochgeladen; geprüft wird nur, ob die
+-- Datei im Bucket fachsprache-bilder unter "pruefungen/<programme_id>/<datei>"
+-- liegt. Fehlt eine, bricht der echte Lauf ab (außer mit --bilder-spaeter).
 -- Veröffentlicht die Selbstlern-Lektion eines Pools (status 'published'),
 -- damit Lernende die Prüfung sehen. Voraussetzung: Die App mit der
 -- Prüfungsansicht läuft in dieser Umgebung (siehe Kopf von 0077).
 
-create function pg_temp.pruefung_import(p jsonb, p_lauf integer)
+create function pg_temp.pruefung_import(p jsonb, p_lauf integer, p_ausfuehren boolean, p_bilder_spaeter boolean)
 returns void
 language plpgsql
 as $fn$
@@ -39,11 +44,47 @@ declare
   v_fest text[] := '{}';
   v_n integer;
   v_text text;
+  v_fehlend text[];
+  v_obild text[];
+  v_oalt text[];
+  v_oquelle text[];
 begin
   if to_regclass('public.pruefungsfrage') is null then
     raise exception 'Abbruch: Tabellen lernziel, pruefung und pruefungsfrage fehlen (Migration 0077 ist in dieser Datenbank nicht angewendet).';
   end if;
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'pruefungsfrage' and column_name = 'optionen_bild') then
+    raise exception 'Abbruch: Spalten pruefungsfrage.bild/optionen_bild fehlen (Migrationen 0080 und 0081 sind in dieser Datenbank nicht angewendet).';
+  end if;
   select id into strict v_prog from programme where kuerzel = 'EFK-EE';
+
+  -- ---------- Bilder im Bucket ----------
+  select coalesce(array_agg(b order by b), '{}') into v_fehlend
+    from (select x->>'bild' as b
+            from jsonb_array_elements(p->'pruefungen') pp, jsonb_array_elements(pp->'fragen') x
+           where x->>'bild' is not null
+          union
+          select ob
+            from jsonb_array_elements(p->'pruefungen') pp, jsonb_array_elements(pp->'fragen') x,
+                 jsonb_array_elements_text(case when jsonb_typeof(x->'optionen_bild') = 'array' then x->'optionen_bild' else '[]'::jsonb end) ob
+           where ob is not null) t
+   where not exists (select 1 from storage.objects o
+                      where o.bucket_id = 'fachsprache-bilder' and o.name = 'pruefungen/' || v_prog || '/' || t.b);
+  if p_lauf = 1 and exists (select 1 from jsonb_array_elements(p->'pruefungen') pp, jsonb_array_elements(pp->'fragen') x
+                             where x->>'bild' is not null or jsonb_typeof(x->'optionen_bild') = 'array') then
+    perform pg_temp.melde(p_lauf, 'bilder', format('Bilder zu Prüfungsfragen gehören in den Bucket fachsprache-bilder, Ordner pruefungen/%s/.', v_prog));
+  end if;
+  if cardinality(v_fehlend) > 0 then
+    if p_ausfuehren and not p_bilder_spaeter then
+      raise exception 'Abbruch: fehlende Bilder zu Prüfungsfragen im Bucket fachsprache-bilder (Ordner pruefungen/%/): %. Bilder zuerst hochladen, oder bewusst mit --bilder-spaeter importieren.',
+        v_prog, array_to_string(v_fehlend, ', ');
+    end if;
+    if p_lauf = 1 then
+      perform pg_temp.melde(p_lauf, 'bild fehlt', format('Bild %s fehlt im Bucket fachsprache-bilder (Ordner pruefungen/%s/)%s.',
+        array_to_string(v_fehlend, ', '), v_prog,
+        case when p_ausfuehren then ', bewusst übergangen (--bilder-spaeter)' else '; der echte Lauf bricht dann ab (außer mit --bilder-spaeter)' end));
+    end if;
+  end if;
 
   create temp table if not exists _pruefung_lektion (kurs text primary key, lesson_id uuid) on commit drop;
   truncate _pruefung_lektion;
@@ -127,6 +168,14 @@ begin
     for f in select * from jsonb_array_elements(r->'fragen') loop
       v_optionen := array(select jsonb_array_elements_text(f->'optionen'));
       v_erkl := array(select jsonb_array_elements_text(f->'erklaerungen'));
+      -- Optionsbilder: null, wenn keine Option ein Bild hat; sonst Listen mit null-Einträgen.
+      if jsonb_typeof(f->'optionen_bild') = 'array' then
+        v_obild := array(select e #>> '{}' from jsonb_array_elements(f->'optionen_bild') with ordinality t(e, i) order by i);
+        v_oalt := array(select e #>> '{}' from jsonb_array_elements(f->'optionen_bild_alt') with ordinality t(e, i) order by i);
+        v_oquelle := array(select e #>> '{}' from jsonb_array_elements(f->'optionen_bild_quelle') with ordinality t(e, i) order by i);
+      else
+        v_obild := null; v_oalt := null; v_oquelle := null;
+      end if;
       v_lernziel := null;
       if f->>'lernziel' is not null then
         select id into strict v_lernziel from lernziel where programme_id = v_prog and kennung = f->>'lernziel';
@@ -135,25 +184,29 @@ begin
       select * into v_alt from pruefungsfrage where programme_id = v_prog and kennung = f->>'kennung';
       if not found then
         insert into pruefungsfrage (programme_id, kennung, pruefung_id, lernziel_id, fragetyp, fragetext, optionen,
-                                    richtige_option, erklaerungen, loesungsweg, quelle)
+                                    richtige_option, erklaerungen, loesungsweg, quelle, bild, bild_alt, bild_quelle,
+                                    optionen_bild, optionen_bild_alt, optionen_bild_quelle)
         values (v_prog, f->>'kennung', v_pruefung, v_lernziel, f->>'fragetyp', f->>'fragetext', v_optionen,
-                (f->>'richtige_option')::smallint, v_erkl, f->>'loesungsweg', f->>'quelle');
+                (f->>'richtige_option')::smallint, v_erkl, f->>'loesungsweg', f->>'quelle',
+                f->>'bild', f->>'bild_alt', f->>'bild_quelle', v_obild, v_oalt, v_oquelle);
         perform pg_temp.zaehle(p_lauf, 'pruefungsfrage', 'neu');
         continue;
       end if;
 
-      if (v_alt.fragetext, v_alt.optionen, v_alt.richtige_option)
-         is distinct from (f->>'fragetext', v_optionen, (f->>'richtige_option')::smallint)
+      if (v_alt.fragetext, v_alt.optionen, v_alt.richtige_option, v_alt.bild, v_alt.optionen_bild)
+         is distinct from (f->>'fragetext', v_optionen, (f->>'richtige_option')::smallint, f->>'bild', v_obild)
          and exists (select 1 from pruefung_antwort a where a.frage_id = v_alt.id) then
         v_fest := v_fest || (f->>'kennung');
         continue;
       end if;
 
       if (v_alt.pruefung_id, v_alt.lernziel_id, v_alt.fragetyp, v_alt.fragetext, v_alt.optionen, v_alt.richtige_option,
-          v_alt.erklaerungen, v_alt.loesungsweg, v_alt.quelle, v_alt.aktiv)
+          v_alt.erklaerungen, v_alt.loesungsweg, v_alt.quelle, v_alt.bild, v_alt.bild_alt, v_alt.bild_quelle,
+          v_alt.optionen_bild, v_alt.optionen_bild_alt, v_alt.optionen_bild_quelle, v_alt.aktiv)
          is distinct from
          (v_pruefung, v_lernziel, f->>'fragetyp', f->>'fragetext', v_optionen, (f->>'richtige_option')::smallint,
-          v_erkl, f->>'loesungsweg', f->>'quelle', true) then
+          v_erkl, f->>'loesungsweg', f->>'quelle', f->>'bild', f->>'bild_alt', f->>'bild_quelle',
+          v_obild, v_oalt, v_oquelle, true) then
         if v_alt.pruefung_id <> v_pruefung then
           perform pg_temp.melde(p_lauf, 'frage verschoben', format('Frage %s wechselt in den Pool von %s.', f->>'kennung', v_kenn));
         end if;
@@ -163,7 +216,9 @@ begin
         update pruefungsfrage
            set pruefung_id = v_pruefung, lernziel_id = v_lernziel, fragetyp = f->>'fragetyp', fragetext = f->>'fragetext',
                optionen = v_optionen, richtige_option = (f->>'richtige_option')::smallint, erklaerungen = v_erkl,
-               loesungsweg = f->>'loesungsweg', quelle = f->>'quelle', aktiv = true
+               loesungsweg = f->>'loesungsweg', quelle = f->>'quelle',
+               bild = f->>'bild', bild_alt = f->>'bild_alt', bild_quelle = f->>'bild_quelle',
+               optionen_bild = v_obild, optionen_bild_alt = v_oalt, optionen_bild_quelle = v_oquelle, aktiv = true
          where id = v_alt.id;
         perform pg_temp.zaehle(p_lauf, 'pruefungsfrage', 'geändert');
       else
@@ -217,7 +272,7 @@ begin
   end if;
 
   if cardinality(v_fest) > 0 then
-    raise exception 'Abbruch: Frage(n) % sind schon beantwortet; Fragetext, Optionen und richtige Option lassen sich nicht mehr ändern. Für eine geänderte Frage eine neue Fragen-ID vergeben (die alte Zeile aus der Datei nehmen, sie wird inaktiv).',
+    raise exception 'Abbruch: Frage(n) % sind schon beantwortet; Fragetext, Optionen, richtige Option und Bilder lassen sich nicht mehr ändern. Für eine geänderte Frage eine neue Fragen-ID vergeben (die alte Zeile aus der Datei nehmen, sie wird inaktiv).',
       array_to_string(v_fest, ', ');
   end if;
 end;
