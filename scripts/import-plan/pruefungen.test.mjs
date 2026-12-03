@@ -182,6 +182,58 @@ test("SR-105: Bild zur Frage nur mit Bildbeschreibung, Bildquelle optional", () 
   assert.match(m, /F6 .*Bildquelle länger als 300 Zeichen/);
 });
 
+test("SR-105: Bilder in Antwortoptionen, Option nur mit Bild erlaubt", () => {
+  const { pruefungen } = erstellePruefungen(
+    tabs({
+      fragen: [
+        frage("F1", "M04-S002", {
+          "Option A": "",
+          "Bild A": "zeichen-a.png",
+          "Bildbeschreibung A": "Schaltzeichen A",
+          "Bildquelle A": "Grafik: Team",
+          "Bild B": "zeichen-b.png",
+          "Bildbeschreibung B": "Schaltzeichen B",
+        }),
+        frage("F2", "M04-S002"),
+      ],
+    }),
+    plan()
+  );
+  const [f1, f2] = pruefungen[0].fragen;
+  assert.deepEqual(f1.optionen, ["", "zwei", "drei"]);
+  assert.deepEqual(f1.optionen_bild, ["zeichen-a.png", "zeichen-b.png", null]);
+  assert.deepEqual(f1.optionen_bild_alt, ["Schaltzeichen A", "Schaltzeichen B", null]);
+  assert.deepEqual(f1.optionen_bild_quelle, ["Grafik: Team", null, null]);
+  assert.deepEqual([f2.optionen_bild, f2.optionen_bild_alt, f2.optionen_bild_quelle], [null, null, null]);
+  // Option D nur als Bild zählt als vierte Option
+  const d = erstellePruefungen(
+    tabs({ fragen: [frage("F1", "M04-S002", { "Bild D": "d.png", "Bildbeschreibung D": "Bild D", "Erklärung D": "Nein, weil d." })] }),
+    plan()
+  );
+  assert.equal(d.pruefungen[0].fragen[0].optionen.length, 4);
+  const m = fehlerVon(
+    tabs({
+      fragen: [
+        frage("F1", "M04-S002", { "Option A": "" }),
+        frage("F2", "M04-S002", { "Bild A": "a.png" }),
+        frage("F3", "M04-S002", { "Bildbeschreibung B": "x" }),
+        frage("F4", "M04-S002", { "Bild C": "../c.png", "Bildbeschreibung C": "x" }),
+        frage("F5", "M04-S002", { "Bild A": "a.png", "Bildbeschreibung A": "x", "Bild B": "A.png", "Bildbeschreibung B": "y" }),
+        frage("F6", "M04-S002", { "Bildbeschreibung E": "x" }),
+        frage("F7", "M04-S002", { "Bild A": "a.png", "Bildbeschreibung A": "x", "Bildquelle A": "q".repeat(301) }),
+      ],
+    })
+  );
+  assert.match(m, /^7 Fehler/);
+  assert.match(m, /F1 .*Option A, B und C sind Pflicht \(Text oder Bild\)/);
+  assert.match(m, /F2 .*Bild zu Option A ohne Bildbeschreibung/);
+  assert.match(m, /F3 .*Bildbeschreibung zu Option B ohne Bild/);
+  assert.match(m, /F4 .*Bild zu Option C „\.\.\/c\.png“ ungültig/);
+  assert.match(m, /F5 .*Bild „A\.png“ steht bei zwei Optionen/);
+  assert.match(m, /F6 .*Bildbeschreibung oder Bildquelle E ohne Option E/);
+  assert.match(m, /F7 .*Bildquelle zu Option A länger als 300 Zeichen/);
+});
+
 test("SR-105: Fragetyp-Schreibweisen", () => {
   const typen = ["rechnen", "Verständnis & Ablauf", "  ANWENDUNG ", "Wissen  und Begriffe"];
   const { pruefungen } = erstellePruefungen(tabs({ fragen: typen.map((t, i) => frage(`F${i}`, "M04-S002", { Fragetyp: t })) }), plan());

@@ -76,8 +76,8 @@ const NUTZUNG = `Nutzung:
        [--fachsprache-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0051.sql>]
   Vokabelquelle und Warm-ups (Migration 0076, SR-104): --vokabeln | --nur-vokabeln
        [--vokabel-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0076.sql>]
-  Lernziele und Prüfungsfragen (Migration 0077 und 0080, SR-105): --pruefungen | --nur-pruefungen
-       [--pruefung-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0080.sql>]`;
+  Lernziele und Prüfungsfragen (Migrationen 0077, 0080, 0081, SR-105): --pruefungen | --nur-pruefungen
+       [--pruefung-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0081.sql>]`;
 
 function abbruch(text) {
   console.error(text);

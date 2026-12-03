@@ -15,6 +15,7 @@ import {
   frageAus,
   gesamtstand,
   mindestRichtig,
+  optionName,
   prozent,
   rueckmeldung,
   type Durchgang,
@@ -148,4 +149,36 @@ test("SR-105: Bild zur Frage mit signiertem Link aus pruefungen/<programm>/, ohn
   assert.equal(a.optionen.length, 5);
   assert.equal(c.bild, null);
   assert.equal(d.bild, null);
+});
+
+test("SR-105: Bilder in Antwortoptionen mit signiertem Link; Option nur mit Bild heißt wie ihre Bildbeschreibung", () => {
+  const zeile: FrageZeile = {
+    position: 1,
+    frage_id: "f",
+    fragetyp: "anwendung",
+    fragetext: "Welches Schaltzeichen zeigt ein Schütz?",
+    optionen: [
+      { nr: 2, text: "", bild: "zeichen-b.png", bild_alt: "Schaltzeichen B", bild_quelle: "Grafik: Team" },
+      { nr: 1, text: "Text A", bild: null, bild_alt: null, bild_quelle: null },
+      { nr: 3, text: "", bild: "fehlt.png", bild_alt: "Schaltzeichen C", bild_quelle: null },
+    ],
+    gewaehlte_option: null,
+    richtig: null,
+    richtige_option: null,
+    erklaerung_richtig: null,
+    erklaerung_gewaehlt: null,
+    loesungsweg: null,
+    quelle: null,
+    programme_id: "P1",
+    bild: null,
+    bild_alt: null,
+    bild_quelle: null,
+  };
+  assert.deepEqual(bildPfade([zeile]), ["pruefungen/P1/zeichen-b.png", "pruefungen/P1/fehlt.png"]);
+  const f = frageAus(zeile, new Map([["pruefungen/P1/zeichen-b.png", "https://signiert/b"]]));
+  assert.deepEqual(f.optionen[0], { nr: 2, text: "", bild: { url: "https://signiert/b", alt: "Schaltzeichen B", quelle: "Grafik: Team" } });
+  assert.equal(optionName(f.optionen[0]), "Schaltzeichen B");
+  assert.deepEqual(f.optionen[1], { nr: 1, text: "Text A", bild: null });
+  // Bild fehlt im Speicher: die Beschreibung bleibt als Text stehen
+  assert.deepEqual(f.optionen[2], { nr: 3, text: "Schaltzeichen C", bild: null });
 });

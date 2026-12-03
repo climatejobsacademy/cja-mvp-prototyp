@@ -134,8 +134,16 @@ export function durchgangText(d: Durchgang, alle: Durchgang[]): string {
   return `Durchgang ${n} von ${GEWERTETE_DURCHGAENGE}`;
 }
 
-/** Antwortoption in Anzeigereihenfolge; nr = Index der Option in der Frage (ab 1). */
-export type Option = { nr: number; text: string };
+/**
+ * Antwortoption in Anzeigereihenfolge; nr = Index der Option in der Frage (ab 1).
+ * Text, Bild oder beides (0081); ohne Text trägt die Bildbeschreibung die Option.
+ */
+export type Option = { nr: number; text: string; bild: SeitenBild | null };
+
+/** Name einer Option für Screenreader: der Text, sonst die Bildbeschreibung. */
+export function optionName(o: Option): string {
+  return o.text || o.bild?.alt || "";
+}
 
 /** Rückmeldung zu einer beantworteten Frage (SR-105). */
 export type Antwort = {
@@ -175,21 +183,33 @@ export function pruefungBildPfad(programmeId: string, datei: string): string {
  */
 export const PRUEFUNG_BILD_GUELTIGKEIT_SEKUNDEN = 2 * 60 * 60;
 
-/** Bildpfade der Zeilen (ohne Doppelte), zum Signieren. */
+/** Bildpfade der Zeilen, Frage- und Optionsbilder (ohne Doppelte), zum Signieren. */
 export function bildPfade(zeilen: FrageZeile[]): string[] {
-  return [...new Set(zeilen.flatMap((z) => (z.bild ? [pruefungBildPfad(z.programme_id, z.bild)] : [])))];
+  return [
+    ...new Set(
+      zeilen.flatMap((z) =>
+        [z.bild, ...(z.optionen ?? []).map((o) => o.bild)].flatMap((b) => (b ? [pruefungBildPfad(z.programme_id, b)] : []))
+      )
+    ),
+  ];
 }
 
 /** Zeile aus fn_pruefung_durchgang_fragen -> Frage; links: Pfad -> signierter Link. Ohne Link kein Bild. */
 export function frageAus(z: FrageZeile, links: Map<string, string> = new Map()): Frage {
-  const url = z.bild ? links.get(pruefungBildPfad(z.programme_id, z.bild)) : undefined;
+  const link = (datei: string | null | undefined) => (datei ? links.get(pruefungBildPfad(z.programme_id, datei)) : undefined);
+  const url = link(z.bild);
   return {
     position: z.position,
     id: z.frage_id,
     rechnen: z.fragetyp === "rechnen",
     text: z.fragetext,
     bild: url ? { url, alt: z.bild_alt ?? "", quelle: z.bild_quelle } : null,
-    optionen: z.optionen,
+    optionen: (z.optionen ?? []).map((o) => {
+      const oUrl = link(o.bild);
+      // Ohne Link (Bild fehlt im Speicher) bleibt die Beschreibung als Text, damit die Option nicht leer ist.
+      const textOderAlt = o.text || (oUrl ? "" : (o.bild_alt ?? ""));
+      return { nr: o.nr, text: textOderAlt, bild: oUrl ? { url: oUrl, alt: o.bild_alt ?? "", quelle: o.bild_quelle ?? null } : null };
+    }),
     antwort:
       z.gewaehlte_option === null || z.richtig === null || z.richtige_option === null
         ? null

@@ -19,7 +19,9 @@
 //   Richtig (Buchstabe einer gefüllten Option), Erklärung je gefüllter
 //   Option, Lösungsweg, Quelle; optional Bild (Dateiname PNG/JPG/WebP, dann
 //   mit Bildbeschreibung) und Bildquelle (nur mit Bild, höchstens 300
-//   Zeichen), ergänzt 03.12.2026.
+//   Zeichen), ergänzt 03.12.2026. Je Option ebenso „Bild A“ bis „Bild E“,
+//   „Bildbeschreibung A“ bis „E“, „Bildquelle A“ bis „E“ (0081); eine Option
+//   hat Text, Bild oder beides.
 // - Tab „Durchgang“ (optional): Termin, Fragen je Durchgang (1 bis 100;
 //   ohne Angabe 10).
 // - Unbekannte Spalten und Tabs und leere Zeilen sind kein Fehler.
@@ -44,6 +46,17 @@ export const FRAGETYPEN = {
 };
 
 const text = (wert) => (wert ?? "").toString().trim();
+
+/** Prüft ein Bild mit Beschreibung und Quelle; gibt den Fehlertext oder null zurück. `zu` z. B. "" oder " zu Option B". */
+function bildFehler(bild, alt, quelle, zu) {
+  if (!bild && alt) return `Bildbeschreibung${zu} ohne Bild.`;
+  if (bild && (!BILD_MUSTER.test(bild) || bild.includes("..")))
+    return `Bild${zu} „${bild}“ ungültig (nur Dateiname, PNG/JPG/WebP, keine Pfadanteile).`;
+  if (bild && !alt) return `Bild${zu} ohne Bildbeschreibung.`;
+  if (quelle && !bild) return `Bildquelle${zu} ohne Bild.`;
+  if ([...quelle].length > BILDQUELLE_MAX) return `Bildquelle${zu} länger als ${BILDQUELLE_MAX} Zeichen.`;
+  return null;
+}
 const leer = (z, spalten) => spalten.every((s) => !text(z[s]));
 
 /** "3", "3.0", "3,0" -> 3; sonst null. */
@@ -207,6 +220,7 @@ export function erstellePruefungen(tabs, plan) {
     "Bild",
     "Bildbeschreibung",
     "Bildquelle",
+    ...BUCHSTABEN.flatMap((b) => [`Bild ${b}`, `Bildbeschreibung ${b}`, `Bildquelle ${b}`]),
   ];
   const fragenIds = new Map();
   const pools = new Map();
@@ -244,15 +258,32 @@ export function erstellePruefungen(tabs, plan) {
 
     const optionen = BUCHSTABEN.map((b) => text(z[`Option ${b}`]));
     const erklaerungen = BUCHSTABEN.map((b) => text(z[`Erklärung ${b}`]));
-    if (optionen.slice(0, 3).some((o) => !o)) {
-      fehl(`${wo}: Option A, B und C sind Pflicht.`);
+    const oBild = BUCHSTABEN.map((b) => text(z[`Bild ${b}`]));
+    const oAlt = BUCHSTABEN.map((b) => text(z[`Bildbeschreibung ${b}`]));
+    const oQuelle = BUCHSTABEN.map((b) => text(z[`Bildquelle ${b}`]));
+    // Eine Option gibt es, wenn Text oder Bild gefüllt ist (0081).
+    const da = BUCHSTABEN.map((_, i) => Boolean(optionen[i] || oBild[i]));
+    if (da.slice(0, 3).some((d) => !d)) {
+      fehl(`${wo}: Option A, B und C sind Pflicht (Text oder Bild).`);
       continue;
     }
-    if (optionen[4] && !optionen[3]) {
+    if (da[4] && !da[3]) {
       fehl(`${wo}: Option E ohne Option D (Optionen lückenlos ab A).`);
       continue;
     }
-    const anzahl = optionen[4] ? 5 : optionen[3] ? 4 : 3;
+    const anzahl = da[4] ? 5 : da[3] ? 4 : 3;
+    const bildOhneOption = BUCHSTABEN.slice(anzahl).find((_, i) => oAlt[anzahl + i] || oQuelle[anzahl + i]);
+    if (bildOhneOption) {
+      fehl(`${wo}: Bildbeschreibung oder Bildquelle ${bildOhneOption} ohne Option ${bildOhneOption}.`);
+      continue;
+    }
+    const optionBildFehler = BUCHSTABEN.slice(0, anzahl)
+      .map((b, i) => bildFehler(oBild[i], oAlt[i], oQuelle[i], ` zu Option ${b}`))
+      .find(Boolean);
+    if (optionBildFehler) {
+      fehl(`${wo}: ${optionBildFehler}`);
+      continue;
+    }
     const erklaerungOhneOption = BUCHSTABEN.slice(anzahl).find((_, i) => erklaerungen[anzahl + i]);
     if (erklaerungOhneOption) {
       fehl(`${wo}: Erklärung ${erklaerungOhneOption} ohne Option ${erklaerungOhneOption}.`);
@@ -263,9 +294,14 @@ export function erstellePruefungen(tabs, plan) {
       fehl(`${wo}: Erklärung fehlt zu Option ${ohneErklaerung.join(", ")} (je Option eine Erklärung).`);
       continue;
     }
-    const doppelt = optionen.slice(0, anzahl).find((o, i, a) => a.findIndex((x) => x.toLowerCase() === o.toLowerCase()) !== i);
+    const doppelt = optionen.slice(0, anzahl).find((o, i, a) => o && a.findIndex((x) => x.toLowerCase() === o.toLowerCase()) !== i);
     if (doppelt) {
       fehl(`${wo}: Option „${doppelt}“ steht doppelt.`);
+      continue;
+    }
+    const bildDoppelt = oBild.slice(0, anzahl).find((b, i, a) => b && a.findIndex((x) => x.toLowerCase() === b.toLowerCase()) !== i);
+    if (bildDoppelt) {
+      fehl(`${wo}: Bild „${bildDoppelt}“ steht bei zwei Optionen.`);
       continue;
     }
     const richtigBuchstabe = text(z["Richtig"]).toUpperCase();
@@ -280,24 +316,9 @@ export function erstellePruefungen(tabs, plan) {
     const bild = text(z["Bild"]);
     const bildAlt = text(z["Bildbeschreibung"]);
     const bildQuelle = text(z["Bildquelle"]);
-    if (!bild && bildAlt) {
-      fehl(`${wo}: Bildbeschreibung ohne Bild.`);
-      continue;
-    }
-    if (bild && (!BILD_MUSTER.test(bild) || bild.includes(".."))) {
-      fehl(`${wo}: Bild „${bild}“ ungültig (nur Dateiname, PNG/JPG/WebP, keine Pfadanteile).`);
-      continue;
-    }
-    if (bild && !bildAlt) {
-      fehl(`${wo}: Bild ohne Bildbeschreibung.`);
-      continue;
-    }
-    if (bildQuelle && !bild) {
-      fehl(`${wo}: Bildquelle ohne Bild.`);
-      continue;
-    }
-    if ([...bildQuelle].length > BILDQUELLE_MAX) {
-      fehl(`${wo}: Bildquelle länger als ${BILDQUELLE_MAX} Zeichen.`);
+    const frageBildFehler = bildFehler(bild, bildAlt, bildQuelle, "");
+    if (frageBildFehler) {
+      fehl(`${wo}: ${frageBildFehler}`);
       continue;
     }
 
@@ -334,6 +355,14 @@ export function erstellePruefungen(tabs, plan) {
       bild: bild || null,
       bild_alt: bild ? bildAlt : null,
       bild_quelle: bildQuelle || null,
+      // Optionsbilder nur, wenn mindestens eine Option ein Bild hat (sonst null wie in 0081).
+      ...(oBild.slice(0, anzahl).some(Boolean)
+        ? {
+            optionen_bild: oBild.slice(0, anzahl).map((b) => b || null),
+            optionen_bild_alt: oBild.slice(0, anzahl).map((b, i) => (b ? oAlt[i] : null)),
+            optionen_bild_quelle: oBild.slice(0, anzahl).map((b, i) => (b ? oQuelle[i] || null : null)),
+          }
+        : { optionen_bild: null, optionen_bild_alt: null, optionen_bild_quelle: null }),
     });
     pools.set(k.schluessel, pool);
   }
