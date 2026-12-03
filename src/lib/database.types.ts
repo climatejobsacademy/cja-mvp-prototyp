@@ -375,7 +375,22 @@ type ChatNachrichtRow = {
   autor_anzeigename: string | null;
   text: string | null;
   geloescht_am: string | null;
+  // SR-106 (0078): Antwort auf eine Nachricht (nur Treffpunkt), angeheftet seit.
+  antwort_auf_id: string | null;
+  angeheftet_am: string | null;
 };
+
+// Reaktionen (0078, SR-106): Lernende lesen nur die eigenen Zeilen, Summen über
+// fn_chat_reaktionen; schreiben nur über fn_chat_reagieren.
+export type ChatReaktionArt = "daumen" | "danke" | "ich_auch";
+type ChatReaktionRow = Flatten<
+  Timestamps & {
+    id: string;
+    nachricht_id: string;
+    person_id: string;
+    art: ChatReaktionArt;
+  }
+>;
 
 // Meldungen (0050): lesen nur Moderierende der Kohorte, schreiben nur über Funktionen.
 type ChatMeldungRow = Flatten<
@@ -927,9 +942,10 @@ export type Database = {
       chat_meldung: Table<ChatMeldungRow, Record<string, never>, Record<string, never>>;
       chat_nachricht: Table<
         ChatNachrichtRow,
-        { id?: string; cohort_id: string; kanal: ChatKanal; text: string },
+        { id?: string; cohort_id: string; kanal: ChatKanal; text: string; antwort_auf_id?: string | null },
         Record<string, never>
       >;
+      chat_reaktion: Table<ChatReaktionRow, Record<string, never>, Record<string, never>>;
       lesson_resource: Table<
         LessonResourceRow,
         Flatten<
@@ -1275,6 +1291,13 @@ export type Database = {
       fn_chat_meldung_erledigt: { Args: { p_meldung_id: string }; Returns: undefined };
       fn_chat_gelesen_setzen: { Args: { p_cohort_id: string; p_kanal: ChatKanal }; Returns: undefined };
       fn_chat_ungelesen: { Args: { p_cohort_id: string }; Returns: { kanal: ChatKanal; anzahl: number }[] };
+      // SR-106 (0078): Reaktion umschalten (true = danach gesetzt), Summen ohne Personen, Anheften.
+      fn_chat_reagieren: { Args: { p_nachricht_id: string; p_art: ChatReaktionArt }; Returns: boolean };
+      fn_chat_reaktionen: {
+        Args: { p_nachricht_ids: string[] };
+        Returns: { nachricht_id: string; art: ChatReaktionArt; anzahl: number; eigene: boolean }[];
+      };
+      fn_chat_anheften: { Args: { p_nachricht_id: string; p_anheften: boolean }; Returns: undefined };
       // Darf die eingeloggte Person die Fotos im Ordner sehen? (0030, SR-77)
       fn_darf_foto_sehen: { Args: { p_ordner: string }; Returns: boolean };
       // Praxisflow (0058, SR-64): nur eigener Praxistag im geführten Ablauf.

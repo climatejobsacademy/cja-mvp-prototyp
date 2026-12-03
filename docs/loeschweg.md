@@ -63,6 +63,7 @@ Ablauf für den Pilot nach den Entscheidungen der Geschäftsführung vom 18.10.2
 | `moderationsprotokoll` | wer welchen Beitrag gelöscht hat (ohne Text) | leeren (`0024`) | automatisch |
 | `chat_nachricht` | Kohorten-Chat | `person_id`: leeren, Trigger leert Text und Anzeigename (`0050`) | automatisch anonymisiert; E4 |
 | `chat_gelesen` | Gelesen-Stand | Kaskade (`0050`) | automatisch |
+| `chat_reaktion` | Reaktionen im Kohorten-Chat (SR-106) | Kaskade (`0078`); Reaktionen auf gelöschte Nachrichten entfernt ein Trigger | automatisch |
 | `chat_meldung` | Meldungen von Nachrichten | `person_id`, `erledigt_von`: leeren (`0050`) | automatisch |
 | `chat_moderationsprotokoll` | wer welche Nachricht gelöscht hat | leeren (`0050`) | automatisch |
 | `file_asset` | hochgeladene Dateien (Team) | `hochgeladen_von`: **blockiert** (`0003`) | nur Team/Admin: vorher leeren |
