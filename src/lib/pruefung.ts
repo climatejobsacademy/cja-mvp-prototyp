@@ -130,3 +130,34 @@ export function durchgangText(d: Durchgang, alle: Durchgang[]): string {
   const n = vorher.filter((x) => x.gewertet).length + 1;
   return `Durchgang ${n} von ${GEWERTETE_DURCHGAENGE}`;
 }
+
+/** Antwortoption in Anzeigereihenfolge; nr = Index der Option in der Frage (ab 1). */
+export type Option = { nr: number; text: string };
+
+/** Rückmeldung zu einer beantworteten Frage (SR-105). */
+export type Antwort = {
+  gewaehlt: number;
+  richtig: boolean;
+  richtigeOption: number;
+  erklaerungRichtig: string;
+  /** nur bei falscher Antwort */
+  erklaerungGewaehlt: string | null;
+  loesungsweg: string | null;
+  quelle: string | null;
+};
+
+export type Frage = {
+  position: number;
+  id: string;
+  rechnen: boolean;
+  text: string;
+  optionen: Option[];
+  /** null, solange die Frage offen ist */
+  antwort: Antwort | null;
+};
+
+/** Index der ersten offenen Frage, sonst die Länge (alle beantwortet). */
+export function ersteOffene(fragen: Frage[]): number {
+  const i = fragen.findIndex((f) => f.antwort === null);
+  return i < 0 ? fragen.length : i;
+}

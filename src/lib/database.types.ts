@@ -187,6 +187,34 @@ type WarmupVokabelRow = Flatten<
   }
 >;
 
+// Prüfungsfragen (0077, SR-105, SR-100). Lernende lesen pruefung (ob eine
+// Lektion einen Pool hat) und eigene Durchgänge; Fragen, Lösungen und
+// Antworten nur über die Funktionen unten.
+export type Fragetyp = "wissen_begriffe" | "rechnen" | "verstaendnis_ablauf" | "anwendung";
+
+type PruefungRow = Flatten<
+  Timestamps & {
+    id: string;
+    lesson_id: string;
+    ziehgroesse: number;
+  }
+>;
+
+type PruefungDurchgangRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    learner_id: string;
+    pruefung_id: string;
+    nummer: number;
+    anzahl_fragen: number;
+    abgeschlossen_am: string | null;
+    richtig: number | null;
+    gewertet: boolean | null;
+    bestanden: boolean | null;
+  }
+>;
+
 type WarmupErledigtRow = Flatten<
   Timestamps & {
     id: string;
@@ -757,6 +785,8 @@ export type Database = {
       warmup: Table<WarmupRow, never, never>;
       warmup_vokabel: Table<WarmupVokabelRow, never, never>;
       warmup_erledigt: Table<WarmupErledigtRow, never, never>;
+      pruefung: Table<PruefungRow, never, never>;
+      pruefung_durchgang: Table<PruefungDurchgangRow, never, never>;
       person: Table<
         PersonRow,
         Flatten<
@@ -1269,6 +1299,39 @@ export type Database = {
       fn_praxis_ereignis_melden: { Args: { p_job: string; p_ereignisse: unknown }; Returns: number };
       fn_fachsprache_erledigt_setzen: { Args: { p_einheit: string }; Returns: boolean };
       fn_warmup_erledigt_setzen: { Args: { p_warmup: string }; Returns: boolean };
+      // Prüfungsfragen (0077, SR-105): offenen Durchgang fortsetzen oder neuen ziehen.
+      fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };
+      // Fragen eines eigenen Durchgangs in Anzeigereihenfolge; Lösung erst nach der Antwort.
+      fn_pruefung_durchgang_fragen: {
+        Args: { p_durchgang: string };
+        Returns: {
+          position: number;
+          frage_id: string;
+          fragetyp: Fragetyp;
+          fragetext: string;
+          optionen: { nr: number; text: string }[];
+          gewaehlte_option: number | null;
+          richtig: boolean | null;
+          richtige_option: number | null;
+          erklaerung_richtig: string | null;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+        }[];
+      };
+      // Antwort speichern (unveränderlich), Rückmeldung, nach der letzten Frage Wertung und Abschluss.
+      fn_pruefung_antworten: {
+        Args: { p_durchgang: string; p_frage: string; p_option: number };
+        Returns: {
+          richtig: boolean;
+          richtige_option: number;
+          erklaerung_richtig: string;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+          durchgang_abgeschlossen: boolean;
+        };
+      };
       fn_praxis_einschaetzen: {
         Args: { p_job: string; p_rolle: "selbst" | "peer"; p_werte: Record<string, number> };
         Returns: PraxisFortschritt;

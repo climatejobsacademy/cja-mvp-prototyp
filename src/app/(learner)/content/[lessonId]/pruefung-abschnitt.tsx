@@ -1,0 +1,372 @@
+"use client";
+
+// Abschnitt „Prüfungsfragen“ einer Selbstlern-Lektion (SR-105, SR-100).
+// Übersicht mit Stand und letztem Ergebnis, dann eine Frage nach der anderen:
+// Antwort wählen, „Antwort abgeben“ (endgültig), sofort Rückmeldung mit
+// Erklärungen. Ziehung, Wertung und Abschluss macht die Datenbank; nach dem
+// letzten Durchgang lädt die Seite den neuen Stand vom Server.
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Check, ClipboardCheck, X } from "lucide-react";
+
+import { FormelText } from "@/components/formel-text";
+import {
+  GEWERTETE_DURCHGAENGE,
+  durchgangText,
+  ersteOffene,
+  gesamtstand,
+  mindestRichtig,
+  prozent,
+  rueckmeldung,
+  type Durchgang,
+  type Frage,
+} from "@/lib/pruefung";
+import type { PruefungStand } from "@/lib/queries/pruefung";
+import { cn } from "@/lib/utils";
+
+import { LOB, Rueckmeldung, type Meldung } from "./native-lektion";
+import { pruefungAntworten, pruefungStarten } from "./pruefung-actions";
+
+const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
+const PRIMAER = cn(
+  "inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-lime px-5 text-[15px] font-bold text-on-lime transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
+  FOKUS
+);
+const FLAECHE = "flex flex-col gap-5 rounded-zeile bg-self-tint p-5 md:p-6";
+// Eine abgegebene Antwort bleibt; daher kein „Versuch’s nochmal“ wie in der Lektion.
+const DANEBEN: Meldung[] = [
+  { emoji: "🤔", text: "Nicht ganz." },
+  { emoji: "💡", text: "Knapp daneben." },
+  { emoji: "🧐", text: "Das war es nicht." },
+];
+
+type Lauf = { durchgangId: string; fragen: Frage[]; index: number };
+
+export function PruefungAbschnitt({ lessonId, stand }: { lessonId: string; stand: PruefungStand }) {
+  const router = useRouter();
+  const [lauf, setLauf] = useState<Lauf | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [laedt, startTransition] = useTransition();
+
+  const alle = stand.durchgaenge;
+  const offen = alle.find((d) => d.richtig === null) ?? null;
+
+  function starten() {
+    setFehler(null);
+    if (offen && stand.offeneFragen) {
+      setLauf({
+        durchgangId: offen.id,
+        fragen: stand.offeneFragen,
+        index: Math.min(ersteOffene(stand.offeneFragen), stand.offeneFragen.length - 1),
+      });
+      return;
+    }
+    startTransition(async () => {
+      const r = await pruefungStarten(lessonId);
+      if (!r.ok) {
+        setFehler(r.fehler);
+        return;
+      }
+      setLauf({ durchgangId: r.durchgangId, fragen: r.fragen, index: Math.min(ersteOffene(r.fragen), r.fragen.length - 1) });
+    });
+  }
+
+  function beenden() {
+    setLauf(null);
+    startTransition(() => router.refresh());
+  }
+
+  return (
+    <section aria-labelledby="pruefung-titel" className="flex flex-col gap-3">
+      <h2 id="pruefung-titel" className="flex items-center gap-2 font-heading text-[22px] text-ink">
+        <ClipboardCheck className="size-5 text-self" aria-hidden="true" />
+        Prüfungsfragen
+      </h2>
+      {lauf ? (
+        <DurchgangAnsicht
+          lessonId={lessonId}
+          lauf={lauf}
+          setLauf={setLauf}
+          beschriftung={durchgangText(offen ?? naechster(alle), offen ? alle : [...alle, naechster(alle)])}
+          onEnde={beenden}
+        />
+      ) : (
+        <Uebersicht
+          alle={alle}
+          ziehgroesse={stand.ziehgroesse}
+          offeneFragen={stand.offeneFragen}
+          laedt={laedt}
+          onStart={starten}
+          fehler={fehler}
+        />
+      )}
+    </section>
+  );
+}
+
+/** Platzhalter für den Durchgang, der gerade beginnt (für die Beschriftung). */
+function naechster(alle: Durchgang[]): Durchgang {
+  return { id: "neu", nummer: alle.length + 1, anzahlFragen: 0, richtig: null, gewertet: null, bestanden: null };
+}
+
+function Uebersicht({
+  alle,
+  ziehgroesse,
+  offeneFragen,
+  laedt,
+  onStart,
+  fehler,
+}: {
+  alle: Durchgang[];
+  ziehgroesse: number;
+  offeneFragen: Frage[] | null;
+  laedt: boolean;
+  onStart: () => void;
+  fehler: string | null;
+}) {
+  const g = gesamtstand(alle);
+  const fertige = alle.filter((d) => d.richtig !== null);
+  const letzter = fertige.at(-1) ?? null;
+  const r = letzter ? rueckmeldung(letzter, fertige) : null;
+  const anzahl = g.offen?.anzahlFragen ?? letzter?.anzahlFragen ?? ziehgroesse;
+
+  let knopf: string;
+  if (g.offen && offeneFragen) {
+    const beantwortet = offeneFragen.filter((f) => f.antwort !== null).length;
+    knopf = beantwortet > 0 ? `Weitermachen (Frage ${beantwortet + 1} von ${offeneFragen.length})` : "Weitermachen";
+  } else if (fertige.length === 0) knopf = "Prüfung starten";
+  else if (g.naechsterZaehlt) knopf = `Durchgang ${g.gewertet + 1} von ${GEWERTETE_DURCHGAENGE} starten`;
+  else knopf = "Üben (zählt nicht)";
+
+  return (
+    <div className={FLAECHE}>
+      {r && letzter ? (
+        <div className="flex flex-col gap-2" role="status">
+          <p className="text-sm font-semibold text-ink-muted">{durchgangText(letzter, fertige)}</p>
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-heading text-[28px] leading-tight text-ink">{r.titel}</span>
+            <span className="text-[17px] font-semibold text-ink">
+              {r.prozent} % ({letzter.richtig} von {letzter.anzahlFragen} richtig)
+            </span>
+          </p>
+          {r.anerkennung && <p className="text-[16px] font-semibold text-ink">{r.anerkennung}</p>}
+          <p className="text-[15px] text-ink">{r.text}</p>
+        </div>
+      ) : (
+        <p className="text-[15px] text-ink">
+          Zum Abschluss der Lektion beantwortest du {anzahl} Fragen. Bestanden hast du ab {mindestRichtig(anzahl)} richtigen Antworten (70
+          %). Du kannst jederzeit unterbrechen und später weitermachen, auch auf einem anderen Gerät.
+        </p>
+      )}
+
+      {g.gewertet > 0 && (
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div className="rounded-xl bg-white p-3">
+            <dt className="text-ink-muted">Abschlussergebnis</dt>
+            <dd className="text-[20px] font-bold text-ink">{g.abschlussProzent} %</dd>
+          </div>
+          <div className="rounded-xl bg-white p-3">
+            <dt className="text-ink-muted">Gewertete Durchgänge</dt>
+            <dd className="text-[20px] font-bold text-ink">
+              {g.gewertet} von {GEWERTETE_DURCHGAENGE}
+            </dd>
+          </div>
+        </dl>
+      )}
+
+      {fertige.length > 1 && (
+        <ul className="flex flex-col gap-1 text-sm text-ink-muted" aria-label="Bisherige Durchgänge">
+          {fertige.map((d) => (
+            <li key={d.id} className="flex justify-between gap-3">
+              <span>{durchgangText(d, fertige)}</span>
+              <span className="font-semibold text-ink">
+                {prozent(d.richtig ?? 0, d.anzahlFragen)} %{d.bestanden ? " · bestanden" : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!g.offen && !g.naechsterZaehlt && fertige.length > 0 && (
+        <p className="text-sm text-ink-muted">Weitere Durchgänge sind Übung und ändern dein Ergebnis nicht.</p>
+      )}
+
+      <button type="button" className={PRIMAER} onClick={onStart} disabled={laedt}>
+        {laedt ? "Wird geladen …" : knopf}
+        {!laedt && <ArrowRight aria-hidden="true" />}
+      </button>
+      {fehler && (
+        <p className="text-sm text-destructive" role="alert">
+          {fehler}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function DurchgangAnsicht({
+  lessonId,
+  lauf,
+  setLauf,
+  beschriftung,
+  onEnde,
+}: {
+  lessonId: string;
+  lauf: Lauf;
+  setLauf: (l: Lauf) => void;
+  beschriftung: string;
+  onEnde: () => void;
+}) {
+  const [wahl, setWahl] = useState<number | null>(null);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [speichert, startTransition] = useTransition();
+  const frage = lauf.fragen[lauf.index];
+  const antwort = frage.antwort;
+  const n = lauf.fragen.length;
+  const alleBeantwortet = lauf.fragen.every((f) => f.antwort !== null);
+
+  function abgeben() {
+    if (wahl === null) return;
+    setFehler(null);
+    startTransition(async () => {
+      const r = await pruefungAntworten(lessonId, lauf.durchgangId, frage.id, wahl);
+      if (!r.ok) {
+        setFehler(r.fehler);
+        return;
+      }
+      const fragen = lauf.fragen.map((f, i) => (i === lauf.index ? { ...f, antwort: r.antwort } : f));
+      setLauf({ ...lauf, fragen });
+    });
+  }
+
+  function weiter() {
+    setWahl(null);
+    setFehler(null);
+    if (alleBeantwortet) {
+      onEnde();
+      return;
+    }
+    const naechste = lauf.fragen.findIndex((f, i) => i > lauf.index && f.antwort === null);
+    setLauf({ ...lauf, index: naechste >= 0 ? naechste : ersteOffene(lauf.fragen) });
+  }
+
+  const richtigeText = antwort ? frage.optionen.find((o) => o.nr === antwort.richtigeOption)?.text : null;
+
+  return (
+    <div className={FLAECHE}>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3 text-sm font-semibold text-ink-muted">
+          <span>
+            Frage {lauf.index + 1} von {n}
+          </span>
+          <span>{beschriftung}</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-white" aria-hidden="true">
+          <div className="h-full rounded-full bg-self" style={{ width: `${(lauf.fragen.filter((f) => f.antwort).length / n) * 100}%` }} />
+        </div>
+      </div>
+
+      <h3 className="text-[20px] leading-snug font-semibold text-ink md:text-[22px]">
+        <FormelText text={frage.text} />
+      </h3>
+
+      <div role="radiogroup" aria-label={frage.text} className="flex flex-col gap-2">
+        {frage.optionen.map((o) => {
+          const gewaehlt = antwort ? antwort.gewaehlt === o.nr : wahl === o.nr;
+          const istRichtig = antwort !== null && o.nr === antwort.richtigeOption;
+          const istFalsch = antwort !== null && gewaehlt && !antwort.richtig;
+          return (
+            <button
+              key={o.nr}
+              type="button"
+              role="radio"
+              aria-checked={gewaehlt}
+              disabled={antwort !== null || speichert}
+              onClick={() => setWahl(o.nr)}
+              className={cn(
+                "flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
+                !antwort && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
+                !antwort && !gewaehlt && "bg-white text-ink hover:bg-subtle",
+                istRichtig && "bg-brand font-semibold text-white",
+                istFalsch && "bg-white text-ink ring-2 ring-praxis-text",
+                antwort && !istRichtig && !istFalsch && "bg-white text-ink opacity-60",
+                FOKUS
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex size-6 flex-none items-center justify-center rounded-full border-2",
+                  istRichtig
+                    ? "border-white bg-white text-brand"
+                    : istFalsch
+                      ? "border-praxis-text bg-white text-praxis-text"
+                      : gewaehlt
+                        ? "border-brand bg-white text-brand"
+                        : "border-line bg-white"
+                )}
+              >
+                {istFalsch ? (
+                  <X className="size-3.5" strokeWidth={3} />
+                ) : istRichtig || gewaehlt ? (
+                  <Check className="size-3.5" strokeWidth={3} />
+                ) : null}
+              </span>
+              <FormelText text={o.text} />
+            </button>
+          );
+        })}
+      </div>
+
+      <div role="status" aria-live="polite">
+        {antwort && (
+          <Rueckmeldung
+            meldung={antwort.richtig ? LOB[frage.position % LOB.length] : DANEBEN[frage.position % DANEBEN.length]}
+            richtig={antwort.richtig}
+          >
+            <div className="flex flex-col gap-2">
+              {antwort.richtig ? (
+                <p>{antwort.erklaerungRichtig}</p>
+              ) : (
+                <>
+                  <p>
+                    <span className="font-semibold">Richtig ist: {richtigeText}.</span> {antwort.erklaerungRichtig}
+                  </p>
+                  {antwort.erklaerungGewaehlt && (
+                    <p>
+                      <span className="font-semibold">Deine Antwort:</span> {antwort.erklaerungGewaehlt}
+                    </p>
+                  )}
+                </>
+              )}
+              {antwort.loesungsweg && (
+                <p className="whitespace-pre-line">
+                  <span className="font-semibold">Lösungsweg:</span> <FormelText text={antwort.loesungsweg} />
+                </p>
+              )}
+              {antwort.quelle && <p className="text-sm text-ink-muted">Quelle: {antwort.quelle}</p>}
+            </div>
+          </Rueckmeldung>
+        )}
+      </div>
+
+      {antwort ? (
+        <button type="button" className={PRIMAER} onClick={weiter}>
+          {alleBeantwortet ? "Ergebnis ansehen" : "Nächste Frage"}
+          <ArrowRight aria-hidden="true" />
+        </button>
+      ) : (
+        <button type="button" className={PRIMAER} onClick={abgeben} disabled={wahl === null || speichert}>
+          {speichert ? "Wird gespeichert …" : "Antwort abgeben"}
+        </button>
+      )}
+      {!antwort && <p className="-mt-2 text-sm text-ink-muted">Eine abgegebene Antwort lässt sich nicht mehr ändern.</p>}
+      {fehler && (
+        <p className="text-sm text-destructive" role="alert">
+          {fehler}
+        </p>
+      )}
+    </div>
+  );
+}

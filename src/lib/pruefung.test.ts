@@ -10,6 +10,7 @@ import {
   bestanden,
   durchgangText,
   ergebnisFest,
+  ersteOffene,
   gesamtstand,
   mindestRichtig,
   prozent,
@@ -97,4 +98,20 @@ test("SR-105: Beschriftung des Durchgangs", () => {
   assert.equal(durchgangText(alle[1], alle), "Durchgang 2 von 3");
   const nach = [d(1, 9, true), d(2, null, null)];
   assert.equal(durchgangText(nach[1], nach), "Übung");
+});
+
+test("SR-105: Fortsetzen bei der ersten offenen Frage", () => {
+  const f = (position: number, beantwortet: boolean) => ({
+    position,
+    id: `f${position}`,
+    rechnen: false,
+    text: "?",
+    optionen: [],
+    antwort: beantwortet
+      ? { gewaehlt: 1, richtig: true, richtigeOption: 1, erklaerungRichtig: "", erklaerungGewaehlt: null, loesungsweg: null, quelle: null }
+      : null,
+  });
+  assert.equal(ersteOffene([f(1, true), f(2, false), f(3, false)]), 1);
+  assert.equal(ersteOffene([f(1, true), f(2, true)]), 2);
+  assert.equal(ersteOffene([]), 0);
 });

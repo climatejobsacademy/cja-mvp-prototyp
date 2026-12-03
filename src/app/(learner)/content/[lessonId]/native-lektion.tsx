@@ -659,8 +659,8 @@ function Sortieren({ b, schrittId, geloest, onGeloest, pruefRef }: { b: Extract<
 // Emoji-Konfetti; falsch -> Emoji wackelt. Bewegung über die Web Animations
 // API, nicht bei "weniger Bewegung".
 
-type Meldung = { emoji: string; text: string };
-const LOB: Meldung[] = [
+export type Meldung = { emoji: string; text: string };
+export const LOB: Meldung[] = [
   { emoji: "🥳", text: "Sehr gut!" },
   { emoji: "🤩", text: "Super!" },
   { emoji: "💪", text: "Richtig so!" },
@@ -674,7 +674,7 @@ const NOCHMAL: Meldung[] = [
 ];
 const KONFETTI = ["🎉", "⭐", "⚡", "✨", "🎉", "⭐"];
 
-function Rueckmeldung({ meldung, richtig, children }: { meldung: Meldung; richtig: boolean; children?: ReactNode }) {
+export function Rueckmeldung({ meldung, richtig, children }: { meldung: Meldung; richtig: boolean; children?: ReactNode }) {
   const kasten = useRef<HTMLDivElement>(null);
   const emoji = useRef<HTMLSpanElement>(null);
   const teile = useRef<(HTMLSpanElement | null)[]>([]);
