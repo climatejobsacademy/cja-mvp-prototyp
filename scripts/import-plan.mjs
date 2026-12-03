@@ -19,6 +19,9 @@
 //   node scripts/import-plan.mjs --datei <plan.xlsx> --module IV --vokabel-datei <vokabeln.xlsx> --ziel staging --nur-vokabeln
 //        (nur Vokabelquelle und Warm-ups, SR-104: Tabs Vokabeln/Warm-up aus der zweiten Datei,
 //         Termin-Kennungen aus dem Stundenplan der Plan-Excel; --vokabeln = zusätzlich zum Plan)
+//   node scripts/import-plan.mjs --datei <plan.xlsx> --module IV --pruefung-datei <pruefungen.xlsx> --ziel staging --nur-pruefungen
+//        (nur Lernziele und Prüfungsfragen, SR-105: Tabs Lernziele/Fragen/Durchgang aus der zweiten Datei;
+//         --pruefungen = zusätzlich zum Plan)
 //
 // Standard ist der Probelauf: alles läuft in einer Transaktion, die am Ende
 // zurückgerollt wird (ROLLBACK). Im selben Lauf wird der Import ein zweites
@@ -42,6 +45,7 @@ import { randomBytes } from "node:crypto";
 
 import { erstelleFachsprache, waehleFachspracheTabs } from "./import-plan/fachsprache.mjs";
 import { erstelleVokabeln, waehleVokabelTabs } from "./import-plan/vokabeln.mjs";
+import { erstellePruefungen, waehlePruefungTabs } from "./import-plan/pruefungen.mjs";
 import { erstellePlan } from "./import-plan/plan.mjs";
 import { leseXlsx } from "./import-plan/xlsx.mjs";
 
@@ -71,7 +75,9 @@ const NUTZUNG = `Nutzung:
   Fachsprache (Migration 0051): --fachsprache | --nur-fachsprache
        [--fachsprache-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0051.sql>]
   Vokabelquelle und Warm-ups (Migration 0076, SR-104): --vokabeln | --nur-vokabeln
-       [--vokabel-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0076.sql>]`;
+       [--vokabel-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0076.sql>]
+  Lernziele und Prüfungsfragen (Migration 0077, SR-105): --pruefungen | --nur-pruefungen
+       [--pruefung-datei <pfad.xlsx>] [--migration-vorab <0077.sql>]`;
 
 function abbruch(text) {
   console.error(text);
@@ -94,6 +100,9 @@ const { values: arg } = parseArgs({
     vokabeln: { type: "boolean", default: false },
     "nur-vokabeln": { type: "boolean", default: false },
     "vokabel-datei": { type: "string" },
+    pruefungen: { type: "boolean", default: false },
+    "nur-pruefungen": { type: "boolean", default: false },
+    "pruefung-datei": { type: "string" },
     "bilder-spaeter": { type: "boolean", default: false },
     "migration-vorab": { type: "string" },
     "nur-analyse": { type: "boolean", default: false },
@@ -156,10 +165,29 @@ if (mitVokabeln) {
     abbruch(`Abbruch bei den Vokabel-Tabs: ${fehler.message}`);
   }
 }
-// Nur Inhalte (Fachsprache und/oder Vokabeln): der Plan selbst wird nicht importiert.
-const nurInhalte = nurFachsprache || nurVokabeln;
-if (nurInhalte && (arg.fachsprache || arg.vokabeln)) {
-  abbruch("Abbruch: --nur-fachsprache bzw. --nur-vokabeln nicht mit --fachsprache bzw. --vokabeln mischen (beide --nur-… angeben, um nur beide Inhalte zu importieren).");
+
+// ---------- Lernziele und Prüfungsfragen (optional, SR-105) ----------
+const nurPruefungen = arg["nur-pruefungen"];
+const mitPruefungen = arg.pruefungen || nurPruefungen;
+if (nurPruefungen && arg["nur-trainer"]) abbruch("Abbruch: --nur-pruefungen und --nur-trainer schließen sich aus.");
+let pruefungen = null;
+let pruefungQuelle = null;
+if (mitPruefungen) {
+  try {
+    if (arg["pruefung-datei"] && !existsSync(arg["pruefung-datei"])) throw new Error(`Prüfungs-Datei nicht gefunden: ${arg["pruefung-datei"]}`);
+    const dateiTabs = arg["pruefung-datei"] ? leseXlsx(arg["pruefung-datei"]) : null;
+    const { tabs, quelle } = waehlePruefungTabs(tabsPlan, dateiTabs);
+    pruefungQuelle = quelle;
+    pruefungen = erstellePruefungen(tabs, plan);
+  } catch (fehler) {
+    abbruch(`Abbruch bei den Prüfungs-Tabs: ${fehler.message}`);
+  }
+}
+
+// Nur Inhalte (Fachsprache, Vokabeln und/oder Prüfungsfragen): der Plan selbst wird nicht importiert.
+const nurInhalte = nurFachsprache || nurVokabeln || nurPruefungen;
+if (nurInhalte && (arg.fachsprache || arg.vokabeln || arg.pruefungen)) {
+  abbruch("Abbruch: --nur-… nicht mit --fachsprache, --vokabeln oder --pruefungen mischen (für mehrere Inhalte ohne Plan jeweils --nur-… angeben).");
 }
 
 if (arg["migration-vorab"] && (arg.ausfuehren || arg.ziel === "production")) {
@@ -233,6 +261,18 @@ function zeigeVokabeln() {
   for (const m of vokabeln.meldungen) console.log(`  [${m.art}] ${m.text}`);
 }
 
+function zeigePruefungen() {
+  const quelle = pruefungQuelle === "plan" ? "Plan-Excel" : `Prüfungs-Datei (${basename(arg["pruefung-datei"])})`;
+  console.log(`\n== Lernziele und Prüfungsfragen (${quelle}) ==`);
+  console.log(
+    `Lernziele ${pruefungen.lernziele.length}; Fragenpools ${pruefungen.pruefungen.length}, Fragen ${pruefungen.pruefungen.reduce((n, p) => n + p.fragen.length, 0)}`
+  );
+  for (const p of pruefungen.pruefungen) {
+    console.log(`  ${p.kennungen.join(" + ")} -> Kurs „${p.kursName}“ (Modul ${p.modul}, Woche ${p.woche}): ${p.fragen.length} Fragen, ${p.ziehgroesse} je Durchgang`);
+  }
+  for (const m of pruefungen.meldungen) console.log(`  [${m.art}] ${m.text}`);
+}
+
 if (nurInhalte) {
   console.log(`\n== Plan-Excel: nur der Stundenplan wird für die Termin-Kennungen gelesen (${plan.termine.length} Termine im Umfang) ==`);
 } else {
@@ -240,6 +280,7 @@ if (nurInhalte) {
 }
 if (mitFachsprache) zeigeFachsprache();
 if (mitVokabeln) zeigeVokabeln();
+if (mitPruefungen) zeigePruefungen();
 if (arg["nur-analyse"]) process.exit(0);
 
 // ---------- Ziel und Freigaben ----------
@@ -337,6 +378,7 @@ begin;
 ${readFileSync(join(HIER, "import-plan", "import.sql"), "utf8")}
 ${mitFachsprache ? readFileSync(join(HIER, "import-plan", "fachsprache.sql"), "utf8") : ""}
 ${mitVokabeln ? readFileSync(join(HIER, "import-plan", "vokabeln.sql"), "utf8") : ""}
+${mitPruefungen ? readFileSync(join(HIER, "import-plan", "pruefungen.sql"), "utf8") : ""}
 ${arg["migration-vorab"] ? `-- Probelauf: Migration vorab in dieser Transaktion (wird mit zurückgerollt)\n${readFileSync(arg["migration-vorab"], "utf8")}` : ""}
 
 ${nurTrainer
@@ -353,6 +395,10 @@ select pg_temp.fachsprache_import(${literal(fachsprache)}, 2, ${arg.ausfuehren},
 ${mitVokabeln
   ? `select pg_temp.vokabel_import(${literal(vokabeln)}, 1, ${arg.ausfuehren}, ${arg["bilder-spaeter"]}) \\g /dev/null
 select pg_temp.vokabel_import(${literal(vokabeln)}, 2, ${arg.ausfuehren}, ${arg["bilder-spaeter"]}) \\g /dev/null`
+  : ""}
+${mitPruefungen
+  ? `select pg_temp.pruefung_import(${literal(pruefungen)}, 1) \\g /dev/null
+select pg_temp.pruefung_import(${literal(pruefungen)}, 2) \\g /dev/null`
   : ""}
 set constraints all immediate;
 
@@ -381,7 +427,7 @@ end $$;
 ${arg.ausfuehren ? "commit;\n\\echo '== GESPEICHERT (COMMIT) =='" : "rollback;\n\\echo '== PROBELAUF: nichts gespeichert (ROLLBACK) =='"}
 `;
 
-console.log(`\n== Datenbank: ${ziel.label}, ${arg.ausfuehren ? "ECHTER LAUF" : "Probelauf"}${nurTrainer ? ", nur Trainer-Konten" : ""}${nurFachsprache ? ", nur Fachsprache-Einheiten" : ""}${nurVokabeln ? ", nur Vokabeln und Warm-ups" : ""}${arg["migration-vorab"] ? `, mit Migration ${basename(arg["migration-vorab"])} vorab (Probe)` : ""} ==`);
+console.log(`\n== Datenbank: ${ziel.label}, ${arg.ausfuehren ? "ECHTER LAUF" : "Probelauf"}${nurTrainer ? ", nur Trainer-Konten" : ""}${nurFachsprache ? ", nur Fachsprache-Einheiten" : ""}${nurVokabeln ? ", nur Vokabeln und Warm-ups" : ""}${nurPruefungen ? ", nur Lernziele und Prüfungsfragen" : ""}${arg["migration-vorab"] ? `, mit Migration ${basename(arg["migration-vorab"])} vorab (Probe)` : ""} ==`);
 console.log(`Kohorten: ${kohorten.map((k) => `${k.name}${k.versatz ? ` (Versatz ${k.versatz > 0 ? "+" : ""}${k.versatz} Tage)` : ""}`).join(", ") || "–"}`);
 
 const ergebnis = spawnSync(

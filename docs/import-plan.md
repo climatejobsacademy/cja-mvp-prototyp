@@ -75,6 +75,8 @@ Das Skript legt **keine Auth-Konten** an und schreibt nie in `auth.users`.
 | `--fachsprache` | zusätzlich Fachsprache-Einheiten importieren (siehe unten; braucht Migration 0051 im Ziel) |
 | `--nur-fachsprache` | nur Fachsprache-Einheiten; liest aus der Plan-Excel nur den Stundenplan (Termin-Kennungen), importiert sonst nichts |
 | `--fachsprache-datei <pfad.xlsx>` | zweite Excel mit den Tabs Einheit, Wörter, Fragen, Sätze; stehen die Tabs in der Plan-Excel, gelten sie von dort |
+| `--pruefungen` / `--nur-pruefungen` | zusätzlich bzw. nur Lernziele und Prüfungsfragen importieren (siehe unten; braucht Migration 0077 im Ziel) |
+| `--pruefung-datei <pfad.xlsx>` | zweite Excel mit den Tabs Lernziele, Fragen und (optional) Durchgang; stehen die Tabs in der Plan-Excel, gelten sie von dort |
 | `--bilder-spaeter` | fehlende Bilder im Bucket beim echten Lauf nur melden statt abzubrechen |
 | `--migration-vorab <datei.sql>` | nur Probelauf auf Staging: spielt die Migration (z. B. 0051) vorab in die Probe-Transaktion ein und rollt sie mit zurück. Nicht mit `--ausfuehren`, nicht auf Production. |
 
@@ -221,3 +223,45 @@ Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen. Fehler
 
 - Die Tests für `scripts/import-plan/` laufen in `npm test` und damit in der CI (auch einzeln: `node --test scripts/import-plan/*.test.mjs`).
 - Der Admin-Weg zum Hochladen der Bilder (Skript) und zum Eintragen der Prüfungen fehlt noch; bis dahin Upload im Dashboard unter dem Pfad `<lesson_id>/<dateiname>`.
+
+## Prüfungsfragen und Lernziele
+
+Importiert Lernziele (`lernziel`) und je Kurs einen Fragenpool an dessen Selbstlern-Lektion (`pruefung`, `pruefungsfrage`; Migration 0077, SR-105). Die Vorlage heißt `pruefung-import-vorlage.xlsx` und liegt unter `~/Projects/import-daten/`, nicht im Repo. Die Tabs dürfen auch direkt in der Plan-Excel stehen; dann entfällt `--pruefung-datei`.
+
+**Reihenfolge je Umgebung:** Migration 0077, dann die App mit der Prüfungsansicht, erst dann der echte Import. Der Import veröffentlicht die Selbstlern-Lektion; ohne die Prüfungsansicht sähen Lernende eine Lektion, die sie nicht abschließen können.
+
+```sh
+DIR="$HOME/Projects/import-daten"
+# Probelauf (Standard, ROLLBACK) -- ist 0077 in der Zieldatenbank nicht angewendet, mit --migration-vorab
+node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
+  --pruefung-datei "$DIR/<pruefungen.xlsx>" --ziel staging --nur-pruefungen \
+  --migration-vorab supabase/migrations/0077_pruefung.sql
+# Echter Lauf (nach Freigabe, 0077 angewendet, App mit Prüfungsansicht ausgeliefert): ohne --migration-vorab, mit --ausfuehren
+```
+
+`--module` muss das Modul der Termine enthalten. Die Selbstlern-Lektion legt der Plan-Import an; fehlt sie, bricht der Lauf ab. `--nur-pruefungen` lässt sich mit `--nur-vokabeln` und `--nur-fachsprache` kombinieren.
+
+### Tabs und Spalten
+
+| Tab | Spalten |
+|---|---|
+| Lernziele | `Lernziel-ID` P (eindeutig, Zeichen wie bei Vokabel-Kennungen), `Termin` P, `Lernziel` P, `YouTube-Link` (https), `Start (s)`, `Ende (s)` (Sekunden oder m:ss, nur mit Link, Ende nach Start), `Tabellenbuch` |
+| Fragen | `Fragen-ID` P (eindeutig), `Termin` P, `Lernziel-ID` (aus demselben Kurs), `Fragetyp` P (Wissen und Begriffe, Rechnen, Verständnis und Ablauf, Anwendung), `Frage` P, `Option A`–`Option C` P, `Option D`, `Richtig` P (Buchstabe einer gefüllten Option), `Erklärung A`–`Erklärung D` (Pflicht je gefüllter Option), `Lösungsweg`, `Quelle` |
+| Durchgang (optional) | `Termin` P, `Fragen je Durchgang` P (1–100; ohne Zeile 10; ein Wert je Kurs) |
+
+`Termin` ist die Kennung aus dem Tab Stundenplan der Plan-Excel (nur Theorie-Termine mit Kurs). Mehrere Termine desselben Kurses füllen einen gemeinsamen Pool. Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen; alle Fehler kommen auf einmal, mit Tab und Excel-Zeile.
+
+### Hinweise für Designer
+
+1. **Fragen-ID und Lernziel-ID nie ändern.** Gleiche ID = dieselbe Frage; ein erneuter Import ändert sie, statt sie zu verdoppeln.
+2. **Beantwortete Fragen sind inhaltlich fest.** Frage, Optionen und `Richtig` lassen sich nach der ersten Antwort nicht mehr ändern (der Lauf bricht mit einer Liste der betroffenen IDs ab); Erklärungen, Lösungsweg und Quelle schon. Für eine neue Fassung eine neue Fragen-ID vergeben und die alte Zeile löschen.
+3. **Entfernte Fragen werden inaktiv**, nicht gelöscht: Sie werden nicht mehr gezogen, bleiben aber für die Auswertung.
+4. Die Reihenfolge der Optionen mischt die Plattform je Durchgang; „alle oben genannten“ und Ähnliches vermeiden.
+
+### Was der Import tut
+
+- **Termin → Kurs → Selbstlern-Lektion** (erste Lektion mit `content_type` scorm oder repository, wie beim Plan-Import).
+- **Lernziele** und **Fragen**: Upsert über (Programm, ID); neu, geändert oder unverändert. Lernziele, die nur noch in der Datenbank stehen, meldet er (`lernziel nicht in datei`).
+- **Pool:** einer je Selbstlern-Lektion, mit der Fragenzahl je Durchgang. Fragen des Pools, die in keinem Pool der Datei mehr stehen, werden inaktiv (`frage inaktiv`); eine Frage mit anderem Termin wechselt den Pool (`frage verschoben`). Weniger aktive Fragen als die Fragenzahl meldet er (`pool klein`), einen Pool ganz ohne aktive Frage ebenso (`pool leer`).
+- **Veröffentlicht** die Selbstlern-Lektion jedes Pools (`veröffentlicht`).
+- Der zweite Durchgang muss leer sein (Idempotenz).
