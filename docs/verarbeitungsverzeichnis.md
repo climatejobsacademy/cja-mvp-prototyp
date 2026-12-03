@@ -96,10 +96,10 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 
 - **Zweck:** Austausch in der Kohorte, Ankündigungen.
 - **Betroffene:** Lernende, Trainer:innen, Team der Akademie.
-- **Daten:** Text der Nachricht, Zeitpunkt, Kanal, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Löschvermerk ohne Text.
+- **Daten:** Text der Nachricht, Zeitpunkt, Kanal, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; bei Antworten der Verweis auf die ursprüngliche Nachricht; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Reaktionen (wer auf welche Nachricht wie reagiert hat, `chat_reaktion`, SR-106; angezeigt nur als Anzahl, ausgewertet nur zusammengefasst); Zeitpunkt des Anheftens; Löschvermerk ohne Text.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** alle Lernenden der Kohorte (über Partnerorganisationen hinweg), Trainer:innen der Kohorte bzw. Moderierende, Team der Akademie; Löschvermerke nur das Team.
-- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Beim Löschen eines Kontos werden Text **und** Name der Nachrichten entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
+- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Reaktionen werden mit der Nachricht (beim Löschen) und mit dem Konto der Person gelöscht. Beim Löschen eines Kontos werden Text **und** Name der Nachrichten entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
 
 ### 6. Fachsprache-Übungen (nur wenn eingeschaltet)
 

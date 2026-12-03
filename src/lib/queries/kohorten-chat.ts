@@ -1,8 +1,9 @@
 import type { ChatKanal } from "@/lib/database.types";
-import { KANAELE, NACHRICHTEN_LIMIT } from "@/lib/kohorten-chat";
+import { KANAELE, keineReaktionen, NACHRICHTEN_LIMIT, reaktionenJeNachricht, type ReaktionSumme } from "@/lib/kohorten-chat";
 import { createClient } from "@/lib/supabase/server";
 
-// Kohorten-Chat (SR-83, Migration 0050). Gelesen wird mit der Session der
+// Kohorten-Chat (SR-83, Migration 0050; SR-106, 0078: Reaktionen als Summen,
+// Antworten, angeheftete Nachricht, Home-Karte). Gelesen wird mit der Session der
 // Person; welche Nachrichten sie sieht und wo sie schreiben darf, entscheidet
 // die Datenbank (RLS und fn_chat_darf_*). Kohorte ist immer die des aktuellen
 // Kontexts (requireCurrentLearner), nie ein Wert aus dem Browser.
@@ -17,6 +18,11 @@ export type ChatNachricht = {
   eigene: boolean;
   /** Nur für Moderierende: offene Meldungen zu dieser Nachricht */
   meldungIds: string[];
+  /** SR-106: alle drei Reaktionen mit Anzahl und ob die eigene gesetzt ist (leer bei gelöschter Nachricht) */
+  reaktionen: ReaktionSumme[];
+  /** SR-106: Vorlage, auf die diese Nachricht antwortet (text null = gelöscht) */
+  antwortAuf: { id: string; name: string | null; text: string | null; eigene: boolean } | null;
+  angeheftet: boolean;
 };
 
 export type ChatKanalStand = {
@@ -34,10 +40,12 @@ export type ChatStand = {
   kanaele: ChatKanalStand[];
   /** Nachrichten des angefragten Kanals, älteste zuerst; null ohne Kanal */
   nachrichten: ChatNachricht[] | null;
+  /** SR-106: angeheftete Nachricht des angefragten Kanals (auch wenn sie älter als die geladenen ist) */
+  angeheftet: { id: string; name: string | null; text: string; eigene: boolean } | null;
 };
 
 // Explizite Spaltenliste: der Spalten-Grant (0050) erlaubt kein select *.
-const SPALTEN = "id, created_at, person_id, autor_anzeigename, text, geloescht_am";
+const SPALTEN = "id, created_at, person_id, autor_anzeigename, text, geloescht_am, antwort_auf_id, angeheftet_am";
 
 /** Ist der Chat für die Kohorte an und darf die Person ihn lesen? */
 export async function chatSichtbar(cohortId: string): Promise<boolean> {
@@ -67,7 +75,7 @@ export async function getChatStand(
       .limit(1)
       .maybeSingle();
 
-  const [moderiert, ungelesen, schreibrechte, letzte, liste] = await Promise.all([
+  const [moderiert, ungelesen, schreibrechte, letzte, liste, angeheftet] = await Promise.all([
     supabase.rpc("fn_chat_moderiert", { p_cohort_id: cohortId }),
     supabase.rpc("fn_chat_ungelesen", { p_cohort_id: cohortId }),
     Promise.all(KANAELE.map((k) => supabase.rpc("fn_chat_darf_schreiben", { p_cohort_id: cohortId, p_kanal: k.kanal }))),
@@ -80,6 +88,16 @@ export async function getChatStand(
           .eq("kanal", kanal)
           .order("created_at", { ascending: false })
           .limit(NACHRICHTEN_LIMIT)
+      : Promise.resolve(null),
+    kanal
+      ? supabase
+          .from("chat_nachricht")
+          .select(SPALTEN)
+          .eq("cohort_id", cohortId)
+          .eq("kanal", kanal)
+          .not("angeheftet_am", "is", null)
+          .is("geloescht_am", null)
+          .maybeSingle()
       : Promise.resolve(null),
   ]);
 
@@ -97,6 +115,24 @@ export async function getChatStand(
       .in("nachricht_id", nachrichtIds);
     for (const m of meldungen ?? []) meldungenJeNachricht.set(m.nachricht_id, [...(meldungenJeNachricht.get(m.nachricht_id) ?? []), m.id]);
   }
+
+  // SR-106: Summen der Reaktionen (ohne Personen) und Vorlagen der Antworten,
+  // die nicht unter den geladenen Nachrichten sind.
+  const geladen = new Map((liste?.data ?? []).map((n) => [n.id, n]));
+  const fehlendeVorlagen = [...new Set((liste?.data ?? []).flatMap((n) => (n.antwort_auf_id && !geladen.has(n.antwort_auf_id) ? [n.antwort_auf_id] : [])))];
+  const [summen, vorlagen] = await Promise.all([
+    nachrichtIds.length > 0 ? supabase.rpc("fn_chat_reaktionen", { p_nachricht_ids: nachrichtIds }) : Promise.resolve(null),
+    fehlendeVorlagen.length > 0 ? supabase.from("chat_nachricht").select(SPALTEN).in("id", fehlendeVorlagen) : Promise.resolve(null),
+  ]);
+  const reaktionen = reaktionenJeNachricht(summen?.data ?? []);
+  for (const v of vorlagen?.data ?? []) geladen.set(v.id, v);
+  const vorlage = (id: string | null) => {
+    if (!id) return null;
+    const v = geladen.get(id);
+    if (!v) return { id, name: null, text: null, eigene: false };
+    return { id, name: v.autor_anzeigename, text: v.geloescht_am ? null : v.text, eigene: v.person_id !== null && v.person_id === personId };
+  };
+  const a = angeheftet?.data ?? null;
 
   return {
     moderation,
@@ -119,8 +155,13 @@ export async function getChatStand(
           text: n.geloescht_am ? null : n.text,
           eigene: n.person_id !== null && n.person_id === personId,
           meldungIds: meldungenJeNachricht.get(n.id) ?? [],
+          reaktionen: n.geloescht_am ? [] : (reaktionen.get(n.id) ?? keineReaktionen()),
+          antwortAuf: vorlage(n.antwort_auf_id),
+          angeheftet: n.angeheftet_am !== null && !n.geloescht_am,
         }))
       : null,
+    angeheftet:
+      a && a.text ? { id: a.id, name: a.autor_anzeigename, text: a.text, eigene: a.person_id !== null && a.person_id === personId } : null,
   };
 }
 
@@ -138,4 +179,40 @@ export async function chatKohortenFuerTrainer(): Promise<{ id: string; name: str
     })
   );
   return geprueft.filter((k): k is { id: string; name: string } => k !== null);
+}
+
+export type ChatHomeKarte = {
+  /** Angeheftete, sonst neueste Ankündigung; null, wenn es keine gibt */
+  ankuendigung: { name: string | null; text: string; zeit: string; angeheftet: boolean } | null;
+  /** Ungelesene Nachrichten im Treffpunkt */
+  neuImTreffpunkt: number;
+};
+
+/**
+ * Home-Karte zum Kohorten-Chat (SR-106): nur bei freigeschaltetem Chat, den
+ * die Person lesen darf (sonst null, dann keine Karte).
+ */
+export async function getChatHomeKarte(cohortId: string): Promise<ChatHomeKarte | null> {
+  const supabase = await createClient();
+  const { data: darfLesen } = await supabase.rpc("fn_chat_darf_lesen", { p_cohort_id: cohortId });
+  if (darfLesen !== true) return null;
+
+  const ankuendigungen = () =>
+    supabase
+      .from("chat_nachricht")
+      .select("autor_anzeigename, text, created_at, angeheftet_am")
+      .eq("cohort_id", cohortId)
+      .eq("kanal", "ankuendigungen")
+      .is("geloescht_am", null);
+  const [angeheftet, neueste, ungelesen] = await Promise.all([
+    ankuendigungen().not("angeheftet_am", "is", null).maybeSingle(),
+    ankuendigungen().order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.rpc("fn_chat_ungelesen", { p_cohort_id: cohortId }),
+  ]);
+  const a = angeheftet.data ?? neueste.data;
+  return {
+    ankuendigung:
+      a && a.text ? { name: a.autor_anzeigename, text: a.text, zeit: a.created_at, angeheftet: a.angeheftet_am !== null } : null,
+    neuImTreffpunkt: (ungelesen.data ?? []).find((u) => u.kanal === "treffpunkt")?.anzahl ?? 0,
+  };
 }

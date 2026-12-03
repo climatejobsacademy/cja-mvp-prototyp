@@ -654,11 +654,11 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ### 2026-12-03 – Kohorten-Chat: Reaktionen nur als Summe, Antworten, eine angeheftete Nachricht je Kanal
 
-- **Entscheidung:** (Produkt-Lead, SR-106) Drei feste Reaktionen (👍, „Danke“, „Ich auch“) an Nachrichten beider Kanäle; angezeigt wird nur die Anzahl je Reaktion, die eigene hervorgehoben, nicht wer reagiert hat. Reagieren darf, wer im Treffpunkt schreiben darf, auch auf Ankündigungen. Antworten auf eine Nachricht nur im Treffpunkt, eine Ebene. Trainer:innen der Kohorte und das Team heften je Kanal höchstens eine Nachricht an. Home zeigt die angeheftete bzw. neueste Ankündigung und die Zahl neuer Nachrichten im Treffpunkt. Verworfen: Reaktionen mit Namen, mehrere angeheftete Nachrichten, nur eine Zahl auf Home.
+- **Entscheidung:** (Produkt-Lead, SR-106) Drei feste Reaktionen (👍, „Danke“, „Ich auch“) an Nachrichten beider Kanäle; angezeigt wird nur die Anzahl je Reaktion, die eigene hervorgehoben, nicht wer reagiert hat. Reagieren darf, wer im Treffpunkt schreiben darf, auch auf Ankündigungen. Antworten auf eine Nachricht nur im Treffpunkt, eine Ebene. Trainer:innen der Kohorte und das Team heften je Kanal höchstens eine Nachricht an. Home zeigt die angeheftete bzw. neueste Ankündigung und die Zahl neuer Nachrichten im Treffpunkt. In der App stehen immer alle drei Reaktionen unter einer Nachricht (nicht nur gesetzte hinter einem „+“), die Home-Karte steht unter „Dein Tag“, auch am freien Tag. Verworfen: Reaktionen mit Namen, mehrere angeheftete Nachrichten, nur eine Zahl auf Home.
 - **Begründung:** Im Pilot Modul II haben 6 von 8 Lernenden nie im Chat geschrieben; Reaktionen sind ein kleiner erster Schritt, angeheftete Impulse geben dem Chat einen Anlass, Home macht ihn sichtbar. Nur Summen halten den Personenbezug klein.
 - **Folgen:** Migration `0078` (neue Tabelle `chat_reaktion`, zwei Spalten an `chat_nachricht`, Funktionen). Reaktionen gelöschter Nachrichten und gelöschter Personen werden entfernt (`loeschweg.md`). Die Datenschutzerklärung nennt Reaktionen, bevor sie auf Production sichtbar sind.
 - **Status:** gültig
-- **Belegt:** `supabase/migrations/0078_chat_reaktion_antwort_anheften.sql`, `supabase/tests/database/049_chat_reaktion_antwort_anheften.test.sql`; SR-106 in Notion und `requirements.md`
+- **Belegt:** `supabase/migrations/0078_chat_reaktion_antwort_anheften.sql`, `supabase/tests/database/049_chat_reaktion_antwort_anheften.test.sql`, `src/components/chat/kohorten-chat.tsx`, `src/app/(learner)/home/chat-karte.tsx`; SR-106 in Notion und `requirements.md`
 
 ## Offene technische Schulden
 

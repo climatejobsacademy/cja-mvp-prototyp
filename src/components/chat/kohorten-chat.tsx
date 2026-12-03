@@ -1,16 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { ArrowLeft, Coffee, Flag, Megaphone, MessageCircle, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, Coffee, Flag, Megaphone, MessageCircle, Pin, PinOff, Reply, Send, Trash2, X } from "lucide-react";
 
-import { nachrichtLoeschen, nachrichtMelden, nachrichtSenden } from "@/app/(learner)/chat-actions";
-import { meldungenErledigt, nachrichtLoeschenTrainer, nachrichtSendenTrainer } from "@/app/(trainer)/trainer/chat-actions";
+import { anheften, nachrichtLoeschen, nachrichtMelden, nachrichtSenden, reagieren } from "@/app/(learner)/chat-actions";
+import {
+  anheftenTrainer,
+  meldungenErledigt,
+  nachrichtLoeschenTrainer,
+  nachrichtSendenTrainer,
+  reagierenTrainer,
+} from "@/app/(trainer)/trainer/chat-actions";
 import { ChatRegelnLink } from "@/components/chat/chat-regeln";
 import { HilfeLink } from "@/components/hilfe-link";
-import type { ChatKanal } from "@/lib/database.types";
+import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
 import { zeitpunktKurzInBerlin } from "@/lib/date";
-import { ABFRAGE_OFFEN_MS, ABFRAGE_ZU_MS, kuerzel, NACHRICHT_MAX, vorschau } from "@/lib/kohorten-chat";
-import type { ChatStand } from "@/lib/queries/kohorten-chat";
+import {
+  ABFRAGE_OFFEN_MS,
+  ABFRAGE_ZU_MS,
+  anfang,
+  CHAT_OEFFNEN_EREIGNIS,
+  istKanal,
+  kuerzel,
+  NACHRICHT_MAX,
+  REAKTIONEN,
+  reaktionUmschalten,
+  vorschau,
+} from "@/lib/kohorten-chat";
+import type { ChatNachricht, ChatStand } from "@/lib/queries/kohorten-chat";
 import { cn } from "@/lib/utils";
 
 // Kohorten-Chat (SR-83): schwebender Knopf unten rechts, öffnet ein
@@ -22,9 +39,17 @@ import { cn } from "@/lib/utils";
 // Trainer:innen (PR 3, modus "trainer"): Auswahl der eigenen Kohorten,
 // Schreiben in beiden Kanälen, Löschen aller Nachrichten, Meldungen sehen und
 // erledigen -- was erlaubt ist, entscheidet die Datenbank (stand.moderation).
+// SR-106 (0078): unter jeder Nachricht drei Reaktionen mit Anzahl, die eigene
+// lila hinterlegt (Entscheidung Produkt-Lead 2026-12-03: immer alle drei);
+// im Treffpunkt "Antworten" mit Zitat über der Antwort; Moderierende heften
+// je Kanal eine Nachricht an, die als Streifen oben im Kanal steht. Home
+// öffnet das Fenster über das Ereignis CHAT_OEFFNEN_EREIGNIS.
 
 const KANAL_ICON = { ankuendigungen: Megaphone, treffpunkt: Coffee } as const;
 const KANAL_FARBE = { ankuendigungen: "bg-brand-tint text-brand", treffpunkt: "bg-praxis-tint text-praxis-text" } as const;
+const AKTION = "inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand";
+
+type Vorlage = NonNullable<ChatNachricht["antwortAuf"]>;
 
 function Kreis({ name, eigene }: { name: string | null; eigene: boolean }) {
   return (
@@ -36,6 +61,77 @@ function Kreis({ name, eigene }: { name: string | null; eigene: boolean }) {
       )}
     >
       {eigene ? "Du" : kuerzel(name)}
+    </span>
+  );
+}
+
+/** Zitat über einer Antwort: Name und Anfang der Vorlage oder "Nachricht gelöscht". */
+function Zitat({ vorlage, onClick }: { vorlage: Vorlage; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex max-w-full flex-col rounded-lg border-l-[3px] border-brand/50 bg-subtle/70 px-2.5 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-brand"
+    >
+      {vorlage.text === null ? (
+        <span className="text-muted-foreground italic">Nachricht gelöscht</span>
+      ) : (
+        <>
+          <span className="font-semibold text-ink">{vorlage.eigene ? "Du" : (vorlage.name ?? "Gelöschtes Konto")}</span>
+          <span className="line-clamp-2 text-muted-foreground">{anfang(vorlage.text, 120)}</span>
+        </>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Drei feste Reaktionen mit Anzahl (SR-106). Wer reagieren darf, schaltet per
+ * Antippen um; sonst nur die Anzahlen, die es gibt. Wer reagiert hat, zeigt die App nicht.
+ */
+function Reaktionen({
+  summen,
+  aktiv,
+  onReagieren,
+}: {
+  summen: ChatNachricht["reaktionen"];
+  aktiv: boolean;
+  onReagieren: (art: ChatReaktionArt) => void;
+}) {
+  const sichtbar = aktiv ? summen : summen.filter((s) => s.anzahl > 0);
+  if (sichtbar.length === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {sichtbar.map((s) => {
+        const info = REAKTIONEN.find((r) => r.art === s.art)!;
+        const inhalt = (
+          <>
+            <span aria-hidden="true">{info.text}</span>
+            {s.anzahl > 0 && <span aria-hidden="true">{s.anzahl}</span>}
+          </>
+        );
+        const klasse = cn(
+          "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs",
+          s.eigene ? "border-brand/40 bg-brand-tint font-semibold text-brand" : "border-border bg-white text-ink-muted"
+        );
+        const label = `${info.name}: ${s.anzahl}${s.eigene ? ", auch von dir" : ""}`;
+        return aktiv ? (
+          <button
+            key={s.art}
+            type="button"
+            aria-pressed={s.eigene}
+            aria-label={label}
+            onClick={() => onReagieren(s.art)}
+            className={cn(klasse, "outline-none hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand")}
+          >
+            {inhalt}
+          </button>
+        ) : (
+          <span key={s.art} className={klasse} aria-label={label} role="img">
+            {inhalt}
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -59,9 +155,11 @@ export function KohortenChat({
   const [fehler, setFehler] = useState<string | null>(null);
   const [gemeldet, setGemeldet] = useState<Set<string>>(new Set());
   const [neuLaden, setNeuLaden] = useState(0);
+  const [antwortAuf, setAntwortAuf] = useState<Vorlage | null>(null);
   const [senden, startSenden] = useTransition();
   const listeRef = useRef<HTMLDivElement>(null);
   const knopfRef = useRef<HTMLButtonElement>(null);
+  const eingabeRef = useRef<HTMLTextAreaElement>(null);
 
   const aktualisieren = useCallback(() => setNeuLaden((n) => n + 1), []);
 
@@ -103,6 +201,19 @@ export function KohortenChat({
     };
   }, [offen, kanal, neuLaden, trainer, kohorteId]);
 
+  // Home-Karte (SR-106) öffnet das Fenster, auf Wunsch gleich in einem Kanal.
+  useEffect(() => {
+    const oeffnen = (e: Event) => {
+      const wunsch = (e as CustomEvent<{ kanal?: string }>).detail?.kanal;
+      setFehler(null);
+      setAntwortAuf(null);
+      setKanal(istKanal(wunsch) ? wunsch : null);
+      setOffen(true);
+    };
+    window.addEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
+    return () => window.removeEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
+  }, []);
+
   // Ans Ende scrollen, wenn Nachrichten dazukommen.
   const anzahl = stand?.nachrichten?.length ?? 0;
   useEffect(() => {
@@ -114,8 +225,10 @@ export function KohortenChat({
     if (!offen) return;
     const taste = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (kanal) setKanal(null);
-      else {
+      if (kanal) {
+        setKanal(null);
+        setAntwortAuf(null);
+      } else {
         setOffen(false);
         knopfRef.current?.focus();
       }
@@ -127,9 +240,13 @@ export function KohortenChat({
   const ungelesenGesamt = stand?.kanaele.reduce((s, k) => s + k.ungelesen, 0) ?? 0;
   const aktiv = stand?.kanaele.find((k) => k.kanal === kanal) ?? null;
   const nachrichten = kanal ? (stand?.nachrichten ?? []) : [];
+  // Reagieren darf, wer im Treffpunkt schreiben darf -- auch in "Ankündigungen" (0078).
+  const darfReagieren = stand?.kanaele.find((k) => k.kanal === "treffpunkt")?.darfSchreiben ?? false;
+  const darfAntworten = kanal === "treffpunkt" && darfReagieren;
 
   function kanalWaehlen(k: ChatKanal) {
     setFehler(null);
+    setAntwortAuf(null);
     setStand((s) => (s ? { ...s, nachrichten: null } : s));
     setKanal(k);
   }
@@ -138,9 +255,14 @@ export function KohortenChat({
     const text = entwurf.trim();
     if (!kanal || !text || senden) return;
     startSenden(async () => {
-      const ergebnis = trainer && kohorteId ? await nachrichtSendenTrainer(kohorteId, kanal, text) : await nachrichtSenden(kanal, text);
+      const vorlage = kanal === "treffpunkt" ? (antwortAuf?.id ?? null) : null;
+      const ergebnis =
+        trainer && kohorteId
+          ? await nachrichtSendenTrainer(kohorteId, kanal, text, vorlage)
+          : await nachrichtSenden(kanal, text, vorlage);
       if (ergebnis.ok) {
         setEntwurf("");
+        setAntwortAuf(null);
         setFehler(null);
       } else setFehler(ergebnis.fehler);
       aktualisieren();
@@ -164,9 +286,42 @@ export function KohortenChat({
     });
   }
 
+  function reaktion(id: string, art: ChatReaktionArt) {
+    // Sofort umschalten; der nächste Abruf bringt den echten Stand.
+    setStand((s) =>
+      s?.nachrichten
+        ? { ...s, nachrichten: s.nachrichten.map((n) => (n.id === id ? { ...n, reaktionen: reaktionUmschalten(n.reaktionen, art) } : n)) }
+        : s
+    );
+    startSenden(async () => {
+      const ergebnis = trainer ? await reagierenTrainer(id, art) : await reagieren(id, art);
+      setFehler(ergebnis.ok ? null : ergebnis.fehler);
+      aktualisieren();
+    });
+  }
+
+  function anheftenUmschalten(id: string, an: boolean) {
+    startSenden(async () => {
+      const ergebnis = trainer ? await anheftenTrainer(id, an) : await anheften(id, an);
+      setFehler(ergebnis.ok ? null : ergebnis.fehler);
+      aktualisieren();
+    });
+  }
+
+  function antworten(n: ChatNachricht) {
+    if (n.text === null) return;
+    setAntwortAuf({ id: n.id, name: n.name, text: n.text, eigene: n.eigene });
+    eingabeRef.current?.focus();
+  }
+
+  function zurNachricht(id: string) {
+    document.getElementById(`chat-nachricht-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
   function kohorteWaehlen(id: string) {
     setKohorteId(id);
     setKanal(null);
+    setAntwortAuf(null);
     setStand(null);
   }
 
@@ -212,7 +367,10 @@ export function KohortenChat({
             {kanal ? (
               <button
                 type="button"
-                onClick={() => setKanal(null)}
+                onClick={() => {
+                  setKanal(null);
+                  setAntwortAuf(null);
+                }}
                 aria-label="Zurück zu den Kanälen"
                 className="flex size-9 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
               >
@@ -241,6 +399,7 @@ export function KohortenChat({
               onClick={() => {
                 setOffen(false);
                 setKanal(null);
+                setAntwortAuf(null);
               }}
               aria-label="Chat schließen"
               className="flex size-9 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
@@ -313,6 +472,32 @@ export function KohortenChat({
           {/* Unterhaltung */}
           {kanal && (
             <>
+              {stand?.angeheftet && (
+                <div className="flex items-center gap-2 border-b border-border bg-brand-tint px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => zurNachricht(stand.angeheftet!.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <Pin className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-[11px] font-semibold text-brand">Angeheftet</span>
+                      <span className="truncate text-xs text-ink">
+                        {stand.angeheftet.eigene ? "Du" : (stand.angeheftet.name ?? "Gelöschtes Konto")}: {anfang(stand.angeheftet.text)}
+                      </span>
+                    </span>
+                  </button>
+                  {stand.moderation && (
+                    <button
+                      type="button"
+                      onClick={() => anheftenUmschalten(stand.angeheftet!.id, false)}
+                      className={cn(AKTION, "shrink-0 px-1 text-xs text-muted-foreground")}
+                    >
+                      <PinOff className="size-3.5" aria-hidden="true" /> Lösen
+                    </button>
+                  )}
+                </div>
+              )}
               <div ref={listeRef} className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
                 {stand?.nachrichten == null ? (
                   <p className="mt-8 text-center text-sm text-muted-foreground">Nachrichten werden geladen …</p>
@@ -321,13 +506,19 @@ export function KohortenChat({
                 ) : (
                   <ul className="flex flex-col gap-3.5">
                     {nachrichten.map((n) => (
-                      <li key={n.id} className={cn("group flex gap-2.5", n.eigene && "flex-row-reverse")}>
+                      <li key={n.id} id={`chat-nachricht-${n.id}`} className={cn("group flex scroll-mt-4 gap-2.5", n.eigene && "flex-row-reverse")}>
                         <Kreis name={n.name} eigene={n.eigene} />
                         <span className={cn("flex max-w-[78%] flex-col gap-1", n.eigene && "items-end")}>
                           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <span className="font-semibold text-ink">{n.eigene ? "Du" : (n.name ?? "Gelöschtes Konto")}</span>
                             <span>{zeitpunktKurzInBerlin(n.zeit)}</span>
+                            {n.angeheftet && (
+                              <span className="inline-flex items-center gap-0.5 font-semibold text-brand">
+                                <Pin className="size-3" aria-hidden="true" /> Angeheftet
+                              </span>
+                            )}
                           </span>
+                          {n.antwortAuf && <Zitat vorlage={n.antwortAuf} onClick={() => zurNachricht(n.antwortAuf!.id)} />}
                           {n.text === null ? (
                             <span className="rounded-2xl bg-subtle px-3.5 py-2.5 text-sm text-muted-foreground italic">Nachricht gelöscht</span>
                           ) : (
@@ -341,7 +532,21 @@ export function KohortenChat({
                             </span>
                           )}
                           {n.text !== null && (
-                            <span className="flex gap-2 text-xs text-muted-foreground opacity-70 group-focus-within:opacity-100 group-hover:opacity-100">
+                            <Reaktionen summen={n.reaktionen} aktiv={darfReagieren} onReagieren={(art) => reaktion(n.id, art)} />
+                          )}
+                          {n.text !== null && (
+                            <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground opacity-70 group-focus-within:opacity-100 group-hover:opacity-100">
+                              {darfAntworten && (
+                                <button type="button" onClick={() => antworten(n)} className={AKTION}>
+                                  <Reply className="size-3.5" aria-hidden="true" /> Antworten
+                                </button>
+                              )}
+                              {stand?.moderation && (
+                                <button type="button" onClick={() => anheftenUmschalten(n.id, !n.angeheftet)} className={AKTION}>
+                                  {n.angeheftet ? <PinOff className="size-3.5" aria-hidden="true" /> : <Pin className="size-3.5" aria-hidden="true" />}
+                                  {n.angeheftet ? "Lösen" : "Anheften"}
+                                </button>
+                              )}
                               {n.meldungIds.length > 0 && (
                                 <>
                                   <span className="rounded-full bg-praxis-tint px-1.5 font-semibold text-praxis-text">
@@ -378,6 +583,23 @@ export function KohortenChat({
                 </p>
               )}
 
+              {aktiv?.darfSchreiben && antwortAuf && (
+                <div className="flex items-center gap-2 border-t border-border bg-subtle/60 px-3 py-2">
+                  <Reply className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-xs">
+                    <span className="font-semibold">Antwort an {antwortAuf.eigene ? "dich" : (antwortAuf.name ?? "Gelöschtes Konto")}</span>
+                    {antwortAuf.text ? `: ${anfang(antwortAuf.text)}` : ""}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAntwortAuf(null)}
+                    aria-label="Antwort abbrechen"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
               {aktiv?.darfSchreiben ? (
                 <form
                   onSubmit={(e) => {
@@ -390,6 +612,7 @@ export function KohortenChat({
                     Nachricht an {aktiv.titel}
                   </label>
                   <textarea
+                    ref={eingabeRef}
                     id="chat-eingabe"
                     value={entwurf}
                     onChange={(e) => setEntwurf(e.target.value)}
