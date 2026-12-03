@@ -41,7 +41,7 @@ const frage = (kennung, termin = "M04-S002", extra = {}) =>
   z({
     "Fragen-ID": kennung,
     Termin: termin,
-    "Lernziel-ID": "",
+    "Lernziel-ID": termin === "M04-S010" ? "LZ2" : "LZ1",
     Fragetyp: "Wissen und Begriffe",
     Frage: `Frage ${kennung}?`,
     "Option A": "eins",
@@ -61,8 +61,8 @@ const frage = (kennung, termin = "M04-S002", extra = {}) =>
 function tabs({ lernziele, fragen, durchgang } = {}) {
   zeilenNr = 2;
   const t = {
-    Lernziele: lernziele ?? [lernziel("LZ1"), lernziel("LZ2", "M04-S010")],
-    Fragen: fragen ?? [frage("F1", "M04-S002", { "Lernziel-ID": "LZ1" }), frage("F2", "M04-S003"), frage("F3", "M04-S010")],
+    Lernziele: lernziele ?? [lernziel("LZ1"), lernziel("LZ2", "M04-S010"), lernziel("LZ3", "M04-S010")],
+    Fragen: fragen ?? [frage("F1"), frage("F2", "M04-S003"), frage("F3", "M04-S010")],
     Anleitung: [{ x: "Text" }],
   };
   if (durchgang) t.Durchgang = durchgang;
@@ -80,7 +80,7 @@ const fehlerVon = (t) => {
 
 test("SR-105: Fragen eines Kurses landen in einem Pool, Richtig als Index ab 1", () => {
   const { lernziele, pruefungen, meldungen } = erstellePruefungen(tabs(), plan());
-  assert.equal(lernziele.length, 2);
+  assert.equal(lernziele.length, 3);
   assert.equal(lernziele[0].kursName, "Kurs A");
   assert.equal(pruefungen.length, 2);
   const a = pruefungen.find((p) => p.kursName === "Kurs A");
@@ -99,7 +99,7 @@ test("SR-105: Fragen eines Kurses landen in einem Pool, Richtig als Index ab 1",
   assert.equal(a.fragen[0].erklaerungen.length, 3);
   assert.ok(meldungen.some((m) => m.art === "fragen" && m.text.includes("M04-S002 und M04-S003")));
   assert.ok(meldungen.some((m) => m.art === "pool klein"));
-  assert.ok(meldungen.some((m) => m.art === "lernziel ohne frage" && m.text.includes("LZ2")));
+  assert.ok(meldungen.some((m) => m.art === "lernziel ohne frage" && m.text.includes("LZ3")));
 });
 
 test("SR-105: Option D mit Erklärung ergibt vier Optionen", () => {
@@ -136,10 +136,12 @@ test("SR-105: Fehler in Fragen werden gesammelt, je Zeile einer", () => {
         frage("F1", "M04-S002"),
         frage("F 10", "M04-S002"),
         frage("F11", "M04-S002", { "Option B": "EINS" }),
+        frage("F12", "M04-S002", { "Lernziel-ID": "" }),
       ],
     })
   );
-  assert.match(m, /^12 Fehler/);
+  assert.match(m, /^13 Fehler/);
+  assert.match(m, /F12 .*Lernziel-ID fehlt/);
   assert.match(m, /F1 .*Option A, B und C sind Pflicht/);
   assert.match(m, /F2 .*Erklärung fehlt zu Option B/);
   assert.match(m, /F3 .*Richtig muss ein Buchstabe einer gefüllten Option sein \(A, B, C\)/);
@@ -197,8 +199,9 @@ test("SR-105: Fehler in Lernzielen", () => {
         lernziel("LZ4", "M04-S002", { "YouTube-Link": "https://example.org", "Start (s)": "eins" }),
         lernziel("LZ5", "M04-S002", { Lernziel: "" }),
         lernziel("LZ5", "M04-S002"),
+        lernziel("LZ0", "M04-S002"),
       ],
-      fragen: [frage("F1")],
+      fragen: [frage("F1", "M04-S002", { "Lernziel-ID": "LZ0" })],
     })
   );
   assert.match(m, /^6 Fehler/);
