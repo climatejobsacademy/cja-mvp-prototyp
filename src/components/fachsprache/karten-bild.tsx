@@ -1,6 +1,7 @@
 "use client";
 
 import { Maximize2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
 
@@ -13,7 +14,15 @@ import type { SeitenBild } from "@/lib/fachsprache-laden";
 // einfaches <img>, damit der Link nicht durch den Bildoptimierer von Next
 // zwischengespeichert wird.
 
-export function KartenBild({ bild }: { bild: SeitenBild }) {
+// onFehler (optional): Bild lädt nicht; die Flashcard zeigt dann ihren Hinweis.
+export function KartenBild({ bild, onFehler }: { bild: SeitenBild; onFehler?: () => void }) {
+  // Schlägt das Laden schon vor der Hydrierung fehl, kommt onError nie an;
+  // deshalb beim Einhängen einmal nachsehen.
+  const imgRef = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const img = imgRef.current;
+    if (onFehler && img && img.complete && img.naturalWidth === 0) onFehler();
+  }, [onFehler]);
   // Klick aufs Bild öffnet es groß mit Zoom (Geschäftsführung 2026-10-27); vorher ein
   // eigener Knopf mit Fenster ohne Zoom.
   return (
@@ -21,7 +30,13 @@ export function KartenBild({ bild }: { bild: SeitenBild }) {
       <ZoomFenster src={bild.url} alt={bild.alt}>
         <span className="relative block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={bild.url} alt={bild.alt} className="mx-auto max-h-64 w-auto max-w-full object-contain" />
+          <img
+            ref={imgRef}
+            src={bild.url}
+            alt={bild.alt}
+            onError={onFehler}
+            className="mx-auto max-h-64 w-auto max-w-full object-contain"
+          />
           <span
             aria-hidden="true"
             className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-full bg-white text-self shadow-card"
