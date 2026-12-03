@@ -29,8 +29,15 @@
 --     Prüfung nicht mehr selbst auf 'abgeschlossen' setzen (Policies unten).
 --   - Durchgänge und Antworten sind employer-owned (organisation_id der
 --     Einschreibung). Lesen: eigene Zeilen; Trainer:innen die Zeilen von
---     Lernenden ihrer Kohorten (fn_trainer_kohorten_ids, 0032; SR-100).
+--     Lernenden ihrer Kohorten im Programm der Prüfung (fn_trainer_sieht_pruefung
+--     auf fn_trainer_kohorten_ids, 0032; SR-100).
 --     Schreiben nur über die Funktionen. Löschweg: cascade an person.
+--
+-- Nicht rein additiv: Die Policies unit_progress_learner_write/_update (0009)
+-- werden mit einer zusätzlichen Bedingung neu angelegt. Ohne pruefung-Zeilen
+-- ändert sich nichts. Reihenfolge je Umgebung: Migration, dann die App mit der
+-- Prüfungsansicht (ohne „Als erledigt markieren“ bei Lektionen mit Prüfung),
+-- erst danach Fragen importieren.
 
 -- ============================================================
 -- Programm einer Lektion (Hilfsfunktion für die Prüf-Trigger)
@@ -331,8 +338,10 @@ $$;
 comment on function fn_lektion_hat_pruefung(uuid) is
   'SR-105: true, wenn die Lektion einen Fragenpool hat; dann schließt nur ein bestandener Durchgang sie ab.';
 
--- Lernende der Kohorten, in denen die Trainer:in einen eigenen Termin hat.
-create or replace function fn_trainer_sieht_lernende(p_learner uuid)
+-- Durchgänge einer Person in einer Prüfung: sichtbar für Trainer:innen, die
+-- einen eigenen Termin in einer Kohorte haben, in der die Person eingeschrieben
+-- ist und deren Programm das der Prüfungslektion ist.
+create or replace function fn_trainer_sieht_pruefung(p_learner uuid, p_pruefung uuid)
 returns boolean
 language sql
 stable
@@ -340,17 +349,22 @@ security definer
 set search_path = public
 as $$
   select exists (
-    select 1 from enrolment e
-    where e.learner_id = p_learner
+    select 1
+    from pruefung p
+    join enrolment e on e.learner_id = p_learner
+    join cohort co on co.id = e.cohort_id
+    where p.id = p_pruefung
+      and co.programme_id = fn_lektion_programm(p.lesson_id)
       and e.cohort_id in (select fn_trainer_kohorten_ids())
   );
 $$;
 
-comment on function fn_trainer_sieht_lernende(uuid) is
-  'SR-100: true, wenn die Person in einer Kohorte eingeschrieben ist, in der die eingeloggte Trainer:in einen eigenen Termin hat.';
+comment on function fn_trainer_sieht_pruefung(uuid, uuid) is
+  'SR-100: true, wenn die eingeloggte Trainer:in einen eigenen Termin in einer Kohorte hat, in der die Person '
+  'eingeschrieben ist und die zum Programm der Prüfung gehört.';
 
-revoke execute on function fn_lektion_hat_pruefung(uuid), fn_trainer_sieht_lernende(uuid) from public, anon;
-grant execute on function fn_lektion_hat_pruefung(uuid), fn_trainer_sieht_lernende(uuid) to authenticated;
+revoke execute on function fn_lektion_hat_pruefung(uuid), fn_trainer_sieht_pruefung(uuid, uuid) from public, anon;
+grant execute on function fn_lektion_hat_pruefung(uuid), fn_trainer_sieht_pruefung(uuid, uuid) to authenticated;
 
 -- ============================================================
 -- Zeilenrechte
@@ -396,7 +410,7 @@ create policy pruefung_durchgang_eigene on pruefung_durchgang
 
 create policy pruefung_durchgang_trainer on pruefung_durchgang
   for select to authenticated
-  using (fn_trainer_sieht_lernende(learner_id));
+  using (fn_trainer_sieht_pruefung(learner_id, pruefung_id));
 
 create policy pruefung_durchgang_admin_all on pruefung_durchgang
   for all to authenticated
@@ -409,7 +423,7 @@ create policy pruefung_durchgang_frage_eigene on pruefung_durchgang_frage
 
 create policy pruefung_durchgang_frage_trainer on pruefung_durchgang_frage
   for select to authenticated
-  using (exists (select 1 from pruefung_durchgang d where d.id = durchgang_id and fn_trainer_sieht_lernende(d.learner_id)));
+  using (exists (select 1 from pruefung_durchgang d where d.id = durchgang_id and fn_trainer_sieht_pruefung(d.learner_id, d.pruefung_id)));
 
 create policy pruefung_durchgang_frage_admin_all on pruefung_durchgang_frage
   for all to authenticated
@@ -422,7 +436,7 @@ create policy pruefung_antwort_eigene on pruefung_antwort
 
 create policy pruefung_antwort_trainer on pruefung_antwort
   for select to authenticated
-  using (fn_trainer_sieht_lernende(learner_id));
+  using (exists (select 1 from pruefung_durchgang d where d.id = durchgang_id and fn_trainer_sieht_pruefung(d.learner_id, d.pruefung_id)));
 
 create policy pruefung_antwort_admin_all on pruefung_antwort
   for all to authenticated

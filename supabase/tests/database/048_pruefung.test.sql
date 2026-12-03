@@ -13,12 +13,13 @@ begin;
 
 create extension if not exists pgtap schema extensions;
 
-select plan(50);
+select plan(51);
 
 -- ------------------------------------------------------------
 -- Fixtures (als Superuser), Kennungen …048xxx
 -- L1, L2 Kohorte K1 (Programm P1), L3 Kohorte K2 (Programm P2),
--- L4 ohne Einschreibung, TR Trainer:in mit Termin in K1, ADM AfCJ admin.
+-- L4 ohne Einschreibung, TR Trainer:in mit Termin in K1, TR2 mit Termin in K2,
+-- ADM AfCJ admin. L2 ist zusätzlich in K2 eingeschrieben (anderes Programm).
 -- Lektionen P1: LS (Selbstlern, Prüfung PR1: 4 Fragen, Ziehgröße 10),
 -- LO (Selbstlern ohne Prüfung), LX (unveröffentlicht, Prüfung PRX).
 -- P2: LP (Selbstlern, Prüfung PR2: 3 Fragen). Richtige Option immer 1.
@@ -29,7 +30,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000048003', 'pf-l3@example.test'),
   ('00000000-0000-0000-0000-000000048004', 'pf-l4@example.test'),
   ('00000000-0000-0000-0000-000000048005', 'pf-tr@example.test'),
-  ('00000000-0000-0000-0000-000000048006', 'pf-adm@example.test');
+  ('00000000-0000-0000-0000-000000048006', 'pf-adm@example.test'),
+  ('00000000-0000-0000-0000-000000048007', 'pf-tr2@example.test');
 
 insert into organisation (id, name, typ, status) values
   ('00000000-0000-0000-0000-000000048011', 'Betrieb A', 'employer', 'aktiv'),
@@ -41,7 +43,8 @@ insert into person (id, email, name, username, sprache) values
   ('00000000-0000-0000-0000-000000048003', 'pf-l3@example.test', 'Lernende Drei', 'pf_l3', 'DE'),
   ('00000000-0000-0000-0000-000000048004', 'pf-l4@example.test', 'Lernende Vier', 'pf_l4', 'DE'),
   ('00000000-0000-0000-0000-000000048005', 'pf-tr@example.test', 'Trainerin', 'pf_tr', 'DE'),
-  ('00000000-0000-0000-0000-000000048006', 'pf-adm@example.test', 'Admin', 'pf_adm', 'DE');
+  ('00000000-0000-0000-0000-000000048006', 'pf-adm@example.test', 'Admin', 'pf_adm', 'DE'),
+  ('00000000-0000-0000-0000-000000048007', 'pf-tr2@example.test', 'Trainerin Zwei', 'pf_tr2', 'DE');
 
 insert into org_membership (person_id, organisation_id) values
   ('00000000-0000-0000-0000-000000048001', '00000000-0000-0000-0000-000000048011'),
@@ -49,7 +52,8 @@ insert into org_membership (person_id, organisation_id) values
   ('00000000-0000-0000-0000-000000048003', '00000000-0000-0000-0000-000000048011'),
   ('00000000-0000-0000-0000-000000048004', '00000000-0000-0000-0000-000000048011'),
   ('00000000-0000-0000-0000-000000048005', '00000000-0000-0000-0000-000000048011'),
-  ('00000000-0000-0000-0000-000000048006', '00000000-0000-0000-0000-000000048013');
+  ('00000000-0000-0000-0000-000000048006', '00000000-0000-0000-0000-000000048013'),
+  ('00000000-0000-0000-0000-000000048007', '00000000-0000-0000-0000-000000048011');
 
 insert into role_assignment (person_id, organisation_id, rolle) values
   ('00000000-0000-0000-0000-000000048001', '00000000-0000-0000-0000-000000048011', 'learner'),
@@ -57,7 +61,8 @@ insert into role_assignment (person_id, organisation_id, rolle) values
   ('00000000-0000-0000-0000-000000048003', '00000000-0000-0000-0000-000000048011', 'learner'),
   ('00000000-0000-0000-0000-000000048004', '00000000-0000-0000-0000-000000048011', 'learner'),
   ('00000000-0000-0000-0000-000000048005', '00000000-0000-0000-0000-000000048011', 'trainer'),
-  ('00000000-0000-0000-0000-000000048006', '00000000-0000-0000-0000-000000048013', 'afcj_admin');
+  ('00000000-0000-0000-0000-000000048006', '00000000-0000-0000-0000-000000048013', 'afcj_admin'),
+  ('00000000-0000-0000-0000-000000048007', '00000000-0000-0000-0000-000000048011', 'trainer');
 
 insert into programme (id, name, kuerzel, status) values
   ('00000000-0000-0000-0000-000000048021', 'Programm 1', 'PF-P1', 'published'),
@@ -81,12 +86,15 @@ insert into cohort (id, programme_id, name, start_datum) values
 insert into enrolment (id, organisation_id, learner_id, cohort_id, status) values
   ('00000000-0000-0000-0000-000000048061', '00000000-0000-0000-0000-000000048011', '00000000-0000-0000-0000-000000048001', '00000000-0000-0000-0000-000000048051', 'aktiv'),
   ('00000000-0000-0000-0000-000000048062', '00000000-0000-0000-0000-000000048011', '00000000-0000-0000-0000-000000048002', '00000000-0000-0000-0000-000000048051', 'aktiv'),
-  ('00000000-0000-0000-0000-000000048063', '00000000-0000-0000-0000-000000048011', '00000000-0000-0000-0000-000000048003', '00000000-0000-0000-0000-000000048052', 'aktiv');
+  ('00000000-0000-0000-0000-000000048063', '00000000-0000-0000-0000-000000048011', '00000000-0000-0000-0000-000000048003', '00000000-0000-0000-0000-000000048052', 'aktiv'),
+  ('00000000-0000-0000-0000-000000048064', '00000000-0000-0000-0000-000000048011', '00000000-0000-0000-0000-000000048002', '00000000-0000-0000-0000-000000048052', 'aktiv');
 
 insert into live_session (id, course_id, datum, start, ende, trainer_id) values
-  ('00000000-0000-0000-0000-000000048071', '00000000-0000-0000-0000-000000048031', '2027-01-04', '09:00', '12:00', '00000000-0000-0000-0000-000000048005');
+  ('00000000-0000-0000-0000-000000048071', '00000000-0000-0000-0000-000000048031', '2027-01-04', '09:00', '12:00', '00000000-0000-0000-0000-000000048005'),
+  ('00000000-0000-0000-0000-000000048072', '00000000-0000-0000-0000-000000048032', '2027-01-04', '09:00', '12:00', '00000000-0000-0000-0000-000000048007');
 insert into schedule_entry (organisation_id, datum, art, reihenfolge, cohort_id, enrolment_id, live_session_id, field_job_id) values
-  ('00000000-0000-0000-0000-000000048011', '2027-01-04', 'live', 1, '00000000-0000-0000-0000-000000048051', null, '00000000-0000-0000-0000-000000048071', null);
+  ('00000000-0000-0000-0000-000000048011', '2027-01-04', 'live', 1, '00000000-0000-0000-0000-000000048051', null, '00000000-0000-0000-0000-000000048071', null),
+  ('00000000-0000-0000-0000-000000048011', '2027-01-04', 'live', 1, '00000000-0000-0000-0000-000000048052', null, '00000000-0000-0000-0000-000000048072', null);
 
 insert into lernziel (id, programme_id, kennung, lesson_id, text, video_url, video_start_s, video_ende_s, tabellenbuch_seite) values
   ('00000000-0000-0000-0000-0000000480b1', '00000000-0000-0000-0000-000000048021', 'LZ-1', '00000000-0000-0000-0000-0000000480a1',
@@ -296,6 +304,14 @@ select lives_ok($$update pruefung_durchgang set bestanden = true$$,
   'SR-100: Update der Trainer:in läuft ohne Fehler ins Leere (keine Update-Policy)');
 select is((select count(*)::int from pruefung_durchgang where bestanden), 1,
   'SR-100: Trainer:in ändert keine Durchgänge');
+
+-- TR2 (Termin in K2, Programm P2): L2 ist auch in K2, ihre Durchgänge in P1 bleiben unsichtbar.
+select set_config('request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-000000048007', 'role', 'authenticated')::text, true);
+select results_eq(
+  $$select distinct learner_id from pruefung_durchgang order by learner_id$$,
+  $$values ('00000000-0000-0000-0000-000000048003'::uuid)$$,
+  'SR-100: Trainer:in sieht nur Durchgänge im Programm ihrer Kohorte, nicht die einer anderen Kohorte oder eines anderen Programms');
 
 -- ------------------------------------------------------------
 -- Unveränderlichkeit und Löschweg (als Superuser)
