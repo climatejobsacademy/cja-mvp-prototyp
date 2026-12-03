@@ -91,7 +91,7 @@ from je_person j
 join pruefung pr on pr.id = j.pruefung_id
 join lesson l on l.id = pr.lesson_id
 left join course c on c.id = l.course_id
-group by c.name order by c.name;
+group by pr.id, c.name order by c.name, pr.id;
 
 \echo === Je Frage: Versuche und Anteil richtig im ersten Versuch (schwächste zuerst)
 with p as (
