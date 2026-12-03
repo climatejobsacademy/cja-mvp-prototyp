@@ -640,7 +640,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 - **Entscheidung:** (Produkt-Lead) Das Team wertet Prüfungsfragen nur zusammengefasst aus (je Prüfung, Frage, Lernziel und Tag; ohne Personen und ohne Antworttexte), mit `scripts/sql/pruefung_auswertung.sql`; Teamkonten, Trainer:innen und Admins zählen nicht mit. Im Import ist die Lernziel-ID je Frage Pflicht und muss aus demselben Kurs stammen (Wunsch des Learning Designs, damit die Auswertung je Lernziel vollständig ist). Trainer:innen dürfen Durchgänge der Lernenden ihrer Kohorten technisch lesen (0077); eine Ansicht dafür gehört zur Trainer-Ansicht und ist nicht Teil der Prüfungsfragen. Einzelantworten und Durchgänge werden nach der Auswertung des Pilots gelöscht, spätestens zwölf Monate nach Ende der Qualifizierung; der Lektionsabschluss bleibt als Nachweis.
 - **Begründung:** Die Evaluation braucht Häufigkeiten, keine Einzelpersonen. Ohne Lernziel ließe sich eine schwache Frage keinem Lernziel zuordnen. Wer als Trainer:in zugeordnet ist, wird für die Trainer-Ansicht erst geklärt.
-- **Folgen:** Keine Migration. Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatisierte Entscheidungen) und `verarbeitungsverzeichnis.md` Abschnitt 3b beschreiben das; eine rechtliche Prüfung des Texts steht vor dem Release als Aufgabe in Asana.
+- **Folgen:** Keine Migration. Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatisierte Entscheidungen) und `verarbeitungsverzeichnis.md` Abschnitt 3b beschreiben das; rechtliche Prüfung des Texts: siehe Asana.
 - **Status:** gültig
 - **Belegt:** `scripts/sql/pruefung_auswertung.sql`, `scripts/import-plan/pruefungen.mjs` (Test `pruefungen.test.mjs`), `src/app/(rechtliches)/datenschutz/page.tsx`, `verarbeitungsverzeichnis.md`
 
