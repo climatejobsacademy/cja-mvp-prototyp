@@ -1,6 +1,7 @@
 "use client";
 
-import type { Ref } from "react";
+import { ImageOff } from "lucide-react";
+import { useState, type Ref } from "react";
 
 import { KartenBild } from "@/components/fachsprache/karten-bild";
 import { VorlesenKnopf } from "@/components/fachsprache/vorlesen";
@@ -8,7 +9,7 @@ import type { SeitenBild } from "@/lib/fachsprache-laden";
 import { cn } from "@/lib/utils";
 
 // Eine Flashcard (SR-84 Warm-up, SR-101 Sprachtrainer): vorne Bild (falls
-// vorhanden) und Wort, hinten Erklärung und Beispielsatz, Vorlesen je Karte.
+// vorhanden, sonst Hinweis „kein Bild“) und Wort, hinten Erklärung und Beispielsatz, Vorlesen je Karte.
 // Dazu die gemeinsamen Klassen der Knöpfe und Karten, damit Warm-up und
 // Sprachtrainer gleich aussehen (keine neuen Tokens).
 
@@ -77,8 +78,25 @@ export function FlashcardFlaeche({
           </div>
         </>
       ) : (
-        karte.bild && <KartenBild bild={karte.bild} />
+        <BildOderHinweis key={karte.bild?.url ?? "ohne-bild"} bild={karte.bild} />
       )}
+    </div>
+  );
+}
+
+// Ohne Bild oder wenn das Bild nicht lädt (z. B. Datei fehlt, Link abgelaufen):
+// Hinweis statt Bild (SR-84, SR-101, ergänzt 03.12.2026). Gestaltung nach
+// Entscheidung der Produkt-Lead vom 03.12.2026: weiße Fläche wie beim Bild,
+// Symbol im Kreis, kurzer Text; nur vorhandene Tokens.
+function BildOderHinweis({ bild }: { bild: SeitenBild | null }) {
+  const [fehler, setFehler] = useState(false);
+  if (bild && !fehler) return <KartenBild bild={bild} onFehler={() => setFehler(true)} />;
+  return (
+    <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl bg-white p-4 text-center">
+      <span aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-full bg-self-tint text-self">
+        <ImageOff className="size-5" />
+      </span>
+      <p className="text-sm text-ink-muted">Zu diesem Wort gibt es kein Bild.</p>
     </div>
   );
 }
