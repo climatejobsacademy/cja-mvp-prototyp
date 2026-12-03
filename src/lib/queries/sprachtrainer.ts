@@ -41,7 +41,7 @@ export async function getSprachtrainerVokabeln(tage: TagMitTerminen[], mitBilder
   if (!zuordnung || zuordnung.length === 0) return [];
   const { data: vokabeln } = await supabase
     .from("vokabel")
-    .select("id, programme_id, wort, erklaerung, beispiel, bild, bild_alt")
+    .select("id, programme_id, wort, erklaerung, beispiel, bild, bild_alt, bild_quelle")
     .in("id", [...new Set(zuordnung.map((z) => z.vokabel_id))]);
   const jeId = new Map((vokabeln ?? []).map((v) => [v.id, v]));
 
@@ -65,7 +65,7 @@ export async function getSprachtrainerVokabeln(tage: TagMitTerminen[], mitBilder
         wort: v.wort,
         erklaerung: v.erklaerung,
         beispiel: v.beispiel,
-        bild: url ? { url, alt: v.bild_alt ?? "" } : null,
+        bild: url ? { url, alt: v.bild_alt ?? "", quelle: v.bild_quelle } : null,
       },
     ];
   });

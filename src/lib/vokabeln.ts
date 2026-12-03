@@ -18,6 +18,8 @@ export type Vokabel = {
   beispiel: string;
   bildUrl: string | null;
   bildAlt: string | null;
+  /** Bildquelle (SR-24, ergänzt 03.12.2026); fehlt bei Wörtern ohne Quelle */
+  bildQuelle?: string | null;
   formen: string[];
 };
 

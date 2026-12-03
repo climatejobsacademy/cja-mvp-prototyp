@@ -8,8 +8,9 @@
 // - Tab „Vokabeln“: je Zeile ein Wort mit Kennung (eindeutig in der Datei,
 //   stabil über Importe: gleiche Kennung = dasselbe Wort, wird geändert statt
 //   verdoppelt). Wort, Erklärung und Beispiel sind Pflicht; Bild nur als
-//   Dateiname PNG/JPG/WebP, dann mit Bildbeschreibung; Formen optional,
-//   kommagetrennt (Vokabelklick, SR-24).
+//   Dateiname PNG/JPG/WebP, dann mit Bildbeschreibung; Bildquelle optional,
+//   nur mit Bild, höchstens 300 Zeichen (0079, ergänzt 03.12.2026); Formen
+//   optional, kommagetrennt (Vokabelklick, SR-24).
 // - Tab „Warm-up“: je Zeile eine Karte. Termin = Kennung eines Termins im Tab
 //   Stundenplan der Plan-Excel; aufgelöst über den Kurs des Termins zu dessen
 //   erster Live-Lektion (wie Fachsprache). Nr = Reihenfolge, lückenlos ab 1 je
@@ -23,6 +24,9 @@ import { formenAus } from "./fachsprache.mjs";
 import { ZEILE } from "./xlsx.mjs";
 
 export const VOKABEL_TABS = ["Vokabeln", "Warm-up"];
+
+/** Höchstlänge der Bildquelle, wie der Check in 0079. */
+export const BILDQUELLE_MAX = 300;
 
 const KENNUNG_MUSTER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 const BILD_MUSTER = /^[a-z0-9][a-z0-9._-]{0,99}\.(png|jpe?g|webp)$/i;
@@ -105,9 +109,18 @@ export function erstelleVokabeln(tabs, plan) {
       fehl(`Vokabel ${kennung}: Bild ohne Bildbeschreibung (${ort("Vokabeln", z)}).`);
       continue;
     }
+    const quelle = text(z["Bildquelle"]);
+    if (quelle && !bild) {
+      fehl(`Vokabel ${kennung}: Bildquelle ohne Bild (${ort("Vokabeln", z)}).`);
+      continue;
+    }
+    if ([...quelle].length > BILDQUELLE_MAX) {
+      fehl(`Vokabel ${kennung}: Bildquelle länger als ${BILDQUELLE_MAX} Zeichen (${ort("Vokabeln", z)}).`);
+      continue;
+    }
     vokabeln.set(kennung, {
       zeile: z[ZEILE],
-      eintrag: { kennung, wort, erklaerung, beispiel, formen: formenAus(z["Formen"]), bild: bild || null, bild_alt: bild ? alt : null },
+      eintrag: { kennung, wort, erklaerung, beispiel, formen: formenAus(z["Formen"]), bild: bild || null, bild_alt: bild ? alt : null, bild_quelle: quelle || null },
     });
   }
 

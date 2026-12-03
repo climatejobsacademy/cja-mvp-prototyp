@@ -26,6 +26,7 @@ export type KartenZeile = {
   beispiel: string;
   bild: string | null;
   bild_alt: string | null;
+  bild_quelle: string | null;
 };
 
 export interface WarmupQuelle {
@@ -94,7 +95,7 @@ export async function ladeWarmupSeite(
     let bild: SeitenBild | null = null;
     if (k.bild) {
       const url = links.get(vokabelBildPfad(k.programme_id, k.bild));
-      if (url) bild = { url, alt: k.bild_alt ?? "" };
+      if (url) bild = { url, alt: k.bild_alt ?? "", quelle: k.bild_quelle };
       else ohneLink += 1;
     }
     return { wort: k.wort, erklaerung: k.erklaerung, beispiel: k.beispiel, bild };

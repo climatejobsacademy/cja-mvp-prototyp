@@ -36,7 +36,8 @@ export interface EinheitQuelle {
   signierteLinks(pfade: string[], gueltigSekunden: number): Promise<Map<string, string>>;
 }
 
-export type SeitenBild = { url: string; alt: string };
+/** quelle: Bildquelle der Vokabel (SR-104, 0079), steht klein unter dem Bild. */
+export type SeitenBild = { url: string; alt: string; quelle?: string | null };
 
 export type SeitenWortkarte = { wort: string; erklaerung: string; beispiel: string; bild: SeitenBild | null };
 

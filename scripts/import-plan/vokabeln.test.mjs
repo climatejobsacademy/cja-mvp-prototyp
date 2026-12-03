@@ -52,7 +52,7 @@ test("gültig: Vokabeln, Reihenfolge nach Nr, Kurs aus dem Termin, Formen berein
   assert.equal(vokabeln.length, 3);
   assert.deepEqual(vokabeln[1], {
     kennung: "v2", wort: "das v2", erklaerung: "Ein Bauteil.", beispiel: "Ich prüfe es.",
-    formen: ["Formen1", "Form2"], bild: null, bild_alt: null,
+    formen: ["Formen1", "Form2"], bild: null, bild_alt: null, bild_quelle: null,
   });
   assert.equal(warmups.length, 1);
   assert.deepEqual(warmups[0], {
@@ -76,6 +76,21 @@ test("Bild nur mit Bildbeschreibung, nur Dateiname", () => {
   assert.match(fehlertext(tabs({ vokabeln: [wort("v1", { Bildbeschreibung: "x" }), wort("v2")] })), /Bildbeschreibung ohne Bild/);
   assert.match(fehlertext(tabs({ vokabeln: [wort("v1", { Bild: "../a.png", Bildbeschreibung: "x" }), wort("v2")] })), /ungültig/);
   assert.match(fehlertext(tabs({ vokabeln: [wort("v1", { Bild: "a.gif", Bildbeschreibung: "x" }), wort("v2")] })), /ungültig/);
+});
+
+test("SR-104: Bildquelle optional, nur mit Bild, höchstens 300 Zeichen", () => {
+  const ok = erstelleVokabeln(
+    tabs({ vokabeln: [wort("v1", { Bild: "zange.png", Bildbeschreibung: "Eine Zange", Bildquelle: " Foto: X, CC BY-SA 4.0 " }), wort("v2")] }),
+    plan()
+  );
+  assert.equal(ok.vokabeln[0].bild_quelle, "Foto: X, CC BY-SA 4.0");
+  assert.equal(ok.vokabeln[1].bild_quelle, null);
+  assert.match(fehlertext(tabs({ vokabeln: [wort("v1", { Bildquelle: "Foto: X" }), wort("v2")] })), /Bildquelle ohne Bild/);
+  const lang = "x".repeat(301);
+  assert.match(
+    fehlertext(tabs({ vokabeln: [wort("v1", { Bild: "a.png", Bildbeschreibung: "x", Bildquelle: lang }), wort("v2")] })),
+    /Bildquelle länger als 300 Zeichen/
+  );
 });
 
 test("Fehler im Tab Vokabeln: Pflichtfelder, Kennung doppelt oder ungültig", () => {

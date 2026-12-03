@@ -180,7 +180,7 @@ export async function getVokabelnFuerLektion(lessonId: string): Promise<Vokabel[
       async vokabeln(ids) {
         const { data } = await supabase
           .from("vokabel")
-          .select("id, programme_id, wort, erklaerung, beispiel, formen, bild, bild_alt")
+          .select("id, programme_id, wort, erklaerung, beispiel, formen, bild, bild_alt, bild_quelle")
           .in("id", ids);
         return data ?? [];
       },

@@ -31,8 +31,12 @@ export function VokabelFenster({ vokabel, onSchliessen }: { vokabel: Vokabel | n
                 </Dialog.Close>
               </div>
               {vokabel.bildUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- signierter Link, kein next/image
-                <img src={vokabel.bildUrl} alt={vokabel.bildAlt ?? ""} className="max-h-48 w-auto self-start rounded-xl object-contain" />
+                <figure className="flex flex-col gap-1 self-start">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- signierter Link, kein next/image */}
+                  <img src={vokabel.bildUrl} alt={vokabel.bildAlt ?? ""} className="max-h-48 w-auto rounded-xl object-contain" />
+                  {/* Bildquelle (SR-24, ergänzt 03.12.2026) */}
+                  {vokabel.bildQuelle && <figcaption className="text-[11px] leading-snug break-words text-ink-muted">{vokabel.bildQuelle}</figcaption>}
+                </figure>
               )}
               <Dialog.Description className="text-[17px] leading-relaxed">{vokabel.erklaerung}</Dialog.Description>
               <div className="flex items-start gap-2">

@@ -22,6 +22,7 @@ export type QuellVokabel = {
   formen: string[];
   bild: string | null;
   bild_alt: string | null;
+  bild_quelle: string | null;
 };
 
 export interface VokabelklickQuelle {
@@ -66,6 +67,7 @@ export async function vokabelnFuerProgramm(
       beispiel: v.beispiel,
       bildUrl: url,
       bildAlt: url ? v.bild_alt : null,
+      bildQuelle: url ? v.bild_quelle : null,
       formen: v.formen ?? [],
     };
   });

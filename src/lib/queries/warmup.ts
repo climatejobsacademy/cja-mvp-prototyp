@@ -36,7 +36,7 @@ function seitenQuelle(supabase: SupabaseServer): WarmupQuelle {
       if (!liste || liste.length === 0) return [];
       const { data: vokabeln } = await supabase
         .from("vokabel")
-        .select("id, programme_id, wort, erklaerung, beispiel, bild, bild_alt")
+        .select("id, programme_id, wort, erklaerung, beispiel, bild, bild_alt, bild_quelle")
         .in("id", liste.map((l) => l.vokabel_id));
       const jeId = new Map((vokabeln ?? []).map((v) => [v.id, v]));
       return liste.flatMap((l) => {
