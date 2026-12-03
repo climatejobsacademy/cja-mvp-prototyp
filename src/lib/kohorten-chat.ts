@@ -2,7 +2,7 @@
 // Server-Import, damit sie in Server- und Client-Komponenten sowie in
 // node:test nutzbar sind.
 
-import type { ChatKanal } from "@/lib/database.types";
+import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
 
 /** Höchstlänge einer Nachricht, wie der Check in 0050. */
 export const NACHRICHT_MAX = 1000;
@@ -50,3 +50,65 @@ export function vorschau(name: string, text: string, max = 60): string {
   const zeile = `${name}: ${text.replace(/\s+/g, " ").trim()}`;
   return [...zeile].length > max ? `${[...zeile].slice(0, max - 1).join("")}…` : zeile;
 }
+
+// SR-106 (0078): Reaktionen, Antworten, angeheftete Nachricht.
+
+export type ReaktionInfo = { art: ChatReaktionArt; text: string; name: string };
+
+/** Die drei festen Reaktionen in fester Reihenfolge (Entscheidung Produkt-Lead 2026-12-03). */
+export const REAKTIONEN: ReaktionInfo[] = [
+  { art: "daumen", text: "👍", name: "Daumen hoch" },
+  { art: "danke", text: "Danke", name: "Danke" },
+  { art: "ich_auch", text: "Ich auch", name: "Ich auch" },
+];
+
+export function istReaktion(wert: unknown): wert is ChatReaktionArt {
+  return wert === "daumen" || wert === "danke" || wert === "ich_auch";
+}
+
+export type ReaktionSumme = { art: ChatReaktionArt; anzahl: number; eigene: boolean };
+
+/**
+ * Summen aus fn_chat_reaktionen je Nachricht in fester Reihenfolge, fehlende
+ * Arten mit 0 -- die App zeigt immer alle drei (Entscheidung 2026-12-03).
+ */
+export function reaktionenJeNachricht(
+  zeilen: { nachricht_id: string; art: string; anzahl: number; eigene: boolean }[]
+): Map<string, ReaktionSumme[]> {
+  const roh = new Map<string, Map<string, { anzahl: number; eigene: boolean }>>();
+  for (const z of zeilen) {
+    if (!istReaktion(z.art)) continue;
+    const je = roh.get(z.nachricht_id) ?? new Map();
+    je.set(z.art, { anzahl: z.anzahl, eigene: z.eigene });
+    roh.set(z.nachricht_id, je);
+  }
+  const ergebnis = new Map<string, ReaktionSumme[]>();
+  for (const [id, je] of roh) {
+    ergebnis.set(
+      id,
+      REAKTIONEN.map((r) => ({ art: r.art, anzahl: je.get(r.art)?.anzahl ?? 0, eigene: je.get(r.art)?.eigene ?? false }))
+    );
+  }
+  return ergebnis;
+}
+
+/** Alle drei Reaktionen ohne Stimmen (Nachricht ohne Reaktion). */
+export function keineReaktionen(): ReaktionSumme[] {
+  return REAKTIONEN.map((r) => ({ art: r.art, anzahl: 0, eigene: false }));
+}
+
+/** Eigene Reaktion sofort umschalten, bis der nächste Abruf den echten Stand bringt. */
+export function reaktionUmschalten(summen: ReaktionSumme[], art: ChatReaktionArt): ReaktionSumme[] {
+  return summen.map((s) =>
+    s.art === art ? { ...s, eigene: !s.eigene, anzahl: Math.max(0, s.anzahl + (s.eigene ? -1 : 1)) } : s
+  );
+}
+
+/** Anfang einer Nachricht in einer Zeile (Zitat über einer Antwort, Home-Karte). */
+export function anfang(text: string, max = 80): string {
+  const zeile = text.replace(/\s+/g, " ").trim();
+  return [...zeile].length > max ? `${[...zeile].slice(0, max - 1).join("")}…` : zeile;
+}
+
+/** Ereignis am window, mit dem die Home-Karte das Chat-Fenster öffnet (SR-106). */
+export const CHAT_OEFFNEN_EREIGNIS = "kohorten-chat-oeffnen";

@@ -310,6 +310,11 @@ export const HILFE: HilfeGruppe[] = [
               </li>
             </ul>
             <p>
+              Unter jeder Nachricht kannst du mit <b>👍</b>, <b>Danke</b> oder <b>Ich auch</b> reagieren. Alle sehen nur, wie
+              oft reagiert wurde, nicht von wem. Im Treffpunkt kannst du auf eine Nachricht <b>antworten</b>. Wichtiges heften
+              deine Trainer:innen oben im Kanal an.
+            </p>
+            <p>
               Bitte beachte die <b>Chat-Regeln</b> (Link unten im Chat-Fenster).
             </p>
           </>

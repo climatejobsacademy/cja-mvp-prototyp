@@ -26,6 +26,8 @@ export default function DatenschutzPage() {
   // 2026-12-03 (SR-100, SR-105, Entwurf Produkt-Lead mit Claude, nicht
   // rechtlich geprüft): Abschnitt „Prüfungsfragen“, automatische Wertung im
   // Abschnitt zur automatisierten Entscheidung, Speicherdauer der Antworten.
+  // 2026-12-03 (SR-106, Entwurf Produkt-Lead mit Claude, nicht rechtlich
+  // geprüft): Kohorten-Chat um Reaktionen, Antworten und Anheften ergänzt.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -209,6 +211,23 @@ export default function DatenschutzPage() {
         Personal der Akademie für Klimajobs. Die Person, deren Nachricht Sie
         melden, erfährt nicht, wer gemeldet hat. Rechtsgrundlage: Art. 6 Abs. 1
         lit. b DSGVO.
+      </p>
+      <p>
+        Auf Nachrichten können Sie mit einer von drei festen Reaktionen
+        („👍“, „Danke“, „Ich auch“) reagieren, im Kanal „Treffpunkt“ können
+        Sie außerdem auf eine Nachricht antworten. Gespeichert wird dabei, wer
+        auf welche Nachricht wie reagiert hat, und bei einer Antwort, auf
+        welche Nachricht sie sich bezieht; über der Antwort erscheinen Name und
+        Anfang der ursprünglichen Nachricht. Angezeigt wird nur die Anzahl je
+        Reaktion und, ob Sie selbst reagiert haben; wer reagiert hat, sieht in
+        der Plattform niemand. Eine Reaktion wird gelöscht, wenn Sie sie
+        zurücknehmen, wenn die Nachricht gelöscht wird oder wenn Ihr
+        Nutzerkonto gelöscht wird. Ausgewertet werden Reaktionen nur
+        zusammengefasst, nicht je Person. Die Trainerinnen und Trainer Ihrer
+        Kohorte, die Moderierenden und das Personal der Akademie für Klimajobs
+        können je Kanal eine Nachricht oben anheften, auch eine Nachricht von
+        Teilnehmenden; gespeichert wird dabei nur, seit wann sie angeheftet
+        ist. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
       </p>
 
       <h2>Lernmaterialien und externe Links</h2>
