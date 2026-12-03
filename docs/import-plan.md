@@ -246,7 +246,7 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 | Tab | Spalten |
 |---|---|
 | Lernziele | `Lernziel-ID` P (eindeutig, Zeichen wie bei Vokabel-Kennungen), `Termin` P, `Lernziel` P, `YouTube-Link` (https), `Start (s)`, `Ende (s)` (Sekunden oder m:ss, nur mit Link, Ende nach Start), `Tabellenbuch` |
-| Fragen | `Fragen-ID` P (eindeutig), `Termin` P, `Lernziel-ID` (aus demselben Kurs), `Fragetyp` P (Wissen und Begriffe, Rechnen, Verständnis und Ablauf, Anwendung), `Frage` P, `Option A`–`Option C` P, `Option D`, `Richtig` P (Buchstabe einer gefüllten Option), `Erklärung A`–`Erklärung D` (Pflicht je gefüllter Option), `Lösungsweg`, `Quelle` |
+| Fragen | `Fragen-ID` P (eindeutig), `Termin` P, `Lernziel-ID` P (aus demselben Kurs, für die Auswertung je Lernziel), `Fragetyp` P (Wissen und Begriffe, Rechnen, Verständnis und Ablauf, Anwendung), `Frage` P, `Option A`–`Option C` P, `Option D`, `Richtig` P (Buchstabe einer gefüllten Option), `Erklärung A`–`Erklärung D` (Pflicht je gefüllter Option), `Lösungsweg`, `Quelle` |
 | Durchgang (optional) | `Termin` P, `Fragen je Durchgang` P (1–100; ohne Zeile 10; ein Wert je Kurs) |
 
 `Termin` ist die Kennung aus dem Tab Stundenplan der Plan-Excel (nur Theorie-Termine mit Kurs). Mehrere Termine desselben Kurses füllen einen gemeinsamen Pool. Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen; alle Fehler kommen auf einmal, mit Tab und Excel-Zeile.

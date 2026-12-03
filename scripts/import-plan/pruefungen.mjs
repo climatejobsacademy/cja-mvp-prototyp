@@ -13,10 +13,10 @@
 // - Tab „Lernziele“: Lernziel-ID (eindeutig in der Datei, stabil über
 //   Importe), Termin, Lernziel; optional YouTube-Link (https), Start und Ende
 //   (Sekunden oder m:ss, nur mit Link, Ende nach Start), Tabellenbuch.
-// - Tab „Fragen“: Fragen-ID (eindeutig, stabil), Termin, Fragetyp, Frage,
+// - Tab „Fragen“: Fragen-ID (eindeutig, stabil), Termin, Lernziel-ID (aus
+//   demselben Kurs; Pflicht für die Auswertung je Lernziel), Fragetyp, Frage,
 //   Option A bis D (A bis C Pflicht, D optional), Richtig (Buchstabe einer
-//   gefüllten Option), Erklärung je gefüllter Option, optional Lernziel-ID
-//   (aus demselben Kurs), Lösungsweg, Quelle.
+//   gefüllten Option), Erklärung je gefüllter Option, Lösungsweg, Quelle.
 // - Tab „Durchgang“ (optional): Termin, Fragen je Durchgang (1 bis 100;
 //   ohne Angabe 10).
 // - Unbekannte Spalten und Tabs und leere Zeilen sind kein Fehler.
@@ -267,23 +267,25 @@ export function erstellePruefungen(tabs, plan) {
     if (!k) continue;
 
     const lzKennung = text(z["Lernziel-ID"]);
-    if (lzKennung) {
-      const lz = lernziele.get(lzKennung);
-      if (!lz) {
-        fehl(`${wo}: Lernziel-ID „${lzKennung}“ steht nicht (fehlerfrei) im Tab Lernziele.`);
-        continue;
-      }
-      if (lz.eintrag.kurs !== k.schluessel) {
-        fehl(`${wo}: Lernziel ${lzKennung} gehört zu Termin ${lz.termin}, einem anderen Kurs als Termin ${termin}.`);
-        continue;
-      }
+    if (!lzKennung) {
+      fehl(`${wo}: Lernziel-ID fehlt (Pflicht, ein Lernziel aus dem Tab Lernziele desselben Kurses).`);
+      continue;
+    }
+    const lz = lernziele.get(lzKennung);
+    if (!lz) {
+      fehl(`${wo}: Lernziel-ID „${lzKennung}“ steht nicht (fehlerfrei) im Tab Lernziele.`);
+      continue;
+    }
+    if (lz.eintrag.kurs !== k.schluessel) {
+      fehl(`${wo}: Lernziel ${lzKennung} gehört zu Termin ${lz.termin}, einem anderen Kurs als Termin ${termin}.`);
+      continue;
     }
 
     const pool = pools.get(k.schluessel) ?? { ...kursFelder(k), kennungen: [], ziehgroesse: ZIEHGROESSE_STANDARD, fragen: [] };
     if (!pool.kennungen.includes(termin)) pool.kennungen.push(termin);
     pool.fragen.push({
       kennung,
-      lernziel: lzKennung || null,
+      lernziel: lzKennung,
       fragetyp,
       fragetext,
       optionen: optionen.slice(0, anzahl),

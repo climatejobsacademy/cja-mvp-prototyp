@@ -67,6 +67,20 @@ Seit Migration 0058–0068 (SR-64, SR-65, SR-88 bis SR-92, SR-03). Technischer S
 - **Löschfrist:** wie Tätigkeit 3. Dateien kann die lernende Person bis zum Abschluss des Praxisauftrags selbst löschen. Beim Löschen des Kontos werden Fortschritt, Dateizeilen, Ereignisse und Codewort-Versuche mitgelöscht; die Dateien im Speicher werden von Hand entfernt (`loeschweg.md`, Schritt 6).
 - **Entschieden 09.11.2026 (Produkt-Lead):** Ereignisse werden nach Abschluss der Pilotauswertung gelöscht, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist technisch noch nicht eingerichtet (von Hand, `loeschweg.md`). Lernende werden gebeten, auf Fotos keine Personen abzubilden. Das technische Leserecht der Trainer:innen der Kohorte auf den Fortschritt bleibt und wird in der Datenschutzerklärung genannt.
 
+### 3b. Prüfungsfragen in Selbstlern-Lektionen
+
+Seit Migration 0077 (SR-100, SR-105). Technischer Stand, rechtlich nicht geprüft.
+
+- **Zweck:** Abschluss einer Selbstlern-Lektion über Prüfungsfragen; Rückmeldung an die lernende Person; Unterstützung durch Trainer:innen; Verbesserung der Fragen in aggregierter Form.
+- **Betroffene:** Lernende.
+- **Daten:** je Durchgang (`pruefung_durchgang`): Nummer, Fragenzahl, Zeitpunkte, Zahl richtiger Antworten, bestanden, gewertet; gezogene Fragen mit Reihenfolge der Optionen (`pruefung_durchgang_frage`); je Antwort (`pruefung_antwort`, unveränderlich): Frage, Durchgang, gewählte Option, richtig oder falsch, Zeitpunkt. Daraus folgt der Lektionsabschluss in `unit_progress`.
+- **Automatische Wertung:** bestanden ab 70 %, gewertet höchstens drei Durchgänge; Folge ist nur der Lektionsabschluss, Weiterüben bleibt möglich. Bewertung nach Art. 22 DSGVO nicht rechtlich geprüft.
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** Art. 6 Abs. 1 lit. b DSGVO; für die aggregierte Auswertung Art. 6 Abs. 1 lit. f DSGVO.
+- **Empfänger und Sichtbarkeit:** die lernende Person (eigene Durchgänge und Rückmeldungen); Trainer:innen mit Termin in der Kohorte technisch je Person für das Programm der Prüfung (`fn_trainer_sieht_pruefung`), die Oberfläche zeigt es derzeit nicht; Team der Akademie (AfCJ admin). Auswertung nur aggregiert (`scripts/sql/pruefung_auswertung.sql`), Ergebnisse als Häufigkeiten.
+- **Speicherort:** Supabase, Frankfurt (wie oben).
+- **Löschfrist:** Antworten und Durchgänge nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht. Der Lektionsabschluss bleibt Nachweis wie Tätigkeit 3.
+- **Entschieden 03.12.2026 (Produkt-Lead):** Löschfrist wie oben und Text der Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatische Wertung); rechtliche Prüfung steht aus.
+
 ### 4. Profilfoto und Kohortenansicht
 
 - **Zweck:** Gruppe kennt sich, gemeinsames Lernen.

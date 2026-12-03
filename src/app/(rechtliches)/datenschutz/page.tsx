@@ -23,6 +23,9 @@ export default function DatenschutzPage() {
   // gespeicherte Beiträge auf Production gelöscht.
   // 2026-12-02 (SR-84, ergänzt 02.12.2026): Fachsprache-Übungen auch als
   // Wortkarten (Warm-up, 0076); „erledigt“ wie bisher, einzelne Karten nicht.
+  // 2026-12-03 (SR-100, SR-105, Entwurf Produkt-Lead mit Claude, nicht
+  // rechtlich geprüft): Abschnitt „Prüfungsfragen“, automatische Wertung im
+  // Abschnitt zur automatisierten Entscheidung, Speicherdauer der Antworten.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -94,6 +97,35 @@ export default function DatenschutzPage() {
         sie nicht. Sie tragen dort die Anwesenheit ein und
         können Praxisberichte prüfen, also bestätigen oder mit Kommentar
         zurückgeben. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+
+      <h2>Prüfungsfragen</h2>
+      <p>
+        Manche Selbstlern-Lektionen schließen Sie mit Prüfungsfragen ab. Wir
+        speichern jede Ihrer Antworten mit Frage, Durchgang, gewählter Antwort,
+        Ergebnis (richtig oder falsch) und Zeitpunkt, außerdem je Durchgang die
+        Zahl der richtigen Antworten und ob er bestanden ist und gewertet wird.
+        Eine abgegebene Antwort lässt sich nicht mehr ändern. So können Sie
+        einen Durchgang später oder auf einem anderen Gerät fortsetzen, und mit
+        dem ersten bestandenen gewerteten Durchgang gilt die Lektion als
+        abgeschlossen.
+      </p>
+      <p>
+        Ihre Antworten und Ergebnisse sehen Sie selbst und berechtigtes
+        Personal der Akademie für Klimajobs. Trainerinnen und Trainer, die in
+        Ihrer Kohorte mindestens einen Termin leiten, können Ihre Ergebnisse je
+        Person technisch abrufen, damit sie Sie gezielt unterstützen können;
+        die Plattform zeigt sie ihnen derzeit nicht an. Andere Lernende sehen
+        Ihre Antworten und Ergebnisse nicht. Um die Fragen zu verbessern, werten wir die Antworten
+        außerdem zusammengefasst für alle Lernenden aus (zum Beispiel: wie
+        viele eine Frage beim ersten Versuch richtig beantworten), nicht für
+        einzelne Personen. Die Antworten selbst sind kein Kompetenznachweis;
+        für Ihren Fortschritt zählt nur der Abschluss der Lektion.
+      </p>
+      <p>
+        Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
+        Auswertung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der
+        Verbesserung der Qualifizierung).
       </p>
 
       <h2>Praxisaufträge</h2>
@@ -371,12 +403,17 @@ export default function DatenschutzPage() {
 
       <h2>Keine automatisierte Entscheidung, keine KI-Dienste</h2>
       <p>
-        Es findet derzeit keine automatisierte Entscheidungsfindung statt, und
-        wir setzen auf der Plattform keine KI-Dienste ein. Wenn ein
+        Es findet derzeit keine automatisierte Entscheidung statt, die Ihnen
+        gegenüber rechtliche Wirkung entfaltet oder Sie ähnlich erheblich
+        beeinträchtigt (Art. 22 DSGVO), und wir setzen auf der Plattform keine
+        KI-Dienste ein. Wenn ein
         Praxisauftrag auf Ihre Kompetenzen angerechnet wird, legt die Plattform
         den Nachweis zwar selbst an; die Entscheidung trifft aber Ihre
         Trainerin oder Ihr Trainer mit der Einschätzung, die Plattform setzt
-        sie nur um. Ändert sich das,
+        sie nur um. Prüfungsfragen wertet die Plattform nach festen Regeln
+        selbst aus (bestanden ab 70 Prozent richtiger Antworten); daraus folgt
+        nur, ob die Lektion abgeschlossen ist. Sie können jederzeit weiter
+        üben, und nichts wird gesperrt. Ändert sich das,
         aktualisieren wir diese Erklärung vorab.
       </p>
 
@@ -416,6 +453,12 @@ export default function DatenschutzPage() {
         dem Ende Ihrer Qualifizierung. Ihre Eingaben und Dateien in
         Praxisaufträgen gehören zu Ihren Nachweisen und werden wie diese
         aufbewahrt.
+      </p>
+      <p>
+        Ihre einzelnen Antworten auf Prüfungsfragen und die Durchgänge löschen
+        wir nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate
+        nach dem Ende Ihrer Qualifizierung. Der Abschluss der Lektion gehört zu
+        Ihren Nachweisen und wird wie diese aufbewahrt.
       </p>
 
       <h2>Weitergabe an Dritte</h2>
