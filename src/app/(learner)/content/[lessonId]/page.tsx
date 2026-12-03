@@ -17,6 +17,7 @@ import { getLektionThread } from "@/lib/queries/lektion-thread";
 import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
+import { getPruefungStand } from "@/lib/queries/pruefung";
 import { getMeineTrainer } from "@/lib/queries/trainer";
 import { begonnenSetzen } from "@/lib/lektion-begonnen";
 import { lernkursLaden } from "@/lib/elephant-paket";
@@ -29,6 +30,7 @@ import { MarkCompleteButton } from "./mark-complete-button";
 import { MaterialienListe } from "./materialien-liste";
 import { VideoAbschnitt } from "./video-abschnitt";
 import { NativeLektion } from "./native-lektion";
+import { PruefungAbschnitt } from "./pruefung-abschnitt";
 import { ScormPlayer } from "./scorm-player";
 import { TerminKarte } from "./termin-karte";
 
@@ -95,6 +97,9 @@ export default async function LessonPage({
       : [];
 
   const done = lesson.status === "abgeschlossen";
+  // Prüfungsfragen (SR-105): Selbstlern-Lektionen mit Fragenpool schließen nur
+  // über die Prüfung ab, ohne Knopf „Als abgeschlossen markieren“.
+  const pruefung = lesson.contentType === "live" ? null : await getPruefungStand(lesson.id, learner.personId);
   // Herkunft (Stundenplan/Home) an die verknüpfte Lektion weitergeben.
   const herkunft = new URLSearchParams({ ...(von ? { von } : {}), ...(datum ? { datum } : {}) }).toString();
   const lektionHref = (id: string) => `/content/${id}${herkunft ? `?${herkunft}` : ""}`;
@@ -165,7 +170,7 @@ export default async function LessonPage({
         <NativeLektion lessonId={lesson.id} kurs={nativKurs} done={done} gespeichert={lesson.lernStand} vokabeln={vokabeln} />
       )}
 
-      {lesson.contentType === "scorm" && !nativKurs && (
+      {lesson.contentType === "scorm" && !nativKurs && (lesson.scorm || !pruefung) && (
         <Card>
           <CardContent className="flex flex-col gap-3">
             {lesson.scorm ? (
@@ -200,15 +205,18 @@ export default async function LessonPage({
 
       {lesson.contentType === "repository" && (
         <div className="flex flex-col gap-4">
-          {unterlagen.length === 0 && videos.length === 0 && (
+          {unterlagen.length === 0 && videos.length === 0 && !pruefung && (
             <p className="text-sm text-muted-foreground">Für diese Lektion sind noch keine Unterlagen hinterlegt.</p>
           )}
-          <MarkCompleteButton lessonId={lesson.id} done={done} />
+          {!pruefung && <MarkCompleteButton lessonId={lesson.id} done={done} />}
         </div>
       )}
 
       {/* YouTube-Videos der Lektion (SR-102): unter dem Inhalt, Zwei-Klick. */}
       <VideoAbschnitt videos={videos} />
+
+      {/* Prüfungsfragen (SR-105): nach Inhalt und Videos, als Abschluss der Lektion. */}
+      {pruefung && <PruefungAbschnitt lessonId={lesson.id} stand={pruefung} />}
 
       {thread && <LektionThread lessonId={lesson.id} thread={thread} />}
     </div>
