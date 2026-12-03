@@ -13,7 +13,7 @@ begin;
 
 create extension if not exists pgtap schema extensions;
 
-select plan(51);
+select plan(60);
 
 -- ------------------------------------------------------------
 -- Fixtures (als Superuser), Kennungen …048xxx
@@ -215,6 +215,10 @@ select lives_ok(
   $$insert into unit_progress (organisation_id, learner_id, lesson_id, status, abgeschlossen_am)
     values ('00000000-0000-0000-0000-000000048011', '00000000-0000-0000-0000-000000048001', '00000000-0000-0000-0000-0000000480a2', 'abgeschlossen', now())$$,
   'SR-105: Lektionen ohne Prüfung schließen wie bisher ab');
+select throws_ok(
+  $$update unit_progress set status = 'abgeschlossen', abgeschlossen_am = now()
+     where learner_id = '00000000-0000-0000-0000-000000048001' and lesson_id = '00000000-0000-0000-0000-0000000480a1'$$,
+  '42501', null, 'SR-105: auch per Update setzen Lernende eine Lektion mit Prüfung nicht auf abgeschlossen');
 select is(
   (select abgeschlossen_am from pruefung_durchgang where id = (select id from d1)), null,
   'SR-105: ein Durchgang zählt erst, wenn alle Fragen beantwortet sind');
@@ -299,6 +303,10 @@ select results_eq(
   'SR-100: Trainer:in sieht Durchgänge der Lernenden ihrer Kohorten, nicht anderer Kohorten');
 select is((select count(*)::int from pruefung_antwort), 24,
   'SR-100: Trainer:in sieht die Antworten der Lernenden ihrer Kohorten');
+select results_eq(
+  $$select distinct d.learner_id from pruefung_durchgang_frage f join pruefung_durchgang d on d.id = f.durchgang_id order by 1$$,
+  $$values ('00000000-0000-0000-0000-000000048001'::uuid), ('00000000-0000-0000-0000-000000048002'::uuid)$$,
+  'SR-100: Trainer:in sieht die gezogenen Fragen der Durchgänge ihrer Kohorten');
 select is_empty($$select 1 from pruefungsfrage$$, 'SR-105: Trainer:in liest die Fragen nicht direkt');
 select lives_ok($$update pruefung_durchgang set bestanden = true$$,
   'SR-100: Update der Trainer:in läuft ohne Fehler ins Leere (keine Update-Policy)');
@@ -312,6 +320,28 @@ select results_eq(
   $$select distinct learner_id from pruefung_durchgang order by learner_id$$,
   $$values ('00000000-0000-0000-0000-000000048003'::uuid)$$,
   'SR-100: Trainer:in sieht nur Durchgänge im Programm ihrer Kohorte, nicht die einer anderen Kohorte oder eines anderen Programms');
+select is_empty(
+  $$select 1 from pruefung_durchgang_frage f where not exists (select 1 from pruefung_durchgang d where d.id = f.durchgang_id)$$,
+  'SR-100: TR2 sieht keine gezogenen Fragen fremder Durchgänge');
+
+-- ------------------------------------------------------------
+-- AfCJ admin: liest und pflegt alles (admin_all)
+-- ------------------------------------------------------------
+select set_config('request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-000000048006', 'role', 'authenticated')::text, true);
+select results_eq(
+  $$select distinct learner_id from pruefung_durchgang order by learner_id$$,
+  $$values ('00000000-0000-0000-0000-000000048001'::uuid), ('00000000-0000-0000-0000-000000048002'::uuid), ('00000000-0000-0000-0000-000000048003'::uuid)$$,
+  'SR-100: Admin sieht alle Durchgänge');
+select is((select count(*)::int from pruefung_antwort), 24, 'SR-100: Admin sieht alle Antworten');
+select isnt_empty($$select 1 from pruefung_durchgang_frage f join pruefung_durchgang d on d.id = f.durchgang_id
+                    where d.learner_id = '00000000-0000-0000-0000-000000048003'$$,
+  'SR-100: Admin sieht die gezogenen Fragen aller Durchgänge');
+select isnt_empty($$select 1 from pruefungsfrage$$, 'SR-105: Admin liest die Fragen');
+select lives_ok($$update pruefung set ziehgroesse = 5 where lesson_id = '00000000-0000-0000-0000-0000000480a1'$$,
+  'SR-105: Admin pflegt den Fragenpool');
+select is((select ziehgroesse from pruefung where lesson_id = '00000000-0000-0000-0000-0000000480a1'), 5,
+  'SR-105: die Änderung des Admins ist gespeichert');
 
 -- ------------------------------------------------------------
 -- Unveränderlichkeit und Löschweg (als Superuser)
