@@ -1,6 +1,7 @@
 -- scripts/import-plan/vokabeln.sql
 -- Schreibt Vokabeln und Warm-ups (aus vokabeln.mjs) in vokabel, warmup und
--- warmup_vokabel (Migration 0076, SR-104, SR-84). Wird nur über
+-- warmup_vokabel (Migration 0076, SR-104, SR-84; Bildquelle ab 0079, die
+-- Zieldatenbank braucht deshalb 0079). Wird nur über
 -- scripts/import-plan.mjs --vokabeln bzw. --nur-vokabeln ausgeführt, hinter
 -- import.sql (benutzt import_bericht, import_meldung, pg_temp.zaehle und
 -- pg_temp.melde von dort), innerhalb BEGIN ... ROLLBACK (Probelauf) bzw.
@@ -69,13 +70,13 @@ begin
     v_kenn := r->>'kennung';
     select * into v_alt from vokabel where programme_id = v_prog and kennung = v_kenn;
     if not found then
-      insert into vokabel (programme_id, kennung, wort, erklaerung, beispiel, formen, bild, bild_alt)
+      insert into vokabel (programme_id, kennung, wort, erklaerung, beispiel, formen, bild, bild_alt, bild_quelle)
       values (v_prog, v_kenn, r->>'wort', r->>'erklaerung', r->>'beispiel',
-              array(select jsonb_array_elements_text(r->'formen')), r->>'bild', r->>'bild_alt');
+              array(select jsonb_array_elements_text(r->'formen')), r->>'bild', r->>'bild_alt', r->>'bild_quelle');
       perform pg_temp.zaehle(p_lauf, 'vokabel', 'neu');
-    elsif (v_alt.wort, v_alt.erklaerung, v_alt.beispiel, v_alt.formen, v_alt.bild, v_alt.bild_alt)
+    elsif (v_alt.wort, v_alt.erklaerung, v_alt.beispiel, v_alt.formen, v_alt.bild, v_alt.bild_alt, v_alt.bild_quelle)
           is distinct from
-          (r->>'wort', r->>'erklaerung', r->>'beispiel', array(select jsonb_array_elements_text(r->'formen')), r->>'bild', r->>'bild_alt') then
+          (r->>'wort', r->>'erklaerung', r->>'beispiel', array(select jsonb_array_elements_text(r->'formen')), r->>'bild', r->>'bild_alt', r->>'bild_quelle') then
       select string_agg(distinct coalesce(c.name, '?'), ', ') into v_betroffen
         from warmup_vokabel wv
         join warmup w on w.id = wv.warmup_id and w.status = 'veroeffentlicht'
@@ -87,7 +88,8 @@ begin
       end if;
       update vokabel
          set wort = r->>'wort', erklaerung = r->>'erklaerung', beispiel = r->>'beispiel',
-             formen = array(select jsonb_array_elements_text(r->'formen')), bild = r->>'bild', bild_alt = r->>'bild_alt'
+             formen = array(select jsonb_array_elements_text(r->'formen')), bild = r->>'bild', bild_alt = r->>'bild_alt',
+             bild_quelle = r->>'bild_quelle'
        where id = v_alt.id;
       perform pg_temp.zaehle(p_lauf, 'vokabel', 'geändert');
     else

@@ -40,6 +40,7 @@ const karte = (reihenfolge: number, wort: string, bild: string | null = null): K
   beispiel: `Beispiel ${wort}`,
   bild,
   bild_alt: bild ? `Bild ${wort}` : null,
+  bild_quelle: bild ? `Quelle ${wort}` : null,
 });
 
 function seitenQuelle(opt: { zeile?: WarmupZeile | null; karten?: KartenZeile[]; admin?: boolean; links?: string[] }) {
@@ -71,7 +72,7 @@ test("SR-84 Warm-up-Seite: Karten in der Reihenfolge, Bild mit signiertem Link a
   assert.equal(e.art, "ok");
   if (e.art !== "ok") return;
   assert.deepEqual(e.warmup.karten.map((k: { wort: string }) => k.wort), ["eins", "zwei"]);
-  assert.deepEqual(e.warmup.karten[0].bild, { url: `https://signiert/vokabeln/${P}/bild.png`, alt: "Bild eins" });
+  assert.deepEqual(e.warmup.karten[0].bild, { url: `https://signiert/vokabeln/${P}/bild.png`, alt: "Bild eins", quelle: "Quelle eins" });
   assert.equal(e.warmup.karten[1].bild, null);
   assert.equal(e.warmup.entwurf, false);
   assert.equal(e.warmup.lektion, "Lektion A");

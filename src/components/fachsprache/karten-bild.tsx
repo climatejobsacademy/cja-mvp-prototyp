@@ -45,6 +45,8 @@ export function KartenBild({ bild, onFehler }: { bild: SeitenBild; onFehler?: ()
           </span>
         </span>
       </ZoomFenster>
+      {/* Bildquelle (SR-104, ergänzt 03.12.2026), z. B. für Fotos mit CC-Lizenz. */}
+      {bild.quelle && <figcaption className="px-2 pt-1 text-center text-[11px] leading-snug break-words text-ink-muted">{bild.quelle}</figcaption>}
     </figure>
   );
 }

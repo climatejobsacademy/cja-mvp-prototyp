@@ -50,6 +50,11 @@ test("SR-101 Sprachtrainer: jedes Wort einmal, mit allen Tagen seiner Warm-ups; 
   assert.deepEqual(liste[0].bild, { url: "u", alt: "a" });
 });
 
+test("SR-101 Sprachtrainer: Bildquelle kommt mit dem Bild auf die Karte (ergänzt 03.12.2026)", () => {
+  const liste = trainerVokabeln(TAGE, [k("w1", "v1", "die Spule", { url: "u", alt: "a", quelle: "Foto: X, CC BY-SA 4.0" })]);
+  assert.equal(liste[0].bild?.quelle, "Foto: X, CC BY-SA 4.0");
+});
+
 test("SR-101 Sprachtrainer: Filter nach Woche und Tag, ohne Filter alle Wörter", () => {
   const liste = trainerVokabeln(TAGE, [k("w1", "v1", "eins"), k("w2", "v2", "zwei"), k("w3", "v3", "drei")]);
   assert.equal(gefiltert(liste, { art: "alle" }).length, 3);

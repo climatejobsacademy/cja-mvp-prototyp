@@ -199,7 +199,7 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 
 | Tab | Spalten |
 |---|---|
-| Vokabeln | `Kennung` P (eindeutig in der Datei; Buchstaben ohne Umlaute, Ziffern, `.`, `_`, `-`, höchstens 80 Zeichen), `Wort` P, `Erklärung` P, `Beispiel` P, `Formen` (kommagetrennt, für den Vokabelklick), `Bild`, `Bildbeschreibung` (Pflicht, wenn `Bild`) |
+| Vokabeln | `Kennung` P (eindeutig in der Datei; Buchstaben ohne Umlaute, Ziffern, `.`, `_`, `-`, höchstens 80 Zeichen), `Wort` P, `Erklärung` P, `Beispiel` P, `Formen` (kommagetrennt, für den Vokabelklick), `Bild`, `Bildbeschreibung` (Pflicht, wenn `Bild`), `Bildquelle` (optional, nur mit `Bild`, höchstens 300 Zeichen, z. B. „Foto: Name, CC BY-SA 4.0, Link“; steht klein unter dem Bild; ab Migration 0079) |
 | Warm-up | `Termin` P (Kennung aus dem Tab Stundenplan), `Nr` P (lückenlos ab 1 je Termin), `Vokabel` P (Kennung aus dem Tab Vokabeln) |
 
 Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen. Fehler nennen Tab und Excel-Zeile; alle Fehler kommen auf einmal.

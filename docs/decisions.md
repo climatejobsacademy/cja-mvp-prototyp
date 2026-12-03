@@ -652,6 +652,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/components/fachsprache/flashcard.tsx`, `src/components/fachsprache/karten-bild.tsx`; `design-specifications.md`, `fachsprache.md`
 
+### 2026-12-03 – Vokabel-Bilder: Bildquelle als Text unter dem Bild
+
+- **Entscheidung:** (Produkt-Lead, SR-104, SR-84, SR-101, SR-24) Zu einem Vokabel-Bild kann eine Bildquelle als Text gepflegt werden (Spalte „Bildquelle“ im Tab Vokabeln der Import-Vorlage), etwa für Fotos mit Lizenz CC BY-SA. Sie steht klein unter dem Bild in Warm-up, Sprachtrainer und Vokabelklick. Verworfen: Bildquellen nur im Tab „Bildquellen“ der Vorlage (wird nicht importiert, also nicht sichtbar), eine eigene Seite mit Bildnachweisen.
+- **Begründung:** Die Learning Designer nutzen für Modul IV Fotos, deren Lizenz eine Quellenangabe verlangt.
+- **Folgen:** Migration `0079` (Spalte `vokabel.bild_quelle`, nur mit Bild, höchstens 300 Zeichen); eine geänderte Bildquelle setzt Warm-ups wie jede sichtbare Änderung auf Entwurf. Die Zieldatenbank des Vokabel-Imports braucht 0079.
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0079_vokabel_bildquelle.sql`, `supabase/tests/database/050_vokabel_bildquelle.test.sql`, `scripts/import-plan/vokabeln.mjs`, `src/components/fachsprache/karten-bild.tsx`; SR-104, SR-84, SR-101, SR-24 in Notion und `requirements.md`
+
 ### 2026-12-03 – Kohorten-Chat: Reaktionen nur als Summe, Antworten, eine angeheftete Nachricht je Kanal
 
 - **Entscheidung:** (Produkt-Lead, SR-106) Drei feste Reaktionen (👍, „Danke“, „Ich auch“) an Nachrichten beider Kanäle; angezeigt wird nur die Anzahl je Reaktion, die eigene hervorgehoben, nicht wer reagiert hat. Reagieren darf, wer im Treffpunkt schreiben darf, auch auf Ankündigungen. Antworten auf eine Nachricht nur im Treffpunkt, eine Ebene. Trainer:innen der Kohorte und das Team heften je Kanal höchstens eine Nachricht an. Home zeigt die angeheftete bzw. neueste Ankündigung und die Zahl neuer Nachrichten im Treffpunkt. In der App stehen immer alle drei Reaktionen unter einer Nachricht (nicht nur gesetzte hinter einem „+“), die Home-Karte steht unter „Dein Tag“, auch am freien Tag. Verworfen: Reaktionen mit Namen, mehrere angeheftete Nachrichten, nur eine Zahl auf Home.

@@ -166,6 +166,8 @@ type VokabelRow = Flatten<
     formen: string[];
     bild: string | null; // Dateiname im Bucket fachsprache-bilder unter vokabeln/<programme_id>/
     bild_alt: string | null;
+    // Bildquelle als Text, nur mit Bild (0079, SR-104)
+    bild_quelle: string | null;
   }
 >;
 
