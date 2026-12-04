@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, Coffee, Flag, Megaphone, MessageCircle, Pin, PinOff, Reply, Send, Trash2, X } from "lucide-react";
 
 import { anheften, nachrichtLoeschen, nachrichtMelden, nachrichtSenden, reagieren } from "@/app/(learner)/chat-actions";
@@ -13,6 +14,7 @@ import {
 } from "@/app/(trainer)/trainer/chat-actions";
 import { ChatRegelnLink } from "@/components/chat/chat-regeln";
 import { HilfeLink } from "@/components/hilfe-link";
+import { useChatHinweisMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
 import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
 import { zeitpunktKurzInBerlin } from "@/lib/date";
 import {
@@ -27,6 +29,7 @@ import {
   reaktionUmschalten,
   vorschau,
 } from "@/lib/kohorten-chat";
+import { chatHinweis, zeigtLeiste } from "@/lib/lernhilfen";
 import type { ChatNachricht, ChatStand } from "@/lib/queries/kohorten-chat";
 import { cn } from "@/lib/utils";
 
@@ -163,6 +166,25 @@ export function KohortenChat({
 
   const aktualisieren = useCallback(() => setNeuLaden((n) => n + 1), []);
 
+  // SR-107: Auf Seiten mit Lernhilfen-Leiste öffnet die Leiste den Chat; der
+  // runde Knopf entfällt dort. Den Zustand (ungelesen je Kanal) meldet das
+  // Fenster an die Leiste, damit sie keine eigene Abfrage braucht.
+  const pathname = usePathname();
+  const mitLeiste = !trainer && zeigtLeiste(pathname);
+  const hinweisMelden = useChatHinweisMelden();
+  useEffect(() => {
+    if (trainer || !stand || !hinweisMelden) return;
+    hinweisMelden(
+      chatHinweis(stand.kanaele.map((k) => ({ kanal: k.kanal, ungelesen: k.ungelesen, letzteName: k.letzte?.name ?? null })))
+    );
+  }, [stand, trainer, hinweisMelden]);
+
+  /** Fokus nach dem Schließen zurück auf den Knopf, der das Fenster geöffnet hat. */
+  function fokusZurueck() {
+    if (knopfRef.current) knopfRef.current.focus();
+    else document.querySelector<HTMLElement>("[data-lernhilfen-chat]")?.focus();
+  }
+
   // Stand holen: sofort, dann regelmäßig; bei Kanalwechsel, Öffnen und nach
   // eigenen Aktionen neu. Jede Abfrage wird beim Aufräumen abgebrochen.
   useEffect(() => {
@@ -230,7 +252,8 @@ export function KohortenChat({
         setAntwortAuf(null);
       } else {
         setOffen(false);
-        knopfRef.current?.focus();
+        // Nach dem Rendern: der runde Knopf erscheint erst, wenn das Fenster zu ist.
+        requestAnimationFrame(fokusZurueck);
       }
     };
     window.addEventListener("keydown", taste);
@@ -336,7 +359,7 @@ export function KohortenChat({
 
   return (
     <>
-      {!offen && (
+      {!offen && !mitLeiste && (
         <button
           ref={knopfRef}
           type="button"
@@ -400,6 +423,7 @@ export function KohortenChat({
                 setOffen(false);
                 setKanal(null);
                 setAntwortAuf(null);
+                requestAnimationFrame(fokusZurueck);
               }}
               aria-label="Chat schließen"
               className="flex size-9 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
