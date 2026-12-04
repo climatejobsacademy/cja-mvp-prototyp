@@ -10,7 +10,8 @@ type Umgebung = Record<string, string | undefined>;
 
 /**
  * Fachsprache-Einheit (Stufe 2): Seite /fachsprache/[einheitId], Chip im
- * Stundenplan, Kästchen auf Home. An nur mit FACHSPRACHE_EINHEIT=an.
+ * Stundenplan, Kästchen auf Home, Knopf „Wörter üben“ in der Lernhilfen-Leiste
+ * (SR-107). An nur mit FACHSPRACHE_EINHEIT=an.
  */
 export function fachspracheEinheitAn(umgebung: Umgebung = process.env): boolean {
   return umgebung.FACHSPRACHE_EINHEIT?.trim().toLowerCase() === "an";
