@@ -49,6 +49,16 @@ export function aktuellerModulIndex(module: ModulZeitraum[], heute: string): num
 }
 
 /**
+ * Lernhilfen-Leiste (SR-107/108): Modul für „Wörter üben“ -- das aktuelle,
+ * nach dem Ende aller Module das letzte geplante, damit der Einstieg nicht
+ * wegfällt; -1 ohne geplantes Modul.
+ */
+export function uebungsModulIndex(module: ModulZeitraum[], heute: string): number {
+  const aktuell = aktuellerModulIndex(module, heute);
+  return aktuell !== -1 ? aktuell : module.findLastIndex((m) => m.bis !== null);
+}
+
+/**
  * Kompetenzseite, Modul-Reiter (Brief 2.2): welches Modul gewählt ist --
  * das aus der Adresse; kommt man nur mit ?kompetenz=… (Link von Home), das
  * aktuelle Modul, wenn die Kompetenz dazugehört, sonst das erste Modul mit

@@ -1,10 +1,8 @@
-import Link from "next/link";
-import { Dumbbell, FlaskConical } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 
 import { ModulZeichen } from "@/components/modul-zeichen";
 import { ProgrammZeile } from "@/components/programm-zeile";
 import { datumKurz, datumLang, heuteInBerlin, jetztInBerlin, montagDerWoche, plusTage } from "@/lib/date";
-import { sprachtrainerHref } from "@/lib/sprachtrainer";
 import { getEinstiegeJeTag } from "@/lib/queries/fachsprache";
 import { getModuleDerKohorte } from "@/lib/queries/modul";
 import { requireCurrentLearner } from "@/lib/queries/session";
@@ -100,22 +98,6 @@ export default async function SchedulePage({
 
   const wocheNr = wocheSeit(kohortenStart, datum);
   const haupt = haupttyp(wochenTage.map((t) => t.typ));
-  // Sprachtrainer (SR-101, ersetzt das Glossar der Woche): nur, wenn in der
-  // Woche mindestens ein veröffentlichtes Warm-up liegt (Schalter aus: keine
-  // Einstiege). Öffnet das Modul des ersten Warm-up-Tags, gefiltert auf die Woche.
-  const ersterWarmupTag = wochenTage.find((t) => t.fachsprache.some((e) => e.art === "warmup"))?.datum;
-  const warmupModul = ersterWarmupTag
-    ? wochenModule.find((m) => (m.von ?? "") <= ersterWarmupTag && (m.bis ?? "") >= ersterWarmupTag)
-    : undefined;
-  const sprachtrainer = warmupModul ? (
-    <Link
-      href={sprachtrainerHref(warmupModul.id, { art: "woche", montag })}
-      className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-subtle px-4 text-sm font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
-    >
-      <Dumbbell className="size-4" aria-hidden="true" />
-      Sprachtrainer
-    </Link>
-  ) : null;
 
   const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
   // "Heute"-Link nur noch mobil; am Desktop entfällt er (Entscheidung Geschäftsführung
@@ -166,7 +148,6 @@ export default async function SchedulePage({
               zusatz={zusatz}
               umschalterHref={(a) => href(a, woche.includes(heute) && a === "tag" ? heute : datum)}
             />
-            {sprachtrainer}
             <WochenAnsicht tage={wochenTage} haupt={haupt} jetzt={jetzt} simuliert={!!simuliert} tagHref={tagHref} />
           </div>
         )}
@@ -233,7 +214,6 @@ export default async function SchedulePage({
           vorLabel={mobilAnsicht === "monat" ? "Nächster Monat" : "Nächste Woche"}
           titel={mobilAnsicht === "monat" ? monatText(datum) : wocheNr ? `Woche ${wocheNr} · ${zeitraumText(montag, true)}` : zeitraumText(montag, true)}
         />
-        {mobilAnsicht === "woche" && sprachtrainer}
         {mobilAnsicht === "woche" && <MobilWoche tage={wochenTage} tagHref={tagHref} />}
         {mobilAnsicht === "monat" && <MobilMonat wochen={inWochen(modelle, monatsMontage)} monat={datum.slice(0, 7)} tagHref={tagHref} />}
       </div>

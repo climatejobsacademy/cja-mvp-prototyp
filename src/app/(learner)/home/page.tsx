@@ -3,7 +3,6 @@ import { FachspracheKaestchen } from "@/components/fachsprache/einstieg-kaestche
 import { freiText, wochenrueckblick, zaehlText } from "@/lib/home-frei";
 import { begruessungText, getDayState, istAbend, istWochenende } from "@/lib/home-tag";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
-import { getChatHomeKarte } from "@/lib/queries/kohorten-chat";
 import { getEinstiegeJeTag } from "@/lib/queries/fachsprache";
 import { getHeutigeKompetenzen, getNachholLektion } from "@/lib/queries/home";
 import { getAktuellesModul, getModulKompetenzen } from "@/lib/queries/modul";
@@ -17,7 +16,6 @@ import { cn } from "@/lib/utils";
 import { Begruessung, TestzeitHinweis } from "./begruessung";
 import { DeinTag, type StaerktFn } from "./dein-tag";
 import { AlleKompetenzen, FreiKarte, FreiZeilen } from "./freier-tag";
-import { ChatKarte } from "./chat-karte";
 import { aktivitaeten } from "./home-hilfen";
 import { ModulFortschritt, type RingKompetenz } from "./kompetenz-bereich";
 import { FokusFlex, type GestaerkteKompetenz } from "./tages-karten";
@@ -41,15 +39,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const jetzt = simuliert ?? jetztInBerlin();
   const heute = simuliert ? simuliert.slice(0, 10) : heuteInBerlin();
 
-  const [tag, naechster, modul, alleKompetenzen, nachholen, trainer, chatKarte] = await Promise.all([
+  const [tag, naechster, modul, alleKompetenzen, nachholen, trainer] = await Promise.all([
     getTagesAgenda(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
     getNaechsterTermin(learner.organisationId, learner.cohortId, learner.enrolmentId, heute),
     getAktuellesModul(learner.programmeId, learner.cohortId, heute),
     getKompetenzFortschritt(learner.personId, learner.programmeId),
     getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
     getMeineTrainer(),
-    // SR-106: Karte zum Kohorten-Chat unter "Dein Tag"; null ohne freigeschalteten Chat.
-    getChatHomeKarte(learner.cohortId),
   ]);
   const heuteAktiv = { ...aktivitaeten(tag), nachholen };
   const zustand = getDayState(jetzt, heuteAktiv);
@@ -158,7 +154,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               />
             )}
             <FreiZeilen naechster={naechster} offen={aeltesteOffene} heute={heute} />
-            {chatKarte && <ChatKarte karte={chatKarte} />}
           </section>
           {modul && ringe.length > 0 && <AlleKompetenzen modul={modul} kompetenzen={ringe} />}
         </div>
@@ -184,7 +179,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         stil={stil}
         abends={abends}
       />
-      {chatKarte && <ChatKarte karte={chatKarte} />}
       {modul && <ModulFortschritt modul={modul} kompetenzen={ringe} />}
     </div>
   );
