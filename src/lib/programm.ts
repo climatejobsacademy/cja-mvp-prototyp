@@ -80,3 +80,15 @@ export function waehleModul<T extends { id: string; kompetenzIds: Set<string> }>
   }
   return aktuell ?? module[0] ?? null;
 }
+
+/**
+ * SR-111: Zeile zu den erledigten Modulen auf der Programmseite, z. B.
+ * "Modul I und II" oder "Modul I, II und III". Beginnen nicht alle
+ * Überzeilen mit "Modul ", stehen sie vollständig da.
+ */
+export function erledigtZeile(ueberzeilen: string[]): string {
+  const alleModul = ueberzeilen.every((u) => u.startsWith("Modul "));
+  const teile = alleModul ? ueberzeilen.map((u) => u.slice("Modul ".length)) : ueberzeilen;
+  const liste = teile.length > 1 ? `${teile.slice(0, -1).join(", ")} und ${teile.at(-1)}` : (teile[0] ?? "");
+  return alleModul && liste ? `Modul ${liste}` : liste;
+}

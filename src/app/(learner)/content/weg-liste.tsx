@@ -1,0 +1,351 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Check, ChevronDown, ChevronUp, GraduationCap } from "lucide-react";
+
+import { erledigtZeile, type ModulStatus } from "@/lib/programm";
+import type { PanelWoche } from "@/lib/programm-inhalte";
+import { cn } from "@/lib/utils";
+
+import { InhaltePanel } from "./inhalte-panel";
+
+// Programmseite (SR-111, löst den waagrechten Modulpfad und die Tracking-Karte
+// ab): "Dein Weg" als senkrechte Liste. Links je ein Marker, verbunden durch
+// eine Linie; erledigte Module zu einer Zeile zusammengefasst. Genau ein
+// Modul ist aufgeklappt (beim Öffnen das aktuelle) und zeigt seine
+// Kennzahlen, "Kompetenzen im Modul" und "Inhalte ansehen" (Seitenpanel).
+// Die Daten aller Module kommen beim Laden mit, darum klappt ein anderes
+// Modul ohne Neuladen auf (Entscheidung Produkt-Lead 07.12.2026, Variante A).
+// ?modul=… in der Adresse merkt sich das offene Modul, &inhalte=1 das Panel.
+
+export type Kachel = { wert: string; label: string; /** mobil, wenn label zu lang ist */ kurz?: string };
+
+export type WegModul = {
+  id: string;
+  nummer: number;
+  /** modul.ueberzeile, z. B. "Modul I", bei der Prüfungsvorbereitung "Abschluss" */
+  ueberzeile: string;
+  name: string;
+  status: ModulStatus;
+  /** "28.09. – 30.10.2026"; null = noch keine Termine im Stundenplan */
+  zeitraum: string | null;
+  /** Ende der Reise (Prüfungsvorbereitung): Abschluss-Icon statt Nummer, Farbe nach Status */
+  ziel: boolean;
+  kacheln: Kachel[];
+  kompetenzenHref: string | null;
+  wochen: PanelWoche[];
+};
+
+const STATUS_TEXT: Record<ModulStatus, string> = {
+  abgeschlossen: "erledigt",
+  aktuell: "hier bist du",
+  kommend: "kommt noch",
+};
+
+const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
+
+/** ?modul=… und &inhalte=1 setzen bzw. entfernen, ohne neu zu laden; ?now bleibt. */
+function adresseMerken(modulId: string | null, inhalte: boolean) {
+  const url = new URL(window.location.href);
+  if (modulId) url.searchParams.set("modul", modulId);
+  else url.searchParams.delete("modul");
+  if (modulId && inhalte) url.searchParams.set("inhalte", "1");
+  else url.searchParams.delete("inhalte");
+  window.history.replaceState(window.history.state, "", url);
+}
+
+function HierChip() {
+  return (
+    <span className="rounded-full bg-lime px-[9px] py-[2px] text-xs font-bold tracking-normal text-on-lime normal-case">Hier bist du</span>
+  );
+}
+
+function Marker({ m }: { m: Pick<WegModul, "status" | "nummer" | "ziel"> }) {
+  const erledigt = m.status === "abgeschlossen";
+  return (
+    <span
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold tabular-nums md:size-10 md:text-[15px]",
+        erledigt
+          ? "bg-progress text-white"
+          : m.status === "aktuell"
+            ? "bg-brand text-white"
+            : "border-2 border-progress-track bg-white text-ink-muted"
+      )}
+    >
+      {erledigt ? (
+        <Check className="size-4 md:size-5" strokeWidth={3} />
+      ) : m.ziel ? (
+        <GraduationCap className={cn("size-4 md:size-5", m.status !== "aktuell" && "text-ink")} strokeWidth={2.25} />
+      ) : (
+        m.nummer
+      )}
+    </span>
+  );
+}
+
+/** Eine Zeile der Liste: Marker mit Linie zum nächsten Punkt, rechts der Inhalt. */
+function Zeile({
+  marker,
+  linieDunkel,
+  letzte,
+  children,
+}: {
+  marker: React.ReactNode;
+  linieDunkel: boolean;
+  letzte: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3 md:grid-cols-[40px_minmax(0,1fr)] md:gap-x-4">
+      <div aria-hidden="true" className="flex flex-col items-center">
+        <span className="mt-[14px] md:mt-3">{marker}</span>
+        {!letzte && <span className={cn("min-h-3 w-[3px] flex-1", linieDunkel ? "bg-progress" : "bg-progress-track")} />}
+      </div>
+      <div className={cn("min-w-0", !letzte && "pb-3")}>{children}</div>
+    </li>
+  );
+}
+
+const SPALTEN: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
+
+function Kennzahlen({ kacheln }: { kacheln: Kachel[] }) {
+  if (kacheln.length === 0) return null;
+  return (
+    <dl className={cn("grid flex-1 divide-x divide-line", SPALTEN[kacheln.length])}>
+      {kacheln.map((k) => (
+        <div key={k.label} className="flex min-w-0 flex-col-reverse items-center gap-1 px-2 text-center sm:px-5">
+          <dt className="text-[12px] leading-tight text-ink-subtle hyphens-auto break-words sm:text-[13px] sm:leading-normal">
+            {k.kurz ? (
+              <>
+                <span className="sm:hidden">{k.kurz}</span>
+                <span className="hidden sm:inline">{k.label}</span>
+              </>
+            ) : (
+              k.label
+            )}
+          </dt>
+          <dd className="font-heading text-[26px] leading-[1.1] whitespace-nowrap tabular-nums sm:text-[34px]">{k.wert}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function WegListe({
+  module,
+  startId,
+  inhalteOffen,
+}: {
+  module: WegModul[];
+  /** Beim Laden aufgeklapptes Modul (?modul=…, sonst das aktuelle) */
+  startId: string | null;
+  /** &inhalte=1: Seitenpanel des Startmoduls gleich offen */
+  inhalteOffen: boolean;
+}) {
+  const [offenId, setOffenId] = useState(startId);
+  const [panelOffen, setPanelOffen] = useState(inhalteOffen && startId !== null);
+  // Erledigte Module am Anfang des Wegs werden zu einer Zeile zusammengefasst.
+  const ersterOffener = module.findIndex((m) => m.status !== "abgeschlossen");
+  const erledigte = module.slice(0, ersterOffener === -1 ? module.length : ersterOffener);
+  const rest = module.slice(erledigte.length);
+  const [erledigteSichtbar, setErledigteSichtbar] = useState(erledigte.some((m) => m.id === startId));
+
+  // Nach einem Klick: Fokus auf den Knopf desselben Moduls (er wird beim
+  // Auf- bzw. Zuklappen neu gezeichnet) und zum geöffneten Modul scrollen.
+  const knoepfe = useRef(new Map<string, HTMLButtonElement>());
+  const fokusNach = useRef<string | null>(null);
+  const inhalteKnopf = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const id = fokusNach.current;
+    if (!id) return;
+    fokusNach.current = null;
+    knoepfe.current.get(id)?.focus({ preventScroll: true });
+    if (offenId === id) {
+      const ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById(`weg-${id}`)?.scrollIntoView({ block: "start", behavior: ruhig ? "auto" : "smooth" });
+    }
+  }, [offenId]);
+
+  function umschalten(id: string) {
+    const neu = offenId === id ? null : id;
+    fokusNach.current = id;
+    setOffenId(neu);
+    setPanelOffen(false);
+    adresseMerken(neu, false);
+  }
+
+  function panelSetzen(offen: boolean) {
+    setPanelOffen(offen);
+    adresseMerken(offenId, offen);
+  }
+
+  const knopfRef = (id: string) => (el: HTMLButtonElement | null) => {
+    if (el) knoepfe.current.set(id, el);
+    else knoepfe.current.delete(id);
+  };
+
+  const offenesModul = module.find((m) => m.id === offenId) ?? null;
+
+  function modulZeile(m: WegModul, letzte: boolean) {
+    const offen = m.id === offenId;
+    const aktuell = m.status === "aktuell";
+    const zeitraum = m.zeitraum ?? "Termine folgen";
+    const inhaltId = `weg-inhalt-${m.id}`;
+    const statusText = <span className="sr-only">, {STATUS_TEXT[m.status]}</span>;
+    return (
+      <Zeile key={m.id} marker={<Marker m={m} />} linieDunkel={m.status === "abgeschlossen"} letzte={letzte}>
+        <div id={`weg-${m.id}`} className="scroll-mt-24">
+          {offen ? (
+            <div className="overflow-hidden rounded-karte border-2 border-brand bg-card shadow-card">
+              <h3>
+                <button
+                  ref={knopfRef(m.id)}
+                  type="button"
+                  aria-expanded="true"
+                  aria-controls={inhaltId}
+                  onClick={() => umschalten(m.id)}
+                  className="flex w-full items-center gap-3 bg-anchor-brand px-5 py-4 text-left text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset md:px-7"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.08em] text-white/85 uppercase">
+                      <span>
+                        {m.ueberzeile} · <span className="tracking-normal normal-case tabular-nums">{zeitraum}</span>
+                      </span>
+                      {aktuell && <HierChip />}
+                    </span>
+                    <span className="text-[20px] leading-tight font-bold hyphens-auto break-words md:text-[22px]">
+                      {m.name}
+                      {!aktuell && statusText}
+                    </span>
+                  </span>
+                  <ChevronUp className="size-5 shrink-0" aria-hidden="true" />
+                </button>
+              </h3>
+              <div
+                id={inhaltId}
+                className="flex flex-col gap-5 p-5 duration-300 animate-in fade-in-0 slide-in-from-top-2 motion-reduce:animate-none md:flex-row md:items-center md:gap-8 md:p-7"
+              >
+                <Kennzahlen kacheln={m.kacheln} />
+                <div className="flex flex-col gap-3 md:ml-auto md:shrink-0 md:flex-row">
+                  {m.kompetenzenHref && (
+                    <Link
+                      href={m.kompetenzenHref}
+                      className={cn(
+                        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand/90",
+                        FOKUS
+                      )}
+                    >
+                      Kompetenzen im Modul
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  )}
+                  <button
+                    ref={inhalteKnopf}
+                    type="button"
+                    onClick={() => panelSetzen(true)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-white px-5 text-[15px] font-semibold text-ink hover:bg-subtle",
+                      FOKUS
+                    )}
+                  >
+                    Inhalte ansehen
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <h3>
+              <button
+                ref={knopfRef(m.id)}
+                type="button"
+                aria-expanded="false"
+                onClick={() => umschalten(m.id)}
+                className={cn(
+                  "flex min-h-[60px] w-full items-center gap-3 rounded-zeile bg-card px-4 py-2.5 text-left shadow-card hover:bg-subtle md:min-h-16 md:px-5",
+                  FOKUS
+                )}
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.08em] text-ink-subtle uppercase">
+                    <span>
+                      {m.ueberzeile}
+                      <span className="tracking-normal normal-case tabular-nums md:hidden"> · {zeitraum}</span>
+                      {m.status === "abgeschlossen" && <span className="tracking-normal normal-case"> · Erledigt</span>}
+                    </span>
+                    {aktuell && <HierChip />}
+                  </span>
+                  <span className={cn("truncate text-[15px] font-bold", m.status === "kommend" && "text-ink-muted")}>
+                    {m.name}
+                    {m.status === "kommend" && statusText}
+                  </span>
+                </span>
+                <span className="hidden text-[13px] whitespace-nowrap text-ink-subtle tabular-nums md:block">{zeitraum}</span>
+                <ChevronDown className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+              </button>
+            </h3>
+          )}
+        </div>
+      </Zeile>
+    );
+  }
+
+  return (
+    <section aria-labelledby="dein-weg" className="flex flex-col gap-4 text-ink">
+      <h2 id="dein-weg" className="text-xl font-bold">
+        Dein Weg
+      </h2>
+      <ol className="flex flex-col">
+        {erledigte.length > 0 && (
+          <Zeile
+            marker={<Marker m={{ status: "abgeschlossen", nummer: 0, ziel: false }} />}
+            linieDunkel
+            letzte={rest.length === 0 && !erledigteSichtbar}
+          >
+            <button
+              type="button"
+              aria-expanded={erledigteSichtbar}
+              onClick={() => setErledigteSichtbar((s) => !s)}
+              className={cn(
+                "flex min-h-[60px] w-full items-center gap-3 rounded-zeile border-2 border-dashed border-progress-track px-4 py-2.5 text-left hover:bg-subtle md:min-h-16 md:px-5",
+                FOKUS
+              )}
+            >
+              <span className="min-w-0 flex-1 text-[15px]">
+                <span className="font-bold">
+                  {erledigte.length} {erledigte.length === 1 ? "Modul" : "Module"} erledigt
+                </span>
+                {" · "}
+                {erledigtZeile(erledigte.map((m) => m.ueberzeile))}
+              </span>
+              <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
+                {erledigteSichtbar ? "Ausblenden" : "Anzeigen"}
+                <ChevronDown
+                  className={cn("size-4 transition-transform motion-reduce:transition-none", erledigteSichtbar && "rotate-180")}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+          </Zeile>
+        )}
+        {erledigteSichtbar && erledigte.map((m, i) => modulZeile(m, rest.length === 0 && i === erledigte.length - 1))}
+        {rest.map((m, i) => modulZeile(m, i === rest.length - 1))}
+      </ol>
+
+      {offenesModul && (
+        <InhaltePanel
+          key={offenesModul.id}
+          ueberzeile={offenesModul.ueberzeile}
+          zeitraum={offenesModul.zeitraum}
+          name={offenesModul.name}
+          status={offenesModul.status}
+          wochen={offenesModul.wochen}
+          offen={panelOffen}
+          onOffenChange={panelSetzen}
+          fokusZurueck={inhalteKnopf}
+        />
+      )}
+    </section>
+  );
+}

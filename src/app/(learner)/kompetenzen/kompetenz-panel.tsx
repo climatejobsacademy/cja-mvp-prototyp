@@ -6,7 +6,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 
 // Kompetenzseite (SR-62), Entscheidung Geschäftsführung 2026-10-12: die Details einer
-// Kompetenz fahren wie "Inhalte des Moduls" auf der Programmseite als Panel
+// Kompetenz fahren wie die Modul-Inhalte ("Inhalte ansehen") auf der Programmseite als Panel
 // von rechts herein (mobil volle Breite), die Übersicht bleibt dahinter.
 // Schließen per X, Klick daneben oder Esc (base-ui Dialog: Fokus ins Panel).
 // ?kompetenz=… in der Adresse öffnet es -- so verlinkt Home direkt; beim

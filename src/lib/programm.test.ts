@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   aktuellerModulIndex,
   datumPunkt,
+  erledigtZeile,
   uebungsModulIndex,
   modulStatus,
   waehleModul,
@@ -86,4 +87,12 @@ test("SR-108 uebungsModulIndex: aktuelles Modul, nach Programmende das letzte ge
   assert.equal(uebungsModulIndex(m, "2026-11-01"), 1);
   assert.equal(uebungsModulIndex([], "2026-11-01"), -1);
   assert.equal(uebungsModulIndex([{ von: null, bis: null }], "2026-11-01"), -1);
+});
+
+test("erledigtZeile: Module zusammengefasst, sonst vollständige Überzeilen", () => {
+  assert.equal(erledigtZeile(["Modul I"]), "Modul I");
+  assert.equal(erledigtZeile(["Modul I", "Modul II"]), "Modul I und II");
+  assert.equal(erledigtZeile(["Modul I", "Modul II", "Modul III"]), "Modul I, II und III");
+  assert.equal(erledigtZeile(["Modul I", "Abschluss"]), "Modul I und Abschluss");
+  assert.equal(erledigtZeile([]), "");
 });

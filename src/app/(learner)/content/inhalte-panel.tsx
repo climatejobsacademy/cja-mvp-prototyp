@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import type { RefObject } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Check, ChevronDown, X } from "lucide-react";
@@ -10,14 +10,13 @@ import type { LektionsStatus, LektionsTyp, PanelLektion, PanelThema, PanelWoche 
 import type { ModulStatus } from "@/lib/programm";
 import { cn } from "@/lib/utils";
 
-// Programmseite (docs/design_handoff_programm_v8, Brief 2.5 + 3; SR-14, SR-59):
-// Knopf "Inhalte des Moduls" und das Seitenpanel dazu -- fährt von rechts
-// herein (mobil volle Breite), Hintergrund abgedunkelt; schließen per X,
-// Klick daneben oder Esc (base-ui Dialog: Fokus ins Panel, beim Schließen
-// zurück zum Knopf). &inhalte=1 in der Adresse öffnet es -- so öffnet ein
-// Klick auf eine Modulkarte im Pfad direkt die Inhalte dieses Moduls
-// (Wunsch Geschäftsführung 2026-10-11) und man kann es verlinken. Darin je Woche (aufklappbar)
-// eine Zeile je Thema (= Kurs) mit den Lektionen als Knöpfe (Geschäftsführung 2026-10-27).
+// Programmseite (docs/design_handoff_programm_v8, Brief 2.5 + 3; SR-14, SR-59, SR-111):
+// Seitenpanel mit den Inhalten eines Moduls -- fährt von rechts herein (mobil
+// volle Breite), Hintergrund abgedunkelt; schließen per X, Klick daneben oder
+// Esc (base-ui Dialog: Fokus ins Panel, beim Schließen zurück zu "Inhalte
+// ansehen"). Geöffnet über "Inhalte ansehen" im aufgeklappten Modul (SR-111);
+// die Adresse (&inhalte=1) pflegt weg-liste.tsx. Darin je Woche (aufklappbar) eine Zeile je Thema (= Kurs)
+// mit den Lektionen als Knöpfe (Geschäftsführung 2026-10-27).
 
 const STATUS: Record<ModulStatus, { text: string; klasse: string }> = {
   abgeschlossen: { text: "Abgeschlossen", klasse: "bg-subtle text-progress" },
@@ -32,14 +31,6 @@ const LEKTION_STATUS: Record<LektionsStatus, { text: string; klasse: string }> =
 };
 
 const TYP: Record<LektionsTyp, Typ> = { live: "live", selbstlern: "selbstlern", dokument: "dokument", praxis: "praxis" };
-
-/** &inhalte=1 in der Adresse setzen bzw. entfernen, ohne die Seite neu zu laden. */
-function adresseMerken(offen: boolean) {
-  const url = new URL(window.location.href);
-  if (offen) url.searchParams.set("inhalte", "1");
-  else url.searchParams.delete("inhalte");
-  window.history.replaceState(window.history.state, "", url);
-}
 
 const AUFKLAPP =
   "flex w-full cursor-pointer list-none items-center gap-3 text-left outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand motion-reduce:transition-none [&::-webkit-details-marker]:hidden";
@@ -140,43 +131,29 @@ export function InhaltePanel({
   name,
   status,
   wochen,
-  oeffnen,
+  offen,
+  onOffenChange,
+  fokusZurueck,
 }: {
   ueberzeile: string;
   zeitraum: string | null;
   name: string;
   status: ModulStatus;
   wochen: PanelWoche[];
-  /**
-   * Bei jedem Seitenaufruf mit &inhalte=1 eine neue Kennung vom Server
-   * (sonst null): so öffnet jeder Klick auf eine Modulkarte das Panel, auch
-   * dieselbe Karte nach dem Schließen noch einmal.
-   */
-  oeffnen: string | null;
+  /** SR-111: geöffnet über "Inhalte ansehen" im aufgeklappten Modul */
+  offen: boolean;
+  onOffenChange: (offen: boolean) => void;
+  /** Knopf, der das Panel geöffnet hat: bekommt beim Schließen den Fokus zurück */
+  fokusZurueck: RefObject<HTMLElement | null>;
 }) {
-  // Knopf, X, Esc und Klick daneben steuern den Zustand direkt; eine neue
-  // Kennung öffnet ihn. Abgleich während des Renderns statt im Effekt
-  // (React-Muster "Zustand bei geänderten Props anpassen").
-  const [offen, setOffen] = useState(oeffnen !== null);
-  const [letzteKennung, setLetzteKennung] = useState(oeffnen);
-  if (oeffnen !== letzteKennung) {
-    setLetzteKennung(oeffnen);
-    if (oeffnen) setOffen(true);
-  }
-
   return (
     <Dialog.Root
       open={offen}
-      onOpenChange={(neu) => {
-        setOffen(neu);
-        adresseMerken(neu);
-      }}
+      onOpenChange={onOffenChange}
     >
-      {/* Kein eigener Knopf mehr (Entscheidung Geschäftsführung 2026-10-12): das Panel
-          öffnet nur der Klick auf eine Modulkarte im Pfad. */}
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-ink/30 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none" />
-        <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[680px] flex-col gap-6 overflow-y-auto bg-page px-4 pt-5 pb-12 text-ink shadow-card outline-none data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:animate-none md:px-8 md:pt-8">
+        <Dialog.Popup finalFocus={fokusZurueck} className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[680px] flex-col gap-6 overflow-y-auto bg-page px-4 pt-5 pb-12 text-ink shadow-card outline-none data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:animate-none md:px-8 md:pt-8">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2.5">
