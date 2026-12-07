@@ -110,5 +110,30 @@ export function anfang(text: string, max = 80): string {
   return [...zeile].length > max ? `${[...zeile].slice(0, max - 1).join("")}…` : zeile;
 }
 
-/** Ereignis am window, mit dem die Home-Karte das Chat-Fenster öffnet (SR-106). */
+/** Ereignis am window, mit dem Leiste und Programmseite das Chat-Fenster öffnen (SR-107, SR-113); detail: ChatOeffnenWunsch. */
 export const CHAT_OEFFNEN_EREIGNIS = "kohorten-chat-oeffnen";
+
+/**
+ * SR-113: Ab wann eine Nachricht auf der Karte "Mit wem du lernst" zählt:
+ * ungelesen (nach dem eigenen Lesestand des Kanals) und höchstens
+ * `stunden` alt. Gibt den späteren der beiden Zeitpunkte als ISO zurück.
+ */
+export function chatKarteAb(gelesenBis: string | null, jetztMs: number, stunden: number): string {
+  const grenze = jetztMs - stunden * 3_600_000;
+  const gelesen = gelesenBis ? Date.parse(gelesenBis) : Number.NaN;
+  return new Date(Number.isNaN(gelesen) ? grenze : Math.max(grenze, gelesen)).toISOString();
+}
+
+/** SR-113: "gerade eben", "vor 12 Min.", "vor 3 Std.", "vor 2 Tagen". */
+export function vorZeit(iso: string, jetztMs: number): string {
+  const minuten = Math.floor((jetztMs - Date.parse(iso)) / 60_000);
+  if (!(minuten >= 1)) return "gerade eben";
+  if (minuten < 60) return `vor ${minuten} Min.`;
+  const stunden = Math.floor(minuten / 60);
+  if (stunden < 24) return `vor ${stunden} Std.`;
+  const tage = Math.floor(stunden / 24);
+  return tage === 1 ? "vor 1 Tag" : `vor ${tage} Tagen`;
+}
+
+/** SR-113: Wunsch an das Chat-Fenster -- Kanal, Nachricht, als Antwort-Bezug, Schreibfeld offen. */
+export type ChatOeffnenWunsch = { kanal?: ChatKanal; nachrichtId?: string; antworten?: boolean; schreiben?: boolean };

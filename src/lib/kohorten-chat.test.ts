@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { anfang, istKanal, istReaktion, KANAELE, keineReaktionen, kuerzel, nachrichtPruefen, REAKTIONEN, reaktionenJeNachricht, reaktionUmschalten, vorschau } from "./kohorten-chat.ts";
+import { anfang, chatKarteAb, istKanal, istReaktion, KANAELE, keineReaktionen, kuerzel, nachrichtPruefen, REAKTIONEN, reaktionenJeNachricht, reaktionUmschalten, vorschau, vorZeit } from "./kohorten-chat.ts";
 
 test("nachrichtPruefen: wie der Check der Datenbank", () => {
   assert.deepEqual(nachrichtPruefen("  Hallo  "), { ok: true, text: "Hallo" });
@@ -70,4 +70,22 @@ test("SR-106: reaktionUmschalten setzt und nimmt die eigene Reaktion zurück", (
 test("SR-106: anfang kürzt auf eine Zeile", () => {
   assert.equal(anfang("Hallo\n  zusammen"), "Hallo zusammen");
   assert.equal(anfang("x".repeat(100), 10), `${"x".repeat(9)}…`);
+});
+
+test("chatKarteAb: später von Lesestand und Altersgrenze (SR-113)", () => {
+  const jetzt = Date.parse("2026-12-07T12:00:00Z");
+  assert.equal(chatKarteAb(null, jetzt, 24), "2026-12-06T12:00:00.000Z");
+  assert.equal(chatKarteAb("2026-12-07T09:30:00+00:00", jetzt, 24), "2026-12-07T09:30:00.000Z");
+  assert.equal(chatKarteAb("2026-11-01T09:30:00+00:00", jetzt, 24 * 7), "2026-11-30T12:00:00.000Z");
+  assert.equal(chatKarteAb("kaputt", jetzt, 24), "2026-12-06T12:00:00.000Z");
+});
+
+test("vorZeit: kurze Zeitangabe (SR-113)", () => {
+  const jetzt = Date.parse("2026-12-07T12:00:00Z");
+  assert.equal(vorZeit("2026-12-07T11:59:30Z", jetzt), "gerade eben");
+  assert.equal(vorZeit("2026-12-07T12:00:30Z", jetzt), "gerade eben");
+  assert.equal(vorZeit("2026-12-07T11:48:00Z", jetzt), "vor 12 Min.");
+  assert.equal(vorZeit("2026-12-07T09:00:00Z", jetzt), "vor 3 Std.");
+  assert.equal(vorZeit("2026-12-06T11:00:00Z", jetzt), "vor 1 Tag");
+  assert.equal(vorZeit("2026-12-04T11:00:00Z", jetzt), "vor 3 Tagen");
 });
