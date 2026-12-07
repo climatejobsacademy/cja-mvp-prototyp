@@ -243,7 +243,7 @@ export const HILFE: HilfeGruppe[] = [
               Der Ring <Nr>1</Nr> zeigt, wie viele Kompetenzschritte du schon erreicht hast. Ein Kompetenzschritt zählt, wenn
             </p>
             <ul>
-              <li>du eine Selbstlern-Lektion abgeschlossen hast,</li>
+              <li>du eine Selbstlern-Lektion erledigt hast,</li>
               <li>deine Teilnahme am Live-Unterricht bestätigt ist oder</li>
               <li>deine Trainer:in eine Praxisaufgabe bestätigt hat.</li>
             </ul>
@@ -268,7 +268,7 @@ export const HILFE: HilfeGruppe[] = [
                 <Nr>1</Nr> <b>Hier bist du</b> zeigt dein aktuelles Modul.
               </li>
               <li>
-                <Nr>2</Nr> Darunter: wie viele Kompetenzschritte und Lerntage du im Modul schon geschafft hast.
+                <Nr>2</Nr> Darunter: wie viele Kompetenzschritte und Lerntage du im Modul schon erledigt hast.
               </li>
               <li>Ein Klick auf ein Modul öffnet seine Inhalte, Woche für Woche mit allen Lektionen.</li>
             </ul>

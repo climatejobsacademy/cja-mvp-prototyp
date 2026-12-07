@@ -16,29 +16,49 @@ import { vokabelBildPfad } from "@/lib/warmup-laden";
 // Derselbe Bucket wie FACHSPRACHE_BUCKET in queries/fachsprache.ts.
 const BUCKET = "fachsprache-bilder";
 
+export type SprachtrainerWoerter = {
+  vokabeln: TrainerVokabel[];
+  /** Warm-ups des Tages `heute` (SR-110, Reiter „Heute“) */
+  heuteWarmups: string[];
+  /** true, wenn es heute Warm-ups gibt und die Person alle durchgeblättert hat */
+  heuteErledigt: boolean;
+};
+
+const KEINE: SprachtrainerWoerter = { vokabeln: [], heuteWarmups: [], heuteErledigt: false };
+
 /**
  * Wörter der Warm-ups, die an den Tagen `tage` (Stundenplan eines Moduls) zu
- * Live-Lektionen gehören. Leer bei ausgeschaltetem Schalter. Ohne
- * `mitBildern` werden keine Bildlinks signiert (nur die Zahl wird gebraucht).
+ * Live-Lektionen gehören, dazu die Warm-ups von `heute` und ob die Person sie
+ * erledigt hat (RLS: nur eigene Zeilen). Leer bei ausgeschaltetem Schalter.
+ * Ohne `mitBildern` werden keine Bildlinks signiert.
  */
-export async function getSprachtrainerVokabeln(tage: TagMitTerminen[], mitBildern = true): Promise<TrainerVokabel[]> {
-  if (!fachspracheEinheitAn()) return [];
+export async function getSprachtrainerWoerter(
+  tage: TagMitTerminen[],
+  heute: string,
+  mitBildern = true
+): Promise<SprachtrainerWoerter> {
+  if (!fachspracheEinheitAn()) return KEINE;
   const warmups = await getWarmupLinks(lektionIdsFuerEinstiege(tage));
-  if (warmups.size === 0) return [];
+  if (warmups.size === 0) return KEINE;
 
   // Tage je Warm-up aus denselben Regeln wie die Einstiege im Stundenplan.
   const warmupTage = new Map<string, string[]>();
   for (const [datum, eintraege] of warmupsJeTag(tage, warmups)) {
     for (const e of eintraege) warmupTage.set(e.einheitId, [...(warmupTage.get(e.einheitId) ?? []), datum]);
   }
-  if (warmupTage.size === 0) return [];
+  if (warmupTage.size === 0) return KEINE;
+  const heuteWarmups = [...warmupTage].flatMap(([id, daten]) => (daten.includes(heute) ? [id] : []));
 
   const supabase = await createClient();
-  const { data: zuordnung } = await supabase
-    .from("warmup_vokabel")
-    .select("warmup_id, vokabel_id")
-    .in("warmup_id", [...warmupTage.keys()]);
-  if (!zuordnung || zuordnung.length === 0) return [];
+  const [{ data: zuordnung }, { data: erledigt }] = await Promise.all([
+    supabase.from("warmup_vokabel").select("warmup_id, vokabel_id").in("warmup_id", [...warmupTage.keys()]),
+    heuteWarmups.length > 0
+      ? supabase.from("warmup_erledigt").select("warmup_id").in("warmup_id", heuteWarmups)
+      : Promise.resolve({ data: [] as { warmup_id: string }[] }),
+  ]);
+  const erledigtIds = new Set((erledigt ?? []).map((e) => e.warmup_id));
+  const heuteErledigt = heuteWarmups.length > 0 && heuteWarmups.every((id) => erledigtIds.has(id));
+  if (!zuordnung || zuordnung.length === 0) return { vokabeln: [], heuteWarmups, heuteErledigt };
   const { data: vokabeln } = await supabase
     .from("vokabel")
     .select("id, programme_id, wort, erklaerung, beispiel, bild, bild_alt, bild_quelle")
@@ -69,7 +89,7 @@ export async function getSprachtrainerVokabeln(tage: TagMitTerminen[], mitBilder
       },
     ];
   });
-  return trainerVokabeln(warmupTage, karten);
+  return { vokabeln: trainerVokabeln(warmupTage, karten), heuteWarmups, heuteErledigt };
 }
 
 /** Modul (modul.id) eines Warm-ups über Lektion, Kurs und Woche; null, wenn nicht lesbar oder ohne Zuordnung. */

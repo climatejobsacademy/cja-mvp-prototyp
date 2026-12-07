@@ -132,6 +132,7 @@ export function DeinTag({
   trainer,
   stil,
   abends,
+  vorweg,
 }: {
   zustand: Tageszustand;
   heute: string;
@@ -144,6 +145,8 @@ export function DeinTag({
   stil: TitelStil;
   /** Ab 17 Uhr (SR-93): bei erledigtem Tag wird „Als Nächstes“ zum Fokus */
   abends: boolean;
+  /** Erste Karte in „Dein Tag“ (SR-109): „Wörter von heute“; null = keine */
+  vorweg?: ReactNode;
 }) {
   const { fokus, leiste } = karten(zustand, heute, naechster, staerkt, gestaerkt, trainer, stil, abends);
   // SR-93: „Als Nächstes“ ist immer sichtbar -- als Zeile neben der Fokus-Karte,
@@ -164,6 +167,7 @@ export function DeinTag({
           Woche ansehen →
         </Link>
       </div>
+      {vorweg}
       {/* Entscheidung Geschäftsführung 2026-10-12: die Kästchen stehen rechts neben der
           Fokus-Karte statt darunter, gleich hoch wie die Karte. */}
       <div className={cn("grid gap-4", rechts && "min-[960px]:grid-cols-[2fr_1fr]")}>

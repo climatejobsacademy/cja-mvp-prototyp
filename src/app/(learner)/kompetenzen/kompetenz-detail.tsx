@@ -4,15 +4,14 @@ import { praxisaufgabeHref } from "@/lib/schalter";
 import { BookOpen, Check, ChevronDown, ChevronRight, Clock, ThumbsDown, Video, Wrench } from "lucide-react";
 
 import { ModulZeichen } from "@/components/modul-zeichen";
-import { Ring } from "@/components/fortschritts-ring";
 import { AKTIVITAET_ART, aktivitaetMeta } from "@/lib/kompetenz-aktivitaet";
 import type { CompetencyStepView, CompetencyView } from "@/lib/queries/competencies";
 import type { Lernaktivitaet } from "@/lib/queries/kompetenzen-seite";
 import { cn } from "@/lib/utils";
 
 // Kompetenzseite v1 (Brief 2.4; Status und Zusatzinfo wie SR-62/63):
-// Detailbereich rechts -- großer
-// Ring, Name, Zähler und die Teilschritte mit ihrem Status.
+// Detailbereich im Panel: die Teilschritte mit ihrem Status (Name und Zähler
+// im Kopf des Panels).
 
 /**
  * Statussymbol je Teilschritt. Die Datenbank kennt vier Stände; "in Prüfung"
@@ -221,28 +220,11 @@ export function KompetenzDetail({
   /** Module mit Zeitraum, für die Modul-Zeile je Aktivität */
   module?: ModulZeitraum[];
 }) {
-  const heuteDran = kompetenz.steps.some((s) => heuteStepIds.has(s.id));
   // Reihenfolge je Kompetenz aus competency_competency_step.reihenfolge (0027).
   const steps = [...kompetenz.steps].sort((a, b) => a.reihenfolge - b.reihenfolge);
   return (
-    <section
-      aria-labelledby="kompetenz-detail"
-      className="flex min-w-0 flex-col gap-7 rounded-karte bg-card p-6 text-ink shadow-card md:p-8"
-    >
-      <div className="flex flex-wrap items-center gap-6">
-        <Ring prozent={kompetenz.fortschrittProzent} glow={heuteDran} groesse={112} />
-        <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1.5">
-          <h2 id="kompetenz-detail" className="text-[22px] leading-tight font-bold md:text-[26px]">
-            {kompetenz.name}
-          </h2>
-          {kompetenz.teilschritteGesamt > 0 && (
-            <span className="text-[15px] text-ink-muted">
-              {kompetenz.teilschritteErfuellt} von {kompetenz.teilschritteGesamt} Kompetenzschritten
-            </span>
-          )}
-        </div>
-      </div>
-
+    // Name und Fortschritt stehen seit 07.12.2026 im lila Kopf des Panels (kompetenz-panel.tsx).
+    <section className="flex min-w-0 flex-col gap-7 rounded-karte bg-card p-6 text-ink shadow-card md:p-8">
       <div className="flex flex-col gap-1">
         <h3 className="mb-2 text-[15px] font-bold">Kompetenzschritte</h3>
         {steps.length > 0 ? (

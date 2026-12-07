@@ -601,7 +601,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Stundenplan und Home zeigen beim Flashcard-Warm-up die Zahl der Karten („Zum Start: Fachsprache · 8 Karten“) statt Minuten. Hat ein Tag ein veröffentlichtes Warm-up, erscheint dort keine Fachsprache-Einheit alter Form (SR-84, ergänzt 02.12.2026). Das Warm-up nutzt denselben Schalter `FACHSPRACHE_EINHEIT`.
 - **Begründung:** Ein Warm-up hat keine eigene Dauer (`warmup` in 0076 hat kein solches Feld); die Kartenzahl ergibt sich aus der Liste und legt das Learning Design fest.
 - **Folgen:** Kein neues Feld und kein neuer Schalter. Den Knopf „Glossar der Woche“ ersetzt der Knopf „Sprachtrainer“ (Eintrag „2026-12-02 – Sprachtrainer je Modul“).
-- **Status:** gültig
+- **Status:** gültig; Beschriftung ersetzt durch „2026-12-07 – Home: Wörter von heute in Dein Tag“
 - **Belegt:** `src/lib/fachsprache-einstiege.ts` (`einstiegeZusammen`), `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/components/fachsprache/einstieg-kaestchen.tsx`; `fachsprache.md`
 
 ### 2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche
@@ -617,7 +617,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Der Sprachtrainer (SR-101) steht als eigene Karte direkt auf der Programmseite unter der Karte des gewählten Moduls, gut erkennbar beim Öffnen und nicht erst im Seitenpanel. (Platz ersetzt durch „2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte“; die Einstiege gelten weiter.) Weitere Einstiege: ein Knopf am Ende des Warm-ups und ein Knopf „Sprachtrainer“ in der Wochenansicht des Stundenplans statt „Glossar der Woche“, gefiltert auf die Woche. Keine Einstiege auf Home und in der Hauptnavigation.
 - **Begründung:** Wer gerade das Warm-up beendet hat, ist im Thema; der Stundenplan-Knopf hält den gewohnten Platz des Glossars und die Druckliste der Woche einen Klick entfernt.
 - **Folgen:** Keine Migration. Das Glossar der Woche (Seite, Abfrage, Regeln) ist entfernt; die Druckliste lebt im Sprachtrainer. Berührt eine Woche zwei Module, öffnet der Stundenplan-Knopf das Modul des ersten Warm-up-Tags (mit dem Bauplan vorgelegt und von der Produkt-Lead freigegeben, 02.12.2026).
-- **Status:** gültig für die Einstiege; Platz ersetzt (siehe unten)
+- **Status:** ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“ (außer dem Knopf am Warm-up-Ende)
 - **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`, `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/schedule/page.tsx`; `fachsprache.md`
 
 ### 2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte
@@ -625,8 +625,8 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Der Einstieg in den Sprachtrainer sitzt nicht als eigene Karte unter der Modul-Karte, sondern als farbiger Streifen unten in der Modul-Karte (Kacheln und Links darüber bleiben unverändert). Verworfen: vierte Kachel „Wörter“ (zu unauffällig, mobil zu eng) und eigene Karte zwischen Modulpfad und Modul-Karte.
 - **Begründung:** Der Sprachtrainer gehört sichtbar zum gewählten Modul; als eigene Karte weiter unten wirkte er abgesetzt.
 - **Folgen:** Keine Migration, kein neues Token. Die Modul-Karte wird um den Streifen länger, nur wenn das Modul Wörter hat.
-- **Status:** gültig
-- **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx`; `fachsprache.md`
+- **Status:** ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“
+- **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx` (mit SR-111 entfernt); `fachsprache.md`
 
 ### 2026-12-03 – Prüfungsfragen: Pool an der Selbstlern-Lektion, Lösung nur über Funktionen
 
@@ -673,8 +673,82 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead, SR-106) Drei feste Reaktionen (👍, „Danke“, „Ich auch“) an Nachrichten beider Kanäle; angezeigt wird nur die Anzahl je Reaktion, die eigene hervorgehoben, nicht wer reagiert hat. Reagieren darf, wer im Treffpunkt schreiben darf, auch auf Ankündigungen. Antworten auf eine Nachricht nur im Treffpunkt, eine Ebene. Trainer:innen der Kohorte und das Team heften je Kanal höchstens eine Nachricht an. Home zeigt die angeheftete bzw. neueste Ankündigung und die Zahl neuer Nachrichten im Treffpunkt. In der App stehen immer alle drei Reaktionen unter einer Nachricht (nicht nur gesetzte hinter einem „+“), die Home-Karte steht unter „Dein Tag“, auch am freien Tag. Verworfen: Reaktionen mit Namen, mehrere angeheftete Nachrichten, nur eine Zahl auf Home.
 - **Begründung:** Im Pilot Modul II haben 6 von 8 Lernenden nie im Chat geschrieben; Reaktionen sind ein kleiner erster Schritt, angeheftete Impulse geben dem Chat einen Anlass, Home macht ihn sichtbar. Nur Summen halten den Personenbezug klein.
 - **Folgen:** Migration `0078` (neue Tabelle `chat_reaktion`, zwei Spalten an `chat_nachricht`, Funktionen). Reaktionen gelöschter Nachrichten und gelöschter Personen werden entfernt (`loeschweg.md`). Die Datenschutzerklärung nennt Reaktionen, bevor sie auf Production sichtbar sind.
-- **Status:** gültig
+- **Status:** gültig; Home-Karte ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“
 - **Belegt:** `supabase/migrations/0078_chat_reaktion_antwort_anheften.sql`, `supabase/tests/database/049_chat_reaktion_antwort_anheften.test.sql`, `src/components/chat/kohorten-chat.tsx`, `src/app/(learner)/home/chat-karte.tsx`; SR-106 in Notion und `requirements.md`
+
+### 2026-12-07 – Alte Einstiege aufgeräumt (Sprachtrainer und Chat über die Lernhilfen-Leiste)
+
+- **Entscheidung:** (Produkt-Lead, SR-108) Der Sprachtrainer hat keinen eigenen Einstieg mehr im Stundenplan und auf der Programmseite, Home zeigt keine Chat-Karte mehr; beides erreichen Lernende über die Lernhilfen-Leiste (SR-107). Der Knopf am Warm-up-Ende bleibt. Die Kachel „Kompetenzen“ der Modul-Karte bleibt die Kennzahl an der Stelle des Streifens. Nach dem Ende aller Module öffnet „Wörter üben“ das letzte geplante Modul, damit der Einstieg nicht wegfällt.
+- **Begründung:** Ein fester Ort für Lernhilfen statt verstreuter Einstiege; Home wird ruhiger (Vorschlag Design, als SR-107 bis SR-110 geschnitten am 04.12.2026).
+- **Folgen:** Keine Migration. Home spart die Abfragen der Chat-Karte (vier je Aufruf), die Programmseite die Wortzählung. Alte Adressen des Sprachtrainers funktionieren weiter.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/schedule/page.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/home/page.tsx`, `src/lib/programm.ts`, `src/lib/queries/modul.ts`, `src/app/(learner)/layout.tsx`; SR-108 in Notion und `requirements.md`
+
+### 2026-12-07 – Sprachtrainer mit Reitern, Startlogik und Erledigt im Reiter „Heute“
+
+- **Entscheidung:** (Produkt-Lead, SR-110) Statt der Filter-Chips für Wochen und Tage hat der Sprachtrainer drei Reiter: „Heute“, „Diese Woche“, „Modul“, jeweils nur mit Wörtern des geöffneten Moduls. Ohne Reiter in der Adresse wählt die Seite selbst (Heute, wenn nicht erledigt; sonst Woche; sonst Modul). Wer im Reiter „Heute“ bis zur letzten Karte kommt, hat die Warm-ups des Tages erledigt. Die Druckliste ist eine dreispaltige Tabelle. Alte Adressen mit `woche`/`tag` zeigen weiter ihre Auswahl ohne gewählten Reiter. Der Knopf am Warm-up-Ende öffnet fest „Diese Woche“. SR-110 vor SR-109 gebaut, damit Home direkt auf den Reiter „Heute“ verlinken kann (Produkt-Lead, 07.12.2026).
+- **Begründung:** Drei feste Reiter sind einfacher als Chips je Woche und Tag; Startlogik führt zu dem, was gerade dran ist. Klassische Vokabellisten sind Tabellen.
+- **Folgen:** Keine Migration; die Startlogik liest den Erledigt-Stand der heutigen Warm-ups (eine kleine Leseabfrage je Aufruf der Seite), geschrieben wird über `fn_warmup_erledigt_setzen` (0076). Der Sprachtrainer ist damit nicht mehr ganz ohne Speichern; die Schreibschutz-Prüfung kennt die neue Server Action.
+- **Status:** gültig; ersetzt in „2026-12-02 – Sprachtrainer je Modul: Platz und Einstiege“ den Teil „Üben speichert nichts“
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/lib/queries/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`; SR-110 in Notion und `requirements.md`
+
+### 2026-12-07 – Home: „Wörter von heute“ in „Dein Tag“, Einladung am freien Tag
+
+- **Entscheidung:** (Produkt-Lead, SR-109) Home: Begrüßung → „Dein Tag“ → Modul-Fortschritt. Das Warm-up heißt „Wörter von heute“ („Warm-up · n Wörter“), steht als erste Karte in „Dein Tag“ in der Optik des Sprachtrainers und öffnet ihn auf dem Reiter „Heute“. Im Stundenplan dasselbe am Tagesanfang, in schmalen Spalten kurz „Wörter“. Am freien Tag lädt Home ein, die Wörter dieser Woche zu wiederholen (Reiter „Diese Woche“, „Liste drucken“), nur wenn die Woche Wörter hat. Warm-ups anderer Tage im Stundenplan öffnen weiter das Warm-up selbst, weil der Reiter „Heute“ dort andere Wörter zeigen würde. Einheiten alter Form behalten ihre Beschriftung.
+- **Begründung:** Sprachtraining stärker auf Home, ohne eigenen Kasten über dem Tag (Vorschlag Design, geschnitten am 04.12.2026).
+- **Folgen:** Keine Migration. Am freien Tag lädt Home den Stundenplan der ganzen Woche und zählt die Wörter (einige kleine Leseabfragen nur an freien Tagen).
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/einstieg-kaestchen.tsx`, `src/app/(learner)/home/page.tsx`, `src/app/(learner)/home/dein-tag.tsx`, `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/app/(learner)/schedule/page.tsx`, `src/lib/sprachtrainer.ts`; SR-109 in Notion und `requirements.md`
+
+### 2026-12-07 – Programmseite: „Dein Weg“ senkrecht, ein Modul aufgeklappt
+
+- **Entscheidung:** (Produkt-Lead, SR-111, Entwurf Design) „Dein Weg“ steht als senkrechte Liste mit Markern und Linie; erledigte Module sind zu einer Zeile zusammengefasst. Genau ein Modul ist aufgeklappt (beim Öffnen das aktuelle) und trägt die Kennzahlen und die Knöpfe „Kompetenzen im Modul“ (Hauptknopf) und „Inhalte ansehen“ (Seitenpanel). Die eigene Modul-Karte unter dem Weg, der Chip „Als Nächstes“, „Details“ und der Lime-Hut am Ende entfallen; einziger Chip ist „Hier bist du“. Variante A: Kennzahlen und Inhalte aller Module kommen beim Laden mit, ein anderes Modul klappt ohne Neuladen auf. Abweichung vom Entwurf: die zugeklappten Module haben den Zeilen-Radius (18 px) statt des Karten-Radius, weil 26 px auf einer 60 px hohen Box wie eine Pille wirken. Der Abschluss trägt immer das Abschluss-Icon, die Farbe des Markers folgt dem Status. Nach Programmende ist das letzte Modul aufgeklappt (wie beim Sprachtrainer, SR-108).
+- **Begründung:** Die Seite wird ruhiger und klarer; das Modul-Tracking steht dort, wo man das Modul wählt.
+- **Folgen:** Keine Migration. Die Seite lädt den Stundenplan einmal über alle geplanten Module statt über ein Modul (eine größere Leseabfrage je Aufruf) und schickt die Inhalte aller Module an den Browser. Kohorte und Ansprechpersonen folgen mit SR-112/113 (Eintrag „Mit wem du lernst“).
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/weg-liste.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/content/inhalte-panel.tsx`, `src/lib/programm.ts`; SR-111 in Notion und `requirements.md`
+
+### 2026-12-07 – Programmseite: „Mit wem du lernst“ mit Einstiegen in den Chat
+
+- **Entscheidung:** (Produkt-Lead, SR-112, SR-113, Entwurf Design) Die Karten „Deine Kohorte“ und „Deine Ansprechpersonen“ werden zu einer Karte „Mit wem du lernst“: Gruppe (Avatare, „n Lernende · Kohorte“, „Alle Namen anzeigen“) und Trainer:innen nur mit Vorname. Ist der Kohorten-Chat an, zeigt die Gruppe genau einen Einstieg: die neueste ungelesene Nachricht im Treffpunkt von jemand anderem, höchstens 24 Stunden alt (Antworten zählen mit), mit „Antworten“; sonst das Feld „Schreib deiner Gruppe …“. Bei den Trainer:innen steht eine ungelesene Ankündigung (höchstens 7 Tage alt) mit „Lesen“. Keine Kanalnamen und keine Zahlen auf der Karte. Abweichungen vom Entwurf: Die Einstiege sind Knöpfe statt Links, weil sie das Chat-Fenster öffnen und keine Seite; Lernende stehen mit Vorname und Initial (wie SR-30), damit gleiche Vornamen unterscheidbar bleiben.
+- **Begründung:** Kohorte und Trainer:innen waren prominent, ohne dass man etwas damit tun konnte; der Chat soll häufiger genutzt werden.
+- **Folgen:** Keine Migration. Fünf kleine Abfragen je Aufruf der Programmseite (Lese- und Schreibrecht, Lesestand, je Kanal eine Nachricht). Ohne Schreibrecht im Treffpunkt keine Einstiege zum Schreiben. Die Karte wird beim Laden der Seite berechnet; wer im Chat liest, sieht die Karte erst beim nächsten Aufruf ohne den Hinweis. Das Chat-Fenster nimmt beim Öffnen einen Wunsch an (Kanal, Nachricht, Antwort-Bezug, Schreibfeld).
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/mit-wem-du-lernst.tsx`, `src/app/(learner)/content/chat-oeffnen-knopf.tsx`, `src/lib/queries/kohorten-chat.ts`, `src/lib/kohorten-chat.ts`, `src/components/chat/kohorten-chat.tsx`; SR-112 und SR-113 in Notion und `requirements.md`
+
+### 2026-12-07 – Seitenpanel „Inhalte ansehen“ im Stil der neuen Programmseite
+
+- **Entscheidung:** (Produkt-Lead) Das Seitenpanel bekommt den lila Kopf des aufgeklappten Moduls (Modulnummer, Zeitraum, Titel, „Hier bist du“, „Erledigt“ oder „Kommt noch“) und darunter einen Fortschrittsbalken „x von y Lektionen erledigt“. Die Woche von heute hat einen lila Rand, jede Woche einen kleinen Balken in Eco Deep Green. Offene Lektionen stehen in der hellen Fläche ihrer Art wie im Stundenplan (Live Lila, Selbstlernen Mint, Praxis Coral, Material neutral), heute in Lime, erledigte weiß mit Rand und Haken; die Lektionsknöpfe sind jetzt 44 px hoch. Struktur und Verhalten bleiben gleich. Abweichung vom Vorschlag: der Balken im lila Kopf ist weiß statt Eco Deep Green, weil dunkles Grün auf Lila kaum zu sehen ist.
+- **Begründung:** Das Panel wirkte neben der neu gestalteten Seite überholt und farblos; die Farben folgen den vorhandenen Regeln (Lila = Plattform, Aktivitätsfarben, Lime = jetzt, Fortschritt neutral).
+- **Folgen:** Reine Gestaltung, keine neuen Daten, keine Migration, keine neue SR.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/inhalte-panel.tsx`
+
+### 2026-12-07 – Einheitlichkeit Paket 1: Knöpfe, Tippflächen, Lime, Statuswort
+
+**Kontext:** Nach dem Bau der Programmseite zeigte ein Durchgang über alle Lernenden-Seiten Abweichungen: Login und ältere Bausteine (Erledigt-Knopf, Profil-Dialog) im alten Stil, Tippflächen unter 44 px, Lime auch für Dinge, die nicht „jetzt“ sind, Auswahl im Praxis-Ablauf in Schwarz, drei Wörter für denselben Status.
+
+**Entscheidung:**
+- Ein Knopfstil: Lila (`bg-brand`), rund, mindestens 44 px, Fokus-Ring Lila. Gilt jetzt auch für Login, „Als erledigt markieren“ und den Profil-Dialog; der gemeinsame Dialog-Baustein hat `rounded-karte` und einen 44-px-Schließen-Knopf mit deutschem Label.
+- Tippflächen mindestens 44 px (Stundenplan-Pfeile, Chat-Kopf und Senden, Filter-Chips, Zurück-Links im Praxisbereich, Lektions-Knöpfe). Der Avatar-Knopf im Kopf bleibt sichtbar 36 px, die Tippfläche ist per unsichtbarem Rand 44 px.
+- Lime nur für „jetzt“ (heute, läuft gerade, aktueller Schritt). Download auf Hilfe in Lila; Termin-Pill für spätere Tage ruhig; Wochen-Haken weiß mit grünem Haken; eigener Chat-Avatar Lila-hell; Ungelesen-Zähler Lila bzw. auf Lila weiß; Kompetenz-Balken im Kopf weiß.
+- Auswahl im Praxis-Ablauf (Ja/Nein, Optionen, Dateien) in Lila statt Schwarz.
+- Ein Statuswort: „Erledigt“ (Gegenteil „Offen“). „Geschafft!“ bleibt nur das Lob auf Abschluss-Bildschirmen und im Wochenrückblick. `abgeschlossen` bleibt Datenbankwert.
+
+**Folge:** SR-13 nennt den Zustand „geschafft“; gemeint ist derselbe Zustand, sichtbar heißt er „Erledigt“. Der Unterlagen-Chip im Stundenplan-Block bleibt 36 px hoch, weil der Block bei kurzen Terminen sonst abschneidet; der ganze Block ist zusätzlich Tippfläche. Nicht geändert, weil bewusst so: Radien im Quiz, H1-Größen, Hilfe-Nummernkreise, Praxis-H1, Abschlusstitel im Sprachtrainer.
+
+### 2026-12-07 – Einheitlichkeit Paket 2: ein Hauptknopf je Ort, Rückfrage im Chat, Kompetenz-Panel
+
+**Kontext:** Nach Paket 1 blieben Stellen, an denen mehrere Knöpfe gleich laut waren, ein Browser-Dialog im Chat und ein Panel im alten Look.
+
+**Entscheidung:**
+- Home: Lime nur für den Knopf der Fokus-Karte (der nächste Schritt). „Üben“ bei „Wörter von heute“ und „Wörter dieser Woche“ ist lila; „Wörter üben“ in der Lernhilfen-Leiste ist überall ein weißer Knopf mit Rand (Nebenweg).
+- Lektion: „Weiter“, „Kapitel weiter“ und die Knöpfe der Prüfungsfragen sind lila (Hauptknopf); „Herunterladen“ in den Unterlagen ist weiß mit Rand.
+- Lektionsende (SR-85, ergänzt): „Geschafft!“ mit genau einem Knopf, „Weiter zu den Prüfungsfragen“ (springt zum Abschnitt und setzt den Fokus auf dessen Überschrift) oder „Zurück zum Programm“.
+- Chat: Löschen und Melden fragen direkt an der Nachricht nach („Wirklich löschen?“ / „Dem Team melden?“ mit Bestätigen und Abbrechen, Esc bricht ab) statt mit `window.confirm`.
+- Kompetenz-Panel im Look des Inhalte-Panels: lila Kopf mit Überzeile, Name, weißem Balken und „x von y Kompetenzschritten erreicht“; der Fortschrittsring im Panel entfällt und mit ihm der Glow „heute dran“; „heute“ steht weiter an den Kompetenzschritten. Der Knopf auf der Modulkarte führt weiter direkt zur Kompetenzseite.
+
+**Folge:** Die Lernhilfen-Leiste als Ganzes wird mit Design noch einmal angeschaut; die Farbe ist jetzt schon angeglichen.
 
 ## Offene technische Schulden
 

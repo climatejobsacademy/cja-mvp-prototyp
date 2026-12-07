@@ -248,7 +248,7 @@ export const TEXTE = {
     weiter: "Vollständige Handlung abschließen",
     ansehen: "Du schaust dir diese Phase noch einmal an. Plan und Deutungen bleiben, wie sie freigegeben sind; Dateien kannst du noch hochladen.",
     zurueckZuBewerten: "Zurück zu Bewerten",
-    momentTitel: "Vollständige Handlung abgeschlossen",
+    momentTitel: "Vollständige Handlung geschafft!",
     momentText: "Alle sechs Phasen sind geschafft. Jetzt kommt die Reflexion: Du, eine Person aus deiner Gruppe und deine Trainer:in schätzen deine Arbeit ein.",
     momentButton: "Weiter zur Reflexion",
     reflexion: "Reflexion",

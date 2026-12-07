@@ -61,8 +61,8 @@ export function PhasenAnzeige({
   // aktuell = phasen.length: alle Phasen geschafft (nach dem Rückblick, SR-64).
   const label =
     aktuell >= phasen.length
-      ? `Alle ${phasen.length} Phasen geschafft`
-      : `Phase ${aktuell + 1} von ${phasen.length}: ${phasen[aktuell]?.name ?? ""}, ${aktuell} geschafft`;
+      ? `Alle ${phasen.length} Phasen erledigt`
+      : `Phase ${aktuell + 1} von ${phasen.length}: ${phasen[aktuell]?.name ?? ""}, ${aktuell} erledigt`;
   return (
     <div className="flex items-start gap-4">
       <ol aria-label={label} className="grid min-w-0 flex-1 grid-cols-6 items-start">
@@ -77,7 +77,7 @@ export function PhasenAnzeige({
                 <StationKnopf
                   aktiv={!!onPhase && (geschafft || jetzt)}
                   onClick={() => onPhase?.(p.id)}
-                  label={`${p.name}${geschafft ? ", geschafft" : jetzt ? ", jetzt" : ""}`}
+                  label={`${p.name}${geschafft ? ", erledigt" : jetzt ? ", jetzt" : ""}`}
                   className={cn(
                     // Alle Stationen gleich groß; die aktuelle nur über Farbe + Glow.
                     "relative flex size-10 flex-none items-center justify-center rounded-full",
@@ -111,7 +111,7 @@ export function PhasenAnzeige({
               </div>
               <span className={cn("hidden truncate text-xs sm:block", jetzt ? "font-bold" : "font-medium")}>
                 {p.name}
-                <span className="sr-only">{geschafft ? " (geschafft)" : jetzt ? " (jetzt)" : " (kommt noch)"}</span>
+                <span className="sr-only">{geschafft ? " (erledigt)" : jetzt ? " (jetzt)" : " (kommt noch)"}</span>
               </span>
             </li>
           );

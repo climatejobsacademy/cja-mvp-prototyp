@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import { FlaskConical } from "lucide-react";
 
 import { ProgrammZeile } from "@/components/programm-zeile";
@@ -13,27 +11,26 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { getStundenplan } from "@/lib/queries/stundenplan";
 import { getMeineKohorte } from "@/lib/queries/kohorte";
 import { getMeineTrainer } from "@/lib/queries/trainer";
-import { getSprachtrainerVokabeln } from "@/lib/queries/sprachtrainer";
+import { getChatKarte } from "@/lib/queries/kohorten-chat";
 import { parseNowParameter } from "@/lib/stundenplan";
 
 import { tagErledigt, tagZaehlt } from "../schedule/plan-bausteine";
 import { planModell } from "../schedule/plan-modell";
 
-import { InhaltePanel } from "./inhalte-panel";
-import { KohorteKarten } from "./kohorte-karten";
-import { ModulPfad, type PfadModul } from "./modul-pfad";
-import { SprachtrainerStreifen } from "./sprachtrainer-streifen";
-import { TrackingKarte, type Kachel } from "./tracking-karte";
+import { MitWemDuLernst } from "./mit-wem-du-lernst";
+import { WegListe, type Kachel, type WegModul } from "./weg-liste";
 
-// Programmseite (docs/design_handoff_programm_v8; SR-14, SR-59): Überblick
-// über das ganze Programm -- Kopf, Modulpfad "Dein Weg", Tracking des
-// gewählten Moduls, Kohorte und Ansprechpersonen; die Wochen mit Kursen und
-// Lektionen im Seitenpanel "Inhalte des Moduls"; in der Modul-Karte unten der
-// Einstieg in den Sprachtrainer des Moduls (SR-101). Seit Paket D auf der
-// Modul-Ebene (0028): Module aus `modul`, Zeiträume aus dem Stundenplan der
-// Kohorte (fn_modul_zeitraum), Wochen über module.modul_id, Kompetenzen je
-// Modul ausdrücklich aus modul_competency (Entscheidung 2026-10-13). Keine
-// feste Gliederung, keine Beispielpersonen. Adresse bleibt /content.
+// Programmseite (docs/design_handoff_programm_v8; SR-14, SR-59, SR-111 bis SR-113):
+// Überblick über das ganze Programm -- Kopf, "Dein Weg" als senkrechte Liste
+// mit dem aufgeklappten Modul (Kennzahlen, Kompetenzen, Inhalte im
+// Seitenpanel), darunter "Mit wem du lernst" mit Gruppe, Trainer:innen und
+// Einstiegen in den Kohorten-Chat (SR-112, SR-113). Den Sprachtrainer und
+// den Chat erreichen Lernende über die Lernhilfen-Leiste (SR-107/108). Seit
+// Paket D auf der Modul-Ebene (0028): Module aus `modul`, Zeiträume aus dem
+// Stundenplan der Kohorte (fn_modul_zeitraum), Wochen über module.modul_id,
+// Kompetenzen je Modul ausdrücklich aus modul_competency (Entscheidung
+// 2026-10-13). SR-111: Kennzahlen und Inhalte aller Module werden beim Laden
+// berechnet, damit ein anderes Modul ohne Neuladen aufklappt. Adresse bleibt /content.
 
 export default async function ProgrammPage({
   searchParams,
@@ -50,37 +47,23 @@ export default async function ProgrammPage({
   const jetzt = simuliert ?? jetztInBerlin();
   const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
 
-  const [modulListe, kohorte, groups, kompetenzen, trainer, mitglieder] = await Promise.all([
+  const [modulListe, kohorte, groups, kompetenzen, trainer, mitglieder, chatKarte] = await Promise.all([
     getModuleDerKohorte(learner.programmeId, learner.cohortId, heute),
     getKohortenZeitraum(learner.cohortId),
     getContentLibrary(learner.programmeId, learner.personId),
     getKompetenzFortschritt(learner.personId, learner.programmeId),
     getMeineTrainer(),
     getMeineKohorte(),
+    getChatKarte(learner),
   ]);
 
-  const pfad: PfadModul[] = modulListe.map((m, i) => ({
-    id: m.id,
-    nummer: i + 1,
-    ueberzeile: m.ueberzeile,
-    name: m.name,
-    status: m.status,
-    zeitraum: m.von && m.bis ? zeitraumPunkt(m.von, m.bis) : null,
-    ziel: m.ueberzeile === "Abschluss",
-  }));
-  // Brief 2.3: beim Öffnen ist das aktuelle Modul gewählt, sonst das erste.
-  const gewaehltIndex = Math.max(
-    0,
-    pfad.findIndex((m) => m.id === modulParam) !== -1
-      ? pfad.findIndex((m) => m.id === modulParam)
-      : pfad.findIndex((m) => m.status === "aktuell")
-  );
-  const gewaehlt = pfad[gewaehltIndex] ?? null;
-  const gewaehltesModul = modulListe[gewaehltIndex] ?? null;
-
+  // Ein Stundenplan über alle geplanten Module statt einer Abfrage je Modul.
+  const geplant = modulListe.filter((m) => m.von && m.bis);
+  const planVon = geplant.map((m) => m.von!).sort()[0] ?? null;
+  const planBis = geplant.map((m) => m.bis!).sort().at(-1) ?? null;
   const [modulKompetenzen, plan] = await Promise.all([
-    getModulKompetenzen(gewaehltesModul ? [gewaehltesModul.id] : []),
-    gewaehltesModul?.von && gewaehltesModul.bis
+    getModulKompetenzen(modulListe.map((m) => m.id)),
+    planVon && planBis
       ? getStundenplan(
           {
             organisationId: learner.organisationId,
@@ -88,32 +71,66 @@ export default async function ProgrammPage({
             enrolmentId: learner.enrolmentId,
             learnerId: learner.personId,
           },
-          gewaehltesModul.von,
-          gewaehltesModul.bis
+          planVon,
+          planBis
         )
       : Promise.resolve([]),
   ]);
 
-  // Brief 2.4, Kacheln: Kompetenzen des Moduls ausdrücklich aus
-  // modul_competency; Kompetenzschritte = deren Teilschritte, erreicht wie auf
-  // der Kompetenzseite (competency_fulfilment). Bis zum Import leer -- dann
-  // fallen beide Kacheln weg.
-  const kompetenzIds = new Set((gewaehltesModul ? (modulKompetenzen.get(gewaehltesModul.id) ?? []) : []).map((k) => k.competencyId));
-  const imModul = kompetenzen.filter((k) => kompetenzIds.has(k.id));
-  const steps = new Map(imModul.flatMap((k) => k.steps.map((st) => [st.id, st.status] as const)));
-  const stepsErreicht = [...steps.values()].filter((st) => st === "abgeschlossen").length;
+  const wegModule: WegModul[] = modulListe.map((m, i) => {
+    const imZeitraum = m.von && m.bis ? plan.filter((t) => t.datum >= m.von! && t.datum <= m.bis!) : [];
 
-  // Lerntage (Entscheidung Geschäftsführung 2026-10-11): geplante Tage im Zeitraum des
-  // Moduls; absolviert = alles an dem Tag erledigt -- derselbe Haken wie im
-  // Stundenplan (Live nur mit bestätigter Anwesenheit; Live ohne eigene
-  // Lektion wie Deutsch oder Coaching zählt nicht, Geschäftsführung 2026-10-20).
-  const lernTage = planModell(plan, heute, jetzt).filter(tagZaehlt);
+    // Kennzahlen (Brief 2.4): Kompetenzen des Moduls ausdrücklich aus
+    // modul_competency; Kompetenzschritte = deren Teilschritte, erreicht wie
+    // auf der Kompetenzseite (competency_fulfilment). Bis zum Import leer --
+    // dann fallen beide Kennzahlen weg.
+    const kompetenzIds = new Set((modulKompetenzen.get(m.id) ?? []).map((k) => k.competencyId));
+    const imModul = kompetenzen.filter((k) => kompetenzIds.has(k.id));
+    const steps = new Map(imModul.flatMap((k) => k.steps.map((st) => [st.id, st.status] as const)));
+    const stepsErreicht = [...steps.values()].filter((st) => st === "abgeschlossen").length;
 
-  const kacheln: Kachel[] = [
-    imModul.length > 0 ? { wert: String(imModul.length), label: imModul.length === 1 ? "Kompetenz" : "Kompetenzen" } : null,
-    steps.size > 0 ? { wert: `${stepsErreicht} / ${steps.size}`, label: "Kompetenzschritte erreicht" } : null,
-    lernTage.length > 0 ? { wert: `${lernTage.filter(tagErledigt).length} / ${lernTage.length}`, label: "Lerntage erledigt" } : null,
-  ].filter((k): k is Kachel => !!k);
+    // Lerntage (Entscheidung Geschäftsführung 2026-10-11): geplante Tage im
+    // Zeitraum des Moduls; absolviert = alles an dem Tag erledigt -- derselbe
+    // Haken wie im Stundenplan (Live nur mit bestätigter Anwesenheit; Live
+    // ohne eigene Lektion wie Deutsch oder Coaching zählt nicht, Geschäftsführung 2026-10-20).
+    const lernTage = planModell(imZeitraum, heute, jetzt).filter(tagZaehlt);
+
+    const kacheln: Kachel[] = [
+      imModul.length > 0 ? { wert: String(imModul.length), label: imModul.length === 1 ? "Kompetenz" : "Kompetenzen" } : null,
+      steps.size > 0 ? { wert: `${stepsErreicht} / ${steps.size}`, label: "Kompetenzschritte erreicht", kurz: "Schritte erreicht" } : null,
+      lernTage.length > 0 ? { wert: `${lernTage.filter(tagErledigt).length} / ${lernTage.length}`, label: "Lerntage erledigt" } : null,
+    ].filter((k): k is Kachel => !!k);
+
+    return {
+      id: m.id,
+      nummer: i + 1,
+      ueberzeile: m.ueberzeile,
+      name: m.name,
+      status: m.status,
+      zeitraum: m.von && m.bis ? zeitraumPunkt(m.von, m.bis) : null,
+      ziel: m.ueberzeile === "Abschluss",
+      kacheln,
+      kompetenzenHref: imModul.length > 0 ? `/kompetenzen?modul=${m.id}${nowZusatz}` : null,
+      wochen: panelWochen(
+        groups.filter((g) => g.modulId === m.id),
+        imZeitraum,
+        heute,
+        jetzt,
+        m.status === "aktuell"
+      ),
+    };
+  });
+
+  // Beim Öffnen ist das Modul aus der Adresse aufgeklappt, sonst das aktuelle;
+  // nach Programmende das letzte, vor dem Start das erste (Brief 2.3, SR-111;
+  // wie uebungsModulIndex, SR-108).
+  const startId =
+    wegModule.find((m) => m.id === modulParam)?.id ??
+    wegModule.find((m) => m.status === "aktuell")?.id ??
+    (wegModule.length > 0 && wegModule.every((m) => m.status === "abgeschlossen") ? wegModule.at(-1)?.id : wegModule[0]?.id) ??
+    null;
+  // &inhalte=1 nur für ein Modul aus der Adresse, nicht für ein ersatzweise gewähltes.
+  const inhalteOffen = inhalte === "1" && wegModule.some((m) => m.id === modulParam);
 
   // Brief 2.2, angepasst (Geschäftsführung 2026-10-11): "Start {Datum} · Ende {Datum} · {n} Module".
   // Ende: Kohorte, sonst Ende des letzten geplanten Moduls; Fehlendes weglassen.
@@ -125,10 +142,6 @@ export default async function ProgrammPage({
     ende ? `Ende ${datumPunkt(ende)}` : null,
     anzahl ? `${anzahl} ${anzahl === 1 ? "Modul" : "Module"}` : null,
   ].filter(Boolean);
-
-  const wochen = gewaehltesModul ? groups.filter((g) => g.modulId === gewaehltesModul.id) : [];
-  // Sprachtrainer (SR-101): Wörter der Warm-ups im Stundenplan des Moduls; nur die Zahl, ohne Bildlinks.
-  const sprachtrainerWoerter = (await getSprachtrainerVokabeln(plan, false)).length;
 
   return (
     <div data-breit className="flex flex-col gap-10 text-ink">
@@ -145,39 +158,13 @@ export default async function ProgrammPage({
         {kopfZeile.length > 0 && <span className="text-[15px] text-ink-muted">{kopfZeile.join(" · ")}</span>}
       </section>
 
-      {pfad.length > 0 ? (
-        <ModulPfad module={pfad} gewaehltId={gewaehlt?.id ?? null} href={(id) => `/content?modul=${id}&inhalte=1${nowZusatz}`} />
+      {wegModule.length > 0 ? (
+        <WegListe module={wegModule} startId={startId} inhalteOffen={inhalteOffen} />
       ) : (
         <p className="text-sm text-ink-muted">Die Module deines Programms werden gerade eingerichtet.</p>
       )}
 
-      {/* Tracking über die volle Breite, darunter Kohorte und Ansprechpersonen
-          als zwei gleich hohe Karten; mobil untereinander (Geschäftsführung 2026-10-11). */}
-      <div className="flex flex-col gap-6">
-        {gewaehlt && (
-          <TrackingKarte
-            ueberzeile={gewaehlt.ueberzeile}
-            zeitraum={gewaehlt.zeitraum}
-            name={gewaehlt.name}
-            status={gewaehlt.status}
-            kacheln={kacheln}
-            inhalte={
-              <InhaltePanel
-                ueberzeile={gewaehlt.ueberzeile}
-                zeitraum={gewaehlt.zeitraum}
-                name={gewaehlt.name}
-                status={gewaehlt.status}
-                wochen={panelWochen(wochen, plan, heute, jetzt, gewaehlt.status === "aktuell")}
-                // Neue Kennung je Aufruf mit &inhalte=1 (Klick auf eine Modulkarte).
-                oeffnen={inhalte === "1" ? randomUUID() : null}
-              />
-            }
-            kompetenzenHref={imModul.length > 0 ? `/kompetenzen?modul=${gewaehlt.id}${nowZusatz}` : null}
-            sprachtrainer={sprachtrainerWoerter > 0 ? <SprachtrainerStreifen modulId={gewaehlt.id} woerter={sprachtrainerWoerter} /> : null}
-          />
-        )}
-        <KohorteKarten kohortenName={learner.cohortName} mitglieder={mitglieder} trainer={[...trainer.values()]} />
-      </div>
+      <MitWemDuLernst kohortenName={learner.cohortName} mitglieder={mitglieder} trainer={[...trainer.values()]} chat={chatKarte} />
     </div>
   );
 }

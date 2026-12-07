@@ -8,12 +8,15 @@ import { gemischt } from "@/lib/sprachtrainer";
 import { KARTEN_START, kartenSchritt, type KartenAktion, type KartenZustand } from "@/lib/warmup-karten";
 import { cn } from "@/lib/utils";
 
+import { heuteErledigt } from "./actions";
+
 // Sprachtrainer (SR-101): freies Üben mit den Flashcards der Auswahl. Die
 // Reihenfolge kommt schon gemischt vom Server; „Neu mischen“ mischt im Browser
-// und beginnt von vorn. Nichts wird gespeichert und nichts gemeldet (kein
-// „erledigt“, kein Lernstand, keine competency_evidence).
+// und beginnt von vorn. Gespeichert wird nur „erledigt“ für die Warm-ups des
+// Tages, wenn im Reiter „Heute“ die letzte Karte erreicht ist (SR-110,
+// `erledigtWarmups`); kein Lernstand, keine competency_evidence.
 
-export function TrainerKarten({ karten }: { karten: FlashcardInhalt[] }) {
+export function TrainerKarten({ karten, erledigtWarmups = [] }: { karten: FlashcardInhalt[]; erledigtWarmups?: string[] }) {
   const [reihe, setReihe] = useState(karten);
   const anzahl = reihe.length;
   const [zustand, aktion] = useReducer((z: KartenZustand, a: KartenAktion) => kartenSchritt(z, a, anzahl), KARTEN_START);
@@ -27,6 +30,15 @@ export function TrainerKarten({ karten }: { karten: FlashcardInhalt[] }) {
     }
     kopf.current?.focus();
   }, [zustand.nr, zustand.fertig, reihe]);
+
+  // Beim ersten Erreichen des Abschlusses „erledigt“ speichern; die Datenbank ignoriert Wiederholungen.
+  const gemeldet = useRef(false);
+  useEffect(() => {
+    if (zustand.fertig && !gemeldet.current && erledigtWarmups.length > 0) {
+      gemeldet.current = true;
+      void heuteErledigt(erledigtWarmups);
+    }
+  }, [zustand.fertig, erledigtWarmups]);
 
   function neuMischen() {
     setReihe((r) => gemischt(r));

@@ -18,7 +18,7 @@ export const SEKUNDAER = cn(
   FOKUS
 );
 export const ICON_BUTTON = cn(
-  "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent [&_svg]:size-[17px]",
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent [&_svg]:size-[17px]",
   FOKUS
 );
 /** Inhalt einer Phase: weiße Karte wie auf den anderen Seiten. */

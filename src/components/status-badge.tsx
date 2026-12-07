@@ -80,7 +80,7 @@ const UNIT_PROGRESS_STATUS: Record<
   offen: { label: "Offen", icon: CircleDashed, variant: "outline" },
   "in Bearbeitung": { label: "In Bearbeitung", icon: Clock, variant: "info" },
   abgeschlossen: {
-    label: "Abgeschlossen",
+    label: "Erledigt",
     icon: CheckCircle2,
     variant: "success",
   },
@@ -102,7 +102,7 @@ const STEP_STATUS: Record<
 > = {
   offen: { label: "Offen", icon: CircleDashed, variant: "outline" },
   "in Prüfung": { label: "In Prüfung", icon: Clock, variant: "info" },
-  abgeschlossen: { label: "Abgeschlossen", icon: CheckCircle2, variant: "success" },
+  abgeschlossen: { label: "Erledigt", icon: CheckCircle2, variant: "success" },
   abgelehnt: { label: "Abgelehnt", icon: ThumbsDown, variant: "warning" },
 };
 

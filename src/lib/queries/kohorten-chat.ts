@@ -1,5 +1,5 @@
 import type { ChatKanal } from "@/lib/database.types";
-import { KANAELE, keineReaktionen, NACHRICHTEN_LIMIT, reaktionenJeNachricht, type ReaktionSumme } from "@/lib/kohorten-chat";
+import { chatKarteAb, KANAELE, keineReaktionen, NACHRICHTEN_LIMIT, reaktionenJeNachricht, vorZeit, type ReaktionSumme } from "@/lib/kohorten-chat";
 import { createClient } from "@/lib/supabase/server";
 
 // Kohorten-Chat (SR-83, Migration 0050; SR-106, 0078: Reaktionen als Summen,
@@ -165,6 +165,66 @@ export async function getChatStand(
   };
 }
 
+export type ChatKarteNachricht = {
+  id: string;
+  /** "vor 12 Min." */
+  vor: string;
+  name: string | null;
+  text: string;
+  personId: string | null;
+};
+
+/** SR-113: Was die Karte "Mit wem du lernst" aus dem Chat zeigt; null = Chat für die Kohorte aus. */
+export type ChatKarte = {
+  /** Neueste ungelesene Nachricht im Treffpunkt, nicht von mir, höchstens 24 Stunden alt */
+  neu: ChatKarteNachricht | null;
+  /** Neueste ungelesene Ankündigung, höchstens 7 Tage alt */
+  ankuendigung: ChatKarteNachricht | null;
+  /** Darf die Person im Treffpunkt schreiben? Sonst keine Einstiege zum Schreiben. */
+  darfSchreiben: boolean;
+};
+
+/**
+ * SR-113: Einstiege in den Chat auf der Programmseite. Liest mit der Session
+ * der Person (RLS wie SR-83): Lesestand je Kanal aus chat_gelesen, dann je
+ * Kanal höchstens eine Nachricht. Fünf kleine Abfragen (zwei Rechte-Prüfungen,
+ * Lesestand, zwei Nachrichten), parallel in zwei Runden.
+ */
+export async function getChatKarte(learner: { personId: string; cohortId: string }): Promise<ChatKarte | null> {
+  const supabase = await createClient();
+  const { cohortId, personId } = learner;
+
+  // Ohne Leserecht liefert RLS ohnehin nichts; darum alles parallel.
+  const [{ data: darfLesen }, { data: darfSchreiben }, { data: gelesen }] = await Promise.all([
+    supabase.rpc("fn_chat_darf_lesen", { p_cohort_id: cohortId }),
+    supabase.rpc("fn_chat_darf_schreiben", { p_cohort_id: cohortId, p_kanal: "treffpunkt" }),
+    supabase.from("chat_gelesen").select("kanal, gelesen_bis").eq("person_id", personId).eq("cohort_id", cohortId),
+  ]);
+  if (darfLesen !== true) return null;
+  const gelesenBis = new Map((gelesen ?? []).map((g) => [g.kanal, g.gelesen_bis]));
+  // Absoluter Zeitpunkt (Vergleich mit timestamptz), darum nicht über
+  // src/lib/date.ts; das simulierte ?now= der Seite gilt hier nicht.
+  const jetzt = Date.now();
+
+  const neueste = (kanal: ChatKanal, stunden: number) =>
+    supabase
+      .from("chat_nachricht")
+      .select("id, created_at, person_id, autor_anzeigename, text")
+      .eq("cohort_id", cohortId)
+      .eq("kanal", kanal)
+      .is("geloescht_am", null)
+      .neq("person_id", personId)
+      .gt("created_at", chatKarteAb(gelesenBis.get(kanal) ?? null, jetzt, stunden))
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+  const [treffpunkt, ankuendigungen] = await Promise.all([neueste("treffpunkt", 24), neueste("ankuendigungen", 24 * 7)]);
+  const karte = (n: typeof treffpunkt.data): ChatKarteNachricht | null =>
+    n && n.text ? { id: n.id, vor: vorZeit(n.created_at, jetzt), name: n.autor_anzeigename, text: n.text, personId: n.person_id } : null;
+  return { neu: karte(treffpunkt.data), ankuendigung: karte(ankuendigungen.data), darfSchreiben: darfSchreiben === true };
+}
+
 /**
  * Kohorten, deren Chat die angemeldete Trainer:in moderiert (Termin in der
  * Kohorte, kohorte_moderation oder AfCJ admin) und die freigeschaltet sind.
@@ -179,40 +239,4 @@ export async function chatKohortenFuerTrainer(): Promise<{ id: string; name: str
     })
   );
   return geprueft.filter((k): k is { id: string; name: string } => k !== null);
-}
-
-export type ChatHomeKarte = {
-  /** Angeheftete, sonst neueste Ankündigung; null, wenn es keine gibt */
-  ankuendigung: { name: string | null; text: string; zeit: string; angeheftet: boolean } | null;
-  /** Ungelesene Nachrichten im Treffpunkt */
-  neuImTreffpunkt: number;
-};
-
-/**
- * Home-Karte zum Kohorten-Chat (SR-106): nur bei freigeschaltetem Chat, den
- * die Person lesen darf (sonst null, dann keine Karte).
- */
-export async function getChatHomeKarte(cohortId: string): Promise<ChatHomeKarte | null> {
-  const supabase = await createClient();
-  const { data: darfLesen } = await supabase.rpc("fn_chat_darf_lesen", { p_cohort_id: cohortId });
-  if (darfLesen !== true) return null;
-
-  const ankuendigungen = () =>
-    supabase
-      .from("chat_nachricht")
-      .select("autor_anzeigename, text, created_at, angeheftet_am")
-      .eq("cohort_id", cohortId)
-      .eq("kanal", "ankuendigungen")
-      .is("geloescht_am", null);
-  const [angeheftet, neueste, ungelesen] = await Promise.all([
-    ankuendigungen().not("angeheftet_am", "is", null).maybeSingle(),
-    ankuendigungen().order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.rpc("fn_chat_ungelesen", { p_cohort_id: cohortId }),
-  ]);
-  const a = angeheftet.data ?? neueste.data;
-  return {
-    ankuendigung:
-      a && a.text ? { name: a.autor_anzeigename, text: a.text, zeit: a.created_at, angeheftet: a.angeheftet_am !== null } : null,
-    neuImTreffpunkt: (ungelesen.data ?? []).find((u) => u.kanal === "treffpunkt")?.anzahl ?? 0,
-  };
 }

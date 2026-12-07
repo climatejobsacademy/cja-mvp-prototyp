@@ -167,7 +167,7 @@ export default async function LessonPage({
       {lesson.contentType === "scorm" && nativKurs && (
         // Kein Umschalt-Link für Lernende (Geschäftsführung 2026-10-17); das Team erreicht
         // den SCORM-Player zum Vergleich über ?ansicht=scorm.
-        <NativeLektion lessonId={lesson.id} kurs={nativKurs} done={done} gespeichert={lesson.lernStand} vokabeln={vokabeln} />
+        <NativeLektion lessonId={lesson.id} kurs={nativKurs} done={done} gespeichert={lesson.lernStand} vokabeln={vokabeln} mitPruefung={!!pruefung} />
       )}
 
       {lesson.contentType === "scorm" && !nativKurs && (lesson.scorm || !pruefung) && (

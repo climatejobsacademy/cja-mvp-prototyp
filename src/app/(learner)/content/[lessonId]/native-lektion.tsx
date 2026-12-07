@@ -17,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Pause, PartyPopper, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
@@ -45,7 +46,7 @@ import { markLessonComplete } from "./actions";
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const PRIMAER = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-[15px] font-bold text-on-lime transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white transition-[background-color] hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
   FOKUS
 );
 const ZURUECK = cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-ink-muted hover:text-ink disabled:invisible", FOKUS);
@@ -76,10 +77,13 @@ export function NativeLektion({
   done,
   gespeichert,
   vokabeln = [],
+  mitPruefung = false,
 }: {
   lessonId: string;
   kurs: Lernkurs;
   done: boolean;
+  /** Hat die Lektion Prüfungsfragen (SR-105)? Bestimmt den Knopf am Lektionsende (SR-85). */
+  mitPruefung?: boolean;
   /** unit_progress.stand (ungeprüft) */
   gespeichert: unknown;
   /** Vokabelklick (SR-24): Fachwörter des Moduls, leer = keine Markierung */
@@ -93,7 +97,7 @@ export function NativeLektion({
   if (!imBrowser) return <p className="text-sm text-ink-muted">Lektion wird geladen …</p>;
   const form = kurs.kapitel.map((k) => k.schritte.length);
   const start = done ? null : neuererStand(standPruefen(gespeichert, form), standPruefen(lokalLesen(lessonId), form));
-  return <LektionAblauf lessonId={lessonId} kurs={kurs} done={done} start={start} vokabeln={vokabeln} />;
+  return <LektionAblauf lessonId={lessonId} kurs={kurs} done={done} start={start} vokabeln={vokabeln} mitPruefung={mitPruefung} />;
 }
 
 function LektionAblauf({
@@ -102,12 +106,14 @@ function LektionAblauf({
   done,
   start,
   vokabeln,
+  mitPruefung,
 }: {
   lessonId: string;
   kurs: Lernkurs;
   done: boolean;
   start: LernStand | null;
   vokabeln: Vokabel[];
+  mitPruefung: boolean;
 }) {
   // Vokabelklick (SR-24): ein Suchmuster für die ganze Lektion, ein Fenster.
   const suche = useMemo(() => sucheAus(vokabeln), [vokabeln]);
@@ -253,7 +259,7 @@ function LektionAblauf({
                   type="button"
                   onClick={() => zuKapitel(i)}
                   aria-current={i === kap ? "step" : undefined}
-                  aria-label={`Kapitel ${i + 1}: ${k.titel}${fertig ? " (geschafft)" : ""}`}
+                  aria-label={`Kapitel ${i + 1}: ${k.titel}${fertig ? " (erledigt)" : ""}`}
                   title={k.titel}
                   className={cn("block h-2 w-full rounded-full", fertig ? "bg-progress" : i === kap ? "bg-lime" : "bg-progress-track", FOKUS)}
                 />
@@ -264,7 +270,7 @@ function LektionAblauf({
       </div>
 
       {ansicht === "geschafft" ? (
-        <Geschafft titel={kurs.titel} kapitel={kurs.kapitel.length} fehler={abschlussFehler} speichert={speichert} onNochmal={abschliessen} />
+        <Geschafft titel={kurs.titel} kapitel={kurs.kapitel.length} fehler={abschlussFehler} speichert={speichert} onNochmal={abschliessen} mitPruefung={mitPruefung} />
       ) : ansicht === "kapitel-geschafft" ? (
         <section className={cn("flex flex-col items-center gap-5 rounded-karte bg-card px-5 py-10 text-center text-ink shadow-card", EIN)} aria-live="polite">
           <span className="flex size-16 items-center justify-center rounded-full bg-lime text-on-lime shadow-glow-charge">
@@ -627,10 +633,10 @@ function Sortieren({ b, schrittId, geloest, onGeloest, pruefRef }: { b: Extract<
             <span className="min-w-0 flex-1">{b.elemente[x]}</span>
             {!fertig && (
               <span className="flex flex-none gap-1">
-                <button type="button" onClick={() => schieben(pos, -1)} disabled={pos === 0} aria-label={`„${b.elemente[x]}“ nach oben`} className={cn("inline-flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
+                <button type="button" onClick={() => schieben(pos, -1)} disabled={pos === 0} aria-label={`„${b.elemente[x]}“ nach oben`} className={cn("inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
                   <ArrowUp className="size-4" aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => schieben(pos, 1)} disabled={pos === reihe.length - 1} aria-label={`„${b.elemente[x]}“ nach unten`} className={cn("inline-flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
+                <button type="button" onClick={() => schieben(pos, 1)} disabled={pos === reihe.length - 1} aria-label={`„${b.elemente[x]}“ nach unten`} className={cn("inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
                   <ArrowDown className="size-4" aria-hidden="true" />
                 </button>
               </span>
@@ -796,7 +802,7 @@ function Hotspot({ b, medium }: { b: Extract<Baustein, { art: "hotspot" }>; medi
             <div className="min-w-0 flex-1">
               <HtmlInhalt knoten={b.punkte[offen].inhalt} klein />
             </div>
-            <button type="button" onClick={() => setOffen(null)} aria-label="Schließen" className={cn("flex size-8 flex-none items-center justify-center rounded-full hover:bg-white", FOKUS)}>
+            <button type="button" onClick={() => setOffen(null)} aria-label="Schließen" className={cn("flex size-11 flex-none items-center justify-center rounded-full hover:bg-white", FOKUS)}>
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
@@ -812,12 +818,14 @@ function Geschafft({
   fehler,
   speichert,
   onNochmal,
+  mitPruefung,
 }: {
   titel: string;
   kapitel: number;
   fehler: boolean;
   speichert: boolean;
   onNochmal: () => void;
+  mitPruefung: boolean;
 }) {
   return (
     <section className={cn("flex flex-col items-center gap-5 rounded-karte bg-card px-5 py-10 text-center text-ink shadow-card", EIN)} aria-live="polite">
@@ -827,7 +835,7 @@ function Geschafft({
       <div className="flex flex-col gap-1.5">
         <h2 className="font-heading text-[36px] leading-none md:text-[44px]">Geschafft!</h2>
         <p className="text-[15px] text-ink-muted">
-          {titel} – alle {kapitel} Kapitel abgeschlossen.
+          {titel} – alle {kapitel} Kapitel erledigt.
         </p>
       </div>
       {fehler && (
@@ -838,6 +846,26 @@ function Geschafft({
           </button>
         </div>
       )}
+      {/* SR-85, ergänzt 07.12.2026: genau ein Weg weiter, keine Sackgasse. */}
+      {!fehler &&
+        !speichert &&
+        (mitPruefung ? (
+          <button
+            type="button"
+            className={PRIMAER}
+            onClick={() => {
+              const kopf = document.getElementById("pruefung-titel");
+              kopf?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+              kopf?.focus({ preventScroll: true });
+            }}
+          >
+            Weiter zu den Prüfungsfragen <ArrowDown aria-hidden="true" />
+          </button>
+        ) : (
+          <Link href="/content" className={PRIMAER}>
+            Zurück zum Programm <ArrowRight aria-hidden="true" />
+          </Link>
+        ))}
     </section>
   );
 }
@@ -966,7 +994,7 @@ function AudioKnopf({ src, className }: { src: string; className?: string }) {
       aria-label={spielt ? "Vorlesen anhalten" : "Vorlesen"}
       title={spielt ? "Anhalten" : "Vorlesen"}
       className={cn(
-        "inline-flex size-10 flex-none items-center justify-center rounded-full bg-white text-self shadow-card outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
+        "inline-flex size-11 flex-none items-center justify-center rounded-full bg-white text-self shadow-card outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
         spielt && "bg-self text-white hover:bg-self",
         className
       )}

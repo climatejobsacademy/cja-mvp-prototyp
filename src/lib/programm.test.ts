@@ -6,6 +6,8 @@ import { test } from "node:test";
 import {
   aktuellerModulIndex,
   datumPunkt,
+  erledigtZeile,
+  uebungsModulIndex,
   modulStatus,
   waehleModul,
   zeitraumPunkt,
@@ -72,4 +74,25 @@ test("waehleModul: Adresse, dann Kompetenz (aktuelles Modul bevorzugt), dann akt
   assert.equal(waehleModul(m, "m2", "unbekannt", undefined)?.id, "m2");
   assert.equal(waehleModul(m, null, undefined, "k9")?.id, "m1");
   assert.equal(waehleModul([], null, undefined, undefined), null);
+});
+
+test("SR-108 uebungsModulIndex: aktuelles Modul, nach Programmende das letzte geplante", () => {
+  const m = [
+    { von: "2026-10-01", bis: "2026-10-10" },
+    { von: "2026-10-11", bis: "2026-10-20" },
+    { von: null, bis: null },
+  ];
+  assert.equal(uebungsModulIndex(m, "2026-09-01"), 0);
+  assert.equal(uebungsModulIndex(m, "2026-10-15"), 1);
+  assert.equal(uebungsModulIndex(m, "2026-11-01"), 1);
+  assert.equal(uebungsModulIndex([], "2026-11-01"), -1);
+  assert.equal(uebungsModulIndex([{ von: null, bis: null }], "2026-11-01"), -1);
+});
+
+test("erledigtZeile: Module zusammengefasst, sonst vollständige Überzeilen", () => {
+  assert.equal(erledigtZeile(["Modul I"]), "Modul I");
+  assert.equal(erledigtZeile(["Modul I", "Modul II"]), "Modul I und II");
+  assert.equal(erledigtZeile(["Modul I", "Modul II", "Modul III"]), "Modul I, II und III");
+  assert.equal(erledigtZeile(["Modul I", "Abschluss"]), "Modul I und Abschluss");
+  assert.equal(erledigtZeile([]), "");
 });

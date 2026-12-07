@@ -382,6 +382,18 @@ type ChatNachrichtRow = {
   angeheftet_am: string | null;
 };
 
+// Lesestand je Person, Kohorte und Kanal (0050, SR-83): lesen nur die eigene
+// Zeile (chat_gelesen_eigene), schreiben nur über fn_chat_gelesen_setzen.
+type ChatGelesenRow = Flatten<
+  Timestamps & {
+    id: string;
+    person_id: string;
+    cohort_id: string;
+    kanal: ChatKanal;
+    gelesen_bis: string;
+  }
+>;
+
 // Reaktionen (0078, SR-106): Lernende lesen nur die eigenen Zeilen, Summen über
 // fn_chat_reaktionen; schreiben nur über fn_chat_reagieren.
 export type ChatReaktionArt = "daumen" | "danke" | "ich_auch";
@@ -948,6 +960,7 @@ export type Database = {
         Record<string, never>
       >;
       chat_reaktion: Table<ChatReaktionRow, Record<string, never>, Record<string, never>>;
+      chat_gelesen: Table<ChatGelesenRow, Record<string, never>, Record<string, never>>;
       lesson_resource: Table<
         LessonResourceRow,
         Flatten<
