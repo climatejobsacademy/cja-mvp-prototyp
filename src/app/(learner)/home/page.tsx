@@ -130,8 +130,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute, true),
     ]);
     const rueckblick = wochenrueckblick(plan, heute);
-    // SR-109: Einladung nur, wenn die Woche Wörter hat (ohne Bildlinks, nur die Zahl zählt).
-    const wochenWoerter = modul ? (await getSprachtrainerWoerter(plan, heute, false)).vokabeln.length : 0;
+    // SR-109: Einladung nur, wenn die Woche Wörter des aktuellen Moduls hat -- wie
+    // der Reiter „Diese Woche“ (ohne Bildlinks, nur die Zahl zählt).
+    const imModul = modul ? plan.filter((t) => (!modul.von || t.datum >= modul.von) && (!modul.bis || t.datum <= modul.bis)) : [];
+    const wochenWoerter = imModul.length > 0 ? (await getSprachtrainerWoerter(imModul, heute, false)).vokabeln.length : 0;
     // SR-93: Am Wochenende zuerst offene Selbstlern-Lektionen der vorangegangenen Woche.
     const wochenende = istWochenende(heute);
     const offenAusDerWoche =
