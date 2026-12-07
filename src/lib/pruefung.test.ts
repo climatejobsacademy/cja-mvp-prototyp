@@ -8,14 +8,18 @@ import {
   ANERKENNUNG_DRANGEBLIEBEN,
   ANERKENNUNG_ERSTER,
   bestanden,
+  bildPfade,
   durchgangText,
   ergebnisFest,
   ersteOffene,
+  frageAus,
   gesamtstand,
   mindestRichtig,
+  optionName,
   prozent,
   rueckmeldung,
   type Durchgang,
+  type FrageZeile,
   // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 } from "./pruefung.ts";
 
@@ -106,6 +110,7 @@ test("SR-105: Fortsetzen bei der ersten offenen Frage", () => {
     id: `f${position}`,
     rechnen: false,
     text: "?",
+    bild: null,
     optionen: [],
     antwort: beantwortet
       ? { gewaehlt: 1, richtig: true, richtigeOption: 1, erklaerungRichtig: "", erklaerungGewaehlt: null, loesungsweg: null, quelle: null }
@@ -114,4 +119,66 @@ test("SR-105: Fortsetzen bei der ersten offenen Frage", () => {
   assert.equal(ersteOffene([f(1, true), f(2, false), f(3, false)]), 1);
   assert.equal(ersteOffene([f(1, true), f(2, true)]), 2);
   assert.equal(ersteOffene([]), 0);
+});
+
+test("SR-105: Bild zur Frage mit signiertem Link aus pruefungen/<programm>/, ohne Link kein Bild; fünf Optionen", () => {
+  const zeile = (frage_id: string, bild: string | null, extra: Partial<FrageZeile> = {}): FrageZeile => ({
+    position: 1,
+    frage_id,
+    fragetyp: "anwendung",
+    fragetext: "Welche Schaltung zeigt das Bild?",
+    optionen: [1, 2, 3, 4, 5].map((nr) => ({ nr, text: `O${nr}` })),
+    gewaehlte_option: null,
+    richtig: null,
+    richtige_option: null,
+    erklaerung_richtig: null,
+    erklaerung_gewaehlt: null,
+    loesungsweg: null,
+    quelle: null,
+    programme_id: "P1",
+    bild,
+    bild_alt: bild ? "Ein Schaltplan" : null,
+    bild_quelle: bild ? "Grafik: Team" : null,
+    ...extra,
+  });
+  const zeilen = [zeile("a", "plan.png"), zeile("b", "plan.png"), zeile("c", null), zeile("d", "fehlt.png")];
+  assert.deepEqual(bildPfade(zeilen), ["pruefungen/P1/plan.png", "pruefungen/P1/fehlt.png"]);
+  const links = new Map([["pruefungen/P1/plan.png", "https://signiert/plan"]]);
+  const [a, , c, d] = zeilen.map((z) => frageAus(z, links));
+  assert.deepEqual(a.bild, { url: "https://signiert/plan", alt: "Ein Schaltplan", quelle: "Grafik: Team" });
+  assert.equal(a.optionen.length, 5);
+  assert.equal(c.bild, null);
+  assert.equal(d.bild, null);
+});
+
+test("SR-105: Bilder in Antwortoptionen mit signiertem Link; Option nur mit Bild heißt wie ihre Bildbeschreibung", () => {
+  const zeile: FrageZeile = {
+    position: 1,
+    frage_id: "f",
+    fragetyp: "anwendung",
+    fragetext: "Welches Schaltzeichen zeigt ein Schütz?",
+    optionen: [
+      { nr: 2, text: "", bild: "zeichen-b.png", bild_alt: "Schaltzeichen B", bild_quelle: "Grafik: Team" },
+      { nr: 1, text: "Text A", bild: null, bild_alt: null, bild_quelle: null },
+      { nr: 3, text: "", bild: "fehlt.png", bild_alt: "Schaltzeichen C", bild_quelle: null },
+    ],
+    gewaehlte_option: null,
+    richtig: null,
+    richtige_option: null,
+    erklaerung_richtig: null,
+    erklaerung_gewaehlt: null,
+    loesungsweg: null,
+    quelle: null,
+    programme_id: "P1",
+    bild: null,
+    bild_alt: null,
+    bild_quelle: null,
+  };
+  assert.deepEqual(bildPfade([zeile]), ["pruefungen/P1/zeichen-b.png", "pruefungen/P1/fehlt.png"]);
+  const f = frageAus(zeile, new Map([["pruefungen/P1/zeichen-b.png", "https://signiert/b"]]));
+  assert.deepEqual(f.optionen[0], { nr: 2, text: "", bild: { url: "https://signiert/b", alt: "Schaltzeichen B", quelle: "Grafik: Team" } });
+  assert.equal(optionName(f.optionen[0]), "Schaltzeichen B");
+  assert.deepEqual(f.optionen[1], { nr: 1, text: "Text A", bild: null });
+  // Bild fehlt im Speicher: die Beschreibung bleibt als Text stehen
+  assert.deepEqual(f.optionen[2], { nr: 3, text: "Schaltzeichen C", bild: null });
 });
