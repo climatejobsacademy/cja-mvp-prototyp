@@ -42,7 +42,7 @@ export function LernhilfenLeiste({ woerterHref, chat }: { woerterHref: string | 
           <Link
             href={woerterHref}
             className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-4 text-[15px] font-bold whitespace-nowrap text-on-lime hover:brightness-95",
+              "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-[15px] font-bold whitespace-nowrap text-ink hover:bg-subtle",
               FOKUS
             )}
           >

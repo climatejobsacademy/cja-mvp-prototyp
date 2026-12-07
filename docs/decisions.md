@@ -729,6 +729,19 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 **Folge:** SR-13 nennt den Zustand „geschafft“; gemeint ist derselbe Zustand, sichtbar heißt er „Erledigt“. Der Unterlagen-Chip im Stundenplan-Block bleibt 36 px hoch, weil der Block bei kurzen Terminen sonst abschneidet; der ganze Block ist zusätzlich Tippfläche. Nicht geändert, weil bewusst so: Radien im Quiz, H1-Größen, Hilfe-Nummernkreise, Praxis-H1, Abschlusstitel im Sprachtrainer.
 
+### 2026-12-07 – Einheitlichkeit Paket 2: ein Hauptknopf je Ort, Rückfrage im Chat, Kompetenz-Panel
+
+**Kontext:** Nach Paket 1 blieben Stellen, an denen mehrere Knöpfe gleich laut waren, ein Browser-Dialog im Chat und ein Panel im alten Look.
+
+**Entscheidung:**
+- Home: Lime nur für den Knopf der Fokus-Karte (der nächste Schritt). „Üben“ bei „Wörter von heute“ und „Wörter dieser Woche“ ist lila; „Wörter üben“ in der Lernhilfen-Leiste ist überall ein weißer Knopf mit Rand (Nebenweg).
+- Lektion: „Weiter“, „Kapitel weiter“ und die Knöpfe der Prüfungsfragen sind lila (Hauptknopf); „Herunterladen“ in den Unterlagen ist weiß mit Rand.
+- Lektionsende (SR-85, ergänzt): „Geschafft!“ mit genau einem Knopf, „Weiter zu den Prüfungsfragen“ (springt zum Abschnitt und setzt den Fokus auf dessen Überschrift) oder „Zurück zum Programm“.
+- Chat: Löschen und Melden fragen direkt an der Nachricht nach („Wirklich löschen?“ / „Dem Team melden?“ mit Bestätigen und Abbrechen, Esc bricht ab) statt mit `window.confirm`.
+- Kompetenz-Panel im Look des Inhalte-Panels: lila Kopf mit Überzeile, Name, weißem Balken und „x von y Kompetenzschritten erreicht“; der Fortschrittsring im Panel entfällt und mit ihm der Glow „heute dran“; „heute“ steht weiter an den Kompetenzschritten. Der Knopf auf der Modulkarte führt weiter direkt zur Kompetenzseite.
+
+**Folge:** Die Lernhilfen-Leiste als Ganzes wird mit Design noch einmal angeschaut; die Farbe ist jetzt schon angeglichen.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

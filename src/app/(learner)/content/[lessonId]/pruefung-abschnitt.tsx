@@ -30,7 +30,7 @@ import { pruefungAntworten, pruefungStarten } from "./pruefung-actions";
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const PRIMAER = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-lime px-5 text-[15px] font-bold text-on-lime transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
+  "inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-brand px-5 text-[15px] font-bold text-white transition-[background-color] hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
   FOKUS
 );
 const FLAECHE = "flex flex-col gap-5 rounded-zeile bg-self-tint p-5 md:p-6";
@@ -79,7 +79,7 @@ export function PruefungAbschnitt({ lessonId, stand }: { lessonId: string; stand
 
   return (
     <section aria-labelledby="pruefung-titel" className="flex flex-col gap-3">
-      <h2 id="pruefung-titel" className="flex items-center gap-2 font-heading text-[22px] text-ink">
+      <h2 id="pruefung-titel" tabIndex={-1} className="flex scroll-mt-24 items-center gap-2 font-heading text-[22px] text-ink outline-none">
         <ClipboardCheck className="size-5 text-self" aria-hidden="true" />
         Prüfungsfragen
       </h2>
