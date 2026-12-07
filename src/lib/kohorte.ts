@@ -1,7 +1,7 @@
 // Kohortensicht (SR-30, 0034): reine Texthilfen ohne Datenbank, getestet in
-// src/lib/kohorte.test.ts.
+// src/lib/kohorte.test.ts. Genutzt von der Karte "Mit wem du lernst" (SR-112).
 
-/** Wie viele Avatare die Karte "Deine Kohorte" zeigt; der Rest steht als "+n". */
+/** Wie viele Avatare die Karte "Mit wem du lernst" zeigt; der Rest steht als "+n". */
 export const KOHORTE_AVATARE_MAX = 5;
 
 /** "5 Lernende" -- inklusive der eigenen Person; eine allein: "Du bist allein in deiner Kohorte". */

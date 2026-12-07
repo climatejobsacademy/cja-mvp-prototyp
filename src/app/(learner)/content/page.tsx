@@ -11,18 +11,20 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { getStundenplan } from "@/lib/queries/stundenplan";
 import { getMeineKohorte } from "@/lib/queries/kohorte";
 import { getMeineTrainer } from "@/lib/queries/trainer";
+import { getChatKarte } from "@/lib/queries/kohorten-chat";
 import { parseNowParameter } from "@/lib/stundenplan";
 
 import { tagErledigt, tagZaehlt } from "../schedule/plan-bausteine";
 import { planModell } from "../schedule/plan-modell";
 
-import { KohorteKarten } from "./kohorte-karten";
+import { MitWemDuLernst } from "./mit-wem-du-lernst";
 import { WegListe, type Kachel, type WegModul } from "./weg-liste";
 
-// Programmseite (docs/design_handoff_programm_v8; SR-14, SR-59, SR-111):
+// Programmseite (docs/design_handoff_programm_v8; SR-14, SR-59, SR-111 bis SR-113):
 // Überblick über das ganze Programm -- Kopf, "Dein Weg" als senkrechte Liste
 // mit dem aufgeklappten Modul (Kennzahlen, Kompetenzen, Inhalte im
-// Seitenpanel), darunter Kohorte und Ansprechpersonen. Den Sprachtrainer und
+// Seitenpanel), darunter "Mit wem du lernst" mit Gruppe, Trainer:innen und
+// Einstiegen in den Kohorten-Chat (SR-112, SR-113). Den Sprachtrainer und
 // den Chat erreichen Lernende über die Lernhilfen-Leiste (SR-107/108). Seit
 // Paket D auf der Modul-Ebene (0028): Module aus `modul`, Zeiträume aus dem
 // Stundenplan der Kohorte (fn_modul_zeitraum), Wochen über module.modul_id,
@@ -45,13 +47,14 @@ export default async function ProgrammPage({
   const jetzt = simuliert ?? jetztInBerlin();
   const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
 
-  const [modulListe, kohorte, groups, kompetenzen, trainer, mitglieder] = await Promise.all([
+  const [modulListe, kohorte, groups, kompetenzen, trainer, mitglieder, chatKarte] = await Promise.all([
     getModuleDerKohorte(learner.programmeId, learner.cohortId, heute),
     getKohortenZeitraum(learner.cohortId),
     getContentLibrary(learner.programmeId, learner.personId),
     getKompetenzFortschritt(learner.personId, learner.programmeId),
     getMeineTrainer(),
     getMeineKohorte(),
+    getChatKarte(learner),
   ]);
 
   // Ein Stundenplan über alle geplanten Module statt einer Abfrage je Modul.
@@ -161,7 +164,7 @@ export default async function ProgrammPage({
         <p className="text-sm text-ink-muted">Die Module deines Programms werden gerade eingerichtet.</p>
       )}
 
-      <KohorteKarten kohortenName={learner.cohortName} mitglieder={mitglieder} trainer={[...trainer.values()]} />
+      <MitWemDuLernst kohortenName={learner.cohortName} mitglieder={mitglieder} trainer={[...trainer.values()]} chat={chatKarte} />
     </div>
   );
 }

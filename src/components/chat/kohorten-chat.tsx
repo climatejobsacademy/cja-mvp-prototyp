@@ -23,6 +23,7 @@ import {
   anfang,
   CHAT_OEFFNEN_EREIGNIS,
   istKanal,
+  type ChatOeffnenWunsch,
   kuerzel,
   NACHRICHT_MAX,
   REAKTIONEN,
@@ -223,24 +224,51 @@ export function KohortenChat({
     };
   }, [offen, kanal, neuLaden, trainer, kohorteId]);
 
-  // Home-Karte (SR-106) öffnet das Fenster, auf Wunsch gleich in einem Kanal.
+  // Leiste und Programmseite (SR-107, SR-113) öffnen das Fenster, auf Wunsch
+  // gleich in einem Kanal, bei einer Nachricht (als Antwort-Bezug) oder mit
+  // offenem Schreibfeld. Ausgeführt wird das, sobald die Nachrichten da sind.
+  const zielRef = useRef<ChatOeffnenWunsch | null>(null);
   useEffect(() => {
     const oeffnen = (e: Event) => {
-      const wunsch = (e as CustomEvent<{ kanal?: string }>).detail?.kanal;
+      const wunsch = (e as CustomEvent<ChatOeffnenWunsch | undefined>).detail;
+      const ziel = istKanal(wunsch?.kanal) ? wunsch!.kanal! : null;
+      zielRef.current = ziel && (wunsch?.nachrichtId || wunsch?.schreiben || wunsch?.antworten) ? wunsch! : null;
+      if (zielRef.current) {
+        // Alten Stand verwerfen und sofort neu laden: so gehört der nächste
+        // Stand sicher zum Zielkanal, auch wenn das Fenster schon offen war.
+        setStand((alt) => (alt ? { ...alt, nachrichten: null, angeheftet: null } : alt));
+        aktualisieren();
+      }
       setFehler(null);
       setAntwortAuf(null);
-      setKanal(istKanal(wunsch) ? wunsch : null);
+      setKanal(ziel);
       setOffen(true);
     };
     window.addEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
     return () => window.removeEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
-  }, []);
+  }, [aktualisieren]);
 
   // Ans Ende scrollen, wenn Nachrichten dazukommen.
   const anzahl = stand?.nachrichten?.length ?? 0;
   useEffect(() => {
     listeRef.current?.scrollTo({ top: listeRef.current.scrollHeight });
   }, [kanal, anzahl]);
+
+  // SR-113: gewünschte Nachricht zeigen bzw. als Antwort-Bezug setzen und das
+  // Schreibfeld fokussieren -- mit dem ersten frischen Stand nach dem Öffnen.
+  // Fehlt die Nachricht dort (gelöscht, zu alt), bleibt nur das Schreibfeld.
+  useEffect(() => {
+    const ziel = zielRef.current;
+    const nachrichten = stand?.nachrichten;
+    if (!ziel || !offen || !kanal || !nachrichten) return;
+    const n = ziel.nachrichtId ? nachrichten.find((x) => x.id === ziel.nachrichtId) : undefined;
+    zielRef.current = null;
+    requestAnimationFrame(() => {
+      if (n) document.getElementById(`chat-nachricht-${n.id}`)?.scrollIntoView({ block: "center" });
+      if (n && ziel.antworten && n.text !== null) setAntwortAuf({ id: n.id, name: n.name, text: n.text, eigene: n.eigene });
+      if (ziel.antworten || ziel.schreiben) eingabeRef.current?.focus();
+    });
+  }, [stand, offen, kanal]);
 
   // Esc schließt das Fenster (bzw. führt aus einem Kanal zurück zur Liste).
   useEffect(() => {

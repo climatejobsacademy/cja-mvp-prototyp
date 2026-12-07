@@ -696,9 +696,17 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 - **Entscheidung:** (Produkt-Lead, SR-111, Entwurf Design) „Dein Weg“ steht als senkrechte Liste mit Markern und Linie; erledigte Module sind zu einer Zeile zusammengefasst. Genau ein Modul ist aufgeklappt (beim Öffnen das aktuelle) und trägt die Kennzahlen und die Knöpfe „Kompetenzen im Modul“ (Hauptknopf) und „Inhalte ansehen“ (Seitenpanel). Die eigene Modul-Karte unter dem Weg, der Chip „Als Nächstes“, „Details“ und der Lime-Hut am Ende entfallen; einziger Chip ist „Hier bist du“. Variante A: Kennzahlen und Inhalte aller Module kommen beim Laden mit, ein anderes Modul klappt ohne Neuladen auf. Abweichung vom Entwurf: die zugeklappten Module haben den Zeilen-Radius (18 px) statt des Karten-Radius, weil 26 px auf einer 60 px hohen Box wie eine Pille wirken. Der Abschluss trägt immer das Abschluss-Icon, die Farbe des Markers folgt dem Status. Nach Programmende ist das letzte Modul aufgeklappt (wie beim Sprachtrainer, SR-108).
 - **Begründung:** Die Seite wird ruhiger und klarer; das Modul-Tracking steht dort, wo man das Modul wählt.
-- **Folgen:** Keine Migration. Die Seite lädt den Stundenplan einmal über alle geplanten Module statt über ein Modul (eine größere Leseabfrage je Aufruf) und schickt die Inhalte aller Module an den Browser. Kohorte und Ansprechpersonen bleiben bis SR-112/113 unverändert.
+- **Folgen:** Keine Migration. Die Seite lädt den Stundenplan einmal über alle geplanten Module statt über ein Modul (eine größere Leseabfrage je Aufruf) und schickt die Inhalte aller Module an den Browser. Kohorte und Ansprechpersonen folgen mit SR-112/113 (Eintrag „Mit wem du lernst“).
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/content/weg-liste.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/content/inhalte-panel.tsx`, `src/lib/programm.ts`; SR-111 in Notion und `requirements.md`
+
+### 2026-12-07 – Programmseite: „Mit wem du lernst“ mit Einstiegen in den Chat
+
+- **Entscheidung:** (Produkt-Lead, SR-112, SR-113, Entwurf Design) Die Karten „Deine Kohorte“ und „Deine Ansprechpersonen“ werden zu einer Karte „Mit wem du lernst“: Gruppe (Avatare, „n Lernende · Kohorte“, „Alle Namen anzeigen“) und Trainer:innen nur mit Vorname. Ist der Kohorten-Chat an, zeigt die Gruppe genau einen Einstieg: die neueste ungelesene Nachricht im Treffpunkt von jemand anderem, höchstens 24 Stunden alt (Antworten zählen mit), mit „Antworten“; sonst das Feld „Schreib deiner Gruppe …“. Bei den Trainer:innen steht eine ungelesene Ankündigung (höchstens 7 Tage alt) mit „Lesen“. Keine Kanalnamen und keine Zahlen auf der Karte. Abweichungen vom Entwurf: Die Einstiege sind Knöpfe statt Links, weil sie das Chat-Fenster öffnen und keine Seite; Lernende stehen mit Vorname und Initial (wie SR-30), damit gleiche Vornamen unterscheidbar bleiben.
+- **Begründung:** Kohorte und Trainer:innen waren prominent, ohne dass man etwas damit tun konnte; der Chat soll häufiger genutzt werden.
+- **Folgen:** Keine Migration. Fünf kleine Abfragen je Aufruf der Programmseite (Lese- und Schreibrecht, Lesestand, je Kanal eine Nachricht). Ohne Schreibrecht im Treffpunkt keine Einstiege zum Schreiben. Die Karte wird beim Laden der Seite berechnet; wer im Chat liest, sieht die Karte erst beim nächsten Aufruf ohne den Hinweis. Das Chat-Fenster nimmt beim Öffnen einen Wunsch an (Kanal, Nachricht, Antwort-Bezug, Schreibfeld).
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/mit-wem-du-lernst.tsx`, `src/app/(learner)/content/chat-oeffnen-knopf.tsx`, `src/lib/queries/kohorten-chat.ts`, `src/lib/kohorten-chat.ts`, `src/components/chat/kohorten-chat.tsx`; SR-112 und SR-113 in Notion und `requirements.md`
 
 ## Offene technische Schulden
 
