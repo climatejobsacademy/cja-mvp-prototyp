@@ -8,6 +8,7 @@ import { erledigtZeile, type ModulStatus } from "@/lib/programm";
 import type { PanelWoche } from "@/lib/programm-inhalte";
 import { cn } from "@/lib/utils";
 
+import { HierChip } from "./hier-chip";
 import { InhaltePanel } from "./inhalte-panel";
 
 // Programmseite (SR-111, löst den waagrechten Modulpfad und die Tracking-Karte
@@ -53,12 +54,6 @@ function adresseMerken(modulId: string | null, inhalte: boolean) {
   if (modulId && inhalte) url.searchParams.set("inhalte", "1");
   else url.searchParams.delete("inhalte");
   window.history.replaceState(window.history.state, "", url);
-}
-
-function HierChip() {
-  return (
-    <span className="rounded-full bg-lime px-[9px] py-[2px] text-xs font-bold tracking-normal text-on-lime normal-case">Hier bist du</span>
-  );
 }
 
 function Marker({ m }: { m: Pick<WegModul, "status" | "nummer" | "ziel"> }) {
