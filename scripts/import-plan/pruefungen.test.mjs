@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { erstellePruefungen, sekunden, waehlePruefungTabs } from "./pruefungen.mjs";
+import { erstellePruefungen, teilschrittFehler, waehlePruefungTabs } from "./pruefungen.mjs";
 import { ZEILE } from "./xlsx.mjs";
 
 const plan = () => ({
@@ -13,6 +13,11 @@ const plan = () => ({
   kurse: [
     { schluessel: "IV|Kurs A", modul: "IV", woche: 1, name: "Kurs A" },
     { schluessel: "IV|Kurs B", modul: "IV", woche: 2, name: "Kurs B" },
+  ],
+  teilschritte: [
+    { kennung: "M04-K01-T01", typ: "theoretisch" },
+    { kennung: "M04-K01-T02", typ: "theoretisch" },
+    { kennung: "M04-K01-T09", typ: "praktisch" },
   ],
   termine: [
     { kennung: "M04-S002", art: "kurs", kurs: "IV|Kurs A" },
@@ -25,23 +30,11 @@ const plan = () => ({
 let zeilenNr = 2;
 const z = (felder) => ({ ...felder, [ZEILE]: zeilenNr++ });
 
-const lernziel = (kennung, termin = "M04-S002", extra = {}) =>
-  z({
-    "Lernziel-ID": kennung,
-    Termin: termin,
-    Lernziel: `Ziel ${kennung}`,
-    "YouTube-Link": "",
-    "Start (s)": "",
-    "Ende (s)": "",
-    Tabellenbuch: "",
-    ...extra,
-  });
-
 const frage = (kennung, termin = "M04-S002", extra = {}) =>
   z({
     "Fragen-ID": kennung,
     Termin: termin,
-    "Lernziel-ID": termin === "M04-S010" ? "LZ2" : "LZ1",
+    Teilschritt: termin === "M04-S010" ? "M04-K01-T02" : "M04-K01-T01",
     Fragetyp: "Wissen und Begriffe",
     Frage: `Frage ${kennung}?`,
     "Option A": "eins",
@@ -58,10 +51,9 @@ const frage = (kennung, termin = "M04-S002", extra = {}) =>
     ...extra,
   });
 
-function tabs({ lernziele, fragen, durchgang } = {}) {
+function tabs({ fragen, durchgang } = {}) {
   zeilenNr = 2;
   const t = {
-    Lernziele: lernziele ?? [lernziel("LZ1"), lernziel("LZ2", "M04-S010"), lernziel("LZ3", "M04-S010")],
     Fragen: fragen ?? [frage("F1"), frage("F2", "M04-S003"), frage("F3", "M04-S010")],
     Anleitung: [{ x: "Text" }],
   };
@@ -79,9 +71,7 @@ const fehlerVon = (t) => {
 };
 
 test("SR-105: Fragen eines Kurses landen in einem Pool, Richtig als Index ab 1", () => {
-  const { lernziele, pruefungen, meldungen } = erstellePruefungen(tabs(), plan());
-  assert.equal(lernziele.length, 3);
-  assert.equal(lernziele[0].kursName, "Kurs A");
+  const { pruefungen, meldungen } = erstellePruefungen(tabs(), plan());
   assert.equal(pruefungen.length, 2);
   const a = pruefungen.find((p) => p.kursName === "Kurs A");
   assert.deepEqual(a.kennungen, ["M04-S002", "M04-S003"]);
@@ -93,13 +83,12 @@ test("SR-105: Fragen eines Kurses landen in einem Pool, Richtig als Index ab 1",
     ["F1", "F2"]
   );
   assert.equal(a.fragen[0].richtige_option, 2);
-  assert.equal(a.fragen[0].lernziel, "LZ1");
+  assert.equal(a.fragen[0].teilschritt, "M04-K01-T01");
   assert.equal(a.fragen[0].fragetyp, "wissen_begriffe");
   assert.deepEqual(a.fragen[0].optionen, ["eins", "zwei", "drei"]);
   assert.equal(a.fragen[0].erklaerungen.length, 3);
   assert.ok(meldungen.some((m) => m.art === "fragen" && m.text.includes("M04-S002 und M04-S003")));
   assert.ok(meldungen.some((m) => m.art === "pool klein"));
-  assert.ok(meldungen.some((m) => m.art === "lernziel ohne frage" && m.text.includes("LZ3")));
 });
 
 test("SR-105: Option D mit Erklärung ergibt vier Optionen", () => {
@@ -253,87 +242,36 @@ test("SR-105: Fehler in Fragen werden gesammelt, je Zeile einer", () => {
         frage("F4", "M04-S002", { Fragetyp: "Sonstiges" }),
         frage("F5", "M04-S004"),
         frage("F6", "M04-S999"),
-        frage("F7", "M04-S002", { "Lernziel-ID": "LZ2" }),
-        frage("F8", "M04-S002", { "Lernziel-ID": "LZ9" }),
+        frage("F7", "M04-S002", { Teilschritt: "M04-K01-T09" }),
+        frage("F8", "M04-S002", { Teilschritt: "M04 K01" }),
         frage("F9", "M04-S002", { "Erklärung D": "ohne Option" }),
         frage("F1", "M04-S002"),
         frage("F 10", "M04-S002"),
         frage("F11", "M04-S002", { "Option B": "EINS" }),
-        frage("F12", "M04-S002", { "Lernziel-ID": "" }),
+        frage("F12", "M04-S002", { Teilschritt: "" }),
       ],
     })
   );
   assert.match(m, /^13 Fehler/);
-  assert.match(m, /F12 .*Lernziel-ID fehlt/);
+  assert.match(m, /F12 .*Teilschritt fehlt/);
   assert.match(m, /F1 .*Option A, B und C sind Pflicht/);
   assert.match(m, /F2 .*Erklärung fehlt zu Option B/);
   assert.match(m, /F3 .*Richtig muss ein Buchstabe einer gefüllten Option sein \(A, B, C\)/);
   assert.match(m, /F4 .*Fragetyp „Sonstiges“ unbekannt/);
   assert.match(m, /F5 .*keine Lektion \(Art „praxis“\)/);
   assert.match(m, /F6 .*nicht im Tab Stundenplan/);
-  assert.match(m, /F7 .*Lernziel LZ2 gehört zu Termin M04-S010/);
-  assert.match(m, /F8 .*„LZ9“ steht nicht/);
+  assert.match(m, /F7 .*M04-K01-T09 ist praktisch/);
+  assert.match(m, /F8 .*„M04 K01“ ist keine gültige Kennung/);
   assert.match(m, /F9 .*Erklärung D ohne Option D/);
   assert.match(m, /Frage F1: Fragen-ID steht mehrfach/);
   assert.match(m, /F 10 .*Fragen-ID nur aus/);
   assert.match(m, /F11 .*Option „EINS“ steht doppelt/);
 });
 
-test("SR-105: Lernziel mit Video, Zeiten in Sekunden oder m:ss", () => {
-  const { lernziele } = erstellePruefungen(
-    tabs({
-      lernziele: [
-        lernziel("LZ1", "M04-S002", {
-          "YouTube-Link": "https://example.org/v",
-          "Start (s)": "1:05",
-          "Ende (s)": "130",
-          Tabellenbuch: "S. 12",
-        }),
-      ],
-      fragen: [frage("F1")],
-    }),
-    plan()
-  );
-  assert.deepEqual(lernziele[0], {
-    kennung: "LZ1",
-    kurs: "IV|Kurs A",
-    kursName: "Kurs A",
-    modul: "IV",
-    modulReihenfolge: 4,
-    woche: 1,
-    text: "Ziel LZ1",
-    video_url: "https://example.org/v",
-    video_start_s: 65,
-    video_ende_s: 130,
-    tabellenbuch_seite: "S. 12",
-  });
-  assert.equal(sekunden("1:02:03"), 3723);
-  assert.equal(sekunden("1:75"), null);
-  assert.equal(sekunden(""), undefined);
-});
-
-test("SR-105: Fehler in Lernzielen", () => {
-  const m = fehlerVon(
-    tabs({
-      lernziele: [
-        lernziel("LZ1", "M04-S002", { "Start (s)": "10" }),
-        lernziel("LZ2", "M04-S002", { "YouTube-Link": "http://example.org" }),
-        lernziel("LZ3", "M04-S002", { "YouTube-Link": "https://example.org", "Start (s)": "20", "Ende (s)": "10" }),
-        lernziel("LZ4", "M04-S002", { "YouTube-Link": "https://example.org", "Start (s)": "eins" }),
-        lernziel("LZ5", "M04-S002", { Lernziel: "" }),
-        lernziel("LZ5", "M04-S002"),
-        lernziel("LZ0", "M04-S002"),
-      ],
-      fragen: [frage("F1", "M04-S002", { "Lernziel-ID": "LZ0" })],
-    })
-  );
-  assert.match(m, /^6 Fehler/);
-  assert.match(m, /LZ1 .*Start oder Ende ohne YouTube-Link/);
-  assert.match(m, /LZ2 .*https:\/\//);
-  assert.match(m, /LZ3 .*Ende muss nach dem Start/);
-  assert.match(m, /LZ4 .*Sekunden/);
-  assert.match(m, /LZ5 .*Termin oder Lernziel leer/);
-  assert.match(m, /Lernziel LZ5: Lernziel-ID steht mehrfach/);
+test("SR-105: Teilschritt nicht im Plan prüft erst die Datenbank", () => {
+  assert.equal(teilschrittFehler("M02-K03-T04", plan()), null);
+  assert.equal(teilschrittFehler("M04-K01-T01", plan()), null);
+  assert.match(teilschrittFehler("M04-K01-T09", plan()), /praktisch/);
 });
 
 test("SR-105: Tab Durchgang setzt die Fragenzahl je Kurs", () => {
@@ -368,14 +306,13 @@ test("SR-105: Tabs aus der Plan-Excel oder der eigenen Datei", () => {
   const t = tabs();
   assert.equal(waehlePruefungTabs(t, null).quelle, "plan");
   assert.equal(waehlePruefungTabs({ Stundenplan: [] }, t).quelle, "datei");
-  assert.throws(() => waehlePruefungTabs({ Fragen: [] }, null), /fehlen die Tabs "Lernziele"/);
   assert.throws(() => waehlePruefungTabs({}, null), /--pruefung-datei/);
-  assert.throws(() => waehlePruefungTabs({}, { Fragen: [] }), /In der Datei fehlen/);
+  assert.throws(() => waehlePruefungTabs({}, { Lernziele: [] }), /In der Datei fehlen/);
 });
 
 test("SR-105: leere Zeilen und unbekannte Spalten sind kein Fehler", () => {
   const t = tabs({ fragen: [frage("F1", "M04-S002", { Notiz: "egal" }), z({ "Fragen-ID": "", Frage: " " })] });
-  t.Lernziele.push(z({}));
+  t.Fragen.push(z({}));
   const { pruefungen } = erstellePruefungen(t, plan());
   assert.equal(pruefungen[0].fragen.length, 1);
 });

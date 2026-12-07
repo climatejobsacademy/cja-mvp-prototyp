@@ -135,7 +135,13 @@ export function erstellePlan(tabs, optionen = {}) {
     if (!kompetenzKennungen.has(s.kompetenz)) throw new Error(`${s.kennung}: Kompetenz ${s.kompetenz} fehlt im Tab Kompetenzen.`);
     if (s.typ !== "theoretisch" && s.typ !== "praktisch") throw new Error(`${s.kennung}: Typ "${s.typ}" ist weder theoretisch noch praktisch.`);
     if (!s.reihenfolge) throw new Error(`${s.kennung}: Reihenfolge fehlt.`);
+    // Feste Kennung (Migration 0082): Ziel des Mappings von Prüfungsfragen und Übungen.
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(s.kennung ?? "")) {
+      throw new Error(`Teilschritt „${s.name}“: Kennung „${s.kennung ?? ""}“ fehlt oder ist ungültig (Buchstaben, Ziffern, Punkt, Binde- und Unterstrich).`);
+    }
   }
+  const doppelteSchritte = teilschritte.map((s) => s.kennung).filter((k, i, a) => a.indexOf(k) !== i);
+  if (doppelteSchritte.length) throw new Error(`Teilschritt-Kennung mehrfach im Tab Teilschritte: ${[...new Set(doppelteSchritte)].join(", ")}.`);
 
   // ---------- Stundenplan ----------
   const termineRoh = [];
