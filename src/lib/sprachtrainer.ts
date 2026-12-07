@@ -216,3 +216,46 @@ export function auswahlAus(
 export function reiterHref(modulId: string, reiter: Reiter, ansicht?: "liste"): string {
   return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?modul=${encodeURIComponent(modulId)}&reiter=${reiter}`;
 }
+
+// ---------- Einstiege „Wörter von heute“ (SR-109) ----------
+
+type Einstieg = { art: "einheit" | "warmup"; href: string; karten: number | null; erledigt: boolean };
+
+/**
+ * Warm-ups von `heute` führen auf den Reiter „Heute“ des Moduls; Warm-ups
+ * anderer Tage (dort zeigt „Heute“ andere Wörter) und Einheiten alter Form
+ * behalten ihren Link. Ohne Modul bleibt alles, wie es ist.
+ */
+export function mitReiterHeute<T extends Einstieg>(einstiege: Map<string, T[]>, heute: string, modulId: string | null): Map<string, T[]> {
+  const heutige = einstiege.get(heute);
+  if (!modulId || !heutige) return einstiege;
+  const neu = new Map(einstiege);
+  neu.set(
+    heute,
+    heutige.map((e) => (e.art === "warmup" ? { ...e, href: reiterHref(modulId, "heute") } : e))
+  );
+  return neu;
+}
+
+/**
+ * Home: alle Warm-ups des Tages als eine Karte „Wörter von heute“ (Wörter
+ * zusammengezählt, erledigt erst, wenn alle erledigt sind); Einheiten alter
+ * Form bleiben einzeln.
+ */
+export function woerterVonHeute<T extends Einstieg>(
+  eintraege: T[]
+): { warmup: { woerter: number; erledigt: boolean; href: string } | null; einheiten: T[] } {
+  const warmups = eintraege.filter((e) => e.art === "warmup");
+  return {
+    warmup:
+      warmups.length > 0
+        ? {
+            woerter: warmups.reduce((s, e) => s + (e.karten ?? 0), 0),
+            erledigt: warmups.every((e) => e.erledigt),
+            href: warmups[0].href,
+          }
+        : null,
+    einheiten: eintraege.filter((e) => e.art !== "warmup"),
+  };
+}
+

@@ -601,7 +601,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Stundenplan und Home zeigen beim Flashcard-Warm-up die Zahl der Karten („Zum Start: Fachsprache · 8 Karten“) statt Minuten. Hat ein Tag ein veröffentlichtes Warm-up, erscheint dort keine Fachsprache-Einheit alter Form (SR-84, ergänzt 02.12.2026). Das Warm-up nutzt denselben Schalter `FACHSPRACHE_EINHEIT`.
 - **Begründung:** Ein Warm-up hat keine eigene Dauer (`warmup` in 0076 hat kein solches Feld); die Kartenzahl ergibt sich aus der Liste und legt das Learning Design fest.
 - **Folgen:** Kein neues Feld und kein neuer Schalter. Den Knopf „Glossar der Woche“ ersetzt der Knopf „Sprachtrainer“ (Eintrag „2026-12-02 – Sprachtrainer je Modul“).
-- **Status:** gültig
+- **Status:** gültig; Beschriftung ersetzt durch „2026-12-07 – Home: Wörter von heute in Dein Tag“
 - **Belegt:** `src/lib/fachsprache-einstiege.ts` (`einstiegeZusammen`), `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/components/fachsprache/einstieg-kaestchen.tsx`; `fachsprache.md`
 
 ### 2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche
@@ -683,6 +683,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration; die Startlogik liest den Erledigt-Stand der heutigen Warm-ups (eine kleine Leseabfrage je Aufruf der Seite), geschrieben wird über `fn_warmup_erledigt_setzen` (0076). Der Sprachtrainer ist damit nicht mehr ganz ohne Speichern; die Schreibschutz-Prüfung kennt die neue Server Action.
 - **Status:** gültig; ersetzt in „2026-12-02 – Sprachtrainer je Modul: Platz und Einstiege“ den Teil „Üben speichert nichts“
 - **Belegt:** `src/lib/sprachtrainer.ts`, `src/lib/queries/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`; SR-110 in Notion und `requirements.md`
+
+### 2026-12-07 – Home: „Wörter von heute“ in „Dein Tag“, Einladung am freien Tag
+
+- **Entscheidung:** (Produkt-Lead, SR-109) Home: Begrüßung → „Dein Tag“ → Modul-Fortschritt. Das Warm-up heißt „Wörter von heute“ („Warm-up · n Wörter“), steht als erste Karte in „Dein Tag“ in der Optik des Sprachtrainers und öffnet ihn auf dem Reiter „Heute“. Im Stundenplan dasselbe am Tagesanfang, in schmalen Spalten kurz „Wörter“. Am freien Tag lädt Home ein, die Wörter dieser Woche zu wiederholen (Reiter „Diese Woche“, „Liste drucken“), nur wenn die Woche Wörter hat. Warm-ups anderer Tage im Stundenplan öffnen weiter das Warm-up selbst, weil der Reiter „Heute“ dort andere Wörter zeigen würde. Einheiten alter Form behalten ihre Beschriftung.
+- **Begründung:** Sprachtraining stärker auf Home, ohne eigenen Kasten über dem Tag (Vorschlag Design, geschnitten am 04.12.2026).
+- **Folgen:** Keine Migration. Am freien Tag lädt Home den Stundenplan der ganzen Woche und zählt die Wörter (einige kleine Leseabfragen nur an freien Tagen).
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/einstieg-kaestchen.tsx`, `src/app/(learner)/home/page.tsx`, `src/app/(learner)/home/dein-tag.tsx`, `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/app/(learner)/schedule/page.tsx`, `src/lib/sprachtrainer.ts`; SR-109 in Notion und `requirements.md`
 
 ## Offene technische Schulden
 
