@@ -25,11 +25,12 @@ export default async function WarmupPage({
   if (ergebnis.art !== "ok") notFound();
 
   // Einstieg in den Sprachtrainer des Moduls (SR-101); die Seite sucht das Modul zum Warm-up.
+  // Fester Reiter „Diese Woche“ (SR-110): wer das Warm-up gerade beendet hat, übt weiter.
   return (
     <WarmupKarten
       warmup={ergebnis.warmup}
       zurueck={zurueckZiel(von, datum)}
-      sprachtrainerHref={`/fachsprache/sprachtrainer?warmup=${ergebnis.warmup.id}`}
+      sprachtrainerHref={`/fachsprache/sprachtrainer?warmup=${ergebnis.warmup.id}&reiter=woche`}
     />
   );
 }

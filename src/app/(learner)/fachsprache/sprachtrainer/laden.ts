@@ -1,42 +1,39 @@
-import { datumKurz, heuteInBerlin, montagDerWoche } from "@/lib/date";
+import { datumKurz, heuteInBerlin } from "@/lib/date";
 import { getModuleDerKohorte, type ModulMitZeitraum } from "@/lib/queries/modul";
 import { requireCurrentLearner } from "@/lib/queries/session";
-import { getModulIdFuerWarmup, getSprachtrainerVokabeln } from "@/lib/queries/sprachtrainer";
+import { getModulIdFuerWarmup, getSprachtrainerWoerter } from "@/lib/queries/sprachtrainer";
 import { getStundenplanDerPerson } from "@/lib/queries/stundenplan";
 import { fachspracheEinheitAn } from "@/lib/schalter";
-import { filterAus, filterOptionen, gefiltert, type TrainerFilter, type TrainerVokabel } from "@/lib/sprachtrainer";
+import { auswahlAus, filterOptionen, gefiltert, type Reiter, type TrainerFilter, type TrainerVokabel } from "@/lib/sprachtrainer";
 import { zeitraumText } from "@/lib/stundenplan";
 
-// Gemeinsames Laden für Sprachtrainer und Druckliste (SR-101): Modul aus
-// `modul`, sonst aus `warmup` (Einstieg am Ende des Warm-ups), sonst das
-// aktuelle, sonst das erste Modul der Kohorte. Wörter aus den Warm-ups, die im
-// Stundenplan des Moduls liegen; Filter aus `woche` bzw. `tag`.
+// Gemeinsames Laden für Sprachtrainer und Druckliste (SR-101, Reiter SR-110):
+// Modul aus `modul`, sonst aus `warmup` (Einstieg am Ende des Warm-ups), sonst
+// das aktuelle, sonst das erste Modul der Kohorte. Wörter aus den Warm-ups,
+// die im Stundenplan des Moduls liegen; Auswahl aus `reiter`, für alte
+// Adressen aus `woche` bzw. `tag`, sonst nach der Startlogik.
 
 export type SprachtrainerParameter = {
   modul?: string;
   warmup?: string;
+  reiter?: string | string[];
   woche?: string | string[];
   tag?: string | string[];
 };
 
-export type FilterLink = {
-  label: string;
-  filter: TrainerFilter;
-  aktiv: boolean;
-};
-
 export type SprachtrainerDaten = {
   modul: ModulMitZeitraum;
+  /** Gewählter Reiter; null bei alter Adresse mit `woche` oder `tag` */
+  reiter: Reiter | null;
   filter: TrainerFilter;
   /** Alle Wörter des Moduls */
   alle: TrainerVokabel[];
   /** Wörter der Auswahl */
   auswahl: TrainerVokabel[];
-  /** "Woche 2 · 11. – 15. Jan." bzw. "Di, 05.01."; null ohne Filter */
+  /** "Di, 08.12." bzw. "Woche 2 · 7. – 13. Dez."; null für das ganze Modul */
   filterText: string | null;
-  wochen: FilterLink[];
-  /** Tage der gewählten Woche (bzw. der Woche des gewählten Tags); leer ohne Filter */
-  tage: FilterLink[];
+  /** Warm-ups von heute, nur im Reiter „Heute“; nach der letzten Karte erledigt */
+  heuteWarmups: string[];
 };
 
 /** null = 404 (Schalter aus, kein Modul). */
@@ -53,35 +50,22 @@ export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: b
   if (!modul) return null;
 
   const plan = modul.von && modul.bis ? await getStundenplanDerPerson(modul.von, modul.bis) : [];
-  const alle = await getSprachtrainerVokabeln(plan, mitBildern);
-  const filter = filterAus(p.tag, p.woche);
+  const { vokabeln: alle, heuteWarmups, heuteErledigt } = await getSprachtrainerWoerter(plan, heute, mitBildern);
+  const { reiter, filter } = auswahlAus(p, alle, heute, heuteErledigt);
   const optionen = filterOptionen(alle);
 
   const wocheLabel = (montag: string) => {
     const nr = optionen.wochen.indexOf(montag) + 1;
     return `${nr > 0 ? `Woche ${nr} · ` : ""}${zeitraumText(montag, true)}`;
   };
-  const gewaehlteWoche = filter.art === "woche" ? filter.montag : filter.art === "tag" ? montagDerWoche(filter.datum) : null;
 
   return {
     modul,
+    reiter,
     filter,
     alle,
     auswahl: gefiltert(alle, filter),
     filterText: filter.art === "woche" ? wocheLabel(filter.montag) : filter.art === "tag" ? datumKurz(filter.datum) : null,
-    wochen: optionen.wochen.map((montag) => ({
-      label: wocheLabel(montag),
-      filter: { art: "woche", montag },
-      aktiv: gewaehlteWoche === montag,
-    })),
-    tage: gewaehlteWoche
-      ? optionen.tage
-          .filter((t) => montagDerWoche(t) === gewaehlteWoche)
-          .map((datum) => ({
-            label: datumKurz(datum),
-            filter: { art: "tag", datum },
-            aktiv: filter.art === "tag" && filter.datum === datum,
-          }))
-      : [],
+    heuteWarmups: reiter === "heute" ? heuteWarmups : [],
   };
 }

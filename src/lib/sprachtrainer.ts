@@ -6,9 +6,11 @@
 // die Daten liest src/lib/queries/sprachtrainer.ts mit dem Client der
 // angemeldeten Person (RLS).
 //
-// Üben speichert nichts: kein „erledigt“, kein Lernstand, keine
-// competency_evidence (Regel 6); es wird nicht erfasst, wer welche Karte ansieht
-// oder druckt.
+// Reiter (SR-110): „Heute“, „Diese Woche“, „Modul“; ohne Reiter in der
+// Adresse wählt startReiter. Üben speichert nichts außer „erledigt“ für das
+// Warm-up des Tages, wenn jemand im Reiter „Heute“ bis zur letzten Karte kommt
+// (wie das Warm-up selbst, 0076); kein Lernstand, keine competency_evidence
+// (Regel 6); es wird nicht erfasst, wer welche Karte ansieht oder druckt.
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 import { montagDerWoche, plusTage } from "./date.ts";
@@ -160,4 +162,57 @@ export function sprachtrainerHref(modulId: string, filter: TrainerFilter = { art
 /** "1 Wort", "12 Wörter". */
 export function woerterText(anzahl: number): string {
   return anzahl === 1 ? "1 Wort" : `${anzahl} Wörter`;
+}
+
+// ---------- Reiter (SR-110) ----------
+
+export const REITER = ["heute", "woche", "modul"] as const;
+export type Reiter = (typeof REITER)[number];
+export const REITER_NAME: Record<Reiter, string> = { heute: "Heute", woche: "Diese Woche", modul: "Modul" };
+
+/** Reiter aus dem Parameter `reiter`; unbekannt oder fehlend: null. */
+export function reiterAus(wert: string | string[] | undefined): Reiter | null {
+  return typeof wert === "string" && (REITER as readonly string[]).includes(wert) ? (wert as Reiter) : null;
+}
+
+/** Auswahl eines Reiters: der Tag `heute`, seine Woche (Mo–So) oder das ganze Modul. */
+export function reiterFilter(reiter: Reiter, heute: string): TrainerFilter {
+  if (reiter === "heute") return { art: "tag", datum: heute };
+  if (reiter === "woche") return { art: "woche", montag: montagDerWoche(heute) };
+  return { art: "alle" };
+}
+
+/**
+ * Startlogik ohne Reiter in der Adresse (Lernhilfen-Leiste): „Heute“, wenn es
+ * heute Wörter gibt und das Warm-up des Tages noch nicht erledigt ist; sonst
+ * „Diese Woche“; hat die Woche keine Wörter, „Modul“.
+ */
+export function startReiter(vokabeln: TrainerVokabel[], heute: string, heuteErledigt: boolean): Reiter {
+  if (!heuteErledigt && gefiltert(vokabeln, reiterFilter("heute", heute)).length > 0) return "heute";
+  if (gefiltert(vokabeln, reiterFilter("woche", heute)).length > 0) return "woche";
+  return "modul";
+}
+
+/**
+ * Was die Seite zeigt: ein Reiter aus der Adresse geht vor; alte Adressen mit
+ * `tag` oder `woche` (Lesezeichen) zeigen diese Auswahl ohne gewählten Reiter;
+ * sonst die Startlogik.
+ */
+export function auswahlAus(
+  p: { reiter?: string | string[]; tag?: string | string[]; woche?: string | string[] },
+  vokabeln: TrainerVokabel[],
+  heute: string,
+  heuteErledigt: boolean
+): { reiter: Reiter | null; filter: TrainerFilter } {
+  const ausAdresse = reiterAus(p.reiter);
+  if (ausAdresse) return { reiter: ausAdresse, filter: reiterFilter(ausAdresse, heute) };
+  const alt = filterAus(p.tag, p.woche);
+  if (alt.art !== "alle") return { reiter: null, filter: alt };
+  const start = startReiter(vokabeln, heute, heuteErledigt);
+  return { reiter: start, filter: reiterFilter(start, heute) };
+}
+
+/** Adresse eines Reiters (`ansicht: "liste"` = Druckliste). */
+export function reiterHref(modulId: string, reiter: Reiter, ansicht?: "liste"): string {
+  return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?modul=${encodeURIComponent(modulId)}&reiter=${reiter}`;
 }

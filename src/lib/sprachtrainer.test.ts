@@ -5,14 +5,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  auswahlAus,
   datumParam,
   druckListe,
   filterAus,
   filterOptionen,
   gefiltert,
   gemischt,
+  reiterAus,
+  reiterFilter,
+  reiterHref,
   sortierWort,
   sprachtrainerHref,
+  startReiter,
   trainerVokabeln,
   woerterText,
   type TrainerVokabel,
@@ -119,4 +124,47 @@ test("SR-101 Sprachtrainer: Adressen und Wortzahl", () => {
   );
   assert.equal(woerterText(1), "1 Wort");
   assert.equal(woerterText(12), "12 Wörter");
+});
+
+test("SR-110 Sprachtrainer: Reiter aus der Adresse und ihre Auswahl", () => {
+  assert.equal(reiterAus("heute"), "heute");
+  assert.equal(reiterAus("woche"), "woche");
+  assert.equal(reiterAus("modul"), "modul");
+  assert.equal(reiterAus("x"), null);
+  assert.equal(reiterAus(undefined), null);
+  assert.equal(reiterAus(["heute"]), null);
+  assert.deepEqual(reiterFilter("heute", "2027-01-05"), { art: "tag", datum: "2027-01-05" });
+  assert.deepEqual(reiterFilter("woche", "2027-01-07"), { art: "woche", montag: "2027-01-04" });
+  assert.deepEqual(reiterFilter("modul", "2027-01-05"), { art: "alle" });
+  assert.equal(reiterHref("m1", "heute"), "/fachsprache/sprachtrainer?modul=m1&reiter=heute");
+  assert.equal(reiterHref("m1", "woche", "liste"), "/fachsprache/sprachtrainer/liste?modul=m1&reiter=woche");
+});
+
+test("SR-110 Sprachtrainer: Startlogik Heute, sonst Diese Woche, sonst Modul", () => {
+  const v = trainerVokabeln(TAGE, [k("w1", "v1", "die Diode"), k("w2", "v2", "das Kabel"), k("w3", "v3", "der Strom")]);
+  // Di 05.01.: heute Wörter, nicht erledigt -> Heute; erledigt -> Diese Woche
+  assert.equal(startReiter(v, "2027-01-05", false), "heute");
+  assert.equal(startReiter(v, "2027-01-05", true), "woche");
+  // Mi 06.01.: heute keine Wörter, die Woche schon -> Diese Woche
+  assert.equal(startReiter(v, "2027-01-06", false), "woche");
+  // Mo 18.01.: Woche ohne Wörter -> Modul
+  assert.equal(startReiter(v, "2027-01-18", false), "modul");
+  assert.equal(startReiter([], "2027-01-05", false), "modul");
+});
+
+test("SR-110 Sprachtrainer: Reiter geht vor, alte Adressen mit tag/woche bleiben, sonst Startlogik", () => {
+  const v = trainerVokabeln(TAGE, [k("w1", "v1", "die Diode"), k("w2", "v2", "das Kabel")]);
+  assert.deepEqual(auswahlAus({ reiter: "modul", tag: "2027-01-04" }, v, "2027-01-05", false), {
+    reiter: "modul",
+    filter: { art: "alle" },
+  });
+  assert.deepEqual(auswahlAus({ woche: "2027-01-06" }, v, "2027-01-05", false), {
+    reiter: null,
+    filter: { art: "woche", montag: "2027-01-04" },
+  });
+  assert.deepEqual(auswahlAus({}, v, "2027-01-05", false), { reiter: "heute", filter: { art: "tag", datum: "2027-01-05" } });
+  assert.deepEqual(auswahlAus({ reiter: "quatsch" }, v, "2027-01-05", true), {
+    reiter: "woche",
+    filter: { art: "woche", montag: "2027-01-04" },
+  });
 });
