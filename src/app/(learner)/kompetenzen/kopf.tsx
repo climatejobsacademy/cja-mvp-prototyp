@@ -52,14 +52,14 @@ export function KompetenzenKopf({
                     href={`/kompetenzen?modul=${m.id}${zusatz}`}
                     aria-current={gewaehlt ? "true" : undefined}
                     className={cn(
-                      "flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm whitespace-nowrap outline-none transition-[background-color,box-shadow,color] duration-150 focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
+                      "flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm whitespace-nowrap outline-none transition-[background-color,box-shadow,color] duration-150 focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
                       gewaehlt ? "bg-white font-semibold text-ink shadow-segment" : "text-ink-muted hover:text-ink"
                     )}
                   >
                     {m.abgeschlossen && (
                       <>
                         <Check className="size-3.5 shrink-0 text-progress" strokeWidth={3} aria-hidden="true" />
-                        <span className="sr-only">abgeschlossen: </span>
+                        <span className="sr-only">erledigt: </span>
                       </>
                     )}
                     {/* Aktuelles Modul: Lime-Punkt wie demo (Geschäftsführung 2026-10-12). */}
@@ -109,7 +109,7 @@ export function ModulFortschrittZeile({
         aria-label={`Fortschritt deiner Kompetenzen in ${ueberzeile}`}
         className="h-1.5 max-w-80 flex-[1_1_260px] rounded-full bg-white/25"
       >
-        <span className="block h-1.5 rounded-full bg-lime" style={{ width: `${prozent}%` }} />
+        <span className="block h-1.5 rounded-full bg-white" style={{ width: `${prozent}%` }} />
       </span>
       <span>
         Im Schnitt <span className="font-semibold text-white">{prozent} %</span> über{" "}

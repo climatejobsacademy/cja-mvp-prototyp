@@ -12,7 +12,7 @@ import { zurueckZu } from "@/lib/zurueck";
 
 function stand(a: PraxistagAuftrag): string {
   if (a.labor) return "Labortag";
-  if (a.phase === "abgeschlossen") return a.ergebnis === "angerechnet" ? "Geschafft, angerechnet" : "Geschafft";
+  if (a.phase === "abgeschlossen") return a.ergebnis === "angerechnet" ? "Erledigt, angerechnet" : "Erledigt";
   const nr = PHASEN.findIndex((x) => x.id === a.phase);
   return nr >= 0 ? `${PHASEN[nr].name} · Phase ${nr + 1} von ${PHASEN.length}` : "Noch nicht begonnen";
 }
@@ -41,12 +41,12 @@ export default async function PraxistagPage({ params }: { params: Promise<{ datu
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Link href={zurueck.href} className={cn("inline-flex w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
+        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
           <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
         </Link>
         <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">Praxistag · {datumLang(datum)}</h1>
         <p className="text-[15px] text-ink-muted">
-          {anzahl} Praxisaufträge · {fertig} abgeschlossen
+          {anzahl} Praxisaufträge · {fertig} erledigt
         </p>
       </div>
       <ol className="flex flex-col gap-3">

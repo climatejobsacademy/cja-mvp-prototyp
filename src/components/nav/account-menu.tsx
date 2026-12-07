@@ -68,12 +68,12 @@ export function AccountMenu({
         <DropdownMenuTrigger
           aria-label="Account-Menü"
           // Header wie demo (3B): Avatar in Lila, Initiale weiß; mit Foto das Foto.
-          className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand text-sm font-semibold text-white outline-none transition-[background-color,box-shadow] duration-150 hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 data-popup-open:ring-2 data-popup-open:ring-brand data-popup-open:ring-offset-2 motion-reduce:transition-none"
+          className="relative flex size-9 shrink-0 items-center before:absolute before:-inset-1 before:content-[''] justify-center rounded-full bg-brand text-sm font-semibold text-white outline-none transition-[background-color,box-shadow] duration-150 hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 data-popup-open:ring-2 data-popup-open:ring-brand data-popup-open:ring-offset-2 motion-reduce:transition-none"
         >
           <PersonAvatar
             name={anzeigeName}
             fotoUrl={fotoUrl}
-            className="size-full after:hidden"
+            className="size-full overflow-hidden rounded-full after:hidden"
             fallbackClassName="bg-transparent text-sm text-white"
           />
         </DropdownMenuTrigger>

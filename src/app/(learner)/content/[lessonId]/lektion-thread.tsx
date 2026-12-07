@@ -210,7 +210,7 @@ function Eingabe({
           type="submit"
           disabled={sendet || leer || zuLang}
           aria-label={parentId ? "Antwort senden" : "Frage senden"}
-          className="flex size-9 flex-none items-center justify-center rounded-full bg-brand text-white outline-none transition-opacity hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
+          className="flex size-11 flex-none items-center justify-center rounded-full bg-brand text-white outline-none transition-opacity hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
         >
           <ArrowUp className="size-[18px]" aria-hidden="true" />
         </button>
@@ -300,7 +300,7 @@ function Rahmen({
           disabled={t.aktualisiert}
           aria-label={t.aktualisiert ? "Wird aktualisiert" : "Aktualisieren"}
           title="Aktualisieren"
-          className="flex size-9 items-center justify-center rounded-full text-ink-muted outline-none hover:bg-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+          className="flex size-11 items-center justify-center rounded-full text-ink-muted outline-none hover:bg-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
         >
           <RefreshCw className={cn("size-4", t.aktualisiert && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
         </button>

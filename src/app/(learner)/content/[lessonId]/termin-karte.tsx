@@ -24,7 +24,7 @@ function Pill({ children, puls, grau }: { children: ReactNode; puls?: boolean; g
     <span
       className={cn(
         "inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        grau ? "bg-white/20 text-white" : "bg-lime text-on-lime"
+        grau ? "bg-white/90 text-ink" : "bg-lime text-on-lime"
       )}
     >
       {!grau && <span aria-hidden="true" className={cn("size-1.5 rounded-full bg-on-lime", puls && "motion-safe:animate-pulse")} />}
@@ -75,7 +75,9 @@ export function TerminKarte({
   ) : laeuft ? (
     <Pill puls>Läuft gerade</Pill>
   ) : (
-    <Pill>{wann.charAt(0).toUpperCase() + wann.slice(1)}</Pill>
+    // Lime steht plattformweit nur für „jetzt“: heute und läuft gerade.
+    // Spätere Tage („Morgen“, Datum) bekommen die ruhige Pill.
+    <Pill grau={termin.datum !== heute}>{wann.charAt(0).toUpperCase() + wann.slice(1)}</Pill>
   );
   return (
     <article className="flex flex-wrap items-start gap-x-7 gap-y-4 rounded-karte bg-anchor-brand p-6 text-white shadow-anchor-brand md:px-7 md:py-7">
