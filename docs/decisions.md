@@ -708,6 +708,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/content/mit-wem-du-lernst.tsx`, `src/app/(learner)/content/chat-oeffnen-knopf.tsx`, `src/lib/queries/kohorten-chat.ts`, `src/lib/kohorten-chat.ts`, `src/components/chat/kohorten-chat.tsx`; SR-112 und SR-113 in Notion und `requirements.md`
 
+### 2026-12-07 – Seitenpanel „Inhalte ansehen“ im Stil der neuen Programmseite
+
+- **Entscheidung:** (Produkt-Lead) Das Seitenpanel bekommt den lila Kopf des aufgeklappten Moduls (Modulnummer, Zeitraum, Titel, „Hier bist du“, „Erledigt“ oder „Kommt noch“) und darunter einen Fortschrittsbalken „x von y Lektionen erledigt“. Die Woche von heute hat einen lila Rand, jede Woche einen kleinen Balken in Eco Deep Green. Offene Lektionen stehen in der hellen Fläche ihrer Art wie im Stundenplan (Live Lila, Selbstlernen Mint, Praxis Coral, Material neutral), heute in Lime, erledigte weiß mit Rand und Haken; die Lektionsknöpfe sind jetzt 44 px hoch. Struktur und Verhalten bleiben gleich. Abweichung vom Vorschlag: der Balken im lila Kopf ist weiß statt Eco Deep Green, weil dunkles Grün auf Lila kaum zu sehen ist.
+- **Begründung:** Das Panel wirkte neben der neu gestalteten Seite überholt und farblos; die Farben folgen den vorhandenen Regeln (Lila = Plattform, Aktivitätsfarben, Lime = jetzt, Fortschritt neutral).
+- **Folgen:** Reine Gestaltung, keine neuen Daten, keine Migration, keine neue SR.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/inhalte-panel.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
