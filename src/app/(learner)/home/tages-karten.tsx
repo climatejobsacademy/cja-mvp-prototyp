@@ -363,7 +363,7 @@ export function FokusErledigt({
 /** Phase eines Praxisauftrags in Worten (SR-93). */
 function praxisStand(p: PraxisAktivitaet): string {
   if (p.labor) return "Labortag";
-  if (p.phase === "abgeschlossen") return p.ergebnis === "angerechnet" ? "Geschafft, angerechnet" : "Geschafft";
+  if (p.phase === "abgeschlossen") return p.ergebnis === "angerechnet" ? "Erledigt, angerechnet" : "Erledigt";
   const nr = PHASEN.findIndex((x) => x.id === p.phase);
   return nr >= 0 ? `${PHASEN[nr].name} · Phase ${nr + 1} von ${PHASEN.length}` : "Noch nicht begonnen";
 }
@@ -397,7 +397,7 @@ export function FokusPraxis({
     return (
       <FokusRahmen praxis links={<LimePill>Für heute</LimePill>}>
         <h3 className="font-heading text-[36px] leading-none font-normal md:text-[48px]">
-          {mehrere ? "Alle Praxisaufträge geschafft" : "Praxisauftrag geschafft"}
+          {mehrere ? "Alle Praxisaufträge erledigt" : "Praxisauftrag erledigt"}
         </h3>
         <ul className="mt-1 flex flex-col gap-1.5">
           {alle.map((p) => (

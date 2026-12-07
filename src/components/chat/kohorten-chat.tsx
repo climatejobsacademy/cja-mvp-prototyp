@@ -61,7 +61,7 @@ function Kreis({ name, eigene }: { name: string | null; eigene: boolean }) {
       aria-hidden="true"
       className={cn(
         "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-        eigene ? "bg-lime text-ink" : "bg-subtle text-ink-muted"
+        eigene ? "bg-brand-tint text-brand" : "bg-subtle text-ink-muted"
       )}
     >
       {eigene ? "Du" : kuerzel(name)}
@@ -399,7 +399,7 @@ export function KohortenChat({
           {ungelesenGesamt > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full border-2 border-white bg-lime text-xs font-bold text-ink"
+              className="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full border-2 border-brand bg-white text-xs font-bold text-brand"
             >
               {ungelesenGesamt > 99 ? "99+" : ungelesenGesamt}
             </span>
@@ -423,12 +423,12 @@ export function KohortenChat({
                   setAntwortAuf(null);
                 }}
                 aria-label="Zurück zu den Kanälen"
-                className="flex size-9 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
               >
                 <ArrowLeft className="size-[18px]" aria-hidden="true" />
               </button>
             ) : (
-              <span className="flex size-9 items-center justify-center">
+              <span className="flex size-11 items-center justify-center">
                 <MessageCircle className="size-5" aria-hidden="true" />
               </span>
             )}
@@ -454,7 +454,7 @@ export function KohortenChat({
                 requestAnimationFrame(fokusZurueck);
               }}
               aria-label="Chat schließen"
-              className="flex size-9 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+              className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
             >
               <X className="size-[18px]" aria-hidden="true" />
             </button>
@@ -646,7 +646,7 @@ export function KohortenChat({
                     type="button"
                     onClick={() => setAntwortAuf(null)}
                     aria-label="Antwort abbrechen"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <X className="size-4" aria-hidden="true" />
                   </button>
@@ -683,7 +683,7 @@ export function KohortenChat({
                     type="submit"
                     disabled={!entwurf.trim() || senden}
                     aria-label="Senden"
-                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
                   >
                     <Send className="size-[18px]" aria-hidden="true" />
                   </button>

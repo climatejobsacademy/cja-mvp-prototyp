@@ -69,7 +69,7 @@ export function LernhilfenLeiste({ woerterHref, chat }: { woerterHref: string | 
               </span>
               <span
                 aria-hidden="true"
-                className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-lime px-1.5 text-xs font-bold text-on-lime"
+                className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-brand"
               >
                 {badgeZahl(hinweis.anzahl)}
               </span>

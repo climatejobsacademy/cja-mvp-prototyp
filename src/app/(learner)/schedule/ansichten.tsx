@@ -30,7 +30,7 @@ export type Ansicht = "tag" | "woche" | "monat";
 
 // Punkt 5: Pfeile ohne Rahmen.
 const PFEIL =
-  "inline-flex size-9 items-center justify-center rounded-full text-ink outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none";
+  "inline-flex size-11 items-center justify-center rounded-full text-ink outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none";
 // Punkt 5: "Heute" als Textlink (seit dem visuellen Update ohne Unterstreichung).
 const HEUTE_LINK =
   "rounded-sm text-sm font-semibold text-ink outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand";
@@ -183,7 +183,7 @@ export function WochenAnsicht({
           <div key={t.datum} className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-t-xl px-2 pt-2 pb-1.5", heute(t))}>
             <Link
               href={tagHref(t.datum)}
-              aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles geschafft" : ""}, Tagesansicht öffnen`}
+              aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles erledigt" : ""}, Tagesansicht öffnen`}
               className="flex items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <DatumsKreis datum={t.datum} heute={t.heute} />
@@ -443,7 +443,7 @@ export function MonatsAnsicht({
                 <Link
                   key={t.datum}
                   href={tagHref(t.datum)}
-                  aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles geschafft" : ""}, Tagesansicht öffnen`}
+                  aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles erledigt" : ""}, Tagesansicht öffnen`}
                   className={cn(
                     "flex min-h-[104px] min-w-0 flex-col gap-1.5 rounded-lg p-1.5 outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
                     t.heute && "bg-heute-flaeche",

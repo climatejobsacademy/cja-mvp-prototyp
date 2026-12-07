@@ -253,7 +253,7 @@ function LektionAblauf({
                   type="button"
                   onClick={() => zuKapitel(i)}
                   aria-current={i === kap ? "step" : undefined}
-                  aria-label={`Kapitel ${i + 1}: ${k.titel}${fertig ? " (geschafft)" : ""}`}
+                  aria-label={`Kapitel ${i + 1}: ${k.titel}${fertig ? " (erledigt)" : ""}`}
                   title={k.titel}
                   className={cn("block h-2 w-full rounded-full", fertig ? "bg-progress" : i === kap ? "bg-lime" : "bg-progress-track", FOKUS)}
                 />
@@ -627,10 +627,10 @@ function Sortieren({ b, schrittId, geloest, onGeloest, pruefRef }: { b: Extract<
             <span className="min-w-0 flex-1">{b.elemente[x]}</span>
             {!fertig && (
               <span className="flex flex-none gap-1">
-                <button type="button" onClick={() => schieben(pos, -1)} disabled={pos === 0} aria-label={`„${b.elemente[x]}“ nach oben`} className={cn("inline-flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
+                <button type="button" onClick={() => schieben(pos, -1)} disabled={pos === 0} aria-label={`„${b.elemente[x]}“ nach oben`} className={cn("inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
                   <ArrowUp className="size-4" aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => schieben(pos, 1)} disabled={pos === reihe.length - 1} aria-label={`„${b.elemente[x]}“ nach unten`} className={cn("inline-flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
+                <button type="button" onClick={() => schieben(pos, 1)} disabled={pos === reihe.length - 1} aria-label={`„${b.elemente[x]}“ nach unten`} className={cn("inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-card disabled:invisible", FOKUS)}>
                   <ArrowDown className="size-4" aria-hidden="true" />
                 </button>
               </span>
@@ -796,7 +796,7 @@ function Hotspot({ b, medium }: { b: Extract<Baustein, { art: "hotspot" }>; medi
             <div className="min-w-0 flex-1">
               <HtmlInhalt knoten={b.punkte[offen].inhalt} klein />
             </div>
-            <button type="button" onClick={() => setOffen(null)} aria-label="Schließen" className={cn("flex size-8 flex-none items-center justify-center rounded-full hover:bg-white", FOKUS)}>
+            <button type="button" onClick={() => setOffen(null)} aria-label="Schließen" className={cn("flex size-11 flex-none items-center justify-center rounded-full hover:bg-white", FOKUS)}>
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
@@ -827,7 +827,7 @@ function Geschafft({
       <div className="flex flex-col gap-1.5">
         <h2 className="font-heading text-[36px] leading-none md:text-[44px]">Geschafft!</h2>
         <p className="text-[15px] text-ink-muted">
-          {titel} – alle {kapitel} Kapitel abgeschlossen.
+          {titel} – alle {kapitel} Kapitel erledigt.
         </p>
       </div>
       {fehler && (
@@ -966,7 +966,7 @@ function AudioKnopf({ src, className }: { src: string; className?: string }) {
       aria-label={spielt ? "Vorlesen anhalten" : "Vorlesen"}
       title={spielt ? "Anhalten" : "Vorlesen"}
       className={cn(
-        "inline-flex size-10 flex-none items-center justify-center rounded-full bg-white text-self shadow-card outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
+        "inline-flex size-11 flex-none items-center justify-center rounded-full bg-white text-self shadow-card outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
         spielt && "bg-self text-white hover:bg-self",
         className
       )}

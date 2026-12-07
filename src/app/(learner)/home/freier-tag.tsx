@@ -50,15 +50,15 @@ export function FreiKarte({
           {tage.map((t) => (
             <li key={t.datum} className="flex flex-col items-center gap-1.5">
               {t.geschafft ? (
-                <span className="flex size-10 items-center justify-center rounded-full bg-lime">
-                  <Check className="size-4 text-on-lime" strokeWidth={3} aria-hidden="true" />
+                <span className="flex size-10 items-center justify-center rounded-full bg-white">
+                  <Check className="size-4 text-progress" strokeWidth={3} aria-hidden="true" />
                 </span>
               ) : (
                 <span aria-hidden="true" className="size-10 rounded-full border-2 border-white/40" />
               )}
               <span className="text-xs font-semibold text-white/85">
                 {t.kurz}
-                <span className="sr-only">{t.geschafft ? ", geschafft" : ", offen"}</span>
+                <span className="sr-only">{t.geschafft ? ", erledigt" : ", offen"}</span>
               </span>
             </li>
           ))}

@@ -23,7 +23,7 @@ export default function HilfePage() {
         <a
           href="/hilfe/kurzanleitung.pdf"
           download="Kurzanleitung Lernplattform.pdf"
-          className="mt-1 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-lime px-5 text-sm font-bold text-on-lime outline-none transition-[filter] duration-150 hover:brightness-95 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transition-none"
+          className="mt-1 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-brand px-5 text-sm font-bold text-white outline-none transition-[background-color] duration-150 hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           <Download className="size-[18px]" aria-hidden="true" />
           Kurzanleitung herunterladen

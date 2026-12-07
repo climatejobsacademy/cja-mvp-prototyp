@@ -30,7 +30,7 @@ export function WoerterVonHeute({ einheiten }: { einheiten: EinstiegEintrag[] })
         <li>
           <Link
             href={warmup.href}
-            aria-label={`Wörter von heute, Warm-up, ${woerterText(warmup.woerter)}${warmup.erledigt ? ", geschafft" : ", üben"}`}
+            aria-label={`Wörter von heute, Warm-up, ${woerterText(warmup.woerter)}${warmup.erledigt ? ", erledigt" : ", üben"}`}
             className={cn(KARTE, "bg-self-tint", FOKUS)}
           >
             <span aria-hidden="true" className="flex size-11 flex-none items-center justify-center rounded-full bg-lime text-on-lime">

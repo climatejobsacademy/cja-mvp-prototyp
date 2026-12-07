@@ -43,7 +43,7 @@ export function KompetenzPanel({
             <span className="text-xs font-semibold tracking-[0.12em] text-ink-muted uppercase">{ueberzeile}</span>
             <Dialog.Close
               aria-label="Schließen"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-card outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white shadow-card outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
             >
               <X className="size-[18px]" aria-hidden="true" />
             </Dialog.Close>

@@ -716,6 +716,19 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/content/inhalte-panel.tsx`
 
+### 2026-12-07 – Einheitlichkeit Paket 1: Knöpfe, Tippflächen, Lime, Statuswort
+
+**Kontext:** Nach dem Bau der Programmseite zeigte ein Durchgang über alle Lernenden-Seiten Abweichungen: Login und ältere Bausteine (Erledigt-Knopf, Profil-Dialog) im alten Stil, Tippflächen unter 44 px, Lime auch für Dinge, die nicht „jetzt“ sind, Auswahl im Praxis-Ablauf in Schwarz, drei Wörter für denselben Status.
+
+**Entscheidung:**
+- Ein Knopfstil: Lila (`bg-brand`), rund, mindestens 44 px, Fokus-Ring Lila. Gilt jetzt auch für Login, „Als erledigt markieren“ und den Profil-Dialog; der gemeinsame Dialog-Baustein hat `rounded-karte` und einen 44-px-Schließen-Knopf mit deutschem Label.
+- Tippflächen mindestens 44 px (Stundenplan-Pfeile, Chat-Kopf und Senden, Filter-Chips, Zurück-Links im Praxisbereich, Lektions-Knöpfe). Der Avatar-Knopf im Kopf bleibt sichtbar 36 px, die Tippfläche ist per unsichtbarem Rand 44 px.
+- Lime nur für „jetzt“ (heute, läuft gerade, aktueller Schritt). Download auf Hilfe in Lila; Termin-Pill für spätere Tage ruhig; Wochen-Haken weiß mit grünem Haken; eigener Chat-Avatar Lila-hell; Ungelesen-Zähler Lila bzw. auf Lila weiß; Kompetenz-Balken im Kopf weiß.
+- Auswahl im Praxis-Ablauf (Ja/Nein, Optionen, Dateien) in Lila statt Schwarz.
+- Ein Statuswort: „Erledigt“ (Gegenteil „Offen“). „Geschafft!“ bleibt nur das Lob auf Abschluss-Bildschirmen und im Wochenrückblick. `abgeschlossen` bleibt Datenbankwert.
+
+**Folge:** SR-13 nennt den Zustand „geschafft“; gemeint ist derselbe Zustand, sichtbar heißt er „Erledigt“. Der Unterlagen-Chip im Stundenplan-Block bleibt 36 px hoch, weil der Block bei kurzen Terminen sonst abschneidet; der ganze Block ist zusätzlich Tippfläche. Nicht geändert, weil bewusst so: Radien im Quiz, H1-Größen, Hilfe-Nummernkreise, Praxis-H1, Abschlusstitel im Sprachtrainer.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
