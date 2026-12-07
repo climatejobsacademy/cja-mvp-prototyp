@@ -21,7 +21,7 @@ export type ChatHinweis =
   | { art: "nachrichten"; anzahl: number }
   | { art: "ankuendigung"; anzahl: number; vorname: string | null };
 
-/** Erstes Wort des Anzeigenamens: "Anne M." -> "Anne"; leer oder null -> null. */
+/** Erstes Wort des Anzeigenamens: "Mia K." -> "Mia"; leer oder null -> null. */
 export function vorname(anzeigename: string | null): string | null {
   const erstes = anzeigename?.trim().split(/\s+/)[0]?.replace(/[.,]+$/, "") ?? "";
   return erstes.length > 0 ? erstes : null;
