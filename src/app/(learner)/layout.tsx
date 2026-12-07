@@ -4,7 +4,7 @@ import { LernhilfenLeiste } from "@/components/lernhilfen/lernhilfen-leiste";
 import { AppNav } from "@/components/nav/app-nav";
 import { heuteInBerlin } from "@/lib/date";
 import { chatSichtbar } from "@/lib/queries/kohorten-chat";
-import { getAktuellesModul } from "@/lib/queries/modul";
+import { getUebungsModul } from "@/lib/queries/modul";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { fachspracheEinheitAn } from "@/lib/schalter";
 import { sprachtrainerHref } from "@/lib/sprachtrainer";
@@ -19,12 +19,12 @@ export default async function LearnerLayout({
   const learner = await requireCurrentLearner();
   // Kohorten-Chat (SR-83): nur, wenn er für die Kohorte freigeschaltet ist
   // (cohort.chat_aktiv) und die Person ihn lesen darf -- gleiche Regel wie die Policy.
-  // Lernhilfen-Leiste (SR-107): „Wörter üben“ öffnet den Sprachtrainer des
-  // aktuellen Moduls; ohne aktuelles Modul oder bei ausgeschalteter
-  // Fachsprache entfällt der Knopf.
+  // Lernhilfen-Leiste (SR-107/108): „Wörter üben“ öffnet den Sprachtrainer des
+  // aktuellen Moduls, nach Programmende des letzten; ohne geplantes Modul oder
+  // bei ausgeschalteter Fachsprache entfällt der Knopf.
   const [chat, modul] = await Promise.all([
     chatSichtbar(learner.cohortId),
-    fachspracheEinheitAn() ? getAktuellesModul(learner.programmeId, learner.cohortId, heuteInBerlin()) : Promise.resolve(null),
+    fachspracheEinheitAn() ? getUebungsModul(learner.programmeId, learner.cohortId, heuteInBerlin()) : Promise.resolve(null),
   ]);
 
   return (

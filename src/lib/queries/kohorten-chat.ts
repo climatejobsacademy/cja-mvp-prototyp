@@ -180,39 +180,3 @@ export async function chatKohortenFuerTrainer(): Promise<{ id: string; name: str
   );
   return geprueft.filter((k): k is { id: string; name: string } => k !== null);
 }
-
-export type ChatHomeKarte = {
-  /** Angeheftete, sonst neueste Ankündigung; null, wenn es keine gibt */
-  ankuendigung: { name: string | null; text: string; zeit: string; angeheftet: boolean } | null;
-  /** Ungelesene Nachrichten im Treffpunkt */
-  neuImTreffpunkt: number;
-};
-
-/**
- * Home-Karte zum Kohorten-Chat (SR-106): nur bei freigeschaltetem Chat, den
- * die Person lesen darf (sonst null, dann keine Karte).
- */
-export async function getChatHomeKarte(cohortId: string): Promise<ChatHomeKarte | null> {
-  const supabase = await createClient();
-  const { data: darfLesen } = await supabase.rpc("fn_chat_darf_lesen", { p_cohort_id: cohortId });
-  if (darfLesen !== true) return null;
-
-  const ankuendigungen = () =>
-    supabase
-      .from("chat_nachricht")
-      .select("autor_anzeigename, text, created_at, angeheftet_am")
-      .eq("cohort_id", cohortId)
-      .eq("kanal", "ankuendigungen")
-      .is("geloescht_am", null);
-  const [angeheftet, neueste, ungelesen] = await Promise.all([
-    ankuendigungen().not("angeheftet_am", "is", null).maybeSingle(),
-    ankuendigungen().order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.rpc("fn_chat_ungelesen", { p_cohort_id: cohortId }),
-  ]);
-  const a = angeheftet.data ?? neueste.data;
-  return {
-    ankuendigung:
-      a && a.text ? { name: a.autor_anzeigename, text: a.text, zeit: a.created_at, angeheftet: a.angeheftet_am !== null } : null,
-    neuImTreffpunkt: (ungelesen.data ?? []).find((u) => u.kanal === "treffpunkt")?.anzahl ?? 0,
-  };
-}

@@ -13,7 +13,6 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { getStundenplan } from "@/lib/queries/stundenplan";
 import { getMeineKohorte } from "@/lib/queries/kohorte";
 import { getMeineTrainer } from "@/lib/queries/trainer";
-import { getSprachtrainerVokabeln } from "@/lib/queries/sprachtrainer";
 import { parseNowParameter } from "@/lib/stundenplan";
 
 import { tagErledigt, tagZaehlt } from "../schedule/plan-bausteine";
@@ -22,14 +21,13 @@ import { planModell } from "../schedule/plan-modell";
 import { InhaltePanel } from "./inhalte-panel";
 import { KohorteKarten } from "./kohorte-karten";
 import { ModulPfad, type PfadModul } from "./modul-pfad";
-import { SprachtrainerStreifen } from "./sprachtrainer-streifen";
 import { TrackingKarte, type Kachel } from "./tracking-karte";
 
 // Programmseite (docs/design_handoff_programm_v8; SR-14, SR-59): Überblick
 // über das ganze Programm -- Kopf, Modulpfad "Dein Weg", Tracking des
 // gewählten Moduls, Kohorte und Ansprechpersonen; die Wochen mit Kursen und
-// Lektionen im Seitenpanel "Inhalte des Moduls"; in der Modul-Karte unten der
-// Einstieg in den Sprachtrainer des Moduls (SR-101). Seit Paket D auf der
+// Lektionen im Seitenpanel "Inhalte des Moduls". Den Sprachtrainer erreichen
+// Lernende über die Lernhilfen-Leiste (SR-107/108). Seit Paket D auf der
 // Modul-Ebene (0028): Module aus `modul`, Zeiträume aus dem Stundenplan der
 // Kohorte (fn_modul_zeitraum), Wochen über module.modul_id, Kompetenzen je
 // Modul ausdrücklich aus modul_competency (Entscheidung 2026-10-13). Keine
@@ -127,8 +125,6 @@ export default async function ProgrammPage({
   ].filter(Boolean);
 
   const wochen = gewaehltesModul ? groups.filter((g) => g.modulId === gewaehltesModul.id) : [];
-  // Sprachtrainer (SR-101): Wörter der Warm-ups im Stundenplan des Moduls; nur die Zahl, ohne Bildlinks.
-  const sprachtrainerWoerter = (await getSprachtrainerVokabeln(plan, false)).length;
 
   return (
     <div data-breit className="flex flex-col gap-10 text-ink">
@@ -173,7 +169,6 @@ export default async function ProgrammPage({
               />
             }
             kompetenzenHref={imModul.length > 0 ? `/kompetenzen?modul=${gewaehlt.id}${nowZusatz}` : null}
-            sprachtrainer={sprachtrainerWoerter > 0 ? <SprachtrainerStreifen modulId={gewaehlt.id} woerter={sprachtrainerWoerter} /> : null}
           />
         )}
         <KohorteKarten kohortenName={learner.cohortName} mitglieder={mitglieder} trainer={[...trainer.values()]} />

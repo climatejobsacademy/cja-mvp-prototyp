@@ -617,7 +617,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Der Sprachtrainer (SR-101) steht als eigene Karte direkt auf der Programmseite unter der Karte des gewählten Moduls, gut erkennbar beim Öffnen und nicht erst im Seitenpanel. (Platz ersetzt durch „2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte“; die Einstiege gelten weiter.) Weitere Einstiege: ein Knopf am Ende des Warm-ups und ein Knopf „Sprachtrainer“ in der Wochenansicht des Stundenplans statt „Glossar der Woche“, gefiltert auf die Woche. Keine Einstiege auf Home und in der Hauptnavigation.
 - **Begründung:** Wer gerade das Warm-up beendet hat, ist im Thema; der Stundenplan-Knopf hält den gewohnten Platz des Glossars und die Druckliste der Woche einen Klick entfernt.
 - **Folgen:** Keine Migration. Das Glossar der Woche (Seite, Abfrage, Regeln) ist entfernt; die Druckliste lebt im Sprachtrainer. Berührt eine Woche zwei Module, öffnet der Stundenplan-Knopf das Modul des ersten Warm-up-Tags (mit dem Bauplan vorgelegt und von der Produkt-Lead freigegeben, 02.12.2026).
-- **Status:** gültig für die Einstiege; Platz ersetzt (siehe unten)
+- **Status:** ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“ (außer dem Knopf am Warm-up-Ende)
 - **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`, `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/schedule/page.tsx`; `fachsprache.md`
 
 ### 2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte
@@ -625,7 +625,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Der Einstieg in den Sprachtrainer sitzt nicht als eigene Karte unter der Modul-Karte, sondern als farbiger Streifen unten in der Modul-Karte (Kacheln und Links darüber bleiben unverändert). Verworfen: vierte Kachel „Wörter“ (zu unauffällig, mobil zu eng) und eigene Karte zwischen Modulpfad und Modul-Karte.
 - **Begründung:** Der Sprachtrainer gehört sichtbar zum gewählten Modul; als eigene Karte weiter unten wirkte er abgesetzt.
 - **Folgen:** Keine Migration, kein neues Token. Die Modul-Karte wird um den Streifen länger, nur wenn das Modul Wörter hat.
-- **Status:** gültig
+- **Status:** ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“
 - **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx`; `fachsprache.md`
 
 ### 2026-12-03 – Prüfungsfragen: Pool an der Selbstlern-Lektion, Lösung nur über Funktionen
@@ -665,8 +665,16 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead, SR-106) Drei feste Reaktionen (👍, „Danke“, „Ich auch“) an Nachrichten beider Kanäle; angezeigt wird nur die Anzahl je Reaktion, die eigene hervorgehoben, nicht wer reagiert hat. Reagieren darf, wer im Treffpunkt schreiben darf, auch auf Ankündigungen. Antworten auf eine Nachricht nur im Treffpunkt, eine Ebene. Trainer:innen der Kohorte und das Team heften je Kanal höchstens eine Nachricht an. Home zeigt die angeheftete bzw. neueste Ankündigung und die Zahl neuer Nachrichten im Treffpunkt. In der App stehen immer alle drei Reaktionen unter einer Nachricht (nicht nur gesetzte hinter einem „+“), die Home-Karte steht unter „Dein Tag“, auch am freien Tag. Verworfen: Reaktionen mit Namen, mehrere angeheftete Nachrichten, nur eine Zahl auf Home.
 - **Begründung:** Im Pilot Modul II haben 6 von 8 Lernenden nie im Chat geschrieben; Reaktionen sind ein kleiner erster Schritt, angeheftete Impulse geben dem Chat einen Anlass, Home macht ihn sichtbar. Nur Summen halten den Personenbezug klein.
 - **Folgen:** Migration `0078` (neue Tabelle `chat_reaktion`, zwei Spalten an `chat_nachricht`, Funktionen). Reaktionen gelöschter Nachrichten und gelöschter Personen werden entfernt (`loeschweg.md`). Die Datenschutzerklärung nennt Reaktionen, bevor sie auf Production sichtbar sind.
-- **Status:** gültig
+- **Status:** gültig; Home-Karte ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“
 - **Belegt:** `supabase/migrations/0078_chat_reaktion_antwort_anheften.sql`, `supabase/tests/database/049_chat_reaktion_antwort_anheften.test.sql`, `src/components/chat/kohorten-chat.tsx`, `src/app/(learner)/home/chat-karte.tsx`; SR-106 in Notion und `requirements.md`
+
+### 2026-12-07 – Alte Einstiege aufgeräumt (Sprachtrainer und Chat über die Lernhilfen-Leiste)
+
+- **Entscheidung:** (Produkt-Lead, SR-108) Der Sprachtrainer hat keinen eigenen Einstieg mehr im Stundenplan und auf der Programmseite, Home zeigt keine Chat-Karte mehr; beides erreichen Lernende über die Lernhilfen-Leiste (SR-107). Der Knopf am Warm-up-Ende bleibt. Die Kachel „Kompetenzen“ der Modul-Karte bleibt die Kennzahl an der Stelle des Streifens. Nach dem Ende aller Module öffnet „Wörter üben“ das letzte geplante Modul, damit der Einstieg nicht wegfällt.
+- **Begründung:** Ein fester Ort für Lernhilfen statt verstreuter Einstiege; Home wird ruhiger (Vorschlag Design, als SR-107 bis SR-110 geschnitten am 04.12.2026).
+- **Folgen:** Keine Migration. Home spart die Abfragen der Chat-Karte (vier je Aufruf), die Programmseite die Wortzählung. Alte Adressen des Sprachtrainers funktionieren weiter.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/schedule/page.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/home/page.tsx`, `src/lib/programm.ts`, `src/lib/queries/modul.ts`, `src/app/(learner)/layout.tsx`; SR-108 in Notion und `requirements.md`
 
 ## Offene technische Schulden
 

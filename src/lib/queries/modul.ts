@@ -1,6 +1,6 @@
 import { cache } from "react";
 
-import { aktuellerModulIndex, modulStatus, type ModulStatus } from "@/lib/programm";
+import { aktuellerModulIndex, modulStatus, uebungsModulIndex, type ModulStatus } from "@/lib/programm";
 import { createClient } from "@/lib/supabase/server";
 
 // Modul-Ebene (Migration 0028, SR-14, SR-73): Module des eigenen Programms
@@ -58,6 +58,16 @@ export async function getAktuellesModul(
   const alle = await getModuleDerKohorte(programmeId, cohortId, heute);
   const index = aktuellerModulIndex(alle, heute);
   return index === -1 ? null : alle[index];
+}
+
+/** Lernhilfen-Leiste (SR-107/108): Modul für „Wörter üben“, siehe uebungsModulIndex. */
+export async function getUebungsModul(
+  programmeId: string,
+  cohortId: string,
+  heute: string
+): Promise<ModulMitZeitraum | null> {
+  const alle = await getModuleDerKohorte(programmeId, cohortId, heute);
+  return alle[uebungsModulIndex(alle, heute)] ?? null;
 }
 
 export type ModulKompetenz = {
