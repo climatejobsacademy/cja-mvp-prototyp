@@ -1,15 +1,17 @@
 import { heuteInBerlin, jetztInBerlin, montagDerWoche, plusTage, tageZwischen } from "@/lib/date";
-import { FachspracheKaestchen } from "@/components/fachsprache/einstieg-kaestchen";
+import { WochenWoerter, WoerterVonHeute } from "@/components/fachsprache/einstieg-kaestchen";
 import { freiText, wochenrueckblick, zaehlText } from "@/lib/home-frei";
 import { begruessungText, getDayState, istAbend, istWochenende } from "@/lib/home-tag";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getEinstiegeJeTag } from "@/lib/queries/fachsprache";
+import { getSprachtrainerWoerter } from "@/lib/queries/sprachtrainer";
 import { getHeutigeKompetenzen, getNachholLektion } from "@/lib/queries/home";
 import { getAktuellesModul, getModulKompetenzen } from "@/lib/queries/modul";
 import { getNaechsterTermin, getTagesAgenda } from "@/lib/queries/schedule";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { getKohortenStart, getStundenplan } from "@/lib/queries/stundenplan";
 import { getMeineTrainer } from "@/lib/queries/trainer";
+import { mitReiterHeute, reiterHref } from "@/lib/sprachtrainer";
 import { parseNowParameter } from "@/lib/stundenplan";
 import { cn } from "@/lib/utils";
 
@@ -112,22 +114,24 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (zustand.zustand === "F") {
     const montag = montagDerWoche(heute);
     const [plan, kohortenStart, aeltesteOffene] = await Promise.all([
-      montag < heute
-        ? getStundenplan(
-            {
-              organisationId: learner.organisationId,
-              cohortId: learner.cohortId,
-              enrolmentId: learner.enrolmentId,
-              learnerId: learner.personId,
-            },
-            montag,
-            plusTage(heute, -1)
-          )
-        : Promise.resolve([]),
+      // Ganze Woche (Mo–So): der Rückblick nimmt nur die Tage vor heute, die
+      // Einladung „Wörter dieser Woche“ (SR-109) braucht alle.
+      getStundenplan(
+        {
+          organisationId: learner.organisationId,
+          cohortId: learner.cohortId,
+          enrolmentId: learner.enrolmentId,
+          learnerId: learner.personId,
+        },
+        montag,
+        plusTage(montag, 6)
+      ),
       getKohortenStart(learner.cohortId),
       getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute, true),
     ]);
     const rueckblick = wochenrueckblick(plan, heute);
+    // SR-109: Einladung nur, wenn die Woche Wörter hat (ohne Bildlinks, nur die Zahl zählt).
+    const wochenWoerter = modul ? (await getSprachtrainerWoerter(plan, heute, false)).vokabeln.length : 0;
     // SR-93: Am Wochenende zuerst offene Selbstlern-Lektionen der vorangegangenen Woche.
     const wochenende = istWochenende(heute);
     const offenAusDerWoche =
@@ -153,6 +157,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 etikett={wochenende ? "Wochenende" : "Heute frei"}
               />
             )}
+            {modul && wochenWoerter > 0 && (
+              <WochenWoerter href={reiterHref(modul.id, "woche")} listeHref={reiterHref(modul.id, "woche", "liste")} />
+            )}
             <FreiZeilen naechster={naechster} offen={aeltesteOffene} heute={heute} />
           </section>
           {modul && ringe.length > 0 && <AlleKompetenzen modul={modul} kompetenzen={ringe} />}
@@ -165,8 +172,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <div data-breit className="flex flex-col gap-10">
       {simuliert && <TestzeitHinweis heute={heute} jetzt={jetzt} />}
       {begruessung}
-      {/* Warm-up (SR-84, ergänzt 27.11.2026): Fachsprache vor dem Live-Termin. */}
-      <FachspracheKaestchen einheiten={fachsprache.get(tag.datum) ?? []} />
       <DeinTag
         zustand={zustand}
         heute={heute}
@@ -178,6 +183,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         trainer={trainer}
         stil={stil}
         abends={abends}
+        // SR-109: „Wörter von heute“ als erste Karte in „Dein Tag“; „Üben“ öffnet den Reiter „Heute“.
+        vorweg={<WoerterVonHeute einheiten={mitReiterHeute(fachsprache, tag.datum, modul?.id ?? null).get(tag.datum) ?? []} />}
       />
       {modul && <ModulFortschritt modul={modul} kompetenzen={ringe} />}
     </div>

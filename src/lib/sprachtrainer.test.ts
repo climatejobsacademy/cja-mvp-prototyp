@@ -12,6 +12,7 @@ import {
   filterOptionen,
   gefiltert,
   gemischt,
+  mitReiterHeute,
   reiterAus,
   reiterFilter,
   reiterHref,
@@ -20,6 +21,7 @@ import {
   startReiter,
   trainerVokabeln,
   woerterText,
+  woerterVonHeute,
   type TrainerVokabel,
   type WarmupKarte,
   // @ts-expect-error TS5097: .ts-Endung für node:test nötig
@@ -168,3 +170,23 @@ test("SR-110 Sprachtrainer: Reiter geht vor, alte Adressen mit tag/woche bleiben
     filter: { art: "woche", montag: "2027-01-04" },
   });
 });
+
+test("SR-109 Wörter von heute: heutige Warm-ups führen auf den Reiter Heute, andere Tage und Einheiten nicht", () => {
+  const e = (art: "einheit" | "warmup", href: string, karten: number | null = null, erledigt = false) => ({ art, href, karten, erledigt });
+  const einstiege = new Map([
+    ["2027-01-05", [e("warmup", "/w/1", 8), e("einheit", "/e/1")]],
+    ["2027-01-06", [e("warmup", "/w/2", 5)]],
+  ]);
+  const neu = mitReiterHeute(einstiege, "2027-01-05", "m1");
+  assert.deepEqual(neu.get("2027-01-05")!.map((x) => x.href), ["/fachsprache/sprachtrainer?modul=m1&reiter=heute", "/e/1"]);
+  assert.equal(neu.get("2027-01-06")![0].href, "/w/2");
+  assert.equal(einstiege.get("2027-01-05")![0].href, "/w/1");
+  assert.equal(mitReiterHeute(einstiege, "2027-01-05", null), einstiege);
+
+  const zusammen = woerterVonHeute([e("warmup", "/a", 8, true), e("warmup", "/a", 4, false), e("einheit", "/e")]);
+  assert.deepEqual(zusammen.warmup, { woerter: 12, erledigt: false, href: "/a" });
+  assert.equal(zusammen.einheiten.length, 1);
+  assert.deepEqual(woerterVonHeute([e("warmup", "/a", 3, true)]).warmup, { woerter: 3, erledigt: true, href: "/a" });
+  assert.equal(woerterVonHeute([e("einheit", "/e")]).warmup, null);
+});
+

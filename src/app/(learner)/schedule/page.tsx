@@ -4,6 +4,7 @@ import { ModulZeichen } from "@/components/modul-zeichen";
 import { ProgrammZeile } from "@/components/programm-zeile";
 import { datumKurz, datumLang, heuteInBerlin, jetztInBerlin, montagDerWoche, plusTage } from "@/lib/date";
 import { getEinstiegeJeTag } from "@/lib/queries/fachsprache";
+import { mitReiterHeute } from "@/lib/sprachtrainer";
 import { getModuleDerKohorte } from "@/lib/queries/modul";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { cn } from "@/lib/utils";
@@ -91,7 +92,9 @@ export default async function SchedulePage({
   // (fn_modul_zeitraum, 0028) die Woche berührt -- keine feste Gliederung.
   const wochenModule = modulListe.filter((m) => m.von && m.bis && m.von <= woche[woche.length - 1] && m.bis >= woche[0]);
   // Fachsprache-Einstiege (SR-84): nur bei Schalter an, veröffentlichter Einheit zu einer Live-Lektion; sonst leer.
-  const einstiege = await getEinstiegeJeTag(plan, "stundenplan");
+  // SR-109: das heutige Warm-up („Wörter von heute“) öffnet den Sprachtrainer auf dem Reiter „Heute“.
+  const modulHeute = modulListe.find((m) => m.von && m.bis && m.von <= heute && m.bis >= heute);
+  const einstiege = mitReiterHeute(await getEinstiegeJeTag(plan, "stundenplan"), heute, modulHeute?.id ?? null);
   const modelle = planModell(plan, heute, jetzt, einstiege);
   const wochenTage = modelle.filter((t) => woche.includes(t.datum));
   const tag = modelle.find((t) => t.datum === datum)!;
