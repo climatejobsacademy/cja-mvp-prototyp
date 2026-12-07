@@ -676,6 +676,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/schedule/page.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/home/page.tsx`, `src/lib/programm.ts`, `src/lib/queries/modul.ts`, `src/app/(learner)/layout.tsx`; SR-108 in Notion und `requirements.md`
 
+### 2026-12-07 – Sprachtrainer mit Reitern, Startlogik und Erledigt im Reiter „Heute“
+
+- **Entscheidung:** (Produkt-Lead, SR-110) Statt der Filter-Chips für Wochen und Tage hat der Sprachtrainer drei Reiter: „Heute“, „Diese Woche“, „Modul“, jeweils nur mit Wörtern des geöffneten Moduls. Ohne Reiter in der Adresse wählt die Seite selbst (Heute, wenn nicht erledigt; sonst Woche; sonst Modul). Wer im Reiter „Heute“ bis zur letzten Karte kommt, hat die Warm-ups des Tages erledigt. Die Druckliste ist eine dreispaltige Tabelle. Alte Adressen mit `woche`/`tag` zeigen weiter ihre Auswahl ohne gewählten Reiter. SR-110 vor SR-109 gebaut, damit Home direkt auf den Reiter „Heute“ verlinken kann (Produkt-Lead, 07.12.2026).
+- **Begründung:** Drei feste Reiter sind einfacher als Chips je Woche und Tag; Startlogik führt zu dem, was gerade dran ist. Klassische Vokabellisten sind Tabellen.
+- **Folgen:** Keine Migration; die Startlogik liest den Erledigt-Stand der heutigen Warm-ups (eine kleine Leseabfrage je Aufruf der Seite), geschrieben wird über `fn_warmup_erledigt_setzen` (0076). Der Sprachtrainer ist damit nicht mehr ganz ohne Speichern; die Schreibschutz-Prüfung kennt die neue Server Action. Startscreen bleibt offen bis zum Entwurf von Design.
+- **Status:** gültig; ersetzt in „2026-12-02 – Sprachtrainer je Modul: Platz und Einstiege“ den Teil „Üben speichert nichts“
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/lib/queries/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`; SR-110 in Notion und `requirements.md`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

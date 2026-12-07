@@ -5,7 +5,9 @@
 // 2026-10-16). Einzige Ausnahme seit SR-84 (ergänzt 27.11.2026, 0074): die
 // Server Action, die „erledigt“ über fn_fachsprache_erledigt_setzen speichert
 // (eigene Prüfung unten); ebenso seit SR-84 (ergänzt 02.12.2026, 0076) die
-// Server Action des Flashcard-Warm-ups mit fn_warmup_erledigt_setzen. Prüft den
+// Server Action des Flashcard-Warm-ups mit fn_warmup_erledigt_setzen und seit
+// SR-110 (07.12.2026) die des Sprachtrainers im Reiter „Heute“ mit derselben
+// Funktion. Prüft den
 // Quelltext ohne Kommentare. Ausführen mit `npm test`.
 
 import assert from "node:assert/strict";
@@ -54,12 +56,14 @@ const VERBOTEN: [string, RegExp][] = [
   ["Service-Role-Key", /service_role|SERVICE_ROLE|createServiceClient/],
 ];
 
-// SR-84: die einzigen schreibenden Stellen, eigens geprüft (0074 Einheit, 0076 Warm-up).
+// SR-84/SR-110: die einzigen schreibenden Stellen, eigens geprüft (0074 Einheit, 0076 Warm-up und Sprachtrainer „Heute“).
 const ERLEDIGT_AKTION = "src/app/(learner)/fachsprache/[einheitId]/actions.ts";
 const WARMUP_AKTION = "src/app/(learner)/fachsprache/warmup/[warmupId]/actions.ts";
+const SPRACHTRAINER_AKTION = "src/app/(learner)/fachsprache/sprachtrainer/actions.ts";
 const AKTIONEN: [string, string][] = [
   [ERLEDIGT_AKTION, "fn_fachsprache_erledigt_setzen"],
   [WARMUP_AKTION, "fn_warmup_erledigt_setzen"],
+  [SPRACHTRAINER_AKTION, "fn_warmup_erledigt_setzen"],
 ];
 
 test("Fachsprache-Code: nur Lesen, kein Lernstand, kein Tracking", () => {
