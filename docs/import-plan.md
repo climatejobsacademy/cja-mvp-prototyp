@@ -246,7 +246,7 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 | Tab | Spalten |
 |---|---|
 | Lernziele | `Lernziel-ID` P (eindeutig, Zeichen wie bei Vokabel-Kennungen), `Termin` P, `Lernziel` P, `YouTube-Link` (https), `Start (s)`, `Ende (s)` (Sekunden oder m:ss, nur mit Link, Ende nach Start), `Tabellenbuch` |
-| Fragen | `Fragen-ID` P (eindeutig), `Termin` P, `Lernziel-ID` P (aus demselben Kurs, für die Auswertung je Lernziel), `Fragetyp` P (Wissen und Begriffe, Rechnen, Verständnis und Ablauf, Anwendung), `Frage` P, `Option A`–`Option C` P, `Option D`, `Richtig` P (Buchstabe einer gefüllten Option), `Erklärung A`–`Erklärung D` (Pflicht je gefüllter Option), `Lösungsweg`, `Quelle` |
+| Fragen | `Fragen-ID` P (eindeutig), `Termin` P, `Lernziel-ID` P (aus demselben Kurs, für die Auswertung je Lernziel), `Fragetyp` P (Wissen und Begriffe, Rechnen, Verständnis und Ablauf, Anwendung), `Frage` P, `Option A`–`Option C` P (Text oder Bild), `Option D`, `Option E` (nur mit D), `Richtig` P (Buchstabe einer gefüllten Option), `Erklärung A`–`Erklärung E` (Pflicht je gefüllter Option), `Lösungsweg`, `Quelle`, `Bild` (nur Dateiname PNG/JPG/WebP, dann `Bildbeschreibung` P), `Bildbeschreibung`, `Bildquelle` (nur mit Bild, höchstens 300 Zeichen); je Option `Bild A`–`Bild E`, `Bildbeschreibung A`–`E` (P mit Bild), `Bildquelle A`–`E` (optional); eine Option hat Text, Bild oder beides |
 | Durchgang (optional) | `Termin` P, `Fragen je Durchgang` P (1–100; ohne Zeile 10; ein Wert je Kurs) |
 
 `Termin` ist die Kennung aus dem Tab Stundenplan der Plan-Excel (nur Theorie-Termine mit Kurs). Mehrere Termine desselben Kurses füllen einen gemeinsamen Pool. Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen; alle Fehler kommen auf einmal, mit Tab und Excel-Zeile.
@@ -254,14 +254,16 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 ### Hinweise für Designer
 
 1. **Fragen-ID und Lernziel-ID nie ändern.** Gleiche ID = dieselbe Frage; ein erneuter Import ändert sie, statt sie zu verdoppeln.
-2. **Beantwortete Fragen sind inhaltlich fest.** Frage, Optionen und `Richtig` lassen sich nach der ersten Antwort nicht mehr ändern (der Lauf bricht mit einer Liste der betroffenen IDs ab); Erklärungen, Lösungsweg und Quelle schon. Für eine neue Fassung eine neue Fragen-ID vergeben und die alte Zeile löschen.
+2. **Beantwortete Fragen sind inhaltlich fest.** Frage, Optionen, `Richtig` und die Bilder (Frage und Optionen) lassen sich nach der ersten Antwort nicht mehr ändern (der Lauf bricht mit einer Liste der betroffenen IDs ab); Erklärungen, Lösungsweg, Quelle, Bildbeschreibungen und Bildquellen schon. Für eine neue Fassung eine neue Fragen-ID vergeben und die alte Zeile löschen.
 3. **Entfernte Fragen werden inaktiv**, nicht gelöscht: Sie werden nicht mehr gezogen, bleiben aber für die Auswertung.
 4. Die Reihenfolge der Optionen mischt die Plattform je Durchgang; „alle oben genannten“ und Ähnliches vermeiden.
+5. **Bilder** gibt es zur Frage (über dem Fragetext) und zu jeder Option (in der Option, eigener Knopf zum Vergrößern). Die Bildbeschreibung beschreibt, was man sehen muss, um die Frage zu beantworten (für Screenreader); bei einer Option ohne Text ist sie der Name der Option. Die Bildquelle steht klein unter dem Bild. Zwei Optionen mit derselben Bilddatei sind ein Fehler.
 
 ### Was der Import tut
 
 - **Termin → Kurs → Selbstlern-Lektion** (erste Lektion mit `content_type` scorm oder repository, wie beim Plan-Import).
 - **Lernziele** und **Fragen**: Upsert über (Programm, ID); neu, geändert oder unverändert. Lernziele, die nur noch in der Datenbank stehen, meldet er (`lernziel nicht in datei`).
 - **Pool:** einer je Selbstlern-Lektion, mit der Fragenzahl je Durchgang. Fragen des Pools, die in keinem Pool der Datei mehr stehen, werden inaktiv (`frage inaktiv`); eine Frage mit anderem Termin wechselt den Pool (`frage verschoben`). Weniger aktive Fragen als die Fragenzahl meldet er (`pool klein`), einen Pool ganz ohne aktive Frage ebenso (`pool leer`).
+- **Bilder** lädt der Import nicht hoch. Er prüft, ob jede genannte Datei (Frage- und Optionsbilder) im Bucket `fachsprache-bilder` unter `pruefungen/<programme_id>/` liegt (Hochladen: AfCJ admin im Supabase-Dashboard). Fehlt eine, meldet der Probelauf `bild fehlt` und der echte Lauf bricht ab, außer mit `--bilder-spaeter`. Ohne Migrationen 0080 und 0081 bricht der Lauf ab.
 - **Veröffentlicht** die Selbstlern-Lektion jedes Pools (`veröffentlicht`).
 - Der zweite Durchgang muss leer sein (Idempotenz).

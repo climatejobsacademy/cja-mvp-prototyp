@@ -1347,7 +1347,8 @@ export type Database = {
           frage_id: string;
           fragetyp: Fragetyp;
           fragetext: string;
-          optionen: { nr: number; text: string }[];
+          // ab 0081 je Option auch bild, bild_alt, bild_quelle (null ohne Bild); text kann dann leer sein
+          optionen: { nr: number; text: string; bild?: string | null; bild_alt?: string | null; bild_quelle?: string | null }[];
           gewaehlte_option: number | null;
           richtig: boolean | null;
           richtige_option: number | null;
@@ -1355,6 +1356,11 @@ export type Database = {
           erklaerung_gewaehlt: string | null;
           loesungsweg: string | null;
           quelle: string | null;
+          // ab 0080: Bild zur Frage (Dateiname unter pruefungen/<programme_id>/ im Bucket fachsprache-bilder)
+          programme_id: string;
+          bild: string | null;
+          bild_alt: string | null;
+          bild_quelle: string | null;
         }[];
       };
       // Antwort speichern (unveränderlich), Rückmeldung, nach der letzten Frage Wertung und Abschluss.
