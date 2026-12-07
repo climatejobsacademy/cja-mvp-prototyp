@@ -14,7 +14,7 @@ import { REITER_INHALT_ID, ReiterLeiste, reiterTabId } from "../reiter-leiste";
  * als Vokabeltabelle mit drei Spalten (Wort | Erklärung | Beispielsatz), ohne
  * Bilder; die Kopfzeile wiederholt sich auf jeder Druckseite, keine Zeile wird
  * über einen Seitenumbruch geteilt. Gedruckt bzw. als PDF gespeichert wird über den
- * Browser; Navigation, Filter und Knöpfe erscheinen nicht im Druck. Es wird
+ * Browser; Navigation, Reiter und Knöpfe erscheinen nicht im Druck. Es wird
  * nicht erfasst, wer druckt. Schalter aus oder kein Modul: 404.
  */
 export default async function SprachtrainerListe({ searchParams }: { searchParams: Promise<SprachtrainerParameter> }) {

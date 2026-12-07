@@ -24,4 +24,5 @@ export async function heuteErledigt(warmupIds: string[]): Promise<void> {
   if (ergebnisse.every((e) => e.error)) return;
   revalidatePath("/schedule");
   revalidatePath("/home");
+  revalidatePath("/fachsprache/sprachtrainer");
 }
