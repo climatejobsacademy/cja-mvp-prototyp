@@ -17,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Pause, PartyPopper, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
@@ -45,7 +46,7 @@ import { markLessonComplete } from "./actions";
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const PRIMAER = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-[15px] font-bold text-on-lime transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white transition-[background-color] hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
   FOKUS
 );
 const ZURUECK = cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-ink-muted hover:text-ink disabled:invisible", FOKUS);
@@ -76,10 +77,13 @@ export function NativeLektion({
   done,
   gespeichert,
   vokabeln = [],
+  mitPruefung = false,
 }: {
   lessonId: string;
   kurs: Lernkurs;
   done: boolean;
+  /** Hat die Lektion Prüfungsfragen (SR-105)? Bestimmt den Knopf am Lektionsende (SR-85). */
+  mitPruefung?: boolean;
   /** unit_progress.stand (ungeprüft) */
   gespeichert: unknown;
   /** Vokabelklick (SR-24): Fachwörter des Moduls, leer = keine Markierung */
@@ -93,7 +97,7 @@ export function NativeLektion({
   if (!imBrowser) return <p className="text-sm text-ink-muted">Lektion wird geladen …</p>;
   const form = kurs.kapitel.map((k) => k.schritte.length);
   const start = done ? null : neuererStand(standPruefen(gespeichert, form), standPruefen(lokalLesen(lessonId), form));
-  return <LektionAblauf lessonId={lessonId} kurs={kurs} done={done} start={start} vokabeln={vokabeln} />;
+  return <LektionAblauf lessonId={lessonId} kurs={kurs} done={done} start={start} vokabeln={vokabeln} mitPruefung={mitPruefung} />;
 }
 
 function LektionAblauf({
@@ -102,12 +106,14 @@ function LektionAblauf({
   done,
   start,
   vokabeln,
+  mitPruefung,
 }: {
   lessonId: string;
   kurs: Lernkurs;
   done: boolean;
   start: LernStand | null;
   vokabeln: Vokabel[];
+  mitPruefung: boolean;
 }) {
   // Vokabelklick (SR-24): ein Suchmuster für die ganze Lektion, ein Fenster.
   const suche = useMemo(() => sucheAus(vokabeln), [vokabeln]);
@@ -264,7 +270,7 @@ function LektionAblauf({
       </div>
 
       {ansicht === "geschafft" ? (
-        <Geschafft titel={kurs.titel} kapitel={kurs.kapitel.length} fehler={abschlussFehler} speichert={speichert} onNochmal={abschliessen} />
+        <Geschafft titel={kurs.titel} kapitel={kurs.kapitel.length} fehler={abschlussFehler} speichert={speichert} onNochmal={abschliessen} mitPruefung={mitPruefung} />
       ) : ansicht === "kapitel-geschafft" ? (
         <section className={cn("flex flex-col items-center gap-5 rounded-karte bg-card px-5 py-10 text-center text-ink shadow-card", EIN)} aria-live="polite">
           <span className="flex size-16 items-center justify-center rounded-full bg-lime text-on-lime shadow-glow-charge">
@@ -812,12 +818,14 @@ function Geschafft({
   fehler,
   speichert,
   onNochmal,
+  mitPruefung,
 }: {
   titel: string;
   kapitel: number;
   fehler: boolean;
   speichert: boolean;
   onNochmal: () => void;
+  mitPruefung: boolean;
 }) {
   return (
     <section className={cn("flex flex-col items-center gap-5 rounded-karte bg-card px-5 py-10 text-center text-ink shadow-card", EIN)} aria-live="polite">
@@ -838,6 +846,26 @@ function Geschafft({
           </button>
         </div>
       )}
+      {/* SR-85, ergänzt 07.12.2026: genau ein Weg weiter, keine Sackgasse. */}
+      {!fehler &&
+        !speichert &&
+        (mitPruefung ? (
+          <button
+            type="button"
+            className={PRIMAER}
+            onClick={() => {
+              const kopf = document.getElementById("pruefung-titel");
+              kopf?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+              kopf?.focus({ preventScroll: true });
+            }}
+          >
+            Weiter zu den Prüfungsfragen <ArrowDown aria-hidden="true" />
+          </button>
+        ) : (
+          <Link href="/content" className={PRIMAER}>
+            Zurück zum Programm <ArrowRight aria-hidden="true" />
+          </Link>
+        ))}
     </section>
   );
 }

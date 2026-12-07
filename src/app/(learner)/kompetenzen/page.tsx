@@ -141,6 +141,9 @@ export default async function KompetenzenPage({
         <KompetenzPanel
           key={detail.id}
           ueberzeile={gewaehltTab ? `Kompetenz · ${gewaehltTab.ueberzeile}` : "Kompetenz"}
+          titel={detail.name}
+          erreicht={detail.teilschritteErfuellt}
+          gesamt={detail.teilschritteGesamt}
           schliessenHref={`/kompetenzen${modulZusatz ? `?${modulZusatz.slice(1)}` : ""}`}
         >
           <KompetenzDetail

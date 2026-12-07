@@ -15,9 +15,10 @@ const downloadMarker = erstelleDownloadMarker(() =>
 );
 
 // Hauptaktion je Zeile: "Herunterladen" bzw. bei Links "Öffnen"; immer mit
-// sichtbarem Text, auch auf dem Smartphone (SR-68, ergänzt 26.11.2026).
+// sichtbarem Text, auch auf dem Smartphone (SR-68, ergänzt 26.11.2026). Seit 07.12.2026
+// weiß mit Rand: Hauptknopf der Lektion ist „Weiter“ in Lila, Material ist Nebenweg.
 const HAUPTKNOPF =
-  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white outline-none hover:bg-brand-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
+  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-white px-4 text-sm font-semibold text-ink outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 // Nebenaktion "Vorschau": auf dem Smartphone nur das Symbol (Name per sr-only).
 const NEBENKNOPF =
   "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-subtle px-3 text-sm font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand";

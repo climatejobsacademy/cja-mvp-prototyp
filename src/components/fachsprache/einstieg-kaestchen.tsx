@@ -43,7 +43,7 @@ export function WoerterVonHeute({ einheiten }: { einheiten: EinstiegEintrag[] })
             {warmup.erledigt ? (
               <GeschafftZeichen wort />
             ) : (
-              <span aria-hidden="true" className="inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full bg-lime px-5 text-[15px] font-bold text-on-lime">
+              <span aria-hidden="true" className="inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full bg-brand px-5 text-[15px] font-bold text-white">
                 Üben <ArrowRight className="size-4" />
               </span>
             )}
@@ -89,7 +89,7 @@ export function WochenWoerter({ href, listeHref }: { href: string; listeHref: st
         <p className="text-[17px] leading-snug font-bold">Wiederhole die Wörter dieser Woche</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href={href} className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-5 text-[15px] font-bold text-on-lime hover:brightness-95", FOKUS)}>
+        <Link href={href} className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-5 text-[15px] font-bold text-white hover:bg-brand/90", FOKUS)}>
           Üben <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
         <Link

@@ -158,6 +158,19 @@ export function KohortenChat({
   const [entwurf, setEntwurf] = useState("");
   const [fehler, setFehler] = useState<string | null>(null);
   const [gemeldet, setGemeldet] = useState<Set<string>>(new Set());
+  // Rückfrage vor Löschen oder Melden direkt an der Nachricht statt Browser-Dialog (07.12.2026).
+  const [rueckfrage, setRueckfrage] = useState<{ id: string; art: "loeschen" | "melden" } | null>(null);
+  // Stabile Ref: fokussiert den Bestätigen-Knopf nur beim Erscheinen, nicht bei jedem Abruf.
+  const rueckfrageFokus = useCallback((el: HTMLButtonElement | null) => el?.focus(), []);
+  // Nach Abbrechen zurück auf „Löschen“/„Melden“ der Nachricht, sonst (Nachricht weg,
+  // Knopf ersetzt) ins Schreibfeld -- der Fokus fällt nie auf die Seite zurück.
+  function rueckfrageSchliessen(id: string, abgebrochen: boolean) {
+    setRueckfrage(null);
+    requestAnimationFrame(() => {
+      const knopf = abgebrochen ? document.querySelector<HTMLElement>(`[data-rueckfrage-knopf="${id}"]`) : null;
+      (knopf ?? eingabeRef.current)?.focus();
+    });
+  }
   const [neuLaden, setNeuLaden] = useState(0);
   const [antwortAuf, setAntwortAuf] = useState<Vorlage | null>(null);
   const [senden, startSenden] = useTransition();
@@ -242,6 +255,7 @@ export function KohortenChat({
       setFehler(null);
       setAntwortAuf(null);
       setKanal(ziel);
+      setRueckfrage(null);
       setOffen(true);
     };
     window.addEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
@@ -277,6 +291,7 @@ export function KohortenChat({
       if (e.key !== "Escape") return;
       if (kanal) {
         setKanal(null);
+        setRueckfrage(null);
         setAntwortAuf(null);
       } else {
         setOffen(false);
@@ -300,6 +315,7 @@ export function KohortenChat({
     setAntwortAuf(null);
     setStand((s) => (s ? { ...s, nachrichten: null } : s));
     setKanal(k);
+    setRueckfrage(null);
   }
 
   function absenden() {
@@ -321,7 +337,7 @@ export function KohortenChat({
   }
 
   function loeschen(id: string) {
-    if (!window.confirm("Diese Nachricht löschen?")) return;
+    rueckfrageSchliessen(id, false);
     startSenden(async () => {
       const ergebnis = trainer ? await nachrichtLoeschenTrainer(id) : await nachrichtLoeschen(id);
       setFehler(ergebnis.ok ? null : ergebnis.fehler);
@@ -372,12 +388,13 @@ export function KohortenChat({
   function kohorteWaehlen(id: string) {
     setKohorteId(id);
     setKanal(null);
+    setRueckfrage(null);
     setAntwortAuf(null);
     setStand(null);
   }
 
   function melden(id: string) {
-    if (!window.confirm("Diese Nachricht dem Team melden?")) return;
+    rueckfrageSchliessen(id, false);
     startSenden(async () => {
       const ergebnis = await nachrichtMelden(id);
       if (ergebnis.ok) setGemeldet((alt) => new Set(alt).add(id));
@@ -420,6 +437,7 @@ export function KohortenChat({
                 type="button"
                 onClick={() => {
                   setKanal(null);
+                  setRueckfrage(null);
                   setAntwortAuf(null);
                 }}
                 aria-label="Zurück zu den Kanälen"
@@ -450,6 +468,7 @@ export function KohortenChat({
               onClick={() => {
                 setOffen(false);
                 setKanal(null);
+                setRueckfrage(null);
                 setAntwortAuf(null);
                 requestAnimationFrame(fokusZurueck);
               }}
@@ -609,14 +628,37 @@ export function KohortenChat({
                                   </button>
                                 </>
                               )}
-                              {n.eigene || stand?.moderation ? (
-                                <button type="button" onClick={() => loeschen(n.id)} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
+                              {rueckfrage?.id === n.id ? (
+                                <span role="group" aria-label={rueckfrage.art === "loeschen" ? "Nachricht löschen?" : "Nachricht melden?"} onKeyDown={(e) => {
+                                    if (e.key !== "Escape") return;
+                                    e.stopPropagation();
+                                    rueckfrageSchliessen(n.id, true);
+                                  }} className="inline-flex flex-wrap items-center gap-2 text-ink">
+                                  <span className="font-semibold">{rueckfrage.art === "loeschen" ? "Wirklich löschen?" : "Dem Team melden?"}</span>
+                                  <button
+                                    type="button"
+                                    ref={rueckfrageFokus}
+                                    onClick={() => (rueckfrage.art === "loeschen" ? loeschen(n.id) : melden(n.id))}
+                                    className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 font-semibold text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1"
+                                  >
+                                    {rueckfrage.art === "loeschen" ? "Löschen" : "Melden"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => rueckfrageSchliessen(n.id, true)}
+                                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-white px-4 font-semibold text-ink outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                                  >
+                                    Abbrechen
+                                  </button>
+                                </span>
+                              ) : n.eigene || stand?.moderation ? (
+                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "loeschen" })} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
                                   <Trash2 className="size-3.5" aria-hidden="true" /> Löschen
                                 </button>
                               ) : gemeldet.has(n.id) ? (
                                 <span>Gemeldet</span>
                               ) : (
-                                <button type="button" onClick={() => melden(n.id)} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
+                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "melden" })} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
                                   <Flag className="size-3.5" aria-hidden="true" /> Melden
                                 </button>
                               )}
