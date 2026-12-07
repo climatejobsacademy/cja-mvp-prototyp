@@ -626,7 +626,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Der Sprachtrainer gehört sichtbar zum gewählten Modul; als eigene Karte weiter unten wirkte er abgesetzt.
 - **Folgen:** Keine Migration, kein neues Token. Die Modul-Karte wird um den Streifen länger, nur wenn das Modul Wörter hat.
 - **Status:** ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“
-- **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx`; `fachsprache.md`
+- **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx` (mit SR-111 entfernt); `fachsprache.md`
 
 ### 2026-12-03 – Prüfungsfragen: Pool an der Selbstlern-Lektion, Lösung nur über Funktionen
 
@@ -691,6 +691,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Am freien Tag lädt Home den Stundenplan der ganzen Woche und zählt die Wörter (einige kleine Leseabfragen nur an freien Tagen).
 - **Status:** gültig
 - **Belegt:** `src/components/fachsprache/einstieg-kaestchen.tsx`, `src/app/(learner)/home/page.tsx`, `src/app/(learner)/home/dein-tag.tsx`, `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/app/(learner)/schedule/page.tsx`, `src/lib/sprachtrainer.ts`; SR-109 in Notion und `requirements.md`
+
+### 2026-12-07 – Programmseite: „Dein Weg“ senkrecht, ein Modul aufgeklappt
+
+- **Entscheidung:** (Produkt-Lead, SR-111, Entwurf Design) „Dein Weg“ steht als senkrechte Liste mit Markern und Linie; erledigte Module sind zu einer Zeile zusammengefasst. Genau ein Modul ist aufgeklappt (beim Öffnen das aktuelle) und trägt die Kennzahlen und die Knöpfe „Kompetenzen im Modul“ (Hauptknopf) und „Inhalte ansehen“ (Seitenpanel). Die eigene Modul-Karte unter dem Weg, der Chip „Als Nächstes“, „Details“ und der Lime-Hut am Ende entfallen; einziger Chip ist „Hier bist du“. Variante A: Kennzahlen und Inhalte aller Module kommen beim Laden mit, ein anderes Modul klappt ohne Neuladen auf. Abweichung vom Entwurf: die zugeklappten Module haben den Zeilen-Radius (18 px) statt des Karten-Radius, weil 26 px auf einer 60 px hohen Box wie eine Pille wirken. Der Abschluss trägt immer das Abschluss-Icon, die Farbe des Markers folgt dem Status. Nach Programmende ist das letzte Modul aufgeklappt (wie beim Sprachtrainer, SR-108).
+- **Begründung:** Die Seite wird ruhiger und klarer; das Modul-Tracking steht dort, wo man das Modul wählt.
+- **Folgen:** Keine Migration. Die Seite lädt den Stundenplan einmal über alle geplanten Module statt über ein Modul (eine größere Leseabfrage je Aufruf) und schickt die Inhalte aller Module an den Browser. Kohorte und Ansprechpersonen bleiben bis SR-112/113 unverändert.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/weg-liste.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/content/inhalte-panel.tsx`, `src/lib/programm.ts`; SR-111 in Notion und `requirements.md`
 
 ## Offene technische Schulden
 
