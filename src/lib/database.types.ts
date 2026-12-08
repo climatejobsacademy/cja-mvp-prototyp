@@ -446,6 +446,8 @@ type LessonResourceRow = Flatten<
     file_asset_id: string | null;
     external_url: string | null;
     titel: string;
+    /** Lektionslayout (0086): theoretischer Teilschritt (Videos) für Empfehlungen */
+    teilschritt_id: string | null;
   }
 >;
 
@@ -972,6 +974,7 @@ export type Database = {
             file_asset_id?: string | null;
             external_url?: string | null;
             titel: string;
+            teilschritt_id?: string | null;
           }
         >,
         Partial<LessonResourceRow>
@@ -1353,6 +1356,8 @@ export type Database = {
       };
       // Lektionslayout (0085): „geöffnet“ merken; ohne Einschreibung nichts, nicht lesbar 42501.
       fn_material_geoeffnet: { Args: { p_resource: string }; Returns: undefined };
+      // Lektionslayout (0086): Videos und Übungen zu den Teilschritten falscher Fragen im letzten eigenen Durchgang.
+      fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
       // Lösung ab dem zweiten Fehlversuch (sonst P0001).
       fn_uebung_loesung_zeigen: { Args: { p_station: string }; Returns: { loesung: Json; erklaerung: string | null } };
       fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };

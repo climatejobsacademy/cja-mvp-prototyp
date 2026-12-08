@@ -174,3 +174,32 @@ export function ersterUngeoeffneter(geoeffnet: boolean[]): number {
   const i = geoeffnet.indexOf(false);
   return i >= 0 ? i : 0;
 }
+
+/** Treffer aus fn_lektion_empfehlung (0086), schon auf Video- bzw. Übungsnummer (ab 1) abgebildet. */
+export type Treffer = { art: "ansehen" | "ueben"; nr: number; falsche: number };
+
+/**
+ * Empfehlungen nach nicht bestandenem Test: Hauptempfehlung ist der Treffer
+ * mit den meisten falschen Fragen (bei Gleichstand Video vor Übung, dann die
+ * kleinere Nummer); je Tätigkeit der beste Treffer für die Kachel.
+ */
+export function ordneEmpfehlungen(treffer: Treffer[]): {
+  haupt: Treffer | null;
+  jeTaetigkeit: Partial<Record<Treffer["art"], Treffer>>;
+} {
+  const sortiert = [...treffer].sort(
+    (a, b) => b.falsche - a.falsche || (a.art === b.art ? 0 : a.art === "ansehen" ? -1 : 1) || a.nr - b.nr
+  );
+  const jeTaetigkeit: Partial<Record<Treffer["art"], Treffer>> = {};
+  for (const t of sortiert) jeTaetigkeit[t.art] ??= t;
+  return { haupt: sortiert[0] ?? null, jeTaetigkeit };
+}
+
+export function fragenFalschText(n: number): string {
+  return `${n} ${n === 1 ? "Frage" : "Fragen"} falsch`;
+}
+
+/** Hauptknopf zur Empfehlung: „Video 2 ansehen“, „Übung 3 starten“. */
+export function empfehlungLabel(t: Treffer): string {
+  return t.art === "ansehen" ? `Video ${t.nr} ansehen` : `Übung ${t.nr} starten`;
+}

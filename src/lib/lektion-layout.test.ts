@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  empfehlungLabel,
+  fragenFalschText,
+  ordneEmpfehlungen,
   ersterUngeoeffneter,
   geoeffnetKachelStatus,
   geoeffnetStatus,
@@ -98,4 +101,18 @@ test("Geöffnet: Zeile Neu/Geöffnet, Kachel Neu, x von y, Geöffnet bzw. Erledi
   assert.deepEqual(geoeffnetKachelStatus([true], "ansehen"), { art: "erledigt", text: "Geöffnet" });
   assert.equal(ersterUngeoeffneter([true, false, false]), 1);
   assert.equal(ersterUngeoeffneter([true, true]), 0);
+});
+
+test("Empfehlung: meiste falsche Fragen, bei Gleichstand Video vor Übung", () => {
+  const v2 = { art: "ansehen" as const, nr: 2, falsche: 3 };
+  const u3 = { art: "ueben" as const, nr: 3, falsche: 3 };
+  const u1 = { art: "ueben" as const, nr: 1, falsche: 1 };
+  const r = ordneEmpfehlungen([u1, u3, v2]);
+  assert.deepEqual(r.haupt, v2);
+  assert.deepEqual(r.jeTaetigkeit, { ansehen: v2, ueben: u3 });
+  assert.deepEqual(ordneEmpfehlungen([]), { haupt: null, jeTaetigkeit: {} });
+  assert.equal(empfehlungLabel(v2), "Video 2 ansehen");
+  assert.equal(empfehlungLabel(u1), "Übung 1 starten");
+  assert.equal(fragenFalschText(1), "1 Frage falsch");
+  assert.equal(fragenFalschText(3), "3 Fragen falsch");
 });
