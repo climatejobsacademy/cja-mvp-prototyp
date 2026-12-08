@@ -735,7 +735,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - Auswahl im Praxis-Ablauf (Ja/Nein, Optionen, Dateien) in Lila statt Schwarz.
 - Ein Statuswort: „Erledigt“ (Gegenteil „Offen“). „Geschafft!“ bleibt nur das Lob auf Abschluss-Bildschirmen und im Wochenrückblick. `abgeschlossen` bleibt Datenbankwert.
 
-**Folge:** SR-13 nennt den Zustand „geschafft“; gemeint ist derselbe Zustand, sichtbar heißt er „Erledigt“. Der Unterlagen-Chip im Stundenplan-Block bleibt 36 px hoch, weil der Block bei kurzen Terminen sonst abschneidet; der ganze Block ist zusätzlich Tippfläche. Nicht geändert, weil bewusst so: Radien im Quiz, H1-Größen, Hilfe-Nummernkreise, Praxis-H1, Abschlusstitel im Sprachtrainer.
+**Folge:** SR-13 ist in Notion auf „Erledigt“ angeglichen (07.12.2026). Der Unterlagen-Chip im Stundenplan-Block bleibt 36 px hoch, weil der Block bei kurzen Terminen sonst abschneidet; der ganze Block ist zusätzlich Tippfläche. Nicht geändert, weil bewusst so: Radien im Quiz, H1-Größen, Hilfe-Nummernkreise, Praxis-H1, Abschlusstitel im Sprachtrainer.
 
 ### 2026-12-07 – Einheitlichkeit Paket 2: ein Hauptknopf je Ort, Rückfrage im Chat, Kompetenz-Panel
 
