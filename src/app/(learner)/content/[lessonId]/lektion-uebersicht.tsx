@@ -106,10 +106,18 @@ function TestInhalt({
           titel="Nicht bestanden"
           unter={verbraucht ? `Alle ${GEWERTETE_DURCHGAENGE} Versuche genutzt. Üben zählt nicht mehr.` : `Versuch ${stand.versuch} von ${GEWERTETE_DURCHGAENGE}`}
         />
-        <Link href={testHref} className={cn(PRIMAER, "self-stretch sm:self-start")}>
-          {verbraucht ? "Test nochmal üben" : "Test nochmal starten"}
-          <RotateCcw aria-hidden="true" />
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Link href={testHref} className={PRIMAER}>
+            {verbraucht ? "Test nochmal üben" : "Test nochmal starten"}
+            <RotateCcw aria-hidden="true" />
+          </Link>
+          {/* Erklärungen erst nach drei gewerteten Versuchen (Entscheidung 08.12.2026). */}
+          {verbraucht && (
+            <Link href={`${testHref}/antworten`} className={SEKUNDAER}>
+              Antworten ansehen
+            </Link>
+          )}
+        </div>
       </>
     );
   }
