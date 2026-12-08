@@ -132,9 +132,41 @@ export default function DatenschutzPage() {
         für Ihren Fortschritt zählt nur der Abschluss der Lektion.
       </p>
       <p>
+        Haben Sie einen Durchgang nicht bestanden, empfiehlt Ihnen die Lektion
+        Videos und Übungen zu den Themen der Fragen, die Sie falsch beantwortet
+        haben. Die Empfehlung wird bei jedem Aufruf aus Ihren gespeicherten
+        Antworten neu berechnet und nicht gesondert gespeichert. Nur Sie sehen
+        sie, und sie hat keine Folgen für Ihren Fortschritt.
+      </p>
+      <p>
         Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
         Auswertung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der
         Verbesserung der Qualifizierung).
+      </p>
+
+      <h2>Übungen in Lektionen</h2>
+      <p>
+        Manche Selbstlern-Lektionen enthalten Übungen, zum Beispiel ein Bild
+        beschriften, einen Fehler im Bild finden, Schritte ordnen oder Lücken
+        füllen. Wir speichern jeden Ihrer Versuche mit Ihrer Antwort, dem
+        Ergebnis (richtig oder falsch) und dem Zeitpunkt. Beim Fehlerfinden ist
+        die Antwort die Stelle, die Sie im Bild angetippt haben. Außerdem
+        speichern wir, wann Sie sich die Lösung haben zeigen lassen, und bei
+        späteren Versuchen, ob Sie die Lösung vorher gesehen hatten. Einen
+        Versuch können Sie nicht mehr ändern, aber Sie können jede Übung
+        beliebig oft wiederholen. So zeigt Ihnen die Lektion, was Sie schon
+        gelöst haben. Die Übungen sind kein Kompetenznachweis.
+      </p>
+      <p>
+        Ihre Versuche sehen Sie selbst und berechtigtes Personal der Akademie
+        für Klimajobs. Trainerinnen und Trainer, die in Ihrer Kohorte
+        mindestens einen Termin leiten, können Ihre Versuche je Person
+        technisch abrufen, damit sie Sie gezielt unterstützen können. Die
+        Plattform zeigt sie ihnen derzeit nicht an. Andere Lernende sehen Ihre
+        Versuche nicht. Um die Übungen zu verbessern, werten wir die Versuche
+        zusammengefasst für alle Lernenden aus, nicht für einzelne Personen.
+        Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
+        Auswertung Art. 6 Abs. 1 lit. f DSGVO.
       </p>
 
       <h2>Praxisaufträge</h2>
@@ -441,7 +473,9 @@ export default function DatenschutzPage() {
         sie nur um. Prüfungsfragen wertet die Plattform nach festen Regeln
         selbst aus (bestanden ab 70 Prozent richtiger Antworten); daraus folgt
         nur, ob die Lektion abgeschlossen ist. Sie können jederzeit weiter
-        üben, und nichts wird gesperrt. Ändert sich das,
+        üben, und nichts wird gesperrt. Empfiehlt Ihnen die Lektion nach einem
+        nicht bestandenen Durchgang Videos oder Übungen, ist das nur ein
+        Hinweis; Sie können frei wählen, was Sie als Nächstes tun. Ändert sich das,
         aktualisieren wir diese Erklärung vorab.
       </p>
 
@@ -486,7 +520,9 @@ export default function DatenschutzPage() {
         Ihre einzelnen Antworten auf Prüfungsfragen und die Durchgänge löschen
         wir nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate
         nach dem Ende Ihrer Qualifizierung. Der Abschluss der Lektion gehört zu
-        Ihren Nachweisen und wird wie diese aufbewahrt.
+        Ihren Nachweisen und wird wie diese aufbewahrt. Ihre Versuche in
+        Übungen löschen wir ebenso nach Abschluss der Auswertung des Pilots,
+        spätestens zwölf Monate nach dem Ende Ihrer Qualifizierung.
       </p>
 
       <h2>Weitergabe an Dritte</h2>
@@ -529,7 +565,7 @@ export default function DatenschutzPage() {
         <a href="https://learn.climatejobsacademy.com/">
           https://learn.climatejobsacademy.com/
         </a>{" "}
-        und wurde zuletzt am 30.11.2026 aktualisiert.
+        und wurde zuletzt am 08.12.2026 aktualisiert.
       </p>
     </main>
   );

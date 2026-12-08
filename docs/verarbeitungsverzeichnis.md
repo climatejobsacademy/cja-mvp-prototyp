@@ -81,6 +81,20 @@ Seit Migration 0077 (SR-100, SR-105). Technischer Stand, rechtlich nicht geprüf
 - **Löschfrist:** Antworten und Durchgänge nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht. Der Lektionsabschluss bleibt Nachweis wie Tätigkeit 3.
 - **Entschieden 03.12.2026 (Produkt-Lead):** Löschfrist wie oben und Text der Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatische Wertung); rechtliche Prüfung steht aus.
 
+### 3c. Übungen in Selbstlern-Lektionen
+
+Seit Migration 0083 (SR-114, SR-115), Empfehlung seit 0086. Technischer Stand, rechtlich nicht geprüft.
+
+- **Zweck:** Üben in der Lektion mit Rückmeldung; Anzeige, was gelöst ist; Empfehlung passender Videos und Übungen nach nicht bestandenem Test; Unterstützung durch Trainer:innen; Verbesserung der Übungen in aggregierter Form.
+- **Betroffene:** Lernende.
+- **Daten:** je Versuch (`uebung_versuch`, unveränderlich): Station, Teilschritt zum Zeitpunkt des Versuchs, Nummer, Antwort (Auswahl, Reihenfolge oder angetippte Stelle im Bild in Prozent), richtig oder falsch, ob die Lösung vorher gezeigt wurde, Zeitpunkt; je Anzeigen der Lösung (`uebung_loesung_gezeigt`): Station, Zeitpunkt. Die Empfehlung (`fn_lektion_empfehlung`) wird bei jedem Aufruf aus den eigenen Prüfungsantworten (Tätigkeit 3b) berechnet und nicht gespeichert.
+- **Automatische Wertung:** richtig oder falsch je Versuch nach festen Regeln; keine Folgen für Fortschritt oder Nachweise. Die Empfehlung ist nur ein Hinweis.
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** Art. 6 Abs. 1 lit. b DSGVO; für die aggregierte Auswertung Art. 6 Abs. 1 lit. f DSGVO.
+- **Empfänger und Sichtbarkeit:** die lernende Person; Trainer:innen mit Termin in der Kohorte technisch je Person (`fn_trainer_sieht_uebung`), die Oberfläche zeigt es derzeit nicht; Team der Akademie (AfCJ admin). Empfehlung nur für die Person selbst. Aggregierte Auswertung geplant, noch kein Skript.
+- **Speicherort:** Supabase, Frankfurt (wie oben).
+- **Löschfrist:** Versuche und gezeigte Lösungen nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht.
+- **Entschieden 08.12.2026 (Produkt-Lead):** Löschfrist wie Tätigkeit 3b und Text der Datenschutzerklärung (Abschnitt „Übungen in Lektionen“, Empfehlung im Abschnitt „Prüfungsfragen“); rechtliche Prüfung steht aus.
+
 ### 4. Profilfoto und Kohortenansicht
 
 - **Zweck:** Gruppe kennt sich, gemeinsames Lernen.
