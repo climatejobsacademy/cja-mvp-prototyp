@@ -272,7 +272,7 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 
 Importiert interaktive Übungen mit ihren Stationen als Abschnitte der Selbstlern-Lektion (`uebung`, `uebung_station`; Migration 0083, SR-114, SR-115). Die Tabs „Übungen“ und „Stationen“ stehen in derselben Datei wie die Prüfungsfragen (`--pruefung-datei`) oder direkt in der Plan-Excel. Die Vorlage `uebung-import-vorlage.xlsx` (Tabs Anleitung, Übungen, Stationen mit einer Beispielübung je Format) liegt unter `~/Projects/import-daten/`, nicht im Repo; die Tabs lassen sich in die Prüfungs-Datei kopieren.
 
-**Reihenfolge je Umgebung:** Migrationen 0082 und 0083, Plan-Import (setzt die Teilschritt-Kennungen), Bilder hochladen, dann der Import. Die Ansicht der Formate kommt mit eigenen PRs; bis dahin sind importierte Übungen nur in der Datenbank. Der Import veröffentlicht keine Lektion.
+**Reihenfolge je Umgebung:** Migrationen 0082, 0083 und 0084, Plan-Import (setzt die Teilschritt-Kennungen), Bilder hochladen, dann der Import. Importierte Übungen erscheinen im Abschnitt „Übungen“ der Selbstlern-Lektion, zwischen Videos und Prüfungsfragen, sobald die Lektion veröffentlicht ist. Der Import veröffentlicht keine Lektion.
 
 ```sh
 DIR="$HOME/Projects/import-daten"
@@ -288,7 +288,7 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 | Tab | Spalten |
 |---|---|
 | Übungen | `Übungs-ID` P (eindeutig, Buchstaben, Ziffern, `.` `_` `-`), `Termin` P, `Format` P (Beschriften im Bild, Fehler im Bild, Reihenfolge, Zuordnen, Lückentext, Schaltplan ergänzen), `Titel` P, `Position` (Abschnitt in der Lektion ab 1, Lücken für Video und Material erlaubt; leer = kleinste freie Nummer in Zeilenreihenfolge), `Anleitung`, `Bild` (Dateiname; Pflicht bei Beschriften, Fehler im Bild, Schaltplan), `Bildbeschreibung` (Pflicht mit Bild), `Bildquelle`, `Text` (nur Lückentext, Lücken als `{Stations-ID}`), `Ablenker` (weitere falsche Auswahl, mit `;` getrennt; beim Schaltplan `Name \| datei.png`) |
-| Stationen | `Stations-ID` P (eindeutig), `Übungs-ID` P, `Teilschritt` P (Kennung eines theoretischen Teilschritts), `Erklärung` (erscheint nach jeder Antwort; leer = Standardtext „Richtig!“ bzw. „Noch nicht richtig. Versuch es nochmal oder lass dir die Lösung zeigen.“), `Nr` (Reihenfolge in der Übung), dazu je Format die Spalten unten |
+| Stationen | `Stations-ID` P (eindeutig), `Übungs-ID` P, `Teilschritt` P (Kennung eines theoretischen Teilschritts), `Erklärung` (erscheint nach jeder Antwort; leer = Standardtext „Richtig!“ bzw. „Noch nicht richtig. Versuch es nochmal oder lass dir die Lösung zeigen.“), `Nr` (Reihenfolge in der Übung; beim Lückentext zählt die Reihenfolge der Lücken im Text), dazu je Format die Spalten unten |
 
 | Format | Spalten der Station |
 |---|---|

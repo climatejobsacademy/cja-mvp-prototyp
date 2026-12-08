@@ -14,6 +14,7 @@ import {
   istReihenfolgeLoesung,
   istWertLoesung,
   loesungZeigbar,
+  lueckenTeile,
   prozentPunkt,
   startStation,
   uebungBildPfade,
@@ -94,7 +95,7 @@ test("uebungenAus: nur anzeigbare Formate, Fehler im Bild nur mit Bildlink, kein
       bild_quelle: "Foto: AfCJ",
     }),
     zeile({ id: "f2", format: "fehler", bild: "fehlt.png", bild_alt: "x" }),
-    zeile({ id: "z", format: "zuordnen" }),
+    zeile({ id: "z", format: "zuordnen" }), // ohne Auswahl -> fällt weg
     zeile({ id: "leer", stationen: [] }),
   ];
   const u = uebungenAus(L, zeilen, links);
@@ -104,6 +105,8 @@ test("uebungenAus: nur anzeigbare Formate, Fehler im Bild nur mit Bildlink, kein
   );
   assert.deepEqual(u[0].stationen[0], {
     id: "s1",
+    kennung: "",
+    bild: null,
     text: null,
     schritte: ["B", "A"],
     versuche: 3,
@@ -126,9 +129,10 @@ test("uebungBildPfade: je Lektion, ohne Dubletten, nur anzeigbare Formate", () =
     zeile({ format: "fehler", bild: "a.png" }),
     zeile({ format: "fehler", bild: "a.png" }),
     zeile({ format: "schaltplan", bild: "b.png", optionen: [{ wert: "Schütz", bild: "k.png" }, { wert: "Taster" }] }),
-    zeile({ format: "zuordnen", bild: "z.png" }),
+    zeile({ format: "zuordnen", bild: null, stationen: [station("z1", { aufgabe: { bild: "z.png", bild_alt: "Sicherung" } })] }),
+    zeile({ format: "unbekannt", bild: "x.png" }),
   ];
-  assert.deepEqual(uebungBildPfade(L, zeilen), [`${L}/a.png`, `${L}/b.png`, `${L}/k.png`]);
+  assert.deepEqual(uebungBildPfade(L, zeilen), [`${L}/a.png`, `${L}/b.png`, `${L}/k.png`, `${L}/z.png`]);
 });
 
 test("uebungenAus: Beschriften und Schaltplan mit Stelle, Auswahl, Symbolbild und gelöster Antwort (0084)", () => {
@@ -162,6 +166,63 @@ test("uebungenAus: Beschriften und Schaltplan mit Stelle, Auswahl, Symbolbild un
   assert.deepEqual(u[0].stationen[0].stelle, { x: 10, y: 20 });
   assert.equal(u[0].stationen[0].geloestMit, "Schütz");
   assert.equal(u[0].stationen[0].text, null);
+});
+
+test("uebungenAus: Lückentext mit Text und Kennung, Zuordnen mit Bild oder Beschreibung", () => {
+  const links = new Map([[`${L}/sicherung.png`, "https://signiert/s"]]);
+  const optionen = [{ wert: "Überstromschutz" }, { wert: "Fehlerstromschutz" }];
+  const u = uebungenAus(
+    L,
+    [
+      zeile({ id: "lt", format: "lueckentext", lueckentext: " Der {L-1} schützt. ", optionen, stationen: [station("l1", { kennung: "L-1", aufgabe: {} })] }),
+      zeile({ id: "lt-leer", format: "lueckentext", lueckentext: "  ", optionen }),
+      zeile({
+        id: "zo",
+        format: "zuordnen",
+        optionen,
+        stationen: [
+          station("z1", { aufgabe: { bild: "sicherung.png", bild_alt: "Sicherung" } }),
+          station("z2", { aufgabe: { bild: "fehlt.png", bild_alt: "RCD" } }),
+          station("z3", { aufgabe: {} }),
+        ],
+      }),
+    ],
+    links,
+  );
+  assert.deepEqual(u.map((x) => x.id), ["lt", "zo"]);
+  assert.equal(u[0].lueckentext, "Der {L-1} schützt.");
+  assert.equal(u[0].stationen[0].kennung, "L-1");
+  assert.deepEqual(u[1].stationen[0].bild, { url: "https://signiert/s", alt: "Sicherung", quelle: null });
+  assert.equal(u[1].stationen[0].text, null);
+  assert.equal(u[1].stationen[1].bild, null);
+  assert.equal(u[1].stationen[1].text, "RCD", "ohne Bildlink bleibt die Beschreibung als Text");
+  assert.equal(u[1].stationen.length, 2, "Station ohne Text und Bild fällt weg");
+});
+
+test("uebungenAus: Lückentext-Stationen in Reihenfolge der Lücken, ohne Lücke fallen sie weg; Bild ohne Beschreibung zählt nicht", () => {
+  const links = new Map([[`${L}/ohne-alt.png`, "https://signiert/o"]]);
+  const optionen = [{ wert: "a" }, { wert: "b" }];
+  const u = uebungenAus(
+    L,
+    [
+      zeile({
+        id: "lt",
+        format: "lueckentext",
+        lueckentext: "{L-2} und {L-1}",
+        optionen,
+        stationen: [station("l1", { kennung: "L-1", aufgabe: {} }), station("l2", { kennung: "L-2", aufgabe: {} }), station("l3", { kennung: "L-3", aufgabe: {} })],
+      }),
+      zeile({ id: "zo", format: "zuordnen", optionen, stationen: [station("z1", { aufgabe: { bild: "ohne-alt.png" } })] }),
+    ],
+    links,
+  );
+  assert.deepEqual(u.map((x) => x.id), ["lt"], "Zuordnen-Station mit Bild ohne Beschreibung fällt weg");
+  assert.deepEqual(u[0].stationen.map((s) => s.kennung), ["L-2", "L-1"]);
+});
+
+test("lueckenTeile: Text und Lücken in Reihenfolge, Zeilenumbrüche bleiben", () => {
+  assert.deepEqual(lueckenTeile("A {x} B\n{ y }"), [{ text: "A " }, { kennung: "x" }, { text: " B\n" }, { kennung: "y" }]);
+  assert.deepEqual(lueckenTeile("ohne"), [{ text: "ohne" }]);
 });
 
 test("startStation und geschafft", () => {

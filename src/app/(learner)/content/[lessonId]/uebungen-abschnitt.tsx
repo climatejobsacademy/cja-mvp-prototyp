@@ -7,12 +7,14 @@
 // Beliebig oft wiederholbar; „Übung neu starten“ setzt nur die Anzeige zurück,
 // gespeichert bleibt jeder Versuch. Ausgewertet wird in der Datenbank.
 // Formate: Reihenfolge, Fehler im Bild (Schritt 2), Beschriften im Bild und
-// Schaltplan ergänzen (Schritt 3, gelöste Stellen erscheinen im Bild).
+// Schaltplan ergänzen (Schritt 3, gelöste Stellen erscheinen im Bild),
+// Lückentext und Zuordnen (Schritt 4).
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, Check, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
+import { KartenBild } from "@/components/fachsprache/karten-bild";
 import {
   erklaerungText,
   geschafft,
@@ -20,13 +22,16 @@ import {
   istPunktLoesung,
   istReihenfolgeLoesung,
   istWertLoesung,
+  mitAuswahl,
   mitStellen,
+  lueckenTeile,
   loesungZeigbar,
   prozentPunkt,
   startStation,
   verschiebe,
   type Antwort,
   type AuswahlOption,
+  type UebungFormat,
   type Station,
   type Uebung,
 } from "@/lib/uebung";
@@ -245,6 +250,7 @@ function StationAnsicht({
   const [punkt, setPunkt] = useState<{ x: number; y: number } | null>(null);
   const [wahl, setWahl] = useState<string | null>(null);
   const frageId = useId();
+  const karteId = useId();
   const [ergebnisStand, setErgebnis] = useState<Ergebnis | null>(null);
   const [loesung, setLoesung] = useState<{
     wert: unknown;
@@ -270,7 +276,7 @@ function StationAnsicht({
   const antwort: Antwort | null =
     uebung.format === "reihenfolge"
       ? { reihenfolge: reihenfolge.map((i) => station.schritte[i]) }
-      : mitStellen(uebung.format)
+      : mitAuswahl(uebung.format)
         ? wahl === null
           ? null
           : { wert: wahl }
@@ -334,10 +340,21 @@ function StationAnsicht({
   // angezeigte Lösung zeigt danach wieder die Nummer, die Stelle gilt als offen.
   const wertImBild = loesungWert ?? (ergebnisStand?.richtig ? wahl : null);
   const frage =
-    station.text ??
-    (uebung.format === "schaltplan"
-      ? `Welches Symbol gehört in Feld ${nummer}?`
-      : `Was gehört an Stelle ${nummer}?`);
+    uebung.format === "zuordnen"
+      ? "Was passt dazu?"
+      : uebung.format === "lueckentext"
+        ? `Welches Wort gehört in Lücke ${nummer}?`
+        : (station.text ??
+          (uebung.format === "schaltplan"
+            ? `Welches Symbol gehört in Feld ${nummer}?`
+            : `Was gehört an Stelle ${nummer}?`));
+  // Beim Zuordnen und Lückentext steht die Frage zwischen Inhalt und Auswahl.
+  const frageUnten = uebung.format === "zuordnen" || uebung.format === "lueckentext";
+  const frageAbsatz = (
+    <p id={frageId} className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
+      {mitAuswahl(uebung.format) ? frage : station.text}
+    </p>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -356,11 +373,7 @@ function StationAnsicht({
         </div>
       </div>
 
-      {(station.text || mitStellen(uebung.format)) && (
-        <p id={frageId} className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
-          {mitStellen(uebung.format) ? frage : station.text}
-        </p>
-      )}
+      {(station.text || mitAuswahl(uebung.format)) && !frageUnten && frageAbsatz}
 
       {uebung.format === "reihenfolge" ? (
         <ReihenfolgeEingabe
@@ -378,9 +391,9 @@ function StationAnsicht({
           gesperrt={gesperrt}
           loesung={!!loesungReihenfolge}
         />
-      ) : mitStellen(uebung.format) ? (
-        uebung.bild && (
-          <>
+      ) : mitAuswahl(uebung.format) ? (
+        <>
+          {mitStellen(uebung.format) && uebung.bild ? (
             <StellenBild
               bild={uebung.bild}
               format={uebung.format}
@@ -389,8 +402,18 @@ function StationAnsicht({
               aktuell={nummer - 1}
               wertAktuell={wertImBild}
             />
-            <Auswahl
-              frageId={frageId}
+          ) : (
+            uebung.bild && <KartenBild bild={uebung.bild} />
+          )}
+          {uebung.format === "lueckentext" && uebung.lueckentext && (
+            <LueckenText text={uebung.lueckentext} stationen={alleStationen} aktuell={nummer - 1} wertAktuell={wertImBild} />
+          )}
+          {uebung.format === "zuordnen" && (
+            <ZuordnenKarte id={karteId} station={station} stationen={alleStationen} aktuell={nummer - 1} />
+          )}
+          {frageUnten && frageAbsatz}
+          <Auswahl
+              frageId={uebung.format === "zuordnen" ? `${karteId} ${frageId}` : frageId}
               format={uebung.format}
               optionen={uebung.optionen}
               wahl={wahl}
@@ -399,8 +422,7 @@ function StationAnsicht({
               ergebnis={ergebnisStand}
               loesung={loesungWert}
             />
-          </>
-        )
+        </>
       ) : (
         uebung.bild && (
           <FehlerImBild
@@ -819,7 +841,7 @@ function Auswahl({
   loesung,
 }: {
   frageId: string;
-  format: "beschriften" | "schaltplan";
+  format: UebungFormat;
   optionen: AuswahlOption[];
   wahl: string | null;
   setWahl: (w: string) => void;
@@ -894,6 +916,107 @@ function Auswahl({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Lückentext: gelöste Lücken zeigen das Wort, die aktuelle ist markiert, offene tragen ihre Nummer. */
+function LueckenText({
+  text,
+  stationen,
+  aktuell,
+  wertAktuell,
+}: {
+  text: string;
+  stationen: Station[];
+  aktuell: number;
+  wertAktuell: string | null;
+}) {
+  const nummer = new Map(stationen.map((s, i) => [s.kennung, i]));
+  return (
+    <p className="rounded-xl bg-white p-4 text-[17px] leading-loose whitespace-pre-line text-ink">
+      {lueckenTeile(text).map((t, i) => {
+        if ("text" in t) return <span key={i}>{t.text}</span>;
+        const j = nummer.get(t.kennung);
+        if (j === undefined) {
+          return (
+            <span key={i} className="mx-0.5 inline-block min-w-16 border-b-2 border-line align-baseline">
+              <span className="sr-only">Lücke</span>&nbsp;
+            </span>
+          );
+        }
+        const s = stationen[j];
+        const istAktuell = j === aktuell;
+        const wert = istAktuell ? wertAktuell : s.zuletztRichtig ? s.geloestMit : null;
+        if (wert) {
+          return (
+            <span
+              key={i}
+              className={cn("mx-0.5 rounded-md bg-brand-tint px-1.5 py-0.5 font-semibold text-ink", istAktuell && "ring-2 ring-brand")}
+            >
+              <span className="sr-only">Lücke {j + 1}: </span>
+              {wert}
+            </span>
+          );
+        }
+        return (
+          <span
+            key={i}
+            className={cn(
+              "mx-0.5 inline-flex min-w-20 items-baseline justify-center rounded-md border-b-2 px-2 text-sm font-bold",
+              istAktuell ? "border-brand bg-brand text-white" : "border-ink-muted bg-subtle text-ink-muted"
+            )}
+          >
+            {istAktuell ? `Lücke ${j + 1}` : <><span aria-hidden="true">___ ({j + 1})</span><span className="sr-only">Lücke {j + 1}</span></>}
+          </span>
+        );
+      })}
+    </p>
+  );
+}
+
+/** Zuordnen: das, was zugeordnet wird, und die schon gelösten Paare. */
+function ZuordnenKarte({
+  id,
+  station,
+  stationen,
+  aktuell,
+}: {
+  id: string;
+  station: Station;
+  stationen: Station[];
+  aktuell: number;
+}) {
+  // Lädt das Bild nicht (z. B. Link abgelaufen), steht seine Beschreibung als Text da.
+  const [bildFehlt, setBildFehlt] = useState<string | null>(null);
+  const bild = station.bild && bildFehlt !== station.id ? station.bild : null;
+  const text = station.text ?? (station.bild && !bild ? station.bild.alt : null);
+  const paare = stationen.flatMap((s, j) => {
+    const links = s.text ?? s.bild?.alt;
+    return j !== aktuell && s.zuletztRichtig && s.geloestMit && links ? [{ id: s.id, links, rechts: s.geloestMit }] : [];
+  });
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Gehört zum Namen der Auswahl: Screenreader hören, was zugeordnet wird. */}
+      <div id={id} className="flex flex-col gap-3 rounded-xl bg-white p-4">
+        {bild && <KartenBild key={station.id} bild={bild} onFehler={() => setBildFehlt(station.id)} />}
+        {text && <p className="text-[18px] leading-snug font-semibold whitespace-pre-line text-ink">{text}</p>}
+      </div>
+      {paare.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-semibold text-ink-muted">Schon zugeordnet</p>
+          <ul className="flex flex-col gap-1 text-sm text-ink">
+            {paare.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-2">
+                <span>{p.links}</span>
+                <ArrowRight className="size-3.5 text-ink-muted" aria-hidden="true" />
+                <span className="sr-only">passt zu</span>
+                <span className="font-semibold">{p.rechts}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
