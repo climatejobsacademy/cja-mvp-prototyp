@@ -65,7 +65,7 @@ Statusdokumente („Stand vom …“, „offen“, „erledigt“) gehören nich
 
 | Datei | Zweck |
 |---|---|
-| `import-plan.md` | Excel-Import für Stundenplan, Kompetenzen, Aufträge, Fachsprache-Einheiten, Vokabelquelle mit Warm-ups sowie Lernziele und Prüfungsfragen. |
+| `import-plan.md` | Excel-Import für Stundenplan, Kompetenzen, Aufträge, Fachsprache-Einheiten, Vokabelquelle mit Warm-ups, Prüfungsfragen und Übungen. |
 | `lernende-anlegen.md` | Konten, Profile und Einschreibungen anlegen. |
 | `scorm-einspielen.md` | Selbstlern-Pakete einspielen und Lektionen veröffentlichen. |
 | `live-links.md` | Teams-Links in Live-Termine schreiben. |

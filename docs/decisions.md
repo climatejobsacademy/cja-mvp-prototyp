@@ -641,7 +641,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Das Team wertet Prüfungsfragen nur zusammengefasst aus (je Prüfung, Frage, Lernziel und Tag; ohne Personen und ohne Antworttexte), mit `scripts/sql/pruefung_auswertung.sql`; Teamkonten, Trainer:innen und Admins zählen nicht mit. Im Import ist die Lernziel-ID je Frage Pflicht und muss aus demselben Kurs stammen (Wunsch des Learning Designs, damit die Auswertung je Lernziel vollständig ist). Trainer:innen dürfen Durchgänge der Lernenden ihrer Kohorten technisch lesen (0077); eine Ansicht dafür gehört zur Trainer-Ansicht und ist nicht Teil der Prüfungsfragen. Einzelantworten und Durchgänge werden nach der Auswertung des Pilots gelöscht, spätestens zwölf Monate nach Ende der Qualifizierung; der Lektionsabschluss bleibt als Nachweis.
 - **Begründung:** Die Evaluation braucht Häufigkeiten, keine Einzelpersonen. Ohne Lernziel ließe sich eine schwache Frage keinem Lernziel zuordnen. Wer als Trainer:in zugeordnet ist, wird für die Trainer-Ansicht erst geklärt.
 - **Folgen:** Keine Migration. Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatisierte Entscheidungen) und `verarbeitungsverzeichnis.md` Abschnitt 3b beschreiben das; rechtliche Prüfung des Texts: siehe Asana.
-- **Status:** gültig
+- **Status:** teilweise ersetzt durch „2026-12-07 – Teilschritte statt Lernziele“ (Lernziel-ID entfällt, Auswertung je Teilschritt); der Rest gilt
 - **Belegt:** `scripts/sql/pruefung_auswertung.sql`, `scripts/import-plan/pruefungen.mjs` (Test `pruefungen.test.mjs`), `src/app/(rechtliches)/datenschutz/page.tsx`, `verarbeitungsverzeichnis.md`
 
 ### 2026-12-03 – Flashcard: Hinweis statt Bild
@@ -749,6 +749,38 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - Kompetenz-Panel im Look des Inhalte-Panels: lila Kopf mit Überzeile, Name, weißem Balken und „x von y Kompetenzschritten erreicht“; der Fortschrittsring im Panel entfällt und mit ihm der Glow „heute dran“; „heute“ steht weiter an den Kompetenzschritten. Der Knopf auf der Modulkarte führt weiter direkt zur Kompetenzseite.
 
 **Folge:** Die Lernhilfen-Leiste als Ganzes wird mit Design noch einmal angeschaut; die Farbe ist jetzt schon angeglichen.
+
+### 2026-12-07 – Teilschritte statt Lernziele (SR-105, SR-114, SR-115)
+
+**Status:** gültig
+
+**Kontext:** Learning Design mappt alle Inhalte (Lektion, Übung, Prüfungsfragen, Video) auf die vorhandenen Kompetenzen und Teilschritte, nicht auf eigene Lernziele.
+
+**Entscheidung:**
+- Teilschritte bekommen eine feste Kennung (`competency_step.kennung`, Spalte Kennung im Tab Teilschritte, z. B. M04-K02-T03); der Plan-Import setzt sie und findet Teilschritte zuerst darüber, sonst wie bisher über den Namen.
+- Prüfungsfragen und Übungsstationen tragen einen theoretischen Teilschritt aus ihrem Programm statt einer Lernziel-ID. Das Mapping dient der Auswertung und späteren Empfehlungen; der Kompetenzfortschritt läuft weiter über den Lektionsabschluss.
+- Die Tabelle `lernziel` (0077) und der Tab Lernziele entfallen (Staging: nur Testdaten; Production: 0077 noch nicht angewendet). Video und Tabellenbuch je Lernziel entfallen mit; Videos werden Abschnitte der Lektion (SR-114).
+
+**Folge:** Migration 0082; die Auswertung `scripts/sql/pruefung_auswertung.sql` gruppiert je Teilschritt. Learning Design braucht die Teilschritt-Kennungen aus der Plan-Excel; vor dem ersten Prüfungs- oder Übungsimport muss der Plan einmal mit Migration 0082 laufen. Antworten auf Prüfungsfragen speichern den Teilschritt nicht selbst (anders als Übungsversuche); bei Umhängen einer Frage zählt sie rückwirkend zum neuen Teilschritt.
+
+### 2026-12-07 – Interaktive Übungen: Datenmodell und Import (SR-114, SR-115, Teil 1)
+
+**Status:** gültig
+
+**Kontext:** Learning Design will Übungen (Beschriften, Fehler finden, Reihenfolge, Zuordnen, Lückentext, Schaltplan) in Selbstlern-Lektionen, ohne neue SCORM-Pakete und über denselben Import wie die Prüfungsfragen. Spätere Empfehlungen brauchen verlässliche Daten je Teilschritt.
+
+**Entscheidung:**
+- Eine Übung ist ein Abschnitt der Selbstlern-Lektion (`uebung.position`); sie hat Stationen, jede mit eigenem theoretischem Teilschritt und fester Kennung.
+- Lösungen bleiben auf dem Server: Lernende lesen Stationen nur ohne Lösung (`fn_uebungen_lektion`), geprüft wird in der Datenbank (`fn_uebung_antworten`).
+- Rückmeldung: Nach jeder Antwort, richtig oder falsch, die Erklärung, wenn Learning Design eine geliefert hat (Erklärung ist ein wichtiger Lerneffekt); ohne Erklärung ein Standardtext („Richtig!“ bzw. „Noch nicht richtig. Versuch es nochmal oder lass dir die Lösung zeigen.“).
+- Wiederholen: beliebig oft. „Lösung zeigen“ ab dem zweiten Fehlversuch an einer Station (in der Datenbank geprüft); das Anzeigen wird protokolliert und markiert spätere Versuche (`loesung_vorher_gesehen`). „Übung neu starten“ setzt nur die Anzeige zurück. Empfehlungen werten später den ersten Versuch.
+- Jeder Versuch ist eine unveränderliche Zeile mit Versuchsnummer und dem Teilschritt der Station zum Zeitpunkt des Versuchs (eine spätere Umhängung ändert alte Auswertungen nicht); Admin-Vorschau wird ausgewertet, aber nicht gespeichert.
+- Hat eine Station Versuche, sind Aufgabe und Lösung fest; eine inhaltliche Änderung braucht eine neue Stations-ID (wie bei Prüfungsfragen). Entfernte Übungen und Stationen werden inaktiv, nicht gelöscht.
+- Import: Tabs „Übungen“ und „Stationen“ in der Prüfungs-Excel; Koordinaten in Prozent der Bildgröße, Radius beim Fehlerbild Standard 8 %. Angegebene Positionen bleiben (Lücken für andere Abschnitte), leere füllen die kleinste freie Nummer. Die Reihenfolge-Schritte mischt der Import fest (nie die richtige Reihenfolge). Der Import veröffentlicht keine Lektion.
+- Bilder im privaten Bucket `uebung-bilder` (2 MB, PNG/JPG/WebP), Ordner je Lektion; lesbar nur, wenn eine aktive Übung der lesbaren Lektion die Datei nutzt.
+- Bestehende SCORM-Übungen bleiben unverändert.
+
+**Folge:** Migration 0083. Ansicht der Formate folgt in eigenen PRs (Reihenfolge + Fehler im Bild, Beschriften + Schaltplan, Lückentext + Zuordnen). Supabase-Kosten: eine Zeile je Versuch (klein), Bilder zählen gegen Speicher und Egress; bei 2 MB je Bild und wenigen Bildern je Lektion vernachlässigbar.
 
 ## Offene technische Schulden
 

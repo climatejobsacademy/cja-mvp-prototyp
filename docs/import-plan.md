@@ -75,8 +75,9 @@ Das Skript legt **keine Auth-Konten** an und schreibt nie in `auth.users`.
 | `--fachsprache` | zusätzlich Fachsprache-Einheiten importieren (siehe unten; braucht Migration 0051 im Ziel) |
 | `--nur-fachsprache` | nur Fachsprache-Einheiten; liest aus der Plan-Excel nur den Stundenplan (Termin-Kennungen), importiert sonst nichts |
 | `--fachsprache-datei <pfad.xlsx>` | zweite Excel mit den Tabs Einheit, Wörter, Fragen, Sätze; stehen die Tabs in der Plan-Excel, gelten sie von dort |
-| `--pruefungen` / `--nur-pruefungen` | zusätzlich bzw. nur Lernziele und Prüfungsfragen importieren (siehe unten; braucht Migration 0077 im Ziel) |
-| `--pruefung-datei <pfad.xlsx>` | zweite Excel mit den Tabs Lernziele, Fragen und (optional) Durchgang; stehen die Tabs in der Plan-Excel, gelten sie von dort |
+| `--pruefungen` / `--nur-pruefungen` | zusätzlich bzw. nur Prüfungsfragen importieren (siehe unten; braucht Migrationen 0077, 0080, 0081 und 0082 im Ziel) |
+| `--pruefung-datei <pfad.xlsx>` | zweite Excel mit den Tabs Fragen und (optional) Durchgang, Übungen und Stationen; stehen die Tabs in der Plan-Excel, gelten sie von dort |
+| `--uebungen` / `--nur-uebungen` | zusätzlich bzw. nur Übungen importieren (siehe unten; braucht Migrationen 0082 und 0083 im Ziel) |
 | `--bilder-spaeter` | fehlende Bilder im Bucket beim echten Lauf nur melden statt abzubrechen |
 | `--migration-vorab <datei.sql>` | nur Probelauf auf Staging: spielt die Migration (z. B. 0051) vorab in die Probe-Transaktion ein und rollt sie mit zurück. Nicht mit `--ausfuehren`, nicht auf Production. |
 
@@ -97,7 +98,7 @@ Das Skript legt **keine Auth-Konten** an und schreibt nie in `auth.users`.
 | Deutsch/Fachdeutsch, Softskills Coaching | Kurs am Programm, Termin als `live_session` am Kurs: erscheint im Stundenplan als Live-Block mit dem Kursnamen, ohne Kompetenzen |
 | Termin Praxis | `field_job` und `schedule_entry` (feld) **je aktiver Einschreibung**, `instructor_id` = Trainer:in. Nach dem Anlegen neuer Lernender das Skript erneut laufen lassen, dann bekommen sie ihre Praxistage; alles andere bleibt unverändert |
 | Kompetenzen | `competency` (Name = Kurztitel, Kann-Satz in `kann_satz`, sobald Migration 0031 angewendet ist), `competency_programme`, `modul_competency` mit Kürzel = Kennung (M02-K03). Ein bisheriges Kürzel (M2.03) wird umgestellt, ohne Dublette |
-| Teilschritte | `competency_step` und `competency_competency_step` (Reihenfolge). Theoretisch: `content_competency_mapping` zu den Live-Lektionen der genannten Theorietage. Praktisch: `field_job_type_competency_mapping` zu den Aufträgen |
+| Teilschritte | `competency_step` mit fester `kennung` aus der Spalte Kennung (ab Migration 0082; gefunden zuerst über die Kennung, sonst über den Namen) und `competency_competency_step` (Reihenfolge). Theoretisch: `content_competency_mapping` zu den Live-Lektionen der genannten Theorietage. Praktisch: `field_job_type_competency_mapping` zu den Aufträgen |
 | Aufträge | `field_job_type` mit `kategorie` = Auftragsnummer, Woche des ersten Termins |
 | Trainer | `person` mit Rolle `trainer` (AfCJ) am vorhandenen Auth-Konto (siehe „Trainer-Konten“). Zuständig ist je Termin die erste, bei „Trainer:in A, Trainer:in C“ Trainer:in A; an Praxis- und Labortagen wird die zweite nur angezeigt (`field_job.zweit_trainer_id`, SR-78) |
 
@@ -224,19 +225,18 @@ Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen. Fehler
 - Die Tests für `scripts/import-plan/` laufen in `npm test` und damit in der CI (auch einzeln: `node --test scripts/import-plan/*.test.mjs`).
 - Der Admin-Weg zum Hochladen der Bilder (Skript) und zum Eintragen der Prüfungen fehlt noch; bis dahin Upload im Dashboard unter dem Pfad `<lesson_id>/<dateiname>`.
 
-## Prüfungsfragen und Lernziele
+## Prüfungsfragen
 
-Importiert Lernziele (`lernziel`) und je Kurs einen Fragenpool an dessen Selbstlern-Lektion (`pruefung`, `pruefungsfrage`; Migration 0077, SR-105). Die Vorlage heißt `pruefung-import-vorlage.xlsx` und liegt unter `~/Projects/import-daten/`, nicht im Repo. Die Tabs dürfen auch direkt in der Plan-Excel stehen; dann entfällt `--pruefung-datei`.
+Importiert je Kurs einen Fragenpool an dessen Selbstlern-Lektion (`pruefung`, `pruefungsfrage`; Migrationen 0077, 0080, 0081 und 0082, SR-105). Jede Frage hängt an einem theoretischen Teilschritt (Kennung aus dem Tab Teilschritte der Plan-Excel); Lernziele gibt es seit 07.12.2026 nicht mehr. Die Vorlage heißt `pruefung-import-vorlage.xlsx` und liegt unter `~/Projects/import-daten/`, nicht im Repo. Die Tabs dürfen auch direkt in der Plan-Excel stehen; dann entfällt `--pruefung-datei`.
 
-**Reihenfolge je Umgebung:** Migration 0077, dann die App mit der Prüfungsansicht, erst dann der echte Import. Der Import veröffentlicht die Selbstlern-Lektion; ohne die Prüfungsansicht sähen Lernende eine Lektion, die sie nicht abschließen können.
+**Reihenfolge je Umgebung:** Migrationen 0077, 0080, 0081 und 0082, Plan-Import (setzt die Teilschritt-Kennungen), dann die App mit der Prüfungsansicht, erst dann der echte Import. Der Import veröffentlicht die Selbstlern-Lektion; ohne die Prüfungsansicht sähen Lernende eine Lektion, die sie nicht abschließen können.
 
 ```sh
 DIR="$HOME/Projects/import-daten"
-# Probelauf (Standard, ROLLBACK) -- ist 0077 in der Zieldatenbank nicht angewendet, mit --migration-vorab
+# Probelauf (Standard, ROLLBACK)
 node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
-  --pruefung-datei "$DIR/<pruefungen.xlsx>" --ziel staging --nur-pruefungen \
-  --migration-vorab supabase/migrations/0077_pruefung.sql
-# Echter Lauf (nach Freigabe, 0077 angewendet, App mit Prüfungsansicht ausgeliefert): ohne --migration-vorab, mit --ausfuehren
+  --pruefung-datei "$DIR/<pruefungen.xlsx>" --ziel staging --nur-pruefungen
+# Echter Lauf (nach Freigabe, 0077 bis 0082 angewendet, Teilschritt-Kennungen importiert, App mit Prüfungsansicht ausgeliefert): ohne --migration-vorab, mit --ausfuehren
 ```
 
 `--module` muss das Modul der Termine enthalten. Die Selbstlern-Lektion legt der Plan-Import an; fehlt sie, bricht der Lauf ab. `--nur-pruefungen` lässt sich mit `--nur-vokabeln` und `--nur-fachsprache` kombinieren.
@@ -245,15 +245,14 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 
 | Tab | Spalten |
 |---|---|
-| Lernziele | `Lernziel-ID` P (eindeutig, Zeichen wie bei Vokabel-Kennungen), `Termin` P, `Lernziel` P, `YouTube-Link` (https), `Start (s)`, `Ende (s)` (Sekunden oder m:ss, nur mit Link, Ende nach Start), `Tabellenbuch` |
-| Fragen | `Fragen-ID` P (eindeutig), `Termin` P, `Lernziel-ID` P (aus demselben Kurs, für die Auswertung je Lernziel), `Fragetyp` P (Wissen und Begriffe, Rechnen, Verständnis und Ablauf, Anwendung), `Frage` P, `Option A`–`Option C` P (Text oder Bild), `Option D`, `Option E` (nur mit D), `Richtig` P (Buchstabe einer gefüllten Option), `Erklärung A`–`Erklärung E` (Pflicht je gefüllter Option), `Lösungsweg`, `Quelle`, `Bild` (nur Dateiname PNG/JPG/WebP, dann `Bildbeschreibung` P), `Bildbeschreibung`, `Bildquelle` (nur mit Bild, höchstens 300 Zeichen); je Option `Bild A`–`Bild E`, `Bildbeschreibung A`–`E` (P mit Bild), `Bildquelle A`–`E` (optional); eine Option hat Text, Bild oder beides |
+| Fragen | `Fragen-ID` P (eindeutig), `Termin` P, `Teilschritt` P (Kennung eines theoretischen Teilschritts, z. B. `M04-K02-T03`, für die Auswertung je Teilschritt), `Fragetyp` P (Wissen und Begriffe, Rechnen, Verständnis und Ablauf, Anwendung), `Frage` P, `Option A`–`Option C` P (Text oder Bild), `Option D`, `Option E` (nur mit D), `Richtig` P (Buchstabe einer gefüllten Option), `Erklärung A`–`Erklärung E` (Pflicht je gefüllter Option), `Lösungsweg`, `Quelle`, `Bild` (nur Dateiname PNG/JPG/WebP, dann `Bildbeschreibung` P), `Bildbeschreibung`, `Bildquelle` (nur mit Bild, höchstens 300 Zeichen); je Option `Bild A`–`Bild E`, `Bildbeschreibung A`–`E` (P mit Bild), `Bildquelle A`–`E` (optional); eine Option hat Text, Bild oder beides |
 | Durchgang (optional) | `Termin` P, `Fragen je Durchgang` P (1–100; ohne Zeile 10; ein Wert je Kurs) |
 
 `Termin` ist die Kennung aus dem Tab Stundenplan der Plan-Excel (nur Theorie-Termine mit Kurs). Mehrere Termine desselben Kurses füllen einen gemeinsamen Pool. Unbekannte Spalten und Tabs werden ignoriert, leere Zeilen übersprungen; alle Fehler kommen auf einmal, mit Tab und Excel-Zeile.
 
 ### Hinweise für Designer
 
-1. **Fragen-ID und Lernziel-ID nie ändern.** Gleiche ID = dieselbe Frage; ein erneuter Import ändert sie, statt sie zu verdoppeln.
+1. **Fragen-ID nie ändern.** Gleiche ID = dieselbe Frage; ein erneuter Import ändert sie, statt sie zu verdoppeln.
 2. **Beantwortete Fragen sind inhaltlich fest.** Frage, Optionen, `Richtig` und die Bilder (Frage und Optionen) lassen sich nach der ersten Antwort nicht mehr ändern (der Lauf bricht mit einer Liste der betroffenen IDs ab); Erklärungen, Lösungsweg, Quelle, Bildbeschreibungen und Bildquellen schon. Für eine neue Fassung eine neue Fragen-ID vergeben und die alte Zeile löschen.
 3. **Entfernte Fragen werden inaktiv**, nicht gelöscht: Sie werden nicht mehr gezogen, bleiben aber für die Auswertung.
 4. Die Reihenfolge der Optionen mischt die Plattform je Durchgang; „alle oben genannten“ und Ähnliches vermeiden.
@@ -262,8 +261,62 @@ node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
 ### Was der Import tut
 
 - **Termin → Kurs → Selbstlern-Lektion** (erste Lektion mit `content_type` scorm oder repository, wie beim Plan-Import).
-- **Lernziele** und **Fragen**: Upsert über (Programm, ID); neu, geändert oder unverändert. Lernziele, die nur noch in der Datenbank stehen, meldet er (`lernziel nicht in datei`).
+- **Teilschritte** müssen als theoretische Teilschritte des Programms in der Datenbank stehen (Plan-Import ab 0082), sonst Abbruch mit Liste.
+- **Fragen**: Upsert über (Programm, ID); neu, geändert oder unverändert.
 - **Pool:** einer je Selbstlern-Lektion, mit der Fragenzahl je Durchgang. Fragen des Pools, die in keinem Pool der Datei mehr stehen, werden inaktiv (`frage inaktiv`); eine Frage mit anderem Termin wechselt den Pool (`frage verschoben`). Weniger aktive Fragen als die Fragenzahl meldet er (`pool klein`), einen Pool ganz ohne aktive Frage ebenso (`pool leer`).
 - **Bilder** lädt der Import nicht hoch. Er prüft, ob jede genannte Datei (Frage- und Optionsbilder) im Bucket `fachsprache-bilder` unter `pruefungen/<programme_id>/` liegt (Hochladen: AfCJ admin im Supabase-Dashboard). Fehlt eine, meldet der Probelauf `bild fehlt` und der echte Lauf bricht ab, außer mit `--bilder-spaeter`. Ohne Migrationen 0080 und 0081 bricht der Lauf ab.
 - **Veröffentlicht** die Selbstlern-Lektion jedes Pools (`veröffentlicht`).
+- Der zweite Durchgang muss leer sein (Idempotenz).
+
+## Übungen
+
+Importiert interaktive Übungen mit ihren Stationen als Abschnitte der Selbstlern-Lektion (`uebung`, `uebung_station`; Migration 0083, SR-114, SR-115). Die Tabs „Übungen“ und „Stationen“ stehen in derselben Datei wie die Prüfungsfragen (`--pruefung-datei`) oder direkt in der Plan-Excel. Die Vorlage `uebung-import-vorlage.xlsx` (Tabs Anleitung, Übungen, Stationen mit einer Beispielübung je Format) liegt unter `~/Projects/import-daten/`, nicht im Repo; die Tabs lassen sich in die Prüfungs-Datei kopieren.
+
+**Reihenfolge je Umgebung:** Migrationen 0082 und 0083, Plan-Import (setzt die Teilschritt-Kennungen), Bilder hochladen, dann der Import. Die Ansicht der Formate kommt mit eigenen PRs; bis dahin sind importierte Übungen nur in der Datenbank. Der Import veröffentlicht keine Lektion.
+
+```sh
+DIR="$HOME/Projects/import-daten"
+# Probelauf mit Prüfungsfragen aus derselben Datei -- ist 0083 nicht angewendet (0082 schon), mit --migration-vorab
+node scripts/import-plan.mjs --datei "$DIR/<plan.xlsx>" --module IV \
+  --pruefung-datei "$DIR/<pruefungen.xlsx>" --ziel staging --nur-pruefungen --nur-uebungen \
+  --migration-vorab supabase/migrations/0083_uebung.sql
+# Echter Lauf (nach Freigabe, 0082 und 0083 angewendet, Bilder hochgeladen): ohne --migration-vorab, mit --ausfuehren
+```
+
+### Tabs und Spalten
+
+| Tab | Spalten |
+|---|---|
+| Übungen | `Übungs-ID` P (eindeutig, Buchstaben, Ziffern, `.` `_` `-`), `Termin` P, `Format` P (Beschriften im Bild, Fehler im Bild, Reihenfolge, Zuordnen, Lückentext, Schaltplan ergänzen), `Titel` P, `Position` (Abschnitt in der Lektion ab 1, Lücken für Video und Material erlaubt; leer = kleinste freie Nummer in Zeilenreihenfolge), `Anleitung`, `Bild` (Dateiname; Pflicht bei Beschriften, Fehler im Bild, Schaltplan), `Bildbeschreibung` (Pflicht mit Bild), `Bildquelle`, `Text` (nur Lückentext, Lücken als `{Stations-ID}`), `Ablenker` (weitere falsche Auswahl, mit `;` getrennt; beim Schaltplan `Name \| datei.png`) |
+| Stationen | `Stations-ID` P (eindeutig), `Übungs-ID` P, `Teilschritt` P (Kennung eines theoretischen Teilschritts), `Erklärung` (erscheint nach jeder Antwort; leer = Standardtext „Richtig!“ bzw. „Noch nicht richtig. Versuch es nochmal oder lass dir die Lösung zeigen.“), `Nr` (Reihenfolge in der Übung), dazu je Format die Spalten unten |
+
+| Format | Spalten der Station |
+|---|---|
+| Beschriften im Bild | `X (%)`, `Y (%)` P (markierte Stelle), `Lösung` P (Begriff) |
+| Fehler im Bild | `Aufgabe` P, `X (%)`, `Y (%)` P (Mitte der Fehlerstelle), `Radius (%)` (leer = 8) |
+| Reihenfolge | `Lösung` P (Schritte in richtiger Reihenfolge, je Schritt eine Zeile mit Alt+Enter, mindestens 2), `Aufgabe` |
+| Zuordnen | `Aufgabe` oder `Bild` (+ `Bildbeschreibung`) P, `Lösung` P (passender Begriff) |
+| Lückentext | `Lösung` P (Wort für die Lücke `{Stations-ID}`) |
+| Schaltplan ergänzen | `X (%)`, `Y (%)` P (leeres Feld), `Lösung` P (Dateiname des Symbols), `Symbolname` P |
+
+Koordinaten in Prozent der Bildbreite bzw. -höhe, von links oben, Komma oder Punkt. Die Auswahl (Beschriften, Schaltplan, Zuordnen, Lückentext) bilden alle Lösungen der Übung plus Ablenker, alphabetisch. Die Schritte einer Reihenfolge mischt der Import fest. Alle Fehler kommen auf einmal, mit Tab und Excel-Zeile.
+
+### Hinweise für Designer
+
+1. **Übungs-ID und Stations-ID nie ändern.** Gleiche ID = dieselbe Übung bzw. Station; ein erneuter Import ändert sie.
+2. **Stationen mit Versuchen sind inhaltlich fest.** Aufgabe, Lösung und Koordinaten lassen sich nach dem ersten Versuch nicht mehr ändern (der Lauf bricht mit einer Liste ab); Erklärung, Teilschritt und Nr schon. Für eine neue Fassung eine neue Stations-ID vergeben.
+3. **Entfernte Übungen und Stationen werden inaktiv**, nicht gelöscht; die Versuche bleiben für die Auswertung.
+4. **Teilschritt-Kennungen kommen aus dem Tab Teilschritte der Plan-Excel**; nur theoretische Teilschritte. Eine neue Kennung (z. B. nach Wechsel der Kompetenz) ergibt einen neuen Teilschritt; Fragen und Stationen mit der alten Kennung bleiben am alten, bis sie in der Datei umgestellt sind. Ein Teilschritt mit Fragen oder Stationen kann nicht praktisch werden (der Plan-Import bricht ab).
+5. **Stations-IDs neutral halten** (z. B. `M04-U01-1`): Lernende sehen die Kennung, sie darf die Lösung nicht verraten.
+
+### Bilder
+
+Bucket `uebung-bilder` (privat, höchstens 2 MB, PNG/JPG/WebP), Ordner `<lesson_id>/` der Selbstlern-Lektion; der Probelauf nennt den Ordner je Kurs (`bilder`). Fehlende Bilder: Meldung im Probelauf, Abbruch im echten Lauf (außer `--bilder-spaeter`). Dateien im Ordner, die keine Zeile nutzt, meldet er (`bild ungenutzt`).
+
+### Was der Import tut
+
+- **Termin → Kurs → Selbstlern-Lektion** wie bei den Prüfungsfragen.
+- **Teilschritte** müssen als theoretische Teilschritte des Programms in der Datenbank stehen (Plan-Import ab 0082), sonst Abbruch mit Liste.
+- **Übungen** und **Stationen**: Upsert über (Programm, ID). Übungen einer betroffenen Lektion und Stationen einer Übung, die nicht mehr in der Datei stehen, werden inaktiv (`übung inaktiv`, `station inaktiv`).
+- Meldet doppelte Positionen in einer Lektion (`position doppelt`) und nicht veröffentlichte Lektionen (`nicht veröffentlicht`).
 - Der zweite Durchgang muss leer sein (Idempotenz).

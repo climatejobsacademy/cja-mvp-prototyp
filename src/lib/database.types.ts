@@ -1338,6 +1338,15 @@ export type Database = {
       fn_fachsprache_erledigt_setzen: { Args: { p_einheit: string }; Returns: boolean };
       fn_warmup_erledigt_setzen: { Args: { p_warmup: string }; Returns: boolean };
       // Prüfungsfragen (0077, SR-105): offenen Durchgang fortsetzen oder neuen ziehen.
+      // Übungen (0083, SR-114/115): Inhalte ohne Lösung mit eigenem Stand; Form in src/lib/uebung.ts (UebungZeile).
+      fn_uebungen_lektion: { Args: { p_lesson: string }; Returns: Json };
+      // Auswertung in der Datenbank; gespeichert nur mit Einschreibung.
+      fn_uebung_antworten: {
+        Args: { p_station: string; p_antwort: Json };
+        Returns: { richtig: boolean; erklaerung: string | null; versuch: number | null; gespeichert: boolean };
+      };
+      // Lösung ab dem zweiten Fehlversuch (sonst P0001).
+      fn_uebung_loesung_zeigen: { Args: { p_station: string }; Returns: { loesung: Json; erklaerung: string | null } };
       fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };
       // Fragen eines eigenen Durchgangs in Anzeigereihenfolge; Lösung erst nach der Antwort.
       fn_pruefung_durchgang_fragen: {
