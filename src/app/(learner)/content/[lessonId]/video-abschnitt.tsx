@@ -30,15 +30,20 @@ export function VideoAbschnitt({ videos }: { videos: LektionsVideo[] }) {
   );
 }
 
-function VideoKarte({ video }: { video: LektionsVideo }) {
+/** `alsSeite`: Fokus-Seite (Lektionslayout 08.12.2026), Titel als H1, ohne Kartenrahmen. */
+export function VideoKarte({ video, alsSeite = false }: { video: LektionsVideo; alsSeite?: boolean }) {
   const [geladen, setGeladen] = useState(false);
   const id = youtubeId(video.url);
   if (!id) return null;
   const ausschnitt = ausschnittText(video.url);
   return (
-    <figure className="flex flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5">
+    <figure className={alsSeite ? "flex flex-col gap-3" : "flex flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5"}>
       <figcaption className="flex flex-col gap-0.5">
-        <span className="text-[15px] font-semibold text-ink">{video.titel}</span>
+        {alsSeite ? (
+          <h1 className="text-[22px] leading-snug font-semibold text-ink md:text-[26px]">{video.titel}</h1>
+        ) : (
+          <span className="text-[15px] font-semibold text-ink">{video.titel}</span>
+        )}
         {ausschnitt && <span className="text-[13px] text-ink-muted">{ausschnitt}</span>}
       </figcaption>
       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-subtle">
