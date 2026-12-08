@@ -24,7 +24,7 @@ export default async function AnsehenSeite({ params }: { params: Promise<{ lesso
   return (
     <div data-fokus className="flex flex-col gap-5">
       <FokusKopf lessonId={lessonId} mitte={`Ansehen · ${nr} von ${daten.videos.length}`} panel={panel} />
-      <VideoKarte key={video.id} video={video} alsSeite />
+      <VideoKarte key={video.id} video={video} alsSeite merkeIn={lessonId} />
       <Link href={zielHref(lessonId, weiter.ziel)} className={PRIMAER}>
         {weiter.label}
         <ArrowRight aria-hidden="true" />

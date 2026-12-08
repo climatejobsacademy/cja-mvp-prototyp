@@ -16,7 +16,8 @@ import { TAETIGKEIT_WORT, type Taetigkeit } from "@/lib/lektion-layout";
 import { cn } from "@/lib/utils";
 
 import { FOKUS, PRIMAER } from "./knoepfe";
-import type { EintragStatus, KachelDaten, PanelDaten, PanelEintrag } from "./lektion-daten";
+import { materialGeoeffnet } from "./geoeffnet-actions";
+import type { EintragStatus, KachelDaten, Merken, PanelDaten, PanelEintrag } from "./lektion-daten";
 
 
 const ICON: Record<Taetigkeit, typeof FileText> = { lesen: FileText, ansehen: Play, ueben: Target };
@@ -93,6 +94,7 @@ function ZielLink({
   onClick,
   children,
   label,
+  merken = null,
 }: {
   href: string;
   extern: boolean;
@@ -100,14 +102,23 @@ function ZielLink({
   onClick?: () => void;
   children: ReactNode;
   label?: string;
+  /** Link ohne Route Handler: „geöffnet“ beim Klick merken (0085) */
+  merken?: Merken | null;
 }) {
+  const klick =
+    merken || onClick
+      ? () => {
+          onClick?.();
+          if (merken) void materialGeoeffnet(merken.lessonId, merken.resourceId);
+        }
+      : undefined;
   return extern ? (
     // Dateien über den Route Handler (signierter Link erst beim Aufruf): kein next/link, nichts vorab laden.
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className} onClick={onClick} aria-label={label}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className} onClick={klick} aria-label={label}>
       {children}
     </a>
   ) : (
-    <Link href={href} className={className} onClick={onClick} aria-label={label}>
+    <Link href={href} className={className} onClick={klick} aria-label={label}>
       {children}
     </Link>
   );
@@ -121,6 +132,7 @@ function EintragZeile({ e, t, onWeg }: { e: PanelEintrag; t: Taetigkeit; onWeg: 
         href={e.href}
         extern={e.extern}
         onClick={e.extern ? undefined : onWeg}
+        merken={e.merken}
         label={e.extern ? `${e.titel} (öffnet in neuem Tab)` : undefined}
         className={cn("flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 hover:bg-subtle", FOKUS)}
       >
@@ -191,7 +203,13 @@ export function TaetigkeitPanel({
             ))}
           </ul>
           <div className="border-t border-line bg-page px-5 py-4 md:px-7">
-            <ZielLink href={panel.knopf.href} extern={panel.knopf.extern} onClick={panel.knopf.extern ? undefined : onWeg} className={cn(PRIMAER, "w-full")}>
+            <ZielLink
+              href={panel.knopf.href}
+              extern={panel.knopf.extern}
+              onClick={panel.knopf.extern ? undefined : onWeg}
+              merken={panel.knopf.merken}
+              className={cn(PRIMAER, "w-full")}
+            >
               {panel.knopf.label}
               <ArrowRight aria-hidden="true" />
             </ZielLink>
@@ -230,7 +248,13 @@ export function Kachel({ k }: { k: KachelDaten }) {
 
   if (einzeln) {
     return (
-      <ZielLink href={einzeln.href} extern={einzeln.extern} className={klasse} label={einzeln.extern ? `${name} (öffnet in neuem Tab)` : name}>
+      <ZielLink
+        href={einzeln.href}
+        extern={einzeln.extern}
+        merken={einzeln.merken}
+        className={klasse}
+        label={einzeln.extern ? `${name} (öffnet in neuem Tab)` : name}
+      >
         {inhalt}
       </ZielLink>
     );

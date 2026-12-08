@@ -28,6 +28,8 @@ export default function DatenschutzPage() {
   // Abschnitt zur automatisierten Entscheidung, Speicherdauer der Antworten.
   // 2026-12-03 (SR-106, Entwurf Produkt-Lead mit Claude, nicht rechtlich
   // geprüft): Kohorten-Chat um Reaktionen, Antworten und Anheften ergänzt.
+  // 2026-12-08 (Lektionslayout, 0085, Entwurf Produkt-Lead mit Claude, nicht
+  // rechtlich geprüft): geöffnete Lernmaterialien und Videos je Lektion.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -87,7 +89,12 @@ export default function DatenschutzPage() {
         SCORM-Lernpakete, bestätigte Teilnahmen und Anwesenheit bei
         Live-Sessions, Praxiseinsätze (Datum, Standort, Status, Ergebnis und
         Ihre Freitextangaben), die zugehörige Dokumentation, Prüfentscheidungen
-        mit Kommentar sowie daraus abgeleitete Kompetenznachweise. Bestätigt
+        mit Kommentar sowie daraus abgeleitete Kompetenznachweise. Außerdem
+        speichern wir, welche Lernmaterialien einer Lektion Sie geöffnet oder
+        heruntergeladen und welche Videos Sie geladen haben (erstes Mal, mit
+        Datum), damit die Lektion
+        Ihnen zeigt, was noch offen ist; das sehen nur Sie und berechtigtes
+        Personal der Akademie, nicht Ihre Trainerinnen und Trainer. Bestätigt
         Ihre Trainerin oder Ihr Trainer Ihre Anwesenheit bei einer
         Live-Lektion, gilt diese Lektion für Ihren Kompetenzfortschritt als
         erledigt; wird die Anwesenheit später berichtigt, passt sich der
@@ -255,8 +262,10 @@ export default function DatenschutzPage() {
         (youtube-nocookie.com). Nach dem Klick überträgt Ihr Browser unter
         anderem Ihre IP-Adresse, die aufgerufene Seite und technische Angaben
         zu Browser und Gerät an YouTube; YouTube kann beim Abspielen Daten auf
-        Ihrem Gerät speichern und Daten auch in die USA übermitteln. Ob und
-        welches Video Sie laden, erfassen wir nicht. Rechtsgrundlage ist Ihre
+        Ihrem Gerät speichern und Daten auch in die USA übermitteln. Wir
+        speichern nur, dass Sie ein Video geladen haben (siehe
+        Lernfortschritt), keine Angaben dazu, wie lange oder wie weit Sie es
+        ansehen. Rechtsgrundlage für das Laden ist Ihre
         Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1
         TDDDG); Sie können das Video stattdessen auch über den Link „Auf
         YouTube öffnen“ ansehen. Weitere Informationen finden Sie in der

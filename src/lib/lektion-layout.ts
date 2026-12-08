@@ -1,8 +1,7 @@
 // Neues Layout der Selbstlern-Lektion (Lektionslayout, Entscheidungen
 // 08.12.2026): Kacheln Lesen · Ansehen · Üben, Panels, Fokus-Seiten und
 // Abschlusstest-Box. Hier nur reine Logik (Texte, Stände, Übergänge), damit
-// sie ohne Browser testbar ist. Lesen/Ansehen haben noch keinen Stand
-// („geöffnet“ folgt mit eigener Migration).
+// sie ohne Browser testbar ist. Lesen/Ansehen kennen nur „geöffnet“ (0085).
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 import { gesamtstand, type Durchgang } from "./pruefung.ts";
@@ -152,3 +151,26 @@ export const FORMAT_NAME: Record<string, string> = {
   lueckentext: "Lückentext",
   schaltplan: "Schaltplan ergänzen",
 };
+
+/** Status eines Eintrags in „Lesen“ und „Ansehen“ (0085: nur „geöffnet“). */
+export function geoeffnetStatus(geoeffnet: boolean): { art: "offen" | "erledigt"; text: string } {
+  return geoeffnet ? { art: "erledigt", text: "Geöffnet" } : { art: "offen", text: "Neu" };
+}
+
+/**
+ * Status der Kachel „Lesen“ bzw. „Ansehen“: „Neu“, „1 von 2“, am Ende
+ * „Geöffnet“ (Lesen) bzw. „Erledigt“ (Ansehen). Ein Eintrag: wie die Zeile.
+ */
+export function geoeffnetKachelStatus(geoeffnet: boolean[], t: "lesen" | "ansehen"): { art: UebungStand["art"]; text: string } {
+  const n = geoeffnet.filter(Boolean).length;
+  if (geoeffnet.length === 1) return geoeffnetStatus(n === 1);
+  if (n === 0) return { art: "offen", text: "Neu" };
+  if (n === geoeffnet.length) return { art: "erledigt", text: t === "lesen" ? "Geöffnet" : "Erledigt" };
+  return { art: "begonnen", text: `${n} von ${geoeffnet.length}` };
+}
+
+/** Index des ersten noch nicht geöffneten Eintrags, sonst 0. */
+export function ersterUngeoeffneter(geoeffnet: boolean[]): number {
+  const i = geoeffnet.indexOf(false);
+  return i >= 0 ? i : 0;
+}
