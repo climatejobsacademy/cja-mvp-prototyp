@@ -29,9 +29,10 @@ export default async function LearnerLayout({
 
   return (
     <LernhilfenProvider>
-      <div className="flex min-h-full flex-1 flex-col">
+      {/* Fokus-Seiten der Lektion (data-fokus, Lektionslayout 08.12.2026): ohne App-Kopf und Lernhilfen-Leiste. */}
+      <div className="group/lernen flex min-h-full flex-1 flex-col">
         {/* Beim Drucken (Sprachtrainer-Liste SR-101, Auftragsakte SR-90) keine Navigation. */}
-        <div className="contents print:hidden">
+        <div className="contents print:hidden group-has-[[data-fokus]]/lernen:hidden">
         <AppNav
           name={learner.name}
           rufname={learner.rufname}
@@ -49,7 +50,7 @@ export default async function LearnerLayout({
         <div className="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-8 has-[[data-breit]]:max-w-[1120px] md:py-10 md:pb-16 md:has-[[data-breit]]:px-10">
           {children}
         </div>
-        <div className="contents print:hidden">
+        <div className="contents print:hidden group-has-[[data-fokus]]/lernen:hidden">
           <LernhilfenLeiste woerterHref={modul ? sprachtrainerHref(modul.id) : null} chat={chat} />
         </div>
         {chat && (

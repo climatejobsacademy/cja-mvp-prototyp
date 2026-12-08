@@ -35,6 +35,8 @@ import { PruefungAbschnitt } from "./pruefung-abschnitt";
 import { UebungenAbschnitt } from "./uebungen-abschnitt";
 import { ScormPlayer } from "./scorm-player";
 import { TerminKarte } from "./termin-karte";
+import { baueLektionLayout, mitNeuemLayout } from "./lektion-daten";
+import { LektionUebersicht } from "./lektion-uebersicht";
 
 // Lektionsseite wie demo (Entscheidungen Geschäftsführung 2026-10-11/12): Typ als Pill
 // (Live ohne Pill -- das Kamera-Symbol steht in der Termin-Karte), groß das
@@ -75,6 +77,19 @@ export default async function LessonPage({
   const unterlagen = materialien.filter((m) => !(m.art === "link" && youtubeId(m.url)));
 
   if (!lesson) notFound();
+
+  // Neues Lektionslayout (Entscheidungen 08.12.2026): Selbstlern-Lektionen ohne
+  // SCORM-Paket (ab Modul IV). Ohne Fragen-Thread; den gibt es nur noch bei
+  // den alten Lektionen.
+  if (mitNeuemLayout(lesson)) {
+    const daten = await baueLektionLayout(lesson, materialien);
+    return (
+      <>
+        {begonnenSetzen(lesson.contentType, lesson.status) && <BegonnenMarker lessonId={lesson.id} />}
+        <LektionUebersicht daten={daten} zurueck={zurueck} />
+      </>
+    );
+  }
 
   // Fragen-Thread (SR-74): null bei chat_aktiv aus oder
   // ohne Leserecht, dann wird nichts angezeigt.

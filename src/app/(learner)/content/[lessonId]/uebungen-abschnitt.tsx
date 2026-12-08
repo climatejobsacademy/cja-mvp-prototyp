@@ -11,7 +11,8 @@
 // Lückentext und Zuordnen (Schritt 4).
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, Check, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowDown, ArrowRight, ArrowUp, Check, CircleCheck, CircleDashed, Eye, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
 import { KartenBild } from "@/components/fachsprache/karten-bild";
@@ -80,9 +81,18 @@ export function UebungenAbschnitt({ uebungen }: { uebungen: Uebung[] }) {
   );
 }
 
-function UebungKarte({ uebung }: { uebung: Uebung }) {
+/**
+ * Fokus-Seite (Lektionslayout 08.12.2026): Übung startet sofort (außer sie ist
+ * schon ganz gelöst), Titel als H1, am Ende Ergebnis je Station und der
+ * Übergang `weiter` als Hauptknopf, „Neu starten“ daneben.
+ */
+export type UebungFokus = { weiter: { label: string; href: string } };
+
+export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungFokus }) {
   const [stationen, setStationen] = useState<Station[]>(uebung.stationen);
-  const [index, setIndex] = useState<number | null>(null);
+  const [index, setIndex] = useState<number | null>(() =>
+    fokus && geschafft(uebung.stationen) < uebung.stationen.length ? startStation(uebung.stationen) : null,
+  );
   const [runde, setRunde] = useState(0);
   const [fertig, setFertig] = useState(false);
   const titelRef = useRef<HTMLHeadingElement>(null);
@@ -149,16 +159,17 @@ function UebungKarte({ uebung }: { uebung: Uebung }) {
     requestAnimationFrame(() => titelRef.current?.focus());
   }
 
+  const Titel = fokus ? "h1" : "h3";
   return (
-    <div className={FLAECHE}>
+    <div className={cn(FLAECHE, fokus && "bg-transparent p-0 md:p-0")}>
       <div className="flex flex-col gap-1">
-        <h3
+        <Titel
           ref={titelRef}
           tabIndex={-1}
-          className="text-[19px] leading-snug font-semibold text-ink outline-none"
+          className={cn("leading-snug font-semibold text-ink outline-none", fokus ? "text-[22px] md:text-[26px]" : "text-[19px]")}
         >
           {uebung.titel}
-        </h3>
+        </Titel>
         {uebung.anleitung && (
           <p className="text-[15px] whitespace-pre-line text-ink">
             {uebung.anleitung}
@@ -166,7 +177,13 @@ function UebungKarte({ uebung }: { uebung: Uebung }) {
         )}
       </div>
 
-      {index === null ? (
+      {index === null && fokus && (fertig || (begonnen && zahl === n)) ? (
+        <FokusEnde
+          stationen={stationen}
+          weiter={fokus.weiter}
+          onNeuStarten={neuStarten}
+        />
+      ) : index === null ? (
         <div className="flex flex-col gap-3">
           {fertig ? (
             <p className="text-[16px] font-semibold text-ink" role="status">
@@ -211,6 +228,60 @@ function UebungKarte({ uebung }: { uebung: Uebung }) {
           onNeuStarten={neuStarten}
         />
       )}
+    </div>
+  );
+}
+
+/** Ende auf der Fokus-Seite: „x von y richtig“, Stand je Station, Übergang. */
+function FokusEnde({
+  stationen,
+  weiter,
+  onNeuStarten,
+}: {
+  stationen: Station[];
+  weiter: { label: string; href: string };
+  onNeuStarten: () => void;
+}) {
+  const zahl = geschafft(stationen);
+  return (
+    <div className="flex flex-col gap-4" role="status">
+      <div className="flex flex-col gap-3 rounded-karte bg-card p-5 shadow-card">
+        <p className="flex flex-col">
+          <span className="font-heading text-[34px] leading-tight text-ink">
+            {zahl} von {stationen.length}
+          </span>
+          <span className="text-[15px] font-semibold text-ink">
+            richtig. {zahl === stationen.length ? "Stark gemacht! 🎉" : "Gut gemacht!"}
+          </span>
+        </p>
+        <ul className="flex flex-col divide-y divide-line">
+          {stationen.map((s, i) => {
+            const art = s.zuletztRichtig ? "richtig" : s.loesungGesehen ? "loesung" : "offen";
+            const Icon = art === "richtig" ? CircleCheck : art === "loesung" ? Eye : CircleDashed;
+            return (
+              <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-[14px] text-ink">
+                <span className="flex items-center gap-2">
+                  <Icon className={cn("size-4", art === "richtig" ? "text-progress" : "text-ink-muted")} aria-hidden="true" />
+                  Aufgabe {i + 1}
+                </span>
+                <span className="font-semibold">
+                  {art === "richtig" ? "Richtig" : art === "loesung" ? "Lösung angesehen" : "Nicht gelöst"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Link href={weiter.href} className={cn(PRIMAER, "min-h-12")}>
+          {weiter.label}
+          <ArrowRight aria-hidden="true" />
+        </Link>
+        <button type="button" className={cn(SEKUNDAER, "min-h-12")} onClick={onNeuStarten}>
+          Neu starten
+          <RotateCcw aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

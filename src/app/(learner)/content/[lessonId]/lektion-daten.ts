@@ -1,0 +1,243 @@
+
+// Daten für das neue Lektionslayout (Entscheidungen 08.12.2026): Lektionsseite
+// und Fokus-Seiten laden dasselbe, damit Panel und Übergänge überall gleich
+// sind. Gilt nur für Selbstlern-Lektionen ohne SCORM-Paket (ab Modul IV);
+// Lektionen mit Paket, Live- und Material-Lektionen behalten die alte Seite.
+
+import { cache } from "react";
+
+import {
+  FORMAT_NAME,
+  ersteOffeneUebung,
+  materialInfo,
+  ringAnteile,
+  uebenKachelStatus,
+  uebungInfo,
+  uebungStand,
+  uebungStatusText,
+  videoInfo,
+  type Taetigkeit,
+  type UebungStand,
+} from "@/lib/lektion-layout";
+import { getKompetenzFortschritt } from "@/lib/queries/competencies";
+import { getLessonDetail, type LessonDetail } from "@/lib/queries/content";
+import { getLessonMaterialien, type Material } from "@/lib/queries/materialien";
+import { getPruefungStand, type PruefungStand } from "@/lib/queries/pruefung";
+import { requireCurrentLearner } from "@/lib/queries/session";
+import { getUebungen } from "@/lib/queries/uebung";
+import { createClient } from "@/lib/supabase/server";
+import type { Uebung } from "@/lib/uebung";
+import { ausschnittText, youtubeId } from "@/lib/youtube";
+
+import type { LektionsVideo } from "./video-abschnitt";
+
+export type EintragStatus = { art: "offen" | "begonnen" | "erledigt"; text: string };
+
+export type PanelEintrag = {
+  id: string;
+  titel: string;
+  info: string;
+  status: EintragStatus | null;
+  href: string;
+  /** öffnet in neuem Tab (Dateien, Links) */
+  extern: boolean;
+  download: { href: string; name: string } | null;
+};
+
+export type PanelDaten = {
+  taetigkeit: Taetigkeit;
+  titel: string;
+  eintraege: PanelEintrag[];
+  fortschritt: { wert: number; von: number; text: string } | null;
+  knopf: { label: string; href: string; extern: boolean };
+};
+
+export type KachelDaten = {
+  taetigkeit: Taetigkeit;
+  info: string;
+  status: EintragStatus | null;
+  panel: PanelDaten;
+};
+
+export type LektionKompetenz = {
+  name: string;
+  prozent: number;
+  dazu: number;
+  /** Teilschritte, die diese Lektion abschließt */
+  teilschritte: { id: string; name: string; erreicht: boolean }[];
+  /** weitere Kompetenzen, an denen Teilschritte der Lektion hängen (selten) */
+  weitere: string[];
+};
+
+export type LektionLayout = {
+  lesson: LessonDetail;
+  kacheln: KachelDaten[];
+  videos: LektionsVideo[];
+  uebungen: Uebung[];
+  pruefung: PruefungStand | null;
+  kompetenz: LektionKompetenz | null;
+  naechsteLektionId: string | null;
+};
+
+/** Neues Layout nur für Selbstlern-Lektionen ohne SCORM-Paket. */
+export function mitNeuemLayout(lesson: Pick<LessonDetail, "contentType" | "scorm">): boolean {
+  return lesson.contentType === "scorm" && !lesson.scorm;
+}
+
+function lesenPanel(lessonId: string, unterlagen: Material[]): PanelDaten {
+  const basis = `/content/${lessonId}/material`;
+  const eintraege: PanelEintrag[] = unterlagen.map((m) =>
+    m.art === "datei"
+      ? {
+          id: m.id,
+          titel: m.titel,
+          info: m.format,
+          status: null,
+          href: `${basis}/${m.id}?aktion=${m.vorschau ? "vorschau" : "download"}`,
+          extern: true,
+          download: { href: `${basis}/${m.id}?aktion=download`, name: m.dateiname },
+        }
+      : { id: m.id, titel: m.titel, info: "Link", status: null, href: m.url, extern: true, download: null }
+  );
+  const erster = eintraege[0];
+  return {
+    taetigkeit: "lesen",
+    titel: materialInfo(unterlagen.map((m) => (m.art === "datei" ? m.format : null))),
+    eintraege,
+    fortschritt: null,
+    knopf: { label: unterlagen.length === 1 ? "Öffnen" : "Teil 1 öffnen", href: erster?.href ?? "", extern: true },
+  };
+}
+
+function ansehenPanel(lessonId: string, videos: LektionsVideo[]): PanelDaten {
+  return {
+    taetigkeit: "ansehen",
+    titel: videoInfo(videos.length),
+    eintraege: videos.map((v, i) => ({
+      id: v.id,
+      titel: v.titel,
+      info: ausschnittText(v.url) ?? "Video",
+      status: null,
+      href: `/content/${lessonId}/ansehen/${i + 1}`,
+      extern: false,
+      download: null,
+    })),
+    fortschritt: null,
+    knopf: { label: "Video 1 ansehen", href: `/content/${lessonId}/ansehen/1`, extern: false },
+  };
+}
+
+function uebenPanel(lessonId: string, uebungen: Uebung[], staende: UebungStand[]): PanelDaten {
+  const erledigt = staende.filter((s) => s.art === "erledigt").length;
+  const i = ersteOffeneUebung(staende);
+  const verb = staende[i]?.art === "begonnen" ? "weitermachen" : "starten";
+  return {
+    taetigkeit: "ueben",
+    titel: uebungInfo(uebungen.length),
+    eintraege: uebungen.map((u, j) => ({
+      id: u.id,
+      titel: u.titel,
+      info: FORMAT_NAME[u.format] ?? "",
+      status: { art: staende[j].art, text: uebungStatusText(staende[j]) },
+      href: `/content/${lessonId}/ueben/${j + 1}`,
+      extern: false,
+      download: null,
+    })),
+    fortschritt: { wert: erledigt, von: uebungen.length, text: `${erledigt} von ${uebungen.length} geübt` },
+    knopf: { label: `Übung ${i + 1} ${verb}`, href: `/content/${lessonId}/ueben/${i + 1}`, extern: false },
+  };
+}
+
+/**
+ * Kompetenz-Ring der Lektion: Teilschritte über die Zuordnung Lektion →
+ * Teilschritt (content_competency_mapping), über die sich der Ring auch füllt.
+ * Hängen sie an mehreren Kompetenzen, zählt die mit den meisten; die übrigen
+ * werden nur genannt (Entscheidung 08.12.2026).
+ */
+async function getLektionKompetenz(lessonId: string, learnerId: string, programmeId: string): Promise<LektionKompetenz | null> {
+  const supabase = await createClient();
+  const { data: zuordnung } = await supabase.from("content_competency_mapping").select("competency_step_id").eq("lesson_id", lessonId);
+  const schrittIds = new Set((zuordnung ?? []).map((z) => z.competency_step_id));
+  if (schrittIds.size === 0) return null;
+
+  const kompetenzen = (await getKompetenzFortschritt(learnerId, programmeId))
+    .map((k) => ({ k, eigene: k.steps.filter((s) => schrittIds.has(s.id)) }))
+    .filter((x) => x.eigene.length > 0)
+    .sort((a, b) => b.eigene.length - a.eigene.length);
+  const haupt = kompetenzen[0];
+  if (!haupt) return null;
+
+  const teilschritte = haupt.eigene.map((s) => ({ id: s.id, name: s.name, erreicht: s.status === "abgeschlossen" }));
+  const dazu = teilschritte.filter((s) => !s.erreicht).length;
+  const ring = ringAnteile(haupt.k.teilschritteErfuellt, dazu, haupt.k.teilschritteGesamt);
+  return {
+    name: haupt.k.name,
+    prozent: ring.prozent,
+    dazu: ring.dazu,
+    teilschritte,
+    weitere: kompetenzen.slice(1).map((x) => x.k.name),
+  };
+}
+
+/** Nächste Lektion im selben Thema (Kurs) nach Reihenfolge; sonst null. */
+async function getNaechsteLektionId(lessonId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data: l } = await supabase.from("lesson").select("course_id, reihenfolge").eq("id", lessonId).maybeSingle();
+  if (!l?.course_id) return null;
+  const { data: naechste } = await supabase
+    .from("lesson")
+    .select("id")
+    .eq("course_id", l.course_id)
+    .gt("reihenfolge", l.reihenfolge)
+    .order("reihenfolge", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return naechste?.id ?? null;
+}
+
+/**
+ * Alles für die Fokus-Seiten (und über baueLektionLayout die Lektionsseite). null, wenn die Lektion fehlt oder
+ * nicht das neue Layout hat (die Fokus-Seiten antworten dann mit 404).
+ */
+export const ladeLektionLayout = cache(async (lessonId: string): Promise<LektionLayout | null> => {
+  const learner = await requireCurrentLearner();
+  const [lesson, materialien] = await Promise.all([
+    getLessonDetail(lessonId, learner.personId, { cohortId: learner.cohortId, enrolmentId: learner.enrolmentId }),
+    getLessonMaterialien(lessonId),
+  ]);
+  if (!lesson || !mitNeuemLayout(lesson)) return null;
+  return baueLektionLayout(lesson, materialien);
+});
+
+/** Wie ladeLektionLayout, mit schon geladener Lektion (Lektionsseite). */
+export async function baueLektionLayout(lesson: LessonDetail, materialien: Material[]): Promise<LektionLayout> {
+  const learner = await requireCurrentLearner();
+
+  const videos = materialien.flatMap((m) => (m.art === "link" && youtubeId(m.url) ? [{ id: m.id, titel: m.titel, url: m.url }] : []));
+  const unterlagen = materialien.filter((m) => !(m.art === "link" && youtubeId(m.url)));
+
+  const [uebungen, pruefung, kompetenz, naechsteLektionId] = await Promise.all([
+    getUebungen(lesson.id),
+    getPruefungStand(lesson.id, learner.personId),
+    getLektionKompetenz(lesson.id, learner.personId, learner.programmeId),
+    getNaechsteLektionId(lesson.id),
+  ]);
+  const staende = uebungen.map((u) => uebungStand(u.stationen));
+
+  // Feste Reihenfolge Lesen · Ansehen · Üben; Kachel ohne Inhalt entfällt.
+  const kacheln: KachelDaten[] = [];
+  if (unterlagen.length > 0) {
+    const panel = lesenPanel(lesson.id, unterlagen);
+    kacheln.push({ taetigkeit: "lesen", info: panel.titel, status: null, panel });
+  }
+  if (videos.length > 0) {
+    const panel = ansehenPanel(lesson.id, videos);
+    kacheln.push({ taetigkeit: "ansehen", info: panel.titel, status: null, panel });
+  }
+  if (uebungen.length > 0) {
+    const panel = uebenPanel(lesson.id, uebungen, staende);
+    kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(staende), panel });
+  }
+
+  return { lesson, kacheln, videos, uebungen, pruefung, kompetenz, naechsteLektionId };
+}

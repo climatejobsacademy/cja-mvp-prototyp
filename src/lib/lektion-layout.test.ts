@@ -1,0 +1,86 @@
+// Tests für das neue Lektionslayout: Kachel-Texte, Übungsstand, Teststand,
+// Übergänge und Ring-Anteile. Ohne Datenbank. `npm test`.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  materialInfo,
+  naechsterSchritt,
+  nummerAusPfad,
+  ringAnteile,
+  testStand,
+  uebenKachelStatus,
+  uebungStand,
+  zielHref,
+  // @ts-expect-error TS5097: .ts-Endung für node:test nötig
+} from "./lektion-layout.ts";
+import type { Durchgang } from "./pruefung.ts";
+
+const st = (zuletztRichtig: boolean | null, versuche = zuletztRichtig === null ? 0 : 1) => ({ zuletztRichtig, versuche });
+
+test("Kachel Lesen: nur PDFs → PDFs, sonst Dateien", () => {
+  assert.equal(materialInfo(["PDF"]), "1 PDF");
+  assert.equal(materialInfo(["pdf", "PDF"]), "2 PDFs");
+  assert.equal(materialInfo(["PDF", "DOCX"]), "2 Dateien");
+  assert.equal(materialInfo(["PDF", null]), "2 Dateien");
+});
+
+test("Übungsstand: offen, begonnen, erledigt mit richtigen Stationen", () => {
+  assert.deepEqual(uebungStand([st(null), st(null)]), { art: "offen", richtig: 0, gesamt: 2 });
+  assert.deepEqual(uebungStand([st(true), st(null)]), { art: "begonnen", richtig: 1, gesamt: 2 });
+  assert.deepEqual(uebungStand([st(true), st(false)]), { art: "erledigt", richtig: 1, gesamt: 2 });
+});
+
+test("Kachel Üben: Noch offen, x von y, Erledigt", () => {
+  const offen = uebungStand([st(null)]);
+  const fertig = uebungStand([st(true)]);
+  assert.deepEqual(uebenKachelStatus([offen, offen]), { art: "offen", text: "Noch offen" });
+  assert.deepEqual(uebenKachelStatus([fertig, offen]), { art: "begonnen", text: "1 von 2" });
+  assert.deepEqual(uebenKachelStatus([fertig, fertig]), { art: "erledigt", text: "Erledigt" });
+});
+
+function d(nummer: number, richtig: number | null, gewertet: boolean | null, anzahl = 10): Durchgang {
+  return {
+    id: `d${nummer}`,
+    nummer,
+    anzahlFragen: anzahl,
+    richtig,
+    gewertet,
+    bestanden: richtig === null ? null : richtig >= 7,
+  };
+}
+
+test("Teststand: offen, läuft, nicht bestanden, verbraucht, bestanden", () => {
+  assert.deepEqual(testStand([]), { art: "offen" });
+  assert.deepEqual(testStand([d(1, null, null)]), { art: "laeuft" });
+  assert.deepEqual(testStand([d(1, 5, true)]), { art: "nicht_bestanden", richtig: 5, gesamt: 10, versuch: 1 });
+  assert.deepEqual(testStand([d(1, 5, true), d(2, 4, true), d(3, 6, true)]), { art: "verbraucht", richtig: 6, gesamt: 10 });
+  // Bestanden geht vor, auch wenn danach noch geübt wird.
+  assert.deepEqual(testStand([d(1, 5, true), d(2, 8, true), d(3, null, null)]), { art: "bestanden", richtig: 8, gesamt: 10 });
+});
+
+test("Übergänge: gleiche Tätigkeit, dann Übungen, dann Test, sonst Lektion", () => {
+  const anzahl = { ansehen: 2, ueben: 3 };
+  assert.deepEqual(naechsterSchritt("ansehen", 1, anzahl, true), { label: "Weiter zu Video 2", ziel: { art: "ansehen", nr: 2 } });
+  assert.deepEqual(naechsterSchritt("ansehen", 2, anzahl, true), { label: "Weiter zu den Übungen", ziel: { art: "ueben", nr: 1 } });
+  assert.deepEqual(naechsterSchritt("ueben", 3, anzahl, true), { label: "Weiter zum Abschlusstest", ziel: { art: "test" } });
+  assert.deepEqual(naechsterSchritt("ueben", 3, anzahl, false), { label: "Zurück zur Lektion", ziel: { art: "lektion" } });
+  assert.deepEqual(naechsterSchritt("ansehen", 2, { ansehen: 2, ueben: 0 }, true).ziel, { art: "test" });
+  assert.equal(zielHref("L", { art: "ueben", nr: 2 }), "/content/L/ueben/2");
+  assert.equal(zielHref("L", { art: "test" }), "/content/L/test");
+});
+
+test("Nummer aus der Adresse: nur 1 bis Anzahl", () => {
+  assert.equal(nummerAusPfad("2", 3), 2);
+  assert.equal(nummerAusPfad("0", 3), null);
+  assert.equal(nummerAusPfad("4", 3), null);
+  assert.equal(nummerAusPfad("1a", 3), null);
+  assert.equal(nummerAusPfad("01", 3), null);
+});
+
+test("Ring: erreicht und kommt dazu in Prozent, nie über 100", () => {
+  assert.deepEqual(ringAnteile(3, 2, 8), { prozent: 38, dazu: 25 });
+  assert.deepEqual(ringAnteile(8, 2, 8), { prozent: 100, dazu: 0 });
+  assert.deepEqual(ringAnteile(0, 0, 0), { prozent: 0, dazu: 0 });
+});
