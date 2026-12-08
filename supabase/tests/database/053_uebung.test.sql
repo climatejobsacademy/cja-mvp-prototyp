@@ -1,5 +1,5 @@
 -- 053_uebung.test.sql
--- SR-114, SR-115 (Migration 0083): Interaktive Übungen mit Stationen,
+-- SR-114, SR-115 (Migrationen 0083, 0084): Interaktive Übungen mit Stationen,
 -- SR-100: Versuche je Station speichern, Sicht für Lernende und Trainer:innen.
 -- Geprüft: Programm- und Teilschrittbezug, Pflichtfelder je Format, Lernende
 -- lesen keine Lösungen, Auswertung in der Datenbank (Auswahl, Stelle im Bild,
@@ -13,7 +13,7 @@ begin;
 
 create extension if not exists pgtap schema extensions;
 
-select plan(42);
+select plan(45);
 
 -- ------------------------------------------------------------
 -- Fixtures (als Superuser), Kennungen …051xxx
@@ -234,8 +234,12 @@ select is((select count(*)::int from uebung_versuch where teilschritt_id = '0000
   'SR-115: jeder Versuch speichert den Teilschritt der Station');
 select is(
   jsonb_path_query_first(fn_uebungen_lektion('00000000-0000-0000-0000-0000000510a1'), '$[0].stationen[0]'),
-  '{"id":"00000000-0000-0000-0000-0000000510d1","kennung":"S-1","position":1,"aufgabe":{"x":10,"y":20},"versuche":4,"fehlversuche":2,"zuletzt_richtig":true,"loesung_gesehen":true}'::jsonb,
+  '{"id":"00000000-0000-0000-0000-0000000510d1","kennung":"S-1","position":1,"aufgabe":{"x":10,"y":20},"versuche":4,"fehlversuche":2,"zuletzt_richtig":true,"loesung_gesehen":true,"letzte_richtige_antwort":{"wert":"A1"}}'::jsonb,
   'SR-115: Stand je Station (Versuche, zuletzt richtig, Lösung gesehen)');
+select is(
+  jsonb_path_query_first(fn_uebungen_lektion('00000000-0000-0000-0000-0000000510a1'), '$[1].stationen[0].letzte_richtige_antwort'),
+  'null'::jsonb,
+  'SR-115 (0084): letzte Antwort falsch -> keine Antwort im Stand');
 select throws_ok(
   $$insert into uebung_versuch (organisation_id, learner_id, station_id, teilschritt_id, nummer, antwort, richtig, loesung_vorher_gesehen)
     values ('00000000-0000-0000-0000-000000051011', '00000000-0000-0000-0000-000000051001',
@@ -253,6 +257,14 @@ select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000051002', 'role', 'authenticated')::text, true);
 select is_empty($$select 1 from uebung_versuch union all select 1 from uebung_loesung_gezeigt$$,
   'SR-100: Lernende derselben Kohorte sehen fremde Versuche nicht');
+select is(
+  jsonb_path_query_first(fn_uebungen_lektion('00000000-0000-0000-0000-0000000510a1'), '$[0].stationen[0].letzte_richtige_antwort'),
+  'null'::jsonb,
+  'SR-100 (0084): fremde richtige Antworten erscheinen nicht im eigenen Stand');
+select is(
+  jsonb_path_query_first(fn_uebungen_lektion('00000000-0000-0000-0000-0000000510a1'), '$[0].stationen[0].versuche'),
+  '0'::jsonb,
+  'SR-100: eigener Stand zählt nur eigene Versuche');
 
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000051004', 'role', 'authenticated')::text, true);

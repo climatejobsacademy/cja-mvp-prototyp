@@ -6,17 +6,11 @@
 // „Nochmal versuchen“, ab dem zweiten Fehlversuch auch „Lösung zeigen“.
 // Beliebig oft wiederholbar; „Übung neu starten“ setzt nur die Anzeige zurück,
 // gespeichert bleibt jeder Versuch. Ausgewertet wird in der Datenbank.
-// Formate in diesem Schritt: Reihenfolge und Fehler im Bild.
+// Formate: Reihenfolge, Fehler im Bild (Schritt 2), Beschriften im Bild und
+// Schaltplan ergänzen (Schritt 3, gelöste Stellen erscheinen im Bild).
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  Maximize2,
-  Puzzle,
-  RotateCcw,
-} from "lucide-react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
 import {
@@ -25,11 +19,14 @@ import {
   naechsteOffene,
   istPunktLoesung,
   istReihenfolgeLoesung,
+  istWertLoesung,
+  mitStellen,
   loesungZeigbar,
   prozentPunkt,
   startStation,
   verschiebe,
   type Antwort,
+  type AuswahlOption,
   type Station,
   type Uebung,
 } from "@/lib/uebung";
@@ -103,6 +100,7 @@ function UebungKarte({ uebung }: { uebung: Uebung }) {
         zuletztRichtig: null,
         fehlversuche: 0,
         loesungGesehen: false,
+        geloestMit: null,
       })),
     );
     setRunde((r) => r + 1);
@@ -110,7 +108,7 @@ function UebungKarte({ uebung }: { uebung: Uebung }) {
     setIndex(0);
   }
 
-  function ergebnis(i: number, richtig: boolean) {
+  function ergebnis(i: number, richtig: boolean, wert: string | null) {
     setStationen((alt) =>
       alt.map((s, j) =>
         j === i
@@ -119,6 +117,8 @@ function UebungKarte({ uebung }: { uebung: Uebung }) {
               versuche: s.versuche + 1,
               zuletztRichtig: richtig,
               fehlversuche: s.fehlversuche + (richtig ? 0 : 1),
+              // wie 0084: nur eine richtige letzte Antwort bleibt im Bild stehen
+              geloestMit: richtig ? wert : null,
             }
           : s,
       ),
@@ -197,9 +197,10 @@ function UebungKarte({ uebung }: { uebung: Uebung }) {
           key={`${stationen[index].id}-${runde}`}
           uebung={uebung}
           station={stationen[index]}
+          alleStationen={stationen}
           nummer={index + 1}
           anzahl={n}
-          onErgebnis={(richtig) => ergebnis(index, richtig)}
+          onErgebnis={(richtig, wert) => ergebnis(index, richtig, wert)}
           onLoesung={() => loesungGesehen(index)}
           onWeiter={weiter}
           onNeuStarten={neuStarten}
@@ -219,6 +220,7 @@ type Ergebnis = {
 function StationAnsicht({
   uebung,
   station,
+  alleStationen,
   nummer,
   anzahl,
   onErgebnis,
@@ -228,9 +230,10 @@ function StationAnsicht({
 }: {
   uebung: Uebung;
   station: Station;
+  alleStationen: Station[];
   nummer: number;
   anzahl: number;
-  onErgebnis: (richtig: boolean) => void;
+  onErgebnis: (richtig: boolean, wert: string | null) => void;
   onLoesung: () => void;
   onWeiter: () => void;
   onNeuStarten: () => void;
@@ -240,6 +243,8 @@ function StationAnsicht({
     station.schritte.map((_, i) => i),
   );
   const [punkt, setPunkt] = useState<{ x: number; y: number } | null>(null);
+  const [wahl, setWahl] = useState<string | null>(null);
+  const frageId = useId();
   const [ergebnisStand, setErgebnis] = useState<Ergebnis | null>(null);
   const [loesung, setLoesung] = useState<{
     wert: unknown;
@@ -265,7 +270,11 @@ function StationAnsicht({
   const antwort: Antwort | null =
     uebung.format === "reihenfolge"
       ? { reihenfolge: reihenfolge.map((i) => station.schritte[i]) }
-      : punkt;
+      : mitStellen(uebung.format)
+        ? wahl === null
+          ? null
+          : { wert: wahl }
+        : punkt;
   const letzte = nummer === anzahl;
 
   function pruefen() {
@@ -286,13 +295,15 @@ function StationAnsicht({
           ? LOB[nr % LOB.length]
           : NOCHMAL[nr % NOCHMAL.length],
       });
-      onErgebnis(r.richtig);
+      onErgebnis(r.richtig, wahl);
     });
   }
 
   function nochmal() {
     setErgebnis(null);
     setFehler(null);
+    // Falsche Auswahl nicht stehen lassen (die Stelle im Bild darf man dagegen nachjustieren).
+    setWahl(null);
   }
 
   function loesungZeigen() {
@@ -315,7 +326,18 @@ function StationAnsicht({
       : null;
   const loesungPunkt =
     loesung && istPunktLoesung(loesung.wert) ? loesung.wert : null;
+  const loesungWert =
+    loesung && istWertLoesung(loesung.wert) ? loesung.wert.wert : null;
   const fertigMitStation = ergebnisStand?.richtig || loesung !== null;
+  // Was an der aktuellen Stelle im Bild steht: die richtige Antwort oder die Lösung.
+  // Nach „Weiter“ bleiben nur eigene richtige Antworten im Bild (wie 0084); eine nur
+  // angezeigte Lösung zeigt danach wieder die Nummer, die Stelle gilt als offen.
+  const wertImBild = loesungWert ?? (ergebnisStand?.richtig ? wahl : null);
+  const frage =
+    station.text ??
+    (uebung.format === "schaltplan"
+      ? `Welches Symbol gehört in Feld ${nummer}?`
+      : `Was gehört an Stelle ${nummer}?`);
 
   return (
     <div className="flex flex-col gap-4">
@@ -334,9 +356,9 @@ function StationAnsicht({
         </div>
       </div>
 
-      {station.text && (
-        <p className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
-          {station.text}
+      {(station.text || mitStellen(uebung.format)) && (
+        <p id={frageId} className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
+          {mitStellen(uebung.format) ? frage : station.text}
         </p>
       )}
 
@@ -356,6 +378,29 @@ function StationAnsicht({
           gesperrt={gesperrt}
           loesung={!!loesungReihenfolge}
         />
+      ) : mitStellen(uebung.format) ? (
+        uebung.bild && (
+          <>
+            <StellenBild
+              bild={uebung.bild}
+              format={uebung.format}
+              optionen={uebung.optionen}
+              stationen={alleStationen}
+              aktuell={nummer - 1}
+              wertAktuell={wertImBild}
+            />
+            <Auswahl
+              frageId={frageId}
+              format={uebung.format}
+              optionen={uebung.optionen}
+              wahl={wahl}
+              setWahl={setWahl}
+              gesperrt={gesperrt}
+              ergebnis={ergebnisStand}
+              loesung={loesungWert}
+            />
+          </>
+        )
       ) : (
         uebung.bild && (
           <FehlerImBild
@@ -383,7 +428,9 @@ function StationAnsicht({
               So ist es richtig
               {loesungReihenfolge
                 ? ": die Schritte stehen jetzt in der richtigen Reihenfolge."
-                : ": die markierte Stelle."}
+                : loesungWert
+                  ? `: ${loesungWert}.`
+                  : ": die markierte Stelle."}
             </p>
             {loesung.text && (
               <p className="whitespace-pre-line">{loesung.text}</p>
@@ -650,7 +697,6 @@ function FehlerImBild({
           className="absolute top-2 right-2 inline-flex size-11 cursor-zoom-in items-center justify-center rounded-full bg-white text-self shadow-card outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <Maximize2 className="size-5" aria-hidden="true" />
-          <span className="sr-only">Bild vergrößern</span>
         </ZoomFenster>
       </div>
       <p className="sr-only" aria-live="polite">
@@ -664,5 +710,190 @@ function FehlerImBild({
         </figcaption>
       )}
     </figure>
+  );
+}
+
+/** Bild mit nummerierten Stellen (Beschriften, Schaltplan); gelöste Stellen zeigen Begriff bzw. Symbol. */
+function StellenBild({
+  bild,
+  format,
+  optionen,
+  stationen,
+  aktuell,
+  wertAktuell,
+}: {
+  bild: NonNullable<Uebung["bild"]>;
+  format: "beschriften" | "schaltplan";
+  optionen: AuswahlOption[];
+  stationen: Station[];
+  aktuell: number;
+  wertAktuell: string | null;
+}) {
+  const symbol = (wert: string) => optionen.find((o) => o.wert === wert)?.bild ?? null;
+  return (
+    <figure className="flex flex-col gap-1">
+      {/* Ohne overflow-hidden: Schilder am Rand dürfen über das Bild hinausragen statt abgeschnitten zu werden. */}
+      <div className="relative self-start rounded-xl bg-white">
+        {/* Signierter Link, bewusst einfaches <img> wie in KartenBild. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={bild.url} alt={bild.alt} draggable={false} className="block max-h-[28rem] w-auto max-w-full rounded-xl select-none" />
+        {stationen.map((s, j) => {
+          if (!s.stelle) return null;
+          const istAktuell = j === aktuell;
+          const wert = istAktuell ? wertAktuell : s.zuletztRichtig ? s.geloestMit : null;
+          const sym = wert && format === "schaltplan" ? symbol(wert) : null;
+          // Am Rand nach innen ausrichten, damit nichts abgeschnitten wird (Schilder sind breiter).
+          const rand = wert && !sym ? 15 : 8;
+          const waagerecht = s.stelle.x < rand ? "translate-x-0" : s.stelle.x > 100 - rand ? "-translate-x-full" : "-translate-x-1/2";
+          const senkrecht = s.stelle.y < 8 ? "translate-y-0" : s.stelle.y > 92 ? "-translate-y-full" : "-translate-y-1/2";
+          return (
+            <span
+              key={s.id}
+              aria-hidden="true"
+              className={cn("pointer-events-none absolute", waagerecht, senkrecht)}
+              style={{ left: `${s.stelle.x}%`, top: `${s.stelle.y}%` }}
+            >
+              {wert ? (
+                sym ? (
+                  // Symbol im leeren Feld des Schaltplans
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={sym.url}
+                    alt=""
+                    className={cn(
+                      "block size-10 rounded-md bg-white object-contain p-0.5 shadow-card sm:size-12",
+                      istAktuell && "ring-2 ring-brand"
+                    )}
+                  />
+                ) : (
+                  <span
+                    className={cn(
+                      "block max-w-36 rounded-full bg-white px-2.5 py-1 text-center text-[13px] leading-tight font-semibold text-ink shadow-card",
+                      istAktuell && "ring-2 ring-brand"
+                    )}
+                  >
+                    {wert}
+                  </span>
+                )
+              ) : istAktuell ? (
+                <span className="relative flex size-8 items-center justify-center">
+                  <span className="absolute inset-0 rounded-full bg-brand/40 motion-safe:animate-ping" />
+                  <span className="relative flex size-8 items-center justify-center rounded-full border-2 border-white bg-brand text-sm font-bold text-white shadow-card">
+                    {j + 1}
+                  </span>
+                </span>
+              ) : (
+                <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-ink/60 text-xs font-bold text-white shadow-card">
+                  {j + 1}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </div>
+      {/* Vergrößern unter dem Bild, damit der Knopf keine Stelle oben rechts verdeckt. */}
+      <div className="flex items-start justify-between gap-3">
+        {bild.quelle ? <figcaption className="text-[11px] leading-snug break-words text-ink-muted">{bild.quelle}</figcaption> : <span />}
+        <ZoomFenster
+          src={bild.url}
+          alt={bild.alt}
+          className="inline-flex min-h-11 flex-none cursor-zoom-in items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-self outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <Maximize2 className="size-4" aria-hidden="true" />
+          Vergrößern
+        </ZoomFenster>
+      </div>
+    </figure>
+  );
+}
+
+/** Auswahl wie bei den Prüfungsfragen; beim Schaltplan Kacheln mit Symbol und Name. */
+function Auswahl({
+  frageId,
+  format,
+  optionen,
+  wahl,
+  setWahl,
+  gesperrt,
+  ergebnis,
+  loesung,
+}: {
+  frageId: string;
+  format: "beschriften" | "schaltplan";
+  optionen: AuswahlOption[];
+  wahl: string | null;
+  setWahl: (w: string) => void;
+  gesperrt: boolean;
+  ergebnis: Ergebnis | null;
+  loesung: string | null;
+}) {
+  const kacheln = format === "schaltplan";
+  return (
+    <div role="radiogroup" aria-labelledby={frageId} className={kacheln ? "grid grid-cols-2 gap-2 sm:grid-cols-3" : "flex flex-col gap-2"}>
+      {optionen.map((o) => {
+        const gewaehlt = wahl === o.wert;
+        const istRichtig = loesung !== null ? o.wert === loesung : gewaehlt && ergebnis?.richtig === true;
+        const istFalsch = gewaehlt && ergebnis !== null && !ergebnis.richtig;
+        const offen = ergebnis === null && loesung === null;
+        return (
+          <div key={o.wert} className="relative">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={gewaehlt}
+              disabled={gesperrt}
+              onClick={() => setWahl(o.wert)}
+              className={cn(
+                "flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
+                kacheln && "h-full flex-col justify-center gap-2 px-3 text-center",
+                offen && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
+                offen && !gewaehlt && "bg-white text-ink hover:bg-subtle",
+                istRichtig && "bg-brand font-semibold text-white",
+                istFalsch && "bg-white text-ink ring-2 ring-praxis-text",
+                !offen && !istRichtig && !istFalsch && "bg-white text-ink opacity-60",
+                FOKUS
+              )}
+            >
+              {!kacheln && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-6 flex-none items-center justify-center rounded-full border-2",
+                    istRichtig
+                      ? "border-white bg-white text-brand"
+                      : istFalsch
+                        ? "border-praxis-text bg-white text-praxis-text"
+                        : gewaehlt
+                          ? "border-brand bg-white text-brand"
+                          : "border-line bg-white"
+                  )}
+                >
+                  {istFalsch ? (
+                    <X className="size-3.5" strokeWidth={3} />
+                  ) : istRichtig || gewaehlt ? (
+                    <Check className="size-3.5" strokeWidth={3} />
+                  ) : null}
+                </span>
+              )}
+              {kacheln && o.bild && (
+                // Symbol mit Name darunter; der Name ist der zugängliche Text, das Bild daher alt="".
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={o.bild.url} alt="" className="size-14 rounded-md bg-white object-contain p-1" />
+              )}
+              <span className="min-w-0 break-words">{o.wert}</span>
+            </button>
+            {kacheln && o.bild && (
+              <ZoomFenster
+                src={o.bild.url}
+                alt={`Symbol ${o.wert}`}
+                className="absolute top-1 right-1 inline-flex size-11 cursor-zoom-in items-center justify-center rounded-full bg-white/90 text-self outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <Maximize2 className="size-4" aria-hidden="true" />
+              </ZoomFenster>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
