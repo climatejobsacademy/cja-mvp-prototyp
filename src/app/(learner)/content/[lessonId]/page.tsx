@@ -18,6 +18,7 @@ import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
 import { getPruefungStand } from "@/lib/queries/pruefung";
+import { getUebungen } from "@/lib/queries/uebung";
 import { getMeineTrainer } from "@/lib/queries/trainer";
 import { begonnenSetzen } from "@/lib/lektion-begonnen";
 import { lernkursLaden } from "@/lib/elephant-paket";
@@ -31,6 +32,7 @@ import { MaterialienListe } from "./materialien-liste";
 import { VideoAbschnitt } from "./video-abschnitt";
 import { NativeLektion } from "./native-lektion";
 import { PruefungAbschnitt } from "./pruefung-abschnitt";
+import { UebungenAbschnitt } from "./uebungen-abschnitt";
 import { ScormPlayer } from "./scorm-player";
 import { TerminKarte } from "./termin-karte";
 
@@ -100,6 +102,8 @@ export default async function LessonPage({
   // Prüfungsfragen (SR-105): Selbstlern-Lektionen mit Fragenpool schließen nur
   // über die Prüfung ab, ohne Knopf „Als abgeschlossen markieren“.
   const pruefung = lesson.contentType === "live" ? null : await getPruefungStand(lesson.id, learner.personId);
+  // Übungen (SR-114/115): nur in Selbstlern-Lektionen; zählen nicht für den Abschluss.
+  const uebungen = lesson.contentType === "live" ? [] : await getUebungen(lesson.id);
   // Herkunft (Stundenplan/Home) an die verknüpfte Lektion weitergeben.
   const herkunft = new URLSearchParams({ ...(von ? { von } : {}), ...(datum ? { datum } : {}) }).toString();
   const lektionHref = (id: string) => `/content/${id}${herkunft ? `?${herkunft}` : ""}`;
@@ -214,6 +218,9 @@ export default async function LessonPage({
 
       {/* YouTube-Videos der Lektion (SR-102): unter dem Inhalt, Zwei-Klick. */}
       <VideoAbschnitt videos={videos} />
+
+      {/* Übungen (SR-114/115): nach Inhalt und Videos, vor den Prüfungsfragen. */}
+      <UebungenAbschnitt uebungen={uebungen} />
 
       {/* Prüfungsfragen (SR-105): nach Inhalt und Videos, als Abschluss der Lektion. */}
       {pruefung && <PruefungAbschnitt lessonId={lesson.id} stand={pruefung} />}
