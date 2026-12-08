@@ -10,8 +10,10 @@ import type { SeitenBild } from "@/lib/fachsprache-laden";
 export const UEBUNG_BUCKET = "uebung-bilder";
 export const UEBUNG_BILD_GUELTIGKEIT_SEKUNDEN = 2 * 60 * 60;
 
-/** Formate, deren Ansicht schon gebaut ist (Schritte 2 und 3); Zuordnen und Lückentext folgen. */
-export const ANZEIGBARE_FORMATE = ["reihenfolge", "fehler", "beschriften", "schaltplan"] as const;
+/** Alle sechs Formate haben eine Ansicht (Schritte 2 bis 4). */
+export const ANZEIGBARE_FORMATE = ["reihenfolge", "fehler", "beschriften", "schaltplan", "zuordnen", "lueckentext"] as const;
+/** Formate mit Antwort aus der Auswahlliste (antwort {"wert"}). */
+export const AUSWAHL_FORMATE = ["beschriften", "schaltplan", "zuordnen", "lueckentext"] as const;
 /** Formate mit markierten Stellen im Bild und Antwort aus der Auswahl. */
 export const STELLEN_FORMATE = ["beschriften", "schaltplan"] as const;
 export type UebungFormat = (typeof ANZEIGBARE_FORMATE)[number];
@@ -26,6 +28,10 @@ export const STANDARD_FALSCH =
 
 export type Station = {
   id: string;
+  /** Stations-ID; beim Lückentext Name des Platzhalters {Kennung} */
+  kennung: string;
+  /** Zuordnen: Bild dessen, was zugeordnet wird (mit Beschreibung); sonst null */
+  bild: SeitenBild | null;
   /** Aufgabentext (optional bei Reihenfolge) */
   text: string | null;
   /** Reihenfolge: Schritte in gemischter Reihenfolge; sonst leer */
@@ -47,8 +53,10 @@ export type Uebung = {
   titel: string;
   anleitung: string | null;
   bild: SeitenBild | null;
-  /** Auswahl (Beschriften, Schaltplan), alphabetisch; beim Schaltplan mit Symbolbild */
+  /** Auswahl (alle Formate mit Auswahl), alphabetisch; beim Schaltplan mit Symbolbild */
   optionen: AuswahlOption[];
+  /** Lückentext mit Platzhaltern {Stations-ID}; sonst null */
+  lueckentext: string | null;
   stationen: Station[];
 };
 
@@ -68,7 +76,15 @@ export type Antwort =
 
 type StationZeile = {
   id: string;
-  aufgabe: { text?: string; schritte?: string[]; x?: number; y?: number } | null;
+  kennung?: string;
+  aufgabe: {
+    text?: string;
+    schritte?: string[];
+    x?: number;
+    y?: number;
+    bild?: string;
+    bild_alt?: string;
+  } | null;
   versuche: number;
   fehlversuche: number;
   zuletzt_richtig: boolean | null;
@@ -84,6 +100,7 @@ export type UebungZeile = {
   bild: string | null;
   bild_alt: string | null;
   bild_quelle: string | null;
+  lueckentext?: string | null;
   optionen?: { wert: string; bild?: string | null }[] | null;
   stationen: StationZeile[] | null;
 };
@@ -94,6 +111,10 @@ export function uebungBildPfad(lessonId: string, datei: string): string {
 
 function anzeigbar(format: string): format is UebungFormat {
   return (ANZEIGBARE_FORMATE as readonly string[]).includes(format);
+}
+
+export function mitAuswahl(format: UebungFormat): format is (typeof AUSWAHL_FORMATE)[number] {
+  return (AUSWAHL_FORMATE as readonly string[]).includes(format);
 }
 
 export function mitStellen(format: UebungFormat): format is (typeof STELLEN_FORMATE)[number] {
@@ -122,7 +143,11 @@ export function uebungBildPfade(
     ...new Set(
       zeilen.flatMap((u) =>
         anzeigbar(u.format)
-          ? [u.bild, ...(u.format === "schaltplan" ? optionenAus(u.optionen) : []).map((o) => o.bild)].flatMap((b) =>
+          ? [
+              u.bild,
+              ...(u.format === "schaltplan" ? optionenAus(u.optionen) : []).map((o) => o.bild),
+              ...(u.format === "zuordnen" ? (u.stationen ?? []).map((s) => s.aufgabe?.bild) : []),
+            ].flatMap((b) =>
               b ? [uebungBildPfad(lessonId, b)] : [],
             )
           : [],
@@ -134,8 +159,10 @@ export function uebungBildPfade(
 /**
  * Zeilen aus fn_uebungen_lektion -> Übungen der Ansicht. Ausgelassen werden
  * Formate ohne Ansicht, Übungen ohne Stationen, Formate im Bild (Fehler,
- * Beschriften, Schaltplan) ohne ladbares Bild und Stationen ohne gültige
- * Stelle (Beschriften, Schaltplan).
+ * Beschriften, Schaltplan) ohne ladbares Bild, Formate mit Auswahl mit
+ * weniger als zwei Einträgen, Lückentext ohne Text, Stationen ohne gültige
+ * Stelle (Beschriften, Schaltplan), Zuordnen-Stationen ohne Text und Bild
+ * und Lückentext-Stationen ohne Lücke im Text.
  */
 export function uebungenAus(
   lessonId: string,
@@ -156,23 +183,35 @@ export function uebungenAus(
       const l = datei ? links.get(uebungBildPfad(lessonId, datei)) : undefined;
       return l ? { url: l, alt: "", quelle: null } : null;
     };
-    const optionen: AuswahlOption[] = mitStellen(format)
+    const optionen: AuswahlOption[] = mitAuswahl(format)
       ? optionenAus(u.optionen).map((o) => ({
           wert: o.wert,
           // Symbolbild: Name steht als Text daneben, daher alt leer (dekorativ).
           bild: format === "schaltplan" ? bildLink(o.bild) : null,
         }))
       : [];
-    if (mitStellen(format) && optionen.length < 2) return [];
-    const stationen = (u.stationen ?? []).flatMap((s) => {
+    if (mitAuswahl(format) && optionen.length < 2) return [];
+    const lueckentext = format === "lueckentext" ? u.lueckentext?.trim() || null : null;
+    if (format === "lueckentext" && !lueckentext) return [];
+    let stationen = (u.stationen ?? []).flatMap((s) => {
       const x = zahl(s.aufgabe?.x);
       const y = zahl(s.aufgabe?.y);
       const stelle = x !== null && y !== null ? { x, y } : null;
       if (mitStellen(format) && !stelle) return [];
+      // Zuordnen: Bild mit Beschreibung; fehlt der Link, bleibt die Beschreibung als Text.
+      const bildUrl = format === "zuordnen" && s.aufgabe?.bild ? links.get(uebungBildPfad(lessonId, s.aufgabe.bild)) : undefined;
+      // Ohne Beschreibung gilt das Bild als nicht ladbar: es ist das, was zugeordnet wird.
+      const bildAlt = s.aufgabe?.bild_alt?.trim() || null;
+      const stationBild = bildUrl && bildAlt ? { url: bildUrl, alt: bildAlt, quelle: null } : null;
+      let text = s.aufgabe?.text?.trim() || null;
+      if (format === "zuordnen" && !text && !stationBild) text = s.aufgabe?.bild_alt?.trim() || null;
+      if (format === "zuordnen" && !text && !stationBild) return [];
       const gemerkt = s.letzte_richtige_antwort?.wert;
       return [{
       id: s.id,
-      text: s.aufgabe?.text?.trim() || null,
+      kennung: s.kennung ?? "",
+      bild: stationBild,
+      text,
       schritte: s.aufgabe?.schritte ?? [],
       stelle: mitStellen(format) ? stelle : null,
       geloestMit: typeof gemerkt === "string" ? gemerkt : null,
@@ -182,6 +221,12 @@ export function uebungenAus(
       loesungGesehen: !!s.loesung_gesehen,
     }];
     });
+    if (lueckentext) {
+      // Nur Stationen mit Lücke im Text, in der Reihenfolge der Lücken (Lücke N = N-te im Text).
+      const orte = lueckenTeile(lueckentext).flatMap((t) => ("kennung" in t ? [t.kennung] : []));
+      const ort = (k: string) => orte.indexOf(k);
+      stationen = stationen.filter((s) => ort(s.kennung) >= 0).sort((a, b) => ort(a.kennung) - ort(b.kennung));
+    }
     if (stationen.length === 0) return [];
     return [
       {
@@ -191,6 +236,7 @@ export function uebungenAus(
         anleitung: u.anleitung,
         bild,
         optionen,
+        lueckentext,
         stationen,
       },
     ];
@@ -282,4 +328,20 @@ export function istPunktLoesung(
 
 export function istWertLoesung(l: unknown): l is { wert: string } {
   return typeof l === "object" && l !== null && typeof (l as { wert?: unknown }).wert === "string";
+}
+
+export type LueckenTeil = { text: string } | { kennung: string };
+
+/** Lückentext in Text und Lücken {Kennung} zerlegen (Zeilenumbrüche bleiben im Text). */
+export function lueckenTeile(text: string): LueckenTeil[] {
+  const teile: LueckenTeil[] = [];
+  let ab = 0;
+  for (const m of text.matchAll(/\{([^{}]+)\}/g)) {
+    const i = m.index ?? 0;
+    if (i > ab) teile.push({ text: text.slice(ab, i) });
+    teile.push({ kennung: m[1].trim() });
+    ab = i + m[0].length;
+  }
+  if (ab < text.length) teile.push({ text: text.slice(ab) });
+  return teile;
 }

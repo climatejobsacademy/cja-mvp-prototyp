@@ -405,16 +405,6 @@ export function erstelleUebungen(tabs, plan) {
       fehl(`Übung ${kennung} (Übungen, Zeile ${u.zeile}): keine Station im Tab Stationen.`);
       continue;
     }
-    e.stationen.sort((a, b) => (a.nr ?? Infinity) - (b.nr ?? Infinity) || a.zeile - b.zeile);
-    e.stationen = e.stationen.map((s, i) => ({
-      kennung: s.kennung,
-      teilschritt: s.teilschritt,
-      aufgabe: s.aufgabe,
-      loesung: s.loesung,
-      erklaerung: s.erklaerung,
-      position: i + 1,
-    }));
-
     if (e.format === "lueckentext") {
       const platzhalter = [...e.lueckentext.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]);
       const fremd = platzhalter.filter((p) => !e.stationen.some((s) => s.kennung === p));
@@ -424,6 +414,21 @@ export function erstelleUebungen(tabs, plan) {
         continue;
       }
     }
+
+    e.stationen.sort((a, b) => (a.nr ?? Infinity) - (b.nr ?? Infinity) || a.zeile - b.zeile);
+    // Lückentext: Stationen in der Reihenfolge der Lücken im Text, damit Lücke N die N-te im Text ist.
+    if (e.format === "lueckentext") {
+      const ort = (k) => e.lueckentext.indexOf(`{${k}}`);
+      e.stationen.sort((a, b) => ort(a.kennung) - ort(b.kennung));
+    }
+    e.stationen = e.stationen.map((s, i) => ({
+      kennung: s.kennung,
+      teilschritt: s.teilschritt,
+      aufgabe: s.aufgabe,
+      loesung: s.loesung,
+      erklaerung: s.erklaerung,
+      position: i + 1,
+    }));
 
     if (MIT_AUSWAHL.has(e.format)) {
       const optionen = new Map();

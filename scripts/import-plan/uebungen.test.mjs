@@ -113,7 +113,7 @@ test("SR-115: Schaltplan mit Symbolbildern, Zuordnen mit Bild, Lückentext mit P
       [
         uebung("U1", "Schaltplan ergänzen", { Bild: "plan.png", Bildbeschreibung: "Plan", Ablenker: "Lampe | lampe.png" }),
         uebung("U2", "Zuordnen", { Termin: "M04-S010" }),
-        uebung("U3", "Lückentext", { Termin: "M04-S010", Text: "Der {L1} schützt vor {L2}.", Ablenker: "Wasser" }),
+        uebung("U3", "Lückentext", { Termin: "M04-S010", Text: "Vor {L2} schützt der {L1}.", Ablenker: "Wasser" }),
       ],
       [
         station("S1", "U1", { "X (%)": "1", "Y (%)": "2", Lösung: "schalter.png", Symbolname: "Schalter" }),
@@ -131,7 +131,8 @@ test("SR-115: Schaltplan mit Symbolbildern, Zuordnen mit Bild, Lückentext mit P
   assert.deepEqual(u2.stationen[1].aufgabe, { bild: "sicherung.webp", bild_alt: "Sicherung" });
   assert.deepEqual(u2.optionen.map((o) => o.wert), ["Fehlerstrom", "Überstrom"]);
   assert.deepEqual(u3.stationen[0].aufgabe, {});
-  assert.equal(u3.lueckentext, "Der {L1} schützt vor {L2}.");
+  assert.equal(u3.lueckentext, "Vor {L2} schützt der {L1}.");
+  assert.deepEqual(u3.stationen.map((s) => [s.kennung, s.position]), [["L2", 1], ["L1", 2]], "Reihenfolge der Lücken im Text");
   assert.deepEqual(u3.optionen.map((o) => o.wert), ["FI", "Stromschlag", "Wasser"]);
   // Positionen je Kurs: U2 und U3 teilen sich Kurs B
   assert.deepEqual(uebungen.map((u) => [u.kennung, u.position]), [["U1", 1], ["U2", 1], ["U3", 2]]);
