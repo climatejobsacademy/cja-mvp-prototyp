@@ -1,19 +1,21 @@
 -- scripts/import-plan/pruefungen.sql
--- Schreibt Lernziele und Fragenpools (aus pruefungen.mjs) in lernziel,
--- pruefung und pruefungsfrage (Migration 0077, SR-105). Wird nur über
+-- Schreibt Fragenpools (aus pruefungen.mjs) in pruefung und pruefungsfrage
+-- (Migrationen 0077, 0080, 0081 und 0082, SR-105). Wird nur über
 -- scripts/import-plan.mjs --pruefungen bzw. --nur-pruefungen ausgeführt, hinter
 -- import.sql (benutzt import_bericht, import_meldung, pg_temp.zaehle und
 -- pg_temp.melde von dort), innerhalb BEGIN ... ROLLBACK (Probelauf) bzw.
 -- COMMIT. Anleitung: docs/import-plan.md, Abschnitt „Prüfungsfragen“.
 --
 -- Legt nur temporäre Objekte an, keine Schemaänderung. Idempotent:
---   - Lernziel und Frage: Schlüssel (programme_id, kennung); geändert wird
---     nur, was abweicht.
+--   - Frage: Schlüssel (programme_id, kennung); geändert wird nur, was
+--     abweicht.
+--   - Teilschritt einer Frage: über competency_step.kennung (Plan-Import, 0082);
+--     fehlt er oder ist er nicht theoretisch bzw. nicht im Programm, bricht der
+--     Lauf mit einer Liste ab.
 --   - Pool (pruefung): Schlüssel lesson_id = Selbstlern-Lektion des Kurses
 --     (wie import.sql: erste Lektion mit content_type scorm/repository).
 --   - Fragen eines Pools, die nicht mehr in der Datei stehen, werden
 --     inaktiv (aktiv = false), nie gelöscht: Antworten verweisen auf sie.
---     Lernziele, die nicht mehr in der Datei stehen, bleiben (Meldung).
 --   - Ist eine Frage schon beantwortet, dürfen Fragetext, Optionen,
 --     richtige Option und Bild nicht mehr abweichen (Trigger aus 0077/0080);
 --     der Import sammelt alle solchen Fragen und bricht mit einer Liste ab.
@@ -38,7 +40,8 @@ declare
   v_lesson uuid;
   v_alt record;
   v_pruefung uuid;
-  v_lernziel uuid;
+  v_schritt uuid;
+  v_schritt_fehlt text[] := '{}';
   v_optionen text[];
   v_erkl text[];
   v_fest text[] := '{}';
@@ -50,7 +53,11 @@ declare
   v_oquelle text[];
 begin
   if to_regclass('public.pruefungsfrage') is null then
-    raise exception 'Abbruch: Tabellen lernziel, pruefung und pruefungsfrage fehlen (Migration 0077 ist in dieser Datenbank nicht angewendet).';
+    raise exception 'Abbruch: Tabellen pruefung und pruefungsfrage fehlen (Migration 0077 ist in dieser Datenbank nicht angewendet).';
+  end if;
+  if not exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'pruefungsfrage' and column_name = 'teilschritt_id') then
+    raise exception 'Abbruch: pruefungsfrage.teilschritt_id fehlt (Migration 0082 ist in dieser Datenbank nicht angewendet).';
   end if;
   if not exists (select 1 from information_schema.columns
                   where table_schema = 'public' and table_name = 'pruefungsfrage' and column_name = 'optionen_bild') then
@@ -90,11 +97,7 @@ begin
   truncate _pruefung_lektion;
 
   -- ---------- Kurs -> Selbstlern-Lektion ----------
-  for r in
-    select x from jsonb_array_elements(p->'lernziele') x
-    union all
-    select x from jsonb_array_elements(p->'pruefungen') x
-  loop
+  for r in select * from jsonb_array_elements(p->'pruefungen') loop
     continue when exists (select 1 from _pruefung_lektion where kurs = r->>'kurs');
     select l.id into v_lesson
       from (select id, row_number() over (order by reihenfolge, created_at) as nr
@@ -112,38 +115,20 @@ begin
     insert into _pruefung_lektion values (r->>'kurs', v_lesson);
   end loop;
 
-  -- ---------- Lernziele ----------
-  for r in select * from jsonb_array_elements(p->'lernziele') loop
-    v_kenn := r->>'kennung';
-    select lesson_id into strict v_lesson from _pruefung_lektion where kurs = r->>'kurs';
-    select * into v_alt from lernziel where programme_id = v_prog and kennung = v_kenn;
-    if not found then
-      insert into lernziel (programme_id, kennung, lesson_id, text, video_url, video_start_s, video_ende_s, tabellenbuch_seite)
-      values (v_prog, v_kenn, v_lesson, r->>'text', r->>'video_url', (r->>'video_start_s')::int, (r->>'video_ende_s')::int, r->>'tabellenbuch_seite');
-      perform pg_temp.zaehle(p_lauf, 'lernziel', 'neu');
-    elsif (v_alt.lesson_id, v_alt.text, v_alt.video_url, v_alt.video_start_s, v_alt.video_ende_s, v_alt.tabellenbuch_seite)
-          is distinct from
-          (v_lesson, r->>'text', r->>'video_url', (r->>'video_start_s')::int, (r->>'video_ende_s')::int, r->>'tabellenbuch_seite') then
-      update lernziel
-         set lesson_id = v_lesson, text = r->>'text', video_url = r->>'video_url',
-             video_start_s = (r->>'video_start_s')::int, video_ende_s = (r->>'video_ende_s')::int,
-             tabellenbuch_seite = r->>'tabellenbuch_seite'
-       where id = v_alt.id;
-      perform pg_temp.zaehle(p_lauf, 'lernziel', 'geändert');
-    else
-      perform pg_temp.zaehle(p_lauf, 'lernziel', 'unverändert');
+  -- ---------- Teilschritte vorab prüfen (alle Fehler auf einmal) ----------
+  for v_text in
+    select distinct f->>'teilschritt'
+      from jsonb_array_elements(p->'pruefungen') pp, jsonb_array_elements(pp->'fragen') f
+     order by 1
+  loop
+    select id into v_schritt from competency_step where kennung = v_text and typ = 'theoretisch';
+    if v_schritt is null or not fn_teilschritt_im_programm(v_schritt, v_prog) then
+      v_schritt_fehlt := v_schritt_fehlt || v_text;
     end if;
   end loop;
-
-  if p_lauf = 1 then
-    select string_agg(l.kennung, ', ' order by l.kennung) into v_text
-      from lernziel l
-     where l.programme_id = v_prog
-       and l.lesson_id in (select lesson_id from _pruefung_lektion)
-       and not exists (select 1 from jsonb_array_elements(p->'lernziele') x where x->>'kennung' = l.kennung);
-    if v_text is not null then
-      perform pg_temp.melde(p_lauf, 'lernziel nicht in datei', format('Lernziel(e) %s stehen in der Datenbank, aber nicht in der Datei; sie bleiben unverändert.', v_text));
-    end if;
+  if cardinality(v_schritt_fehlt) > 0 then
+    raise exception 'Abbruch: Teilschritt(e) % stehen nicht als theoretische Teilschritte dieses Programms in der Datenbank. Kennung prüfen oder zuerst den Plan mit Tab Teilschritte importieren.',
+      array_to_string(v_schritt_fehlt, ', ');
   end if;
 
   -- ---------- Pools und Fragen ----------
@@ -176,17 +161,14 @@ begin
       else
         v_obild := null; v_oalt := null; v_oquelle := null;
       end if;
-      v_lernziel := null;
-      if f->>'lernziel' is not null then
-        select id into strict v_lernziel from lernziel where programme_id = v_prog and kennung = f->>'lernziel';
-      end if;
+      select id into strict v_schritt from competency_step where kennung = f->>'teilschritt';
 
       select * into v_alt from pruefungsfrage where programme_id = v_prog and kennung = f->>'kennung';
       if not found then
-        insert into pruefungsfrage (programme_id, kennung, pruefung_id, lernziel_id, fragetyp, fragetext, optionen,
+        insert into pruefungsfrage (programme_id, kennung, pruefung_id, teilschritt_id, fragetyp, fragetext, optionen,
                                     richtige_option, erklaerungen, loesungsweg, quelle, bild, bild_alt, bild_quelle,
                                     optionen_bild, optionen_bild_alt, optionen_bild_quelle)
-        values (v_prog, f->>'kennung', v_pruefung, v_lernziel, f->>'fragetyp', f->>'fragetext', v_optionen,
+        values (v_prog, f->>'kennung', v_pruefung, v_schritt, f->>'fragetyp', f->>'fragetext', v_optionen,
                 (f->>'richtige_option')::smallint, v_erkl, f->>'loesungsweg', f->>'quelle',
                 f->>'bild', f->>'bild_alt', f->>'bild_quelle', v_obild, v_oalt, v_oquelle);
         perform pg_temp.zaehle(p_lauf, 'pruefungsfrage', 'neu');
@@ -200,11 +182,11 @@ begin
         continue;
       end if;
 
-      if (v_alt.pruefung_id, v_alt.lernziel_id, v_alt.fragetyp, v_alt.fragetext, v_alt.optionen, v_alt.richtige_option,
+      if (v_alt.pruefung_id, v_alt.teilschritt_id, v_alt.fragetyp, v_alt.fragetext, v_alt.optionen, v_alt.richtige_option,
           v_alt.erklaerungen, v_alt.loesungsweg, v_alt.quelle, v_alt.bild, v_alt.bild_alt, v_alt.bild_quelle,
           v_alt.optionen_bild, v_alt.optionen_bild_alt, v_alt.optionen_bild_quelle, v_alt.aktiv)
          is distinct from
-         (v_pruefung, v_lernziel, f->>'fragetyp', f->>'fragetext', v_optionen, (f->>'richtige_option')::smallint,
+         (v_pruefung, v_schritt, f->>'fragetyp', f->>'fragetext', v_optionen, (f->>'richtige_option')::smallint,
           v_erkl, f->>'loesungsweg', f->>'quelle', f->>'bild', f->>'bild_alt', f->>'bild_quelle',
           v_obild, v_oalt, v_oquelle, true) then
         if v_alt.pruefung_id <> v_pruefung then
@@ -214,7 +196,7 @@ begin
           perform pg_temp.melde(p_lauf, 'frage wieder aktiv', format('Frage %s steht wieder in der Datei und ist wieder im Pool.', f->>'kennung'));
         end if;
         update pruefungsfrage
-           set pruefung_id = v_pruefung, lernziel_id = v_lernziel, fragetyp = f->>'fragetyp', fragetext = f->>'fragetext',
+           set pruefung_id = v_pruefung, teilschritt_id = v_schritt, fragetyp = f->>'fragetyp', fragetext = f->>'fragetext',
                optionen = v_optionen, richtige_option = (f->>'richtige_option')::smallint, erklaerungen = v_erkl,
                loesungsweg = f->>'loesungsweg', quelle = f->>'quelle',
                bild = f->>'bild', bild_alt = f->>'bild_alt', bild_quelle = f->>'bild_quelle',

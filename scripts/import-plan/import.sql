@@ -16,7 +16,7 @@
 --   competency            modul_competency.kuerzel = Kennung (M02-K03); beim
 --                         ersten Lauf: bisheriges Kürzel (M2.03) oder, für
 --                         Modul I, über die Namen der Teilschritte
---   competency_step       Kompetenz + Name (normalisiert, ohne Klammern)
+--   competency_step       Kennung (ab 0082), sonst Kompetenz + Name (normalisiert, ohne Klammern)
 --   field_job_type        kategorie = Auftragsnummer (M02-A07); beim ersten
 --                         Lauf Modul I: Reihenfolge = Auftragsnummer
 --   course / lesson       Woche + Kursname; Lektion je Kurs und content_type
@@ -148,6 +148,9 @@ declare
   v_ids uuid[];
   v_ids2 uuid[];
   v_n integer;
+  v_n2 integer;
+  v_mit_kennung boolean := exists (select 1 from information_schema.columns
+                                    where table_schema = 'public' and table_name = 'competency_step' and column_name = 'kennung');
   v_text text;
   v_alt record;
   v_kohorte record;
@@ -309,11 +312,26 @@ begin
   for r in select * from jsonb_array_elements(p->'teilschritte') loop
     select id into v_id2 from _kompetenz where kennung = r->>'kompetenz';
     v_id := null;
-    select cs.id into v_id
-      from competency_step cs
-      join competency_competency_step ccs on ccs.competency_step_id = cs.id and ccs.competency_id = v_id2
-     where pg_temp.norm(cs.name) = pg_temp.norm(r->>'name')
-     limit 1;
+    -- Ab Migration 0082 zuerst über die feste Kennung (Umbenennen bricht nichts),
+    -- sonst über den Namen innerhalb der Kompetenz, dann aber nur Teilschritte
+    -- ohne Kennung (sonst pendelte die Kennung eines geteilten Teilschritts
+    -- zwischen zwei Zeilen hin und her).
+    if v_mit_kennung then
+      execute 'select id from competency_step where kennung = $1' into v_id using r->>'kennung';
+      if v_id is null then
+        execute 'select cs.id from competency_step cs
+                   join competency_competency_step ccs on ccs.competency_step_id = cs.id and ccs.competency_id = $1
+                  where pg_temp.norm(cs.name) = pg_temp.norm($2) and cs.kennung is null
+                  limit 1'
+          into v_id using v_id2, r->>'name';
+      end if;
+    else
+      select cs.id into v_id
+        from competency_step cs
+        join competency_competency_step ccs on ccs.competency_step_id = cs.id and ccs.competency_id = v_id2
+       where pg_temp.norm(cs.name) = pg_temp.norm(r->>'name')
+       limit 1;
+    end if;
     if v_id is null then
       -- competency_step.competency_id entfällt mit Migration 0075 (abgelöst
       -- durch competency_competency_step); solange die Spalte existiert, wird sie gesetzt.
@@ -326,15 +344,38 @@ begin
         values (r->>'name', r->>'typ')
         returning id into v_id;
       end if;
+      if v_mit_kennung then
+        execute 'update competency_step set kennung = $1 where id = $2' using r->>'kennung', v_id;
+      end if;
       insert into competency_competency_step (competency_id, competency_step_id, reihenfolge)
       values (v_id2, v_id, (r->>'reihenfolge')::int);
       perform pg_temp.zaehle(p_lauf, 'competency_step', 'neu');
       perform pg_temp.zaehle(p_lauf, 'competency_competency_step', 'neu');
     else
+      -- über die Kennung gefunden, aber noch nicht an dieser Kompetenz
+      if not exists (select 1 from competency_competency_step where competency_id = v_id2 and competency_step_id = v_id) then
+        insert into competency_competency_step (competency_id, competency_step_id, reihenfolge)
+        values (v_id2, v_id, (r->>'reihenfolge')::int);
+        perform pg_temp.zaehle(p_lauf, 'competency_competency_step', 'neu');
+        perform pg_temp.melde(p_lauf, 'teilschritt verknüpft', format('%s hängt jetzt (auch) an Kompetenz %s.', r->>'kennung', r->>'kompetenz'));
+      end if;
       select * into v_alt from competency_step where id = v_id;
       if v_alt.typ <> r->>'typ' then
         -- Typänderung: Zuordnungen, die danach gegen SR-71 verstoßen, entfernen.
         if r->>'typ' = 'praktisch' then
+          -- Prüfungsfragen und Übungsstationen hängen nur an theoretischen
+          -- Teilschritten (0082, 0083): dann Abbruch statt stiller Verweise.
+          v_n2 := 0;
+          if to_regclass('public.pruefungsfrage') is not null and v_mit_kennung then
+            execute 'select count(*) from pruefungsfrage where teilschritt_id = $1' into v_n2 using v_id;
+          end if;
+          if to_regclass('public.uebung_station') is not null then
+            execute 'select $2 + count(*) from uebung_station where teilschritt_id = $1' into v_n2 using v_id, v_n2;
+          end if;
+          if v_n2 > 0 then
+            raise exception 'Abbruch: Teilschritt % soll praktisch werden, hat aber % Prüfungsfrage(n) bzw. Übungsstation(en). Erst diese auf einen anderen Teilschritt umhängen.',
+              r->>'kennung', v_n2;
+          end if;
           for v_text in
             delete from content_competency_mapping m using lesson l
              where m.competency_step_id = v_id and l.id = m.lesson_id
@@ -358,6 +399,11 @@ begin
       update competency_step set name = r->>'name', typ = r->>'typ'
        where id = v_id and (name is distinct from r->>'name' or typ is distinct from r->>'typ');
       get diagnostics v_n = row_count;
+      if v_mit_kennung then
+        execute 'update competency_step set kennung = $1 where id = $2 and kennung is distinct from $1' using r->>'kennung', v_id;
+        get diagnostics v_n2 = row_count;
+        v_n := v_n + v_n2;
+      end if;
       perform pg_temp.zaehle(p_lauf, 'competency_step', case when v_n > 0 then 'geändert' else 'unverändert' end);
       update competency_competency_step set reihenfolge = (r->>'reihenfolge')::int
        where competency_id = v_id2 and competency_step_id = v_id and reihenfolge <> (r->>'reihenfolge')::int;

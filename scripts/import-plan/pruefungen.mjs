@@ -1,7 +1,7 @@
 // scripts/import-plan/pruefungen.mjs
-// Wandelt die Tabs „Lernziele“, „Fragen“ und (optional) „Durchgang“ der
-// Prüfungsfragen-Excel in Lernziele und Fragenpools für die Selbstlern-Lektion
-// um (Migration 0077, SR-105). Reine Funktion ohne Datenbank und ohne Uhr;
+// Wandelt die Tabs „Fragen“ und (optional) „Durchgang“ der Prüfungsfragen-Excel
+// in Fragenpools für die Selbstlern-Lektion um (Migrationen 0077, 0080, 0081 und 0082,
+// SR-105). Reine Funktion ohne Datenbank und ohne Uhr;
 // getestet in pruefungen.test.mjs.
 // Anleitung: docs/import-plan.md, Abschnitt „Prüfungsfragen“.
 //
@@ -10,13 +10,11 @@
 //   Theorie mit Kurs). Aufgelöst über den Kurs zu dessen Selbstlern-Lektion;
 //   ein Fragenpool je Kurs. Mehrere Termine desselben Kurses füllen denselben
 //   Pool.
-// - Tab „Lernziele“: Lernziel-ID (eindeutig in der Datei, stabil über
-//   Importe), Termin, Lernziel; optional YouTube-Link (https), Start und Ende
-//   (Sekunden oder m:ss, nur mit Link, Ende nach Start), Tabellenbuch.
-// - Tab „Fragen“: Fragen-ID (eindeutig, stabil), Termin, Lernziel-ID (aus
-//   demselben Kurs; Pflicht für die Auswertung je Lernziel), Fragetyp, Frage,
-//   Option A bis E (A bis C Pflicht, D und E optional, E nur mit D; 0080),
-//   Richtig (Buchstabe einer gefüllten Option), Erklärung je gefüllter
+// - Tab „Fragen“: Fragen-ID (eindeutig, stabil), Termin, Teilschritt
+//   (Kennung eines theoretischen Teilschritts aus dem Tab Teilschritte der
+//   Plan-Excel; Pflicht für die Auswertung je Teilschritt, 0082), Fragetyp,
+//   Frage, Option A bis E (A bis C Pflicht, D und E optional, E nur mit D;
+//   0080), Richtig (Buchstabe einer gefüllten Option), Erklärung je gefüllter
 //   Option, Lösungsweg, Quelle; optional Bild (Dateiname PNG/JPG/WebP, dann
 //   mit Bildbeschreibung) und Bildquelle (nur mit Bild, höchstens 300
 //   Zeichen), ergänzt 03.12.2026. Je Option ebenso „Bild A“ bis „Bild E“,
@@ -28,7 +26,7 @@
 
 import { ZEILE } from "./xlsx.mjs";
 
-export const PRUEFUNG_TABS = ["Lernziele", "Fragen"];
+export const PRUEFUNG_TABS = ["Fragen"];
 export const ZIEHGROESSE_STANDARD = 10;
 
 const KENNUNG_MUSTER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
@@ -65,17 +63,18 @@ function ganzeZahl(wert) {
   return m ? Number(m[1]) : null;
 }
 
-/** "95", "1:35", "1:02:03" -> Sekunden; "" -> undefined; sonst null. */
-export function sekunden(wert) {
-  const t = text(wert);
-  if (!t) return undefined;
-  const zahl = ganzeZahl(t);
-  if (zahl !== null) return zahl;
-  const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/.exec(t);
-  if (!m) return null;
-  const [h, min, s] = [Number(m[1] ?? 0), Number(m[2]), Number(m[3])];
-  if (s > 59 || (m[1] !== undefined && min > 59)) return null;
-  return h * 3600 + min * 60 + s;
+/**
+ * Prüft die Teilschritt-Kennung einer Frage oder Station (SR-105, SR-115).
+ * Steht der Teilschritt im Plan (Tab Teilschritte, importierte Module), muss er
+ * theoretisch sein; sonst prüft der SQL-Teil in der Datenbank.
+ * @returns Fehlertext oder null
+ */
+export function teilschrittFehler(kennung, plan) {
+  if (!kennung) return "Teilschritt fehlt (Pflicht: Kennung eines theoretischen Teilschritts, z. B. M04-K02-T03).";
+  if (!KENNUNG_MUSTER.test(kennung)) return `Teilschritt „${kennung}“ ist keine gültige Kennung.`;
+  const s = (plan.teilschritte ?? []).find((t) => t.kennung === kennung);
+  if (s && s.typ !== "theoretisch") return `Teilschritt ${kennung} ist praktisch; Prüfungsfragen und Übungen nur zu theoretischen Teilschritten.`;
+  return null;
 }
 
 function fragetypAus(wert) {
@@ -95,7 +94,7 @@ export function waehlePruefungTabs(planTabs, dateiTabs) {
     return { tabs: planTabs, quelle: "plan" };
   }
   if (!dateiTabs) {
-    throw new Error("Prüfungsfragen: Die Tabs Lernziele und Fragen stehen nicht in der Plan-Excel; --pruefung-datei <pfad.xlsx> angeben.");
+    throw new Error("Prüfungsfragen: Der Tab Fragen steht nicht in der Plan-Excel; --pruefung-datei <pfad.xlsx> angeben.");
   }
   const fehlt = PRUEFUNG_TABS.filter((n) => !dateiTabs[n]);
   if (fehlt.length) throw new Error(`Prüfungsfragen: In der Datei fehlen die Tabs ${fehlt.map((n) => `"${n}"`).join(", ")}.`);
@@ -103,9 +102,9 @@ export function waehlePruefungTabs(planTabs, dateiTabs) {
 }
 
 /**
- * @param tabs  { Lernziele, Fragen, Durchgang? } (Zeilen-Objekte aus xlsx.mjs)
- * @param plan  Ergebnis von erstellePlan (nutzt plan.termine, plan.kurse, plan.module)
- * @returns     { lernziele, pruefungen, meldungen } -- wirft einen Error mit allen Fehlern
+ * @param tabs  { Fragen, Durchgang? } (Zeilen-Objekte aus xlsx.mjs)
+ * @param plan  Ergebnis von erstellePlan (nutzt plan.termine, plan.kurse, plan.module, plan.teilschritte)
+ * @returns     { pruefungen, meldungen } -- wirft einen Error mit allen Fehlern
  */
 export function erstellePruefungen(tabs, plan) {
   const fehler = [];
@@ -143,73 +142,11 @@ export function erstellePruefungen(tabs, plan) {
     woche: k.woche,
   });
 
-  // ---------- Lernziele ----------
-  const lzSpalten = ["Lernziel-ID", "Termin", "Lernziel", "YouTube-Link", "Start (s)", "Ende (s)", "Tabellenbuch"];
-  const lernziele = new Map();
-  const lzIds = new Map();
-  for (const z of tabs["Lernziele"] ?? []) {
-    if (leer(z, lzSpalten)) continue;
-    const kennung = text(z["Lernziel-ID"]);
-    if (!kennung) {
-      fehl(`${ort("Lernziele", z)}: Lernziel-ID fehlt.`);
-      continue;
-    }
-    const wo = `Lernziel ${kennung} (${ort("Lernziele", z)})`;
-    if (!KENNUNG_MUSTER.test(kennung)) {
-      fehl(`${wo}: Lernziel-ID nur aus Buchstaben, Ziffern, Punkt, Binde- und Unterstrich, höchstens 80 Zeichen.`);
-      continue;
-    }
-    if (lzIds.has(kennung)) {
-      fehl(`Lernziel ${kennung}: Lernziel-ID steht mehrfach im Tab Lernziele (Zeilen ${lzIds.get(kennung)} und ${z[ZEILE]}).`);
-      continue;
-    }
-    lzIds.set(kennung, z[ZEILE]);
-    const termin = text(z["Termin"]);
-    const lzText = text(z["Lernziel"]);
-    if (!termin || !lzText) {
-      fehl(`${wo}: Termin oder Lernziel leer.`);
-      continue;
-    }
-    const link = text(z["YouTube-Link"]);
-    const start = sekunden(z["Start (s)"]);
-    const ende = sekunden(z["Ende (s)"]);
-    if (link && !/^https:\/\/\S+$/.test(link)) {
-      fehl(`${wo}: YouTube-Link muss mit https:// beginnen und darf keine Leerzeichen enthalten.`);
-      continue;
-    }
-    if (start === null || ende === null) {
-      fehl(`${wo}: Start und Ende als Sekunden (z. B. 95) oder Minuten:Sekunden (z. B. 1:35).`);
-      continue;
-    }
-    if (!link && (start !== undefined || ende !== undefined)) {
-      fehl(`${wo}: Start oder Ende ohne YouTube-Link.`);
-      continue;
-    }
-    if (ende === 0 || (start !== undefined && ende !== undefined && ende <= start)) {
-      fehl(`${wo}: Ende muss nach dem Start liegen.`);
-      continue;
-    }
-    const k = kursVon(termin, wo);
-    if (!k) continue;
-    lernziele.set(kennung, {
-      termin,
-      eintrag: {
-        kennung,
-        ...kursFelder(k),
-        text: lzText,
-        video_url: link || null,
-        video_start_s: start ?? null,
-        video_ende_s: ende ?? null,
-        tabellenbuch_seite: text(z["Tabellenbuch"]) || null,
-      },
-    });
-  }
-
   // ---------- Fragen ----------
   const frageSpalten = [
     "Fragen-ID",
     "Termin",
-    "Lernziel-ID",
+    "Teilschritt",
     "Fragetyp",
     "Frage",
     ...BUCHSTABEN.map((b) => `Option ${b}`),
@@ -325,18 +262,10 @@ export function erstellePruefungen(tabs, plan) {
     const k = kursVon(termin, wo);
     if (!k) continue;
 
-    const lzKennung = text(z["Lernziel-ID"]);
-    if (!lzKennung) {
-      fehl(`${wo}: Lernziel-ID fehlt (Pflicht, ein Lernziel aus dem Tab Lernziele desselben Kurses).`);
-      continue;
-    }
-    const lz = lernziele.get(lzKennung);
-    if (!lz) {
-      fehl(`${wo}: Lernziel-ID „${lzKennung}“ steht nicht (fehlerfrei) im Tab Lernziele.`);
-      continue;
-    }
-    if (lz.eintrag.kurs !== k.schluessel) {
-      fehl(`${wo}: Lernziel ${lzKennung} gehört zu Termin ${lz.termin}, einem anderen Kurs als Termin ${termin}.`);
+    const teilschritt = text(z["Teilschritt"]);
+    const tsFehler = teilschrittFehler(teilschritt, plan);
+    if (tsFehler) {
+      fehl(`${wo}: ${tsFehler}`);
       continue;
     }
 
@@ -344,7 +273,7 @@ export function erstellePruefungen(tabs, plan) {
     if (!pool.kennungen.includes(termin)) pool.kennungen.push(termin);
     pool.fragen.push({
       kennung,
-      lernziel: lzKennung,
+      teilschritt,
       fragetyp,
       fragetext,
       optionen: optionen.slice(0, anzahl),
@@ -408,18 +337,8 @@ export function erstellePruefungen(tabs, plan) {
       });
     }
   }
-  const ohneFrage = [...lernziele.values()].filter(
-    (lz) => ![...pools.values()].some((p) => p.fragen.some((f) => f.lernziel === lz.eintrag.kennung))
-  );
-  if (ohneFrage.length) {
-    meldungen.push({
-      art: "lernziel ohne frage",
-      text: `${ohneFrage.length} Lernziel(e) ohne Frage in dieser Datei: ${ohneFrage.map((l) => l.eintrag.kennung).join(", ")}`,
-    });
-  }
-
   if (fehler.length) {
     throw new Error(`${fehler.length} Fehler in den Prüfungs-Tabs:\n  - ${fehler.join("\n  - ")}`);
   }
-  return { lernziele: [...lernziele.values()].map((l) => l.eintrag), pruefungen: [...pools.values()], meldungen };
+  return { pruefungen: [...pools.values()], meldungen };
 }

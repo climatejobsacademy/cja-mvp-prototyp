@@ -13,7 +13,7 @@ begin;
 
 create extension if not exists pgtap schema extensions;
 
-select plan(60);
+select plan(63);
 
 -- ------------------------------------------------------------
 -- Fixtures (als Superuser), Kennungen …048xxx
@@ -96,16 +96,30 @@ insert into schedule_entry (organisation_id, datum, art, reihenfolge, cohort_id,
   ('00000000-0000-0000-0000-000000048011', '2027-01-04', 'live', 1, '00000000-0000-0000-0000-000000048051', null, '00000000-0000-0000-0000-000000048071', null),
   ('00000000-0000-0000-0000-000000048011', '2027-01-04', 'live', 1, '00000000-0000-0000-0000-000000048052', null, '00000000-0000-0000-0000-000000048072', null);
 
-insert into lernziel (id, programme_id, kennung, lesson_id, text, video_url, video_start_s, video_ende_s, tabellenbuch_seite) values
-  ('00000000-0000-0000-0000-0000000480b1', '00000000-0000-0000-0000-000000048021', 'LZ-1', '00000000-0000-0000-0000-0000000480a1',
-   'Ich kann den Strom berechnen.', 'https://www.youtube.com/watch?v=abc', 73, 167, 'S. 42');
+insert into modul (id, programme_id, ueberzeile, name, reihenfolge, status) values
+  ('00000000-0000-0000-0000-0000000480e1', '00000000-0000-0000-0000-000000048021', 'Modul I', 'Modul P1', 1, 'published'),
+  ('00000000-0000-0000-0000-0000000480e2', '00000000-0000-0000-0000-000000048022', 'Modul I', 'Modul P2', 1, 'published');
+insert into competency (id, name, kompetenzbereich) values
+  ('00000000-0000-0000-0000-0000000480f1', 'Kompetenz P1', 'Bereich'),
+  ('00000000-0000-0000-0000-0000000480f2', 'Kompetenz P2', 'Bereich');
+insert into modul_competency (modul_id, competency_id, kuerzel, reihenfolge) values
+  ('00000000-0000-0000-0000-0000000480e1', '00000000-0000-0000-0000-0000000480f1', 'K01', 1),
+  ('00000000-0000-0000-0000-0000000480e2', '00000000-0000-0000-0000-0000000480f2', 'K01', 1);
+insert into competency_step (id, name, typ, kennung) values
+  ('00000000-0000-0000-0000-0000000480b1', 'Strom berechnen', 'theoretisch', 'M01-K01-T01'),
+  ('00000000-0000-0000-0000-0000000480b2', 'Praktisch messen', 'praktisch', 'M01-K01-T02'),
+  ('00000000-0000-0000-0000-0000000480b3', 'Anderes Programm', 'theoretisch', 'X01-K01-T01');
+insert into competency_competency_step (competency_id, competency_step_id, reihenfolge) values
+  ('00000000-0000-0000-0000-0000000480f1', '00000000-0000-0000-0000-0000000480b1', 1),
+  ('00000000-0000-0000-0000-0000000480f1', '00000000-0000-0000-0000-0000000480b2', 2),
+  ('00000000-0000-0000-0000-0000000480f2', '00000000-0000-0000-0000-0000000480b3', 1);
 
 insert into pruefung (id, lesson_id, ziehgroesse) values
   ('00000000-0000-0000-0000-0000000480c1', '00000000-0000-0000-0000-0000000480a1', 10),
   ('00000000-0000-0000-0000-0000000480c2', '00000000-0000-0000-0000-0000000480a4', 10),
   ('00000000-0000-0000-0000-0000000480c3', '00000000-0000-0000-0000-0000000480a3', 10);
 
-insert into pruefungsfrage (id, programme_id, kennung, pruefung_id, lernziel_id, fragetyp, fragetext, optionen, richtige_option, erklaerungen, loesungsweg, quelle) values
+insert into pruefungsfrage (id, programme_id, kennung, pruefung_id, teilschritt_id, fragetyp, fragetext, optionen, richtige_option, erklaerungen, loesungsweg, quelle) values
   ('00000000-0000-0000-0000-0000000480d1', '00000000-0000-0000-0000-000000048021', 'F-1', '00000000-0000-0000-0000-0000000480c1', '00000000-0000-0000-0000-0000000480b1',
    'rechnen', 'Frage 1', '{A,B,C}', 1, '{"A stimmt","B nicht","C nicht"}', 'I = U / R', 'S. 42'),
   ('00000000-0000-0000-0000-0000000480d2', '00000000-0000-0000-0000-000000048021', 'F-2', '00000000-0000-0000-0000-0000000480c1', null,
@@ -146,6 +160,19 @@ select throws_ok(
   $$insert into pruefungsfrage (programme_id, kennung, pruefung_id, fragetyp, fragetext, optionen, richtige_option, erklaerungen)
     values ('00000000-0000-0000-0000-000000048021', 'F-9', '00000000-0000-0000-0000-0000000480c1', 'raten', 'x', '{A,B,C}', 1, '{a,b,c}')$$,
   '23514', null, 'SR-105: Fragetyp nur aus der festen Liste');
+select throws_ok(
+  $$insert into pruefungsfrage (programme_id, kennung, pruefung_id, teilschritt_id, fragetyp, fragetext, optionen, richtige_option, erklaerungen)
+    values ('00000000-0000-0000-0000-000000048021', 'F-9', '00000000-0000-0000-0000-0000000480c1', '00000000-0000-0000-0000-0000000480b2',
+            'rechnen', 'x', '{A,B,C}', 1, '{a,b,c}')$$,
+  '23514', null, 'SR-105: Teilschritt einer Frage ist theoretisch');
+select throws_ok(
+  $$insert into pruefungsfrage (programme_id, kennung, pruefung_id, teilschritt_id, fragetyp, fragetext, optionen, richtige_option, erklaerungen)
+    values ('00000000-0000-0000-0000-000000048021', 'F-9', '00000000-0000-0000-0000-0000000480c1', '00000000-0000-0000-0000-0000000480b3',
+            'rechnen', 'x', '{A,B,C}', 1, '{a,b,c}')$$,
+  '23514', null, 'SR-105: Teilschritt einer Frage gehört zum Programm der Frage');
+select throws_ok(
+  $$insert into competency_step (name, typ, kennung) values ('Doppelt', 'theoretisch', 'M01-K01-T01')$$,
+  '23505', null, 'SR-105: Teilschritt-Kennung ist eindeutig');
 
 -- ------------------------------------------------------------
 -- Lesen und Durchgang als L1
@@ -154,8 +181,8 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000048001', 'role', 'authenticated')::text, true);
 
-select is_empty($$select 1 from pruefungsfrage union all select 1 from lernziel$$,
-  'SR-105: Lernende lesen weder Fragen (mit Lösung) noch Lernziele direkt');
+select is_empty($$select 1 from pruefungsfrage$$,
+  'SR-105: Lernende lesen Fragen (mit Lösung) nicht direkt');
 select results_eq(
   $$select id from pruefung order by id$$,
   $$values ('00000000-0000-0000-0000-0000000480c1'::uuid)$$,

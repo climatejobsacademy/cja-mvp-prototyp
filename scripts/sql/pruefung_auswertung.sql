@@ -1,8 +1,8 @@
 -- scripts/sql/pruefung_auswertung.sql
 -- Team-Auswertung der Prüfungsfragen (SR-100, SR-105), nur lesend und nur
--- aggregiert: Häufigkeiten und Anteile je Lektion, Frage, Lernziel und Tag,
+-- aggregiert: Häufigkeiten und Anteile je Lektion, Frage, Teilschritt und Tag,
 -- keine Personen, keine Antworttexte. Grundlage: pruefung_durchgang,
--- pruefung_antwort, pruefungsfrage, lernziel (Migration 0077).
+-- pruefung_antwort, pruefungsfrage, competency_step (Migrationen 0077, 0082).
 --
 -- Aufruf (Beispiel Staging, Ref keijrwvegmwgpvprpoxa; Production nur mit
 -- Freigabe und Ref vqfnmkcfjsudsujiuoqm; Passwort aus dem Schlüsselbund, nie
@@ -111,7 +111,7 @@ erste as (
   select distinct on (a.learner_id, a.frage_id) a.frage_id, a.richtig
   from a order by a.learner_id, a.frage_id, a.created_at
 )
-select f.kennung as frage, f.fragetyp, lz.kennung as lernziel,
+select f.kennung as frage, f.fragetyp, ts.kennung as teilschritt,
        (select count(*) from a where a.frage_id = f.id) as versuche,
        count(e.*) as personen,
        round(100.0 * count(*) filter (where e.richtig) / nullif(count(e.*), 0)) as richtig_erster_versuch_prozent,
@@ -119,11 +119,11 @@ select f.kennung as frage, f.fragetyp, lz.kennung as lernziel,
        f.aktiv
 from pruefungsfrage f
 join erste e on e.frage_id = f.id
-left join lernziel lz on lz.id = f.lernziel_id
-group by f.id, f.kennung, f.fragetyp, lz.kennung, f.aktiv
+left join competency_step ts on ts.id = f.teilschritt_id
+group by f.id, f.kennung, f.fragetyp, ts.kennung, f.aktiv
 order by richtig_erster_versuch_prozent, f.kennung;
 
-\echo === Je Lernziel: Anteil richtig im ersten Versuch
+\echo === Je Teilschritt: Anteil richtig im ersten Versuch
 with p as (
   select e.learner_id from enrolment e
   join cohort c on c.id = e.cohort_id and c.name = :'kohorte'
@@ -139,16 +139,16 @@ erste as (
   where (a.created_at at time zone 'Europe/Berlin')::date >= :'ab'::date
   order by a.learner_id, a.frage_id, a.created_at
 )
-select coalesce(lz.kennung, '(ohne)') as lernziel,
+select coalesce(ts.kennung, '(ohne)') as teilschritt,
        count(distinct f.id) as fragen,
        count(distinct e.learner_id) as personen,
        count(*) as erste_antworten,
        round(100.0 * count(*) filter (where e.richtig) / count(*)) as richtig_erster_versuch_prozent
 from erste e
 join pruefungsfrage f on f.id = e.frage_id
-left join lernziel lz on lz.id = f.lernziel_id
-group by lz.kennung
-order by richtig_erster_versuch_prozent, lernziel;
+left join competency_step ts on ts.id = f.teilschritt_id
+group by ts.kennung
+order by richtig_erster_versuch_prozent, teilschritt;
 
 \echo === Je Tag (Berliner Zeit): Antworten, Personen, beendete Durchgänge
 with p as (
