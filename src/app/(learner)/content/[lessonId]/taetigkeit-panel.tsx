@@ -222,15 +222,25 @@ export function TaetigkeitPanel({
 
 /**
  * Eine Kachel (Lesen · Ansehen · Üben). Genau ein Inhalt: öffnet ihn direkt,
- * sonst das Panel. `empfohlen` (nach nicht bestandenem Test) folgt mit den
- * Empfehlungen.
+ * sonst das Panel. Nach nicht bestandenem Test (0086) nennt sie den passenden
+ * Inhalt und den Grund; die Hauptempfehlung ist lila umrandet und für
+ * Screenreader „empfohlen“.
  */
 export function Kachel({ k }: { k: KachelDaten }) {
   const { offen, oeffnen, setzen, verlassen } = usePanel();
   const einzeln = k.panel.eintraege.length === 1 ? k.panel.eintraege[0] : null;
-  const name = `${TAETIGKEIT_WORT[k.taetigkeit]}, ${k.info}${k.status ? `, ${k.status.text}` : ""}`;
+  const e = k.empfehlung;
+  const name = [
+    TAETIGKEIT_WORT[k.taetigkeit],
+    e?.haupt ? "empfohlen" : null,
+    e ? `${e.info}, ${e.grund}` : k.info,
+    k.status?.text ?? null,
+  ]
+    .filter(Boolean)
+    .join(", ");
   const klasse = cn(
     "flex h-full w-full flex-col items-center gap-2 rounded-karte bg-card p-3 text-center shadow-card transition-[box-shadow] hover:shadow-lg md:items-start md:gap-3 md:p-5 md:text-left motion-reduce:transition-none",
+    e?.haupt && "ring-2 ring-brand",
     FOKUS
   );
   const inhalt = (
@@ -240,7 +250,8 @@ export function Kachel({ k }: { k: KachelDaten }) {
       </span>
       <span className="flex flex-col gap-0.5">
         <span className="text-[15px] font-bold text-ink md:text-[17px]">{TAETIGKEIT_WORT[k.taetigkeit]}</span>
-        <span className="hidden text-[13px] text-ink-muted md:block">{k.info}</span>
+        <span className="hidden text-[13px] text-ink-muted md:block">{e ? e.info : k.info}</span>
+        {e && <span className="text-[12px] font-bold text-brand md:text-[13px]">{e.grund}</span>}
       </span>
       {k.status && <StatusZeile status={k.status} className="mt-auto text-[12px] md:pt-3 md:text-[13px]" />}
     </>

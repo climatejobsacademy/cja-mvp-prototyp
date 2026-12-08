@@ -8,7 +8,12 @@ import { cache } from "react";
 
 import {
   FORMAT_NAME,
+  empfehlungLabel,
   ersteOffeneUebung,
+  fragenFalschText,
+  ordneEmpfehlungen,
+  testStand,
+  zielHref,
   ersterUngeoeffneter,
   geoeffnetKachelStatus,
   geoeffnetStatus,
@@ -20,6 +25,7 @@ import {
   uebungStatusText,
   videoInfo,
   type Taetigkeit,
+  type Treffer,
   type UebungStand,
 } from "@/lib/lektion-layout";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
@@ -64,6 +70,8 @@ export type KachelDaten = {
   info: string;
   status: EintragStatus | null;
   panel: PanelDaten;
+  /** nach nicht bestandenem Test (0086): passender Inhalt und Grund; `haupt` = lila umrandet */
+  empfehlung: { info: string; grund: string; haupt: boolean } | null;
 };
 
 export type LektionKompetenz = {
@@ -84,6 +92,8 @@ export type LektionLayout = {
   pruefung: PruefungStand | null;
   kompetenz: LektionKompetenz | null;
   naechsteLektionId: string | null;
+  /** Hauptknopf nach nicht bestandenem Test (0086); null ohne passenden Inhalt */
+  empfehlung: { label: string; href: string } | null;
 };
 
 /** Neues Layout nur für Selbstlern-Lektionen ohne SCORM-Paket. */
@@ -221,6 +231,21 @@ async function getGeoeffnet(resourceIds: string[]): Promise<Set<string>> {
   return new Set((data ?? []).map((z) => z.resource_id));
 }
 
+/**
+ * Treffer für Empfehlungen (0086): Videos und Übungen zu den Teilschritten der
+ * falsch beantworteten Fragen des letzten Durchgangs, als Nummer in der
+ * Lektion. Links, die keine Videos sind, fallen weg.
+ */
+async function getTreffer(lessonId: string, videos: LektionsVideo[], uebungen: Uebung[]): Promise<Treffer[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fn_lektion_empfehlung", { p_lesson: lessonId });
+  if (error || !data) return [];
+  return data.flatMap((z) => {
+    const i = z.art === "video" ? videos.findIndex((v) => v.id === z.ziel_id) : uebungen.findIndex((u) => u.id === z.ziel_id);
+    return i < 0 ? [] : [{ art: z.art === "video" ? ("ansehen" as const) : ("ueben" as const), nr: i + 1, falsche: z.falsche }];
+  });
+}
+
 /** Nächste Lektion im selben Thema (Kurs) nach Reihenfolge; sonst null. */
 async function getNaechsteLektionId(lessonId: string): Promise<string | null> {
   const supabase = await createClient();
@@ -267,22 +292,35 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
   ]);
   const staende = uebungen.map((u) => uebungStand(u.stationen));
 
+  // Empfehlungen nur nach nicht bestandenem Test mit verbleibenden Versuchen (Entscheidung 08.12.2026).
+  const nichtBestanden = pruefung ? testStand(pruefung.durchgaenge).art === "nicht_bestanden" : false;
+  const { haupt, jeTaetigkeit } = ordneEmpfehlungen(nichtBestanden ? await getTreffer(lesson.id, videos, uebungen) : []);
+  const kachelEmpfehlung = (t: Treffer | undefined): KachelDaten["empfehlung"] =>
+    t
+      ? {
+          info: t.art === "ansehen" ? `Video ${t.nr} · ${videos[t.nr - 1].titel}` : `Übung ${t.nr} · ${uebungen[t.nr - 1].titel}`,
+          grund: t === haupt ? fragenFalschText(t.falsche) : "passt dazu",
+          haupt: t === haupt,
+        }
+      : null;
+
   // Feste Reihenfolge Lesen · Ansehen · Üben; Kachel ohne Inhalt entfällt.
   const kacheln: KachelDaten[] = [];
   if (unterlagen.length > 0) {
     const panel = lesenPanel(lesson.id, unterlagen, offen);
     const status = geoeffnetKachelStatus(unterlagen.map((m) => offen.has(m.id)), "lesen");
-    kacheln.push({ taetigkeit: "lesen", info: panel.titel, status, panel });
+    kacheln.push({ taetigkeit: "lesen", info: panel.titel, status, panel, empfehlung: null });
   }
   if (videos.length > 0) {
     const panel = ansehenPanel(lesson.id, videos, offen);
     const status = geoeffnetKachelStatus(videos.map((v) => offen.has(v.id)), "ansehen");
-    kacheln.push({ taetigkeit: "ansehen", info: panel.titel, status, panel });
+    kacheln.push({ taetigkeit: "ansehen", info: panel.titel, status, panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ansehen) });
   }
   if (uebungen.length > 0) {
     const panel = uebenPanel(lesson.id, uebungen, staende);
-    kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(staende), panel });
+    kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(staende), panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ueben) });
   }
 
-  return { lesson, kacheln, videos, uebungen, pruefung, kompetenz, naechsteLektionId };
+  const empfehlung = haupt ? { label: empfehlungLabel(haupt), href: zielHref(lesson.id, { art: haupt.art, nr: haupt.nr }) } : null;
+  return { lesson, kacheln, videos, uebungen, pruefung, kompetenz, naechsteLektionId, empfehlung };
 }

@@ -14,8 +14,8 @@ import { Kacheln } from "./taetigkeit-panel";
 // Neue Selbstlern-Lektion (Lektionslayout, Entscheidungen 08.12.2026; nur
 // Lektionen ohne SCORM-Paket): Kopf mit Rücklink, Modulzeile und Titel, dann
 // zwei gleich gebaute Blöcke „Vorbereitung“ (Kacheln) und „Abschlusstest“
-// (hell-lila Box mit Kompetenz-Ring). Empfehlungen nach nicht bestandenem
-// Test und „geöffnet“ für Lesen/Ansehen folgen in eigenen Schritten.
+// (hell-lila Box mit Kompetenz-Ring). „geöffnet“ für Lesen/Ansehen: 0085;
+// Empfehlungen nach nicht bestandenem Test über Teilschritte: 0086.
 
 function Chip({ children, dunkel = false, lila = false }: { children: React.ReactNode; dunkel?: boolean; lila?: boolean }) {
   return (
@@ -70,12 +70,15 @@ function TestInhalt({
   anzahl,
   naechsteHref,
   uebenHref,
+  empfehlung,
 }: {
   stand: TestStand;
   lessonId: string;
   anzahl: number;
   naechsteHref: string;
   uebenHref: string | null;
+  /** Hauptknopf zum empfohlenen Inhalt nach nicht bestandenem Test (0086) */
+  empfehlung: { label: string; href: string } | null;
 }) {
   const testHref = `/content/${lessonId}/test`;
   if (stand.art === "bestanden") {
@@ -107,7 +110,13 @@ function TestInhalt({
           unter={verbraucht ? `Alle ${GEWERTETE_DURCHGAENGE} Versuche genutzt. Üben zählt nicht mehr.` : `Versuch ${stand.versuch} von ${GEWERTETE_DURCHGAENGE}`}
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <Link href={testHref} className={PRIMAER}>
+          {empfehlung && !verbraucht && (
+            <Link href={empfehlung.href} className={PRIMAER}>
+              {empfehlung.label}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          )}
+          <Link href={testHref} className={empfehlung && !verbraucht ? SEKUNDAER : PRIMAER}>
             {verbraucht ? "Test nochmal üben" : "Test nochmal starten"}
             <RotateCcw aria-hidden="true" />
           </Link>
@@ -234,7 +243,11 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
         <div className="grid gap-4 rounded-karte bg-brand-tint p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center md:p-6">
           <div className="flex flex-col gap-4">
             {pruefung && stand ? (
-              <TestInhalt stand={stand} lessonId={lesson.id} anzahl={pruefung.ziehgroesse} naechsteHref={naechsteHref} uebenHref={uebenHref} />
+              <TestInhalt stand={stand} lessonId={lesson.id} anzahl={pruefung.ziehgroesse}
+                naechsteHref={naechsteHref}
+                uebenHref={uebenHref}
+                empfehlung={daten.empfehlung}
+              />
             ) : done ? (
               <>
                 <div className="flex items-center gap-4" role="status">
