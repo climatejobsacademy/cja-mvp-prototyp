@@ -219,7 +219,7 @@ export function GanztagsLeiste({ tag: g, gross }: { tag: Ganztag; gross: boolean
 }
 
 /**
- * Sondertermine (0087): Prüfung, Feiertag, Puffertag, Veranstaltung. Kein
+ * Sondertermine (SR-116, 0087): Prüfung, Feiertag, Puffertag, Veranstaltung. Kein
  * Link, nichts zu erledigen. Prüfung und Veranstaltung hervorgehoben (Lila),
  * Feier- und Puffertag ruhig (grau). Immer Icon und Text, nie nur Farbe.
  */

@@ -137,7 +137,7 @@ Die Ausgabe listet, was bewusst nicht in die Datenbank geht, mit Grund (u. a. Mo
 - **Labortag** (SR-94): Spalte Theorie/Praxis = „Labor“. Sonst wie ein Praxistermin, mit Auftragsnummer aus dem Tab Aufträge. Diese Aufträge werden Labortage (`field_job_type.ablauf = labor`, kein Praxisflow). Ein Auftrag steht entweder an Praxis- oder an Labor-Terminen, sonst bricht das Skript ab. Die Unterlagen kommen über `scripts/praxis-hilfen.mjs` (`praxis-hilfen-einspielen.md`).
 - **Zweite Trainer:in** (SR-78): Bei „Trainer:in A, Trainer:in C“ an einem Praxis- oder Labortermin ist A zuständig (Rechte, Freigaben, Anrechnung), C wird nur angezeigt.
 
-### Prüfung, Feiertag, Puffertag, Veranstaltung (seit 08.12.2026, Migration 0087)
+### Prüfung, Feiertag, Puffertag, Veranstaltung (SR-116, seit 08.12.2026, Migration 0087)
 
 - Spalte Theorie/Praxis = „Prüfung“, „Feiertag“, „Puffertag“ oder „Veranstaltung“. Der Lauf legt je Kohorte einen Sondertermin an (`sondertermin`, Schlüssel Kohorte + Kennung). Titel ist der Kurstitel (Pflicht, sonst gemeldet und übersprungen), dazu Thema, Ort (Spalte Ort, sonst online/Präsenz) und Uhrzeit.
 - **Uhrzeit optional:** Mit „von“ und „bis“ zeigt der Stundenplan die Uhrzeit, ohne gilt der Termin ganztägig. Steht nur eins von beiden da, wird gemeldet und ganztägig importiert.

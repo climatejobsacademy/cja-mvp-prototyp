@@ -21,7 +21,7 @@
 //   werden Labortage (field_job_type.ablauf = labor, kein Praxisflow).
 // - Mit ohnePraxis: ["II"] entfallen Praxis- und Labortermine eines Moduls
 //   ganz.
-// - Termintypen Prüfung, Feiertag, Puffertag, Veranstaltung (0087,
+// - Termintypen Prüfung, Feiertag, Puffertag, Veranstaltung (SR-116, 0087,
 //   08.12.2026): als Sondertermine der Kohorte, Titel aus Kurstitel, Uhrzeit
 //   optional (ohne Uhrzeit ganztägig), Ort aus Ort oder online/Präsenz.
 

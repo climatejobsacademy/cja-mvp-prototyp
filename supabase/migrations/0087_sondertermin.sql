@@ -1,6 +1,6 @@
 -- 0087_sondertermin.sql
 -- Prüfungen, Feiertage, Puffertage und Veranstaltungen im Stundenplan
--- (Asana „Feiertage, Prüfungstage, Puffertage im Stundenplan zeigen“, UN-27).
+-- (SR-116, UN-27).
 --
 -- Entwurfsentscheidungen (Produkt-Lead, 08.12.2026):
 --   - Die Termine kommen als eigene Zeilen aus dem Tab Stundenplan der
