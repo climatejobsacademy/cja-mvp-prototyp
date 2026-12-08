@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  ersterUngeoeffneter,
+  geoeffnetKachelStatus,
+  geoeffnetStatus,
   materialInfo,
   naechsterSchritt,
   nummerAusPfad,
@@ -83,4 +86,16 @@ test("Ring: erreicht und kommt dazu in Prozent, nie über 100", () => {
   assert.deepEqual(ringAnteile(3, 2, 8), { prozent: 38, dazu: 25 });
   assert.deepEqual(ringAnteile(8, 2, 8), { prozent: 100, dazu: 0 });
   assert.deepEqual(ringAnteile(0, 0, 0), { prozent: 0, dazu: 0 });
+});
+
+test("Geöffnet: Zeile Neu/Geöffnet, Kachel Neu, x von y, Geöffnet bzw. Erledigt", () => {
+  assert.deepEqual(geoeffnetStatus(false), { art: "offen", text: "Neu" });
+  assert.deepEqual(geoeffnetStatus(true), { art: "erledigt", text: "Geöffnet" });
+  assert.deepEqual(geoeffnetKachelStatus([false, false], "lesen"), { art: "offen", text: "Neu" });
+  assert.deepEqual(geoeffnetKachelStatus([true, false], "ansehen"), { art: "begonnen", text: "1 von 2" });
+  assert.deepEqual(geoeffnetKachelStatus([true, true], "lesen"), { art: "erledigt", text: "Geöffnet" });
+  assert.deepEqual(geoeffnetKachelStatus([true, true], "ansehen"), { art: "erledigt", text: "Erledigt" });
+  assert.deepEqual(geoeffnetKachelStatus([true], "ansehen"), { art: "erledigt", text: "Geöffnet" });
+  assert.equal(ersterUngeoeffneter([true, false, false]), 1);
+  assert.equal(ersterUngeoeffneter([true, true]), 0);
 });

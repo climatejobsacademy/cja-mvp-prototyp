@@ -976,6 +976,12 @@ export type Database = {
         >,
         Partial<LessonResourceRow>
       >;
+      // Lektionslayout (0085): „geöffnet“ je Person und Eintrag; Schreiben nur über fn_material_geoeffnet.
+      material_geoeffnet: Table<
+        { id: string; created_at: string; updated_at: string; organisation_id: string; learner_id: string; resource_id: string },
+        Record<string, never>,
+        Record<string, never>
+      >;
       competency: Table<
         CompetencyRow,
         Flatten<Partial<Timestamps> & { id?: string; name: string; kompetenzbereich: string }>,
@@ -1345,6 +1351,8 @@ export type Database = {
         Args: { p_station: string; p_antwort: Json };
         Returns: { richtig: boolean; erklaerung: string | null; versuch: number | null; gespeichert: boolean };
       };
+      // Lektionslayout (0085): „geöffnet“ merken; ohne Einschreibung nichts, nicht lesbar 42501.
+      fn_material_geoeffnet: { Args: { p_resource: string }; Returns: undefined };
       // Lösung ab dem zweiten Fehlversuch (sonst P0001).
       fn_uebung_loesung_zeigen: { Args: { p_station: string }; Returns: { loesung: Json; erklaerung: string | null } };
       fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };

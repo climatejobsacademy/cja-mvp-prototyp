@@ -40,7 +40,7 @@ Gilt für die Lernplattform learn.climatejobsacademy.com (Production, Supabase F
 
 - **Zweck:** Durchführung und Nachweis der Qualifizierung (Live-Lektionen, Selbstlernen, Praxistage, Kompetenzprofil).
 - **Betroffene:** Lernende; Trainer:innen (als Leitende von Terminen und bei bestätigter Anwesenheit oder Prüfung).
-- **Daten:** Einschreibung in Kohorte, persönliche Termine und Praxistage, abgeschlossene Lerneinheiten und SCORM-Pakete, Anwesenheit bei Live-Lektionen, Praxisberichte (Datum, Standort, Status, Freitext), Prüfentscheidungen mit Kommentar, daraus abgeleitete Kompetenznachweise.
+- **Daten:** Einschreibung in Kohorte, persönliche Termine und Praxistage, abgeschlossene Lerneinheiten und SCORM-Pakete, geöffnete oder heruntergeladene Lernmaterialien (alle Lektionen) und geladene Videos (neues Lektionslayout) mit Zeitpunkt des ersten Mals (`material_geoeffnet`, 0085; sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen), Anwesenheit bei Live-Lektionen, Praxisberichte (Datum, Standort, Status, Freitext), Prüfentscheidungen mit Kommentar, daraus abgeleitete Kompetenznachweise.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; ggf. Art. 6 Abs. 1 lit. c DSGVO bei förderrechtlichen Nachweispflichten (AZAV, offen).
 - **Empfänger:** die lernende Person selbst; Trainer:innen der Kohorte (Name, Termine, Anwesenheit, Praxisberichte, kein Foto, keine E-Mail); Team der Akademie. **Partnerorganisation (Bildungsträger):** erhält Anwesenheit und Lernfortschritt außerhalb der Plattform (Begleitung, Nachweis gegenüber Fördergebern), hat auf der Plattform keinen Zugriff darauf; Rechtsgrundlage Art. 6 Abs. 1 lit. b, soweit förderrechtlich vorgeschrieben lit. c DSGVO.
 - **Löschfrist:** wie Tätigkeit 1. Anwesenheit und Prüfungen werden als unveränderlich behandelt; bei einer Löschanfrage Fall für Fall (Aufbewahrungspflicht klären, `docs/loeschweg.md`, E1).
@@ -113,10 +113,10 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 
 - **Zweck:** Erklärvideos direkt in der Lektion zeigen.
 - **Betroffene:** Lernende, die ein Video laden.
-- **Daten:** Die Plattform speichert nichts dazu, auch nicht, wer ein Video lädt. Erst nach dem Klick auf „Video laden“ überträgt der Browser IP-Adresse, aufgerufene Seite und technische Angaben zu Browser und Gerät an YouTube (erweiterter Datenschutzmodus, youtube-nocookie.com); vorher wird nichts von YouTube geladen.
+- **Daten:** Die Plattform speichert nur, dass eine Person ein Video auf der Fokus-Seite des neuen Lektionslayouts geladen hat (erstes Laden, `material_geoeffnet`, 0085, siehe Tätigkeit 3); keine Position, Dauer oder Wiedergabe. Erst nach dem Klick auf „Video laden“ überträgt der Browser IP-Adresse, aufgerufene Seite und technische Angaben zu Browser und Gerät an YouTube (erweiterter Datenschutzmodus, youtube-nocookie.com); vorher wird nichts von YouTube geladen.
 - **Rechtsgrundlage:** Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
 - **Empfänger:** Google Ireland Limited (eigene Verantwortung von YouTube, kein Auftragsverarbeiter); Übermittlung in die USA möglich (Google ist nach dem EU-US Data Privacy Framework zertifiziert).
-- **Löschfrist:** bei der Plattform nichts gespeichert; bei YouTube nach dessen Vorgaben.
+- **Löschfrist:** „geöffnet“ wie Tätigkeit 3 (mit dem Konto gelöscht); bei YouTube nach dessen Vorgaben.
 
 ### 7. Betrieb, Sicherheit und Backups
 
