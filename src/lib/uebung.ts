@@ -1,5 +1,5 @@
 // Interaktive Übungen einer Selbstlern-Lektion (SR-114, SR-115): Umformen der
-// Datenbank-Antwort (fn_uebungen_lektion, Migration 0083) und kleine Regeln
+// Datenbank-Antwort (fn_uebungen_lektion, Migrationen 0083, 0084) und kleine Regeln
 // der Ansicht. Ohne Datenbank, getestet in uebung.test.ts.
 //
 // Die Lösung kennt der Browser erst nach „Lösung zeigen“; ausgewertet wird
@@ -10,8 +10,10 @@ import type { SeitenBild } from "@/lib/fachsprache-laden";
 export const UEBUNG_BUCKET = "uebung-bilder";
 export const UEBUNG_BILD_GUELTIGKEIT_SEKUNDEN = 2 * 60 * 60;
 
-/** Formate, deren Ansicht schon gebaut ist (Schritt 2); die übrigen folgen in eigenen PRs. */
-export const ANZEIGBARE_FORMATE = ["reihenfolge", "fehler"] as const;
+/** Formate, deren Ansicht schon gebaut ist (Schritte 2 und 3); Zuordnen und Lückentext folgen. */
+export const ANZEIGBARE_FORMATE = ["reihenfolge", "fehler", "beschriften", "schaltplan"] as const;
+/** Formate mit markierten Stellen im Bild und Antwort aus der Auswahl. */
+export const STELLEN_FORMATE = ["beschriften", "schaltplan"] as const;
 export type UebungFormat = (typeof ANZEIGBARE_FORMATE)[number];
 
 /** „Lösung zeigen“ ab dem zweiten Fehlversuch (SR-115). */
@@ -28,6 +30,10 @@ export type Station = {
   text: string | null;
   /** Reihenfolge: Schritte in gemischter Reihenfolge; sonst leer */
   schritte: string[];
+  /** Beschriften, Schaltplan: markierte Stelle in Prozent des Bildes; sonst null */
+  stelle: { x: number; y: number } | null;
+  /** Eigene letzte Antwort, wenn sie richtig war (0084): Wert aus der Auswahl; sonst null */
+  geloestMit: string | null;
   versuche: number;
   fehlversuche: number;
   /** Ergebnis des letzten Versuchs, null ohne Versuch */
@@ -41,23 +47,33 @@ export type Uebung = {
   titel: string;
   anleitung: string | null;
   bild: SeitenBild | null;
+  /** Auswahl (Beschriften, Schaltplan), alphabetisch; beim Schaltplan mit Symbolbild */
+  optionen: AuswahlOption[];
   stationen: Station[];
 };
 
+export type AuswahlOption = { wert: string; bild: SeitenBild | null };
+
 /** Lösung, wie fn_uebung_loesung_zeigen sie liefert. */
 export type Loesung =
-  { reihenfolge: string[] } | { x: number; y: number; r: number };
+  | { reihenfolge: string[] }
+  | { x: number; y: number; r: number }
+  | { wert: string };
 
 /** Antwort, die an fn_uebung_antworten geht. */
-export type Antwort = { reihenfolge: string[] } | { x: number; y: number };
+export type Antwort =
+  | { reihenfolge: string[] }
+  | { x: number; y: number }
+  | { wert: string };
 
 type StationZeile = {
   id: string;
-  aufgabe: { text?: string; schritte?: string[] } | null;
+  aufgabe: { text?: string; schritte?: string[]; x?: number; y?: number } | null;
   versuche: number;
   fehlversuche: number;
   zuletzt_richtig: boolean | null;
   loesung_gesehen: boolean;
+  letzte_richtige_antwort?: { wert?: unknown } | null;
 };
 
 export type UebungZeile = {
@@ -68,6 +84,7 @@ export type UebungZeile = {
   bild: string | null;
   bild_alt: string | null;
   bild_quelle: string | null;
+  optionen?: { wert: string; bild?: string | null }[] | null;
   stationen: StationZeile[] | null;
 };
 
@@ -79,6 +96,23 @@ function anzeigbar(format: string): format is UebungFormat {
   return (ANZEIGBARE_FORMATE as readonly string[]).includes(format);
 }
 
+export function mitStellen(format: UebungFormat): format is (typeof STELLEN_FORMATE)[number] {
+  return (STELLEN_FORMATE as readonly string[]).includes(format);
+}
+
+/** Auswahl robust lesen: nur Einträge mit Text-Wert (Form prüft der Import). */
+function optionenAus(o: unknown): { wert: string; bild?: string | null }[] {
+  if (!Array.isArray(o)) return [];
+  return o.filter(
+    (e): e is { wert: string; bild?: string | null } =>
+      typeof e === "object" && e !== null && typeof (e as { wert?: unknown }).wert === "string",
+  );
+}
+
+function zahl(w: unknown): number | null {
+  return typeof w === "number" && Number.isFinite(w) ? w : null;
+}
+
 /** Bildpfade der anzeigbaren Übungen (zum Signieren). */
 export function uebungBildPfade(
   lessonId: string,
@@ -87,7 +121,11 @@ export function uebungBildPfade(
   return [
     ...new Set(
       zeilen.flatMap((u) =>
-        anzeigbar(u.format) && u.bild ? [uebungBildPfad(lessonId, u.bild)] : [],
+        anzeigbar(u.format)
+          ? [u.bild, ...(u.format === "schaltplan" ? optionenAus(u.optionen) : []).map((o) => o.bild)].flatMap((b) =>
+              b ? [uebungBildPfad(lessonId, b)] : [],
+            )
+          : [],
       ),
     ),
   ];
@@ -95,8 +133,9 @@ export function uebungBildPfade(
 
 /**
  * Zeilen aus fn_uebungen_lektion -> Übungen der Ansicht. Ausgelassen werden
- * Formate ohne Ansicht, Übungen ohne Stationen und „Fehler im Bild“ ohne
- * ladbares Bild (ohne Bild lässt sich keine Stelle antippen).
+ * Formate ohne Ansicht, Übungen ohne Stationen, Formate im Bild (Fehler,
+ * Beschriften, Schaltplan) ohne ladbares Bild und Stationen ohne gültige
+ * Stelle (Beschriften, Schaltplan).
  */
 export function uebungenAus(
   lessonId: string,
@@ -111,24 +150,47 @@ export function uebungenAus(
     const bild = url
       ? { url, alt: u.bild_alt ?? "", quelle: u.bild_quelle }
       : null;
-    if (u.format === "fehler" && !bild) return [];
-    const stationen = (u.stationen ?? []).map((s) => ({
+    const format = u.format;
+    if ((format === "fehler" || mitStellen(format)) && !bild) return [];
+    const bildLink = (datei: string | null | undefined) => {
+      const l = datei ? links.get(uebungBildPfad(lessonId, datei)) : undefined;
+      return l ? { url: l, alt: "", quelle: null } : null;
+    };
+    const optionen: AuswahlOption[] = mitStellen(format)
+      ? optionenAus(u.optionen).map((o) => ({
+          wert: o.wert,
+          // Symbolbild: Name steht als Text daneben, daher alt leer (dekorativ).
+          bild: format === "schaltplan" ? bildLink(o.bild) : null,
+        }))
+      : [];
+    if (mitStellen(format) && optionen.length < 2) return [];
+    const stationen = (u.stationen ?? []).flatMap((s) => {
+      const x = zahl(s.aufgabe?.x);
+      const y = zahl(s.aufgabe?.y);
+      const stelle = x !== null && y !== null ? { x, y } : null;
+      if (mitStellen(format) && !stelle) return [];
+      const gemerkt = s.letzte_richtige_antwort?.wert;
+      return [{
       id: s.id,
       text: s.aufgabe?.text?.trim() || null,
       schritte: s.aufgabe?.schritte ?? [],
+      stelle: mitStellen(format) ? stelle : null,
+      geloestMit: typeof gemerkt === "string" ? gemerkt : null,
       versuche: Number(s.versuche) || 0,
       fehlversuche: Number(s.fehlversuche) || 0,
       zuletztRichtig: s.zuletzt_richtig ?? null,
       loesungGesehen: !!s.loesung_gesehen,
-    }));
+    }];
+    });
     if (stationen.length === 0) return [];
     return [
       {
         id: u.id,
-        format: u.format,
+        format,
         titel: u.titel,
         anleitung: u.anleitung,
         bild,
+        optionen,
         stationen,
       },
     ];
@@ -216,4 +278,8 @@ export function istPunktLoesung(
     typeof p.y === "number" &&
     typeof p.r === "number"
   );
+}
+
+export function istWertLoesung(l: unknown): l is { wert: string } {
+  return typeof l === "object" && l !== null && typeof (l as { wert?: unknown }).wert === "string";
 }

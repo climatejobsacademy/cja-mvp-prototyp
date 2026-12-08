@@ -12,6 +12,7 @@ import {
   naechsteOffene,
   istPunktLoesung,
   istReihenfolgeLoesung,
+  istWertLoesung,
   loesungZeigbar,
   prozentPunkt,
   startStation,
@@ -109,6 +110,8 @@ test("uebungenAus: nur anzeigbare Formate, Fehler im Bild nur mit Bildlink, kein
     fehlversuche: 2,
     zuletztRichtig: true,
     loesungGesehen: false,
+    stelle: null,
+    geloestMit: null,
   });
   assert.deepEqual(u[1].bild, {
     url: "https://signiert/a",
@@ -122,9 +125,43 @@ test("uebungBildPfade: je Lektion, ohne Dubletten, nur anzeigbare Formate", () =
   const zeilen = [
     zeile({ format: "fehler", bild: "a.png" }),
     zeile({ format: "fehler", bild: "a.png" }),
-    zeile({ format: "beschriften", bild: "b.png" }),
+    zeile({ format: "schaltplan", bild: "b.png", optionen: [{ wert: "Schütz", bild: "k.png" }, { wert: "Taster" }] }),
+    zeile({ format: "zuordnen", bild: "z.png" }),
   ];
-  assert.deepEqual(uebungBildPfade(L, zeilen), [`${L}/a.png`]);
+  assert.deepEqual(uebungBildPfade(L, zeilen), [`${L}/a.png`, `${L}/b.png`, `${L}/k.png`]);
+});
+
+test("uebungenAus: Beschriften und Schaltplan mit Stelle, Auswahl, Symbolbild und gelöster Antwort (0084)", () => {
+  const links = new Map([
+    [`${L}/plan.png`, "https://signiert/plan"],
+    [`${L}/k.png`, "https://signiert/k"],
+  ]);
+  const optionen = [{ wert: "Schütz", bild: "k.png" }, { wert: "Taster", bild: "fehlt.png" }];
+  const zeilen = [
+    zeile({
+      id: "sp",
+      format: "schaltplan",
+      bild: "plan.png",
+      bild_alt: "Schaltplan",
+      optionen,
+      stationen: [
+        station("s1", { aufgabe: { x: 10, y: 20 }, zuletzt_richtig: true, letzte_richtige_antwort: { wert: "Schütz" } }),
+        station("s2", { aufgabe: { x: 30 } }),
+      ],
+    }),
+    zeile({ id: "b-ohne-bild", format: "beschriften", optionen, stationen: [station("s3", { aufgabe: { x: 1, y: 1 } })] }),
+    zeile({ id: "b-eine-option", format: "beschriften", bild: "plan.png", optionen: [{ wert: "A1" }], stationen: [station("s4", { aufgabe: { x: 1, y: 1 } })] }),
+  ];
+  const u = uebungenAus(L, zeilen, links);
+  assert.deepEqual(u.map((x) => x.id), ["sp"]);
+  assert.deepEqual(u[0].optionen, [
+    { wert: "Schütz", bild: { url: "https://signiert/k", alt: "", quelle: null } },
+    { wert: "Taster", bild: null },
+  ]);
+  assert.equal(u[0].stationen.length, 1, "Station ohne gültige Stelle fällt weg");
+  assert.deepEqual(u[0].stationen[0].stelle, { x: 10, y: 20 });
+  assert.equal(u[0].stationen[0].geloestMit, "Schütz");
+  assert.equal(u[0].stationen[0].text, null);
 });
 
 test("startStation und geschafft", () => {
@@ -168,6 +205,8 @@ test("prozentPunkt: relativ zur Bildfläche, begrenzt und gerundet", () => {
 });
 
 test("Lösungsformen erkennen", () => {
+  assert.equal(istWertLoesung({ wert: "A1" }), true);
+  assert.equal(istWertLoesung({ wert: 1 }), false);
   assert.equal(istReihenfolgeLoesung({ reihenfolge: ["a"] }), true);
   assert.equal(istReihenfolgeLoesung({ x: 1 }), false);
   assert.equal(istPunktLoesung({ x: 1, y: 2, r: 8 }), true);
