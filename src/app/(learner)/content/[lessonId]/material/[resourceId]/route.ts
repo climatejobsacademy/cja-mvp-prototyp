@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { dateinameAusPfad, hatVorschau } from "@/lib/materialien";
@@ -62,6 +63,11 @@ export async function GET(
       alsDownload ? { download: dateinameAusPfad(fileAsset.storage_pfad) } : undefined
     );
   if (error || !signiert?.signedUrl) return nichtGefunden();
+
+  // „geöffnet“ für Kachel und Panel „Lesen“ (Lektionslayout, 0085). Fehler
+  // ändern nichts am Öffnen; ohne Einschreibung speichert die Funktion nichts.
+  const { error: merkFehler } = await supabase.rpc("fn_material_geoeffnet", { p_resource: resourceId });
+  if (!merkFehler) revalidatePath(`/content/${lessonId}`);
 
   return NextResponse.redirect(signiert.signedUrl, { status: 303, headers: KEIN_CACHE });
 }

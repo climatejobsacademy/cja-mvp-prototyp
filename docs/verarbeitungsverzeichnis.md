@@ -40,7 +40,7 @@ Gilt für die Lernplattform learn.climatejobsacademy.com (Production, Supabase F
 
 - **Zweck:** Durchführung und Nachweis der Qualifizierung (Live-Lektionen, Selbstlernen, Praxistage, Kompetenzprofil).
 - **Betroffene:** Lernende; Trainer:innen (als Leitende von Terminen und bei bestätigter Anwesenheit oder Prüfung).
-- **Daten:** Einschreibung in Kohorte, persönliche Termine und Praxistage, abgeschlossene Lerneinheiten und SCORM-Pakete, Anwesenheit bei Live-Lektionen, Praxisberichte (Datum, Standort, Status, Freitext), Prüfentscheidungen mit Kommentar, daraus abgeleitete Kompetenznachweise.
+- **Daten:** Einschreibung in Kohorte, persönliche Termine und Praxistage, abgeschlossene Lerneinheiten und SCORM-Pakete, geöffnete oder heruntergeladene Lernmaterialien (alle Lektionen) und geladene Videos (neues Lektionslayout) mit Zeitpunkt des ersten Mals (`material_geoeffnet`, 0085; sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen), Anwesenheit bei Live-Lektionen, Praxisberichte (Datum, Standort, Status, Freitext), Prüfentscheidungen mit Kommentar, daraus abgeleitete Kompetenznachweise.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; ggf. Art. 6 Abs. 1 lit. c DSGVO bei förderrechtlichen Nachweispflichten (AZAV, offen).
 - **Empfänger:** die lernende Person selbst; Trainer:innen der Kohorte (Name, Termine, Anwesenheit, Praxisberichte, kein Foto, keine E-Mail); Team der Akademie. **Partnerorganisation (Bildungsträger):** erhält Anwesenheit und Lernfortschritt außerhalb der Plattform (Begleitung, Nachweis gegenüber Fördergebern), hat auf der Plattform keinen Zugriff darauf; Rechtsgrundlage Art. 6 Abs. 1 lit. b, soweit förderrechtlich vorgeschrieben lit. c DSGVO.
 - **Löschfrist:** wie Tätigkeit 1. Anwesenheit und Prüfungen werden als unveränderlich behandelt; bei einer Löschanfrage Fall für Fall (Aufbewahrungspflicht klären, `docs/loeschweg.md`, E1).
@@ -81,6 +81,20 @@ Seit Migration 0077 (SR-100, SR-105). Technischer Stand, rechtlich nicht geprüf
 - **Löschfrist:** Antworten und Durchgänge nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht. Der Lektionsabschluss bleibt Nachweis wie Tätigkeit 3.
 - **Entschieden 03.12.2026 (Produkt-Lead):** Löschfrist wie oben und Text der Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatische Wertung); rechtliche Prüfung steht aus.
 
+### 3c. Übungen in Selbstlern-Lektionen
+
+Seit Migration 0083 (SR-114, SR-115), Empfehlung seit 0086. Technischer Stand, rechtlich nicht geprüft.
+
+- **Zweck:** Üben in der Lektion mit Rückmeldung; Anzeige, was gelöst ist; Empfehlung passender Videos und Übungen nach nicht bestandenem Test; Unterstützung durch Trainer:innen; Verbesserung der Übungen in aggregierter Form.
+- **Betroffene:** Lernende.
+- **Daten:** je Versuch (`uebung_versuch`, unveränderlich): Station, Teilschritt zum Zeitpunkt des Versuchs, Nummer, Antwort (Auswahl, Reihenfolge oder angetippte Stelle im Bild in Prozent), richtig oder falsch, ob die Lösung vorher gezeigt wurde, Zeitpunkt; je Anzeigen der Lösung (`uebung_loesung_gezeigt`): Station, Zeitpunkt. Die Empfehlung (`fn_lektion_empfehlung`) wird bei jedem Aufruf aus den eigenen Prüfungsantworten (Tätigkeit 3b) berechnet und nicht gespeichert.
+- **Automatische Wertung:** richtig oder falsch je Versuch nach festen Regeln; keine Folgen für Fortschritt oder Nachweise. Die Empfehlung ist nur ein Hinweis.
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** Art. 6 Abs. 1 lit. b DSGVO; für die aggregierte Auswertung Art. 6 Abs. 1 lit. f DSGVO.
+- **Empfänger und Sichtbarkeit:** die lernende Person; Trainer:innen mit Termin in der Kohorte technisch je Person (`fn_trainer_sieht_uebung`), die Oberfläche zeigt es derzeit nicht; Team der Akademie (AfCJ admin). Empfehlung nur für die Person selbst. Aggregierte Auswertung geplant, noch kein Skript.
+- **Speicherort:** Supabase, Frankfurt (wie oben).
+- **Löschfrist:** Versuche und gezeigte Lösungen nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht.
+- **Entschieden 08.12.2026 (Produkt-Lead):** Löschfrist wie Tätigkeit 3b und Text der Datenschutzerklärung (Abschnitt „Übungen in Lektionen“, Empfehlung im Abschnitt „Prüfungsfragen“); rechtliche Prüfung steht aus.
+
 ### 4. Profilfoto und Kohortenansicht
 
 - **Zweck:** Gruppe kennt sich, gemeinsames Lernen.
@@ -113,10 +127,10 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 
 - **Zweck:** Erklärvideos direkt in der Lektion zeigen.
 - **Betroffene:** Lernende, die ein Video laden.
-- **Daten:** Die Plattform speichert nichts dazu, auch nicht, wer ein Video lädt. Erst nach dem Klick auf „Video laden“ überträgt der Browser IP-Adresse, aufgerufene Seite und technische Angaben zu Browser und Gerät an YouTube (erweiterter Datenschutzmodus, youtube-nocookie.com); vorher wird nichts von YouTube geladen.
+- **Daten:** Die Plattform speichert nur, dass eine Person ein Video auf der Fokus-Seite des neuen Lektionslayouts geladen hat (erstes Laden, `material_geoeffnet`, 0085, siehe Tätigkeit 3); keine Position, Dauer oder Wiedergabe. Erst nach dem Klick auf „Video laden“ überträgt der Browser IP-Adresse, aufgerufene Seite und technische Angaben zu Browser und Gerät an YouTube (erweiterter Datenschutzmodus, youtube-nocookie.com); vorher wird nichts von YouTube geladen.
 - **Rechtsgrundlage:** Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
 - **Empfänger:** Google Ireland Limited (eigene Verantwortung von YouTube, kein Auftragsverarbeiter); Übermittlung in die USA möglich (Google ist nach dem EU-US Data Privacy Framework zertifiziert).
-- **Löschfrist:** bei der Plattform nichts gespeichert; bei YouTube nach dessen Vorgaben.
+- **Löschfrist:** „geöffnet“ wie Tätigkeit 3 (mit dem Konto gelöscht); bei YouTube nach dessen Vorgaben.
 
 ### 7. Betrieb, Sicherheit und Backups
 

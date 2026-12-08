@@ -8,7 +8,15 @@ import { cache } from "react";
 
 import {
   FORMAT_NAME,
+  empfehlungLabel,
   ersteOffeneUebung,
+  fragenFalschText,
+  ordneEmpfehlungen,
+  testStand,
+  zielHref,
+  ersterUngeoeffneter,
+  geoeffnetKachelStatus,
+  geoeffnetStatus,
   materialInfo,
   ringAnteile,
   uebenKachelStatus,
@@ -17,6 +25,7 @@ import {
   uebungStatusText,
   videoInfo,
   type Taetigkeit,
+  type Treffer,
   type UebungStand,
 } from "@/lib/lektion-layout";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
@@ -42,14 +51,18 @@ export type PanelEintrag = {
   /** öffnet in neuem Tab (Dateien, Links) */
   extern: boolean;
   download: { href: string; name: string } | null;
+  /** Links ohne Route Handler: „geöffnet“ beim Klick merken (0085) */
+  merken: Merken | null;
 };
+
+export type Merken = { lessonId: string; resourceId: string };
 
 export type PanelDaten = {
   taetigkeit: Taetigkeit;
   titel: string;
   eintraege: PanelEintrag[];
   fortschritt: { wert: number; von: number; text: string } | null;
-  knopf: { label: string; href: string; extern: boolean };
+  knopf: { label: string; href: string; extern: boolean; merken: Merken | null };
 };
 
 export type KachelDaten = {
@@ -57,6 +70,8 @@ export type KachelDaten = {
   info: string;
   status: EintragStatus | null;
   panel: PanelDaten;
+  /** nach nicht bestandenem Test (0086): passender Inhalt und Grund; `haupt` = lila umrandet */
+  empfehlung: { info: string; grund: string; haupt: boolean } | null;
 };
 
 export type LektionKompetenz = {
@@ -77,6 +92,8 @@ export type LektionLayout = {
   pruefung: PruefungStand | null;
   kompetenz: LektionKompetenz | null;
   naechsteLektionId: string | null;
+  /** Hauptknopf nach nicht bestandenem Test (0086); null ohne passenden Inhalt */
+  empfehlung: { label: string; href: string } | null;
 };
 
 /** Neues Layout nur für Selbstlern-Lektionen ohne SCORM-Paket. */
@@ -84,46 +101,72 @@ export function mitNeuemLayout(lesson: Pick<LessonDetail, "contentType" | "scorm
   return lesson.contentType === "scorm" && !lesson.scorm;
 }
 
-function lesenPanel(lessonId: string, unterlagen: Material[]): PanelDaten {
+function geoeffnetFortschritt(geoeffnet: boolean[]): PanelDaten["fortschritt"] {
+  const n = geoeffnet.filter(Boolean).length;
+  return { wert: n, von: geoeffnet.length, text: `${n} von ${geoeffnet.length} geöffnet` };
+}
+
+function lesenPanel(lessonId: string, unterlagen: Material[], offen: Set<string>): PanelDaten {
   const basis = `/content/${lessonId}/material`;
-  const eintraege: PanelEintrag[] = unterlagen.map((m) =>
+  const geoeffnet = unterlagen.map((m) => offen.has(m.id));
+  const eintraege: PanelEintrag[] = unterlagen.map((m, i) =>
     m.art === "datei"
       ? {
           id: m.id,
           titel: m.titel,
           info: m.format,
-          status: null,
+          status: geoeffnetStatus(geoeffnet[i]),
           href: `${basis}/${m.id}?aktion=${m.vorschau ? "vorschau" : "download"}`,
           extern: true,
           download: { href: `${basis}/${m.id}?aktion=download`, name: m.dateiname },
+          // Dateien merkt der Route Handler.
+          merken: null,
         }
-      : { id: m.id, titel: m.titel, info: "Link", status: null, href: m.url, extern: true, download: null }
+      : {
+          id: m.id,
+          titel: m.titel,
+          info: "Link",
+          status: geoeffnetStatus(geoeffnet[i]),
+          href: m.url,
+          extern: true,
+          download: null,
+          merken: { lessonId, resourceId: m.id },
+        }
   );
-  const erster = eintraege[0];
+  const i = ersterUngeoeffneter(geoeffnet);
   return {
     taetigkeit: "lesen",
     titel: materialInfo(unterlagen.map((m) => (m.art === "datei" ? m.format : null))),
     eintraege,
-    fortschritt: null,
-    knopf: { label: unterlagen.length === 1 ? "Öffnen" : "Teil 1 öffnen", href: erster?.href ?? "", extern: true },
+    fortschritt: unterlagen.length > 1 ? geoeffnetFortschritt(geoeffnet) : null,
+    knopf: {
+      label: unterlagen.length === 1 ? "Öffnen" : `Teil ${i + 1} öffnen`,
+      href: eintraege[i]?.href ?? "",
+      extern: true,
+      merken: eintraege[i]?.merken ?? null,
+    },
   };
 }
 
-function ansehenPanel(lessonId: string, videos: LektionsVideo[]): PanelDaten {
+function ansehenPanel(lessonId: string, videos: LektionsVideo[], offen: Set<string>): PanelDaten {
+  const geoeffnet = videos.map((v) => offen.has(v.id));
+  const i = ersterUngeoeffneter(geoeffnet);
   return {
     taetigkeit: "ansehen",
     titel: videoInfo(videos.length),
-    eintraege: videos.map((v, i) => ({
+    eintraege: videos.map((v, j) => ({
       id: v.id,
       titel: v.titel,
       info: ausschnittText(v.url) ?? "Video",
-      status: null,
-      href: `/content/${lessonId}/ansehen/${i + 1}`,
+      status: geoeffnetStatus(geoeffnet[j]),
+      href: `/content/${lessonId}/ansehen/${j + 1}`,
       extern: false,
       download: null,
+      // Videos merkt der Knopf „Video laden“ auf der Fokus-Seite.
+      merken: null,
     })),
-    fortschritt: null,
-    knopf: { label: "Video 1 ansehen", href: `/content/${lessonId}/ansehen/1`, extern: false },
+    fortschritt: videos.length > 1 ? geoeffnetFortschritt(geoeffnet) : null,
+    knopf: { label: `Video ${i + 1} ansehen`, href: `/content/${lessonId}/ansehen/${i + 1}`, extern: false, merken: null },
   };
 }
 
@@ -142,9 +185,10 @@ function uebenPanel(lessonId: string, uebungen: Uebung[], staende: UebungStand[]
       href: `/content/${lessonId}/ueben/${j + 1}`,
       extern: false,
       download: null,
+      merken: null,
     })),
     fortschritt: { wert: erledigt, von: uebungen.length, text: `${erledigt} von ${uebungen.length} geübt` },
-    knopf: { label: `Übung ${i + 1} ${verb}`, href: `/content/${lessonId}/ueben/${i + 1}`, extern: false },
+    knopf: { label: `Übung ${i + 1} ${verb}`, href: `/content/${lessonId}/ueben/${i + 1}`, extern: false, merken: null },
   };
 }
 
@@ -177,6 +221,29 @@ async function getLektionKompetenz(lessonId: string, learnerId: string, programm
     teilschritte,
     weitere: kompetenzen.slice(1).map((x) => x.k.name),
   };
+}
+
+/** Einträge, die die Person schon geöffnet hat (0085, RLS: nur eigene Zeilen). */
+async function getGeoeffnet(resourceIds: string[]): Promise<Set<string>> {
+  if (resourceIds.length === 0) return new Set();
+  const supabase = await createClient();
+  const { data } = await supabase.from("material_geoeffnet").select("resource_id").in("resource_id", resourceIds);
+  return new Set((data ?? []).map((z) => z.resource_id));
+}
+
+/**
+ * Treffer für Empfehlungen (0086): Videos und Übungen zu den Teilschritten der
+ * falsch beantworteten Fragen des letzten Durchgangs, als Nummer in der
+ * Lektion. Links, die keine Videos sind, fallen weg.
+ */
+async function getTreffer(lessonId: string, videos: LektionsVideo[], uebungen: Uebung[]): Promise<Treffer[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fn_lektion_empfehlung", { p_lesson: lessonId });
+  if (error || !data) return [];
+  return data.flatMap((z) => {
+    const i = z.art === "video" ? videos.findIndex((v) => v.id === z.ziel_id) : uebungen.findIndex((u) => u.id === z.ziel_id);
+    return i < 0 ? [] : [{ art: z.art === "video" ? ("ansehen" as const) : ("ueben" as const), nr: i + 1, falsche: z.falsche }];
+  });
 }
 
 /** Nächste Lektion im selben Thema (Kurs) nach Reihenfolge; sonst null. */
@@ -216,28 +283,44 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
   const videos = materialien.flatMap((m) => (m.art === "link" && youtubeId(m.url) ? [{ id: m.id, titel: m.titel, url: m.url }] : []));
   const unterlagen = materialien.filter((m) => !(m.art === "link" && youtubeId(m.url)));
 
-  const [uebungen, pruefung, kompetenz, naechsteLektionId] = await Promise.all([
+  const [uebungen, pruefung, kompetenz, naechsteLektionId, offen] = await Promise.all([
     getUebungen(lesson.id),
     getPruefungStand(lesson.id, learner.personId),
     getLektionKompetenz(lesson.id, learner.personId, learner.programmeId),
     getNaechsteLektionId(lesson.id),
+    getGeoeffnet(materialien.map((m) => m.id)),
   ]);
   const staende = uebungen.map((u) => uebungStand(u.stationen));
+
+  // Empfehlungen nur nach nicht bestandenem Test mit verbleibenden Versuchen (Entscheidung 08.12.2026).
+  const nichtBestanden = pruefung ? testStand(pruefung.durchgaenge).art === "nicht_bestanden" : false;
+  const { haupt, jeTaetigkeit } = ordneEmpfehlungen(nichtBestanden ? await getTreffer(lesson.id, videos, uebungen) : []);
+  const kachelEmpfehlung = (t: Treffer | undefined): KachelDaten["empfehlung"] =>
+    t
+      ? {
+          info: t.art === "ansehen" ? `Video ${t.nr} · ${videos[t.nr - 1].titel}` : `Übung ${t.nr} · ${uebungen[t.nr - 1].titel}`,
+          grund: t === haupt ? fragenFalschText(t.falsche) : "passt dazu",
+          haupt: t === haupt,
+        }
+      : null;
 
   // Feste Reihenfolge Lesen · Ansehen · Üben; Kachel ohne Inhalt entfällt.
   const kacheln: KachelDaten[] = [];
   if (unterlagen.length > 0) {
-    const panel = lesenPanel(lesson.id, unterlagen);
-    kacheln.push({ taetigkeit: "lesen", info: panel.titel, status: null, panel });
+    const panel = lesenPanel(lesson.id, unterlagen, offen);
+    const status = geoeffnetKachelStatus(unterlagen.map((m) => offen.has(m.id)), "lesen");
+    kacheln.push({ taetigkeit: "lesen", info: panel.titel, status, panel, empfehlung: null });
   }
   if (videos.length > 0) {
-    const panel = ansehenPanel(lesson.id, videos);
-    kacheln.push({ taetigkeit: "ansehen", info: panel.titel, status: null, panel });
+    const panel = ansehenPanel(lesson.id, videos, offen);
+    const status = geoeffnetKachelStatus(videos.map((v) => offen.has(v.id)), "ansehen");
+    kacheln.push({ taetigkeit: "ansehen", info: panel.titel, status, panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ansehen) });
   }
   if (uebungen.length > 0) {
     const panel = uebenPanel(lesson.id, uebungen, staende);
-    kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(staende), panel });
+    kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(staende), panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ueben) });
   }
 
-  return { lesson, kacheln, videos, uebungen, pruefung, kompetenz, naechsteLektionId };
+  const empfehlung = haupt ? { label: empfehlungLabel(haupt), href: zielHref(lesson.id, { art: haupt.art, nr: haupt.nr }) } : null;
+  return { lesson, kacheln, videos, uebungen, pruefung, kompetenz, naechsteLektionId, empfehlung };
 }

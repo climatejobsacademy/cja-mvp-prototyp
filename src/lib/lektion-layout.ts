@@ -1,8 +1,7 @@
 // Neues Layout der Selbstlern-Lektion (Lektionslayout, Entscheidungen
 // 08.12.2026): Kacheln Lesen · Ansehen · Üben, Panels, Fokus-Seiten und
 // Abschlusstest-Box. Hier nur reine Logik (Texte, Stände, Übergänge), damit
-// sie ohne Browser testbar ist. Lesen/Ansehen haben noch keinen Stand
-// („geöffnet“ folgt mit eigener Migration).
+// sie ohne Browser testbar ist. Lesen/Ansehen kennen nur „geöffnet“ (0085).
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 import { gesamtstand, type Durchgang } from "./pruefung.ts";
@@ -152,3 +151,55 @@ export const FORMAT_NAME: Record<string, string> = {
   lueckentext: "Lückentext",
   schaltplan: "Schaltplan ergänzen",
 };
+
+/** Status eines Eintrags in „Lesen“ und „Ansehen“ (0085: nur „geöffnet“). */
+export function geoeffnetStatus(geoeffnet: boolean): { art: "offen" | "erledigt"; text: string } {
+  return geoeffnet ? { art: "erledigt", text: "Geöffnet" } : { art: "offen", text: "Neu" };
+}
+
+/**
+ * Status der Kachel „Lesen“ bzw. „Ansehen“: „Neu“, „1 von 2“, am Ende
+ * „Geöffnet“ (Lesen) bzw. „Erledigt“ (Ansehen). Ein Eintrag: wie die Zeile.
+ */
+export function geoeffnetKachelStatus(geoeffnet: boolean[], t: "lesen" | "ansehen"): { art: UebungStand["art"]; text: string } {
+  const n = geoeffnet.filter(Boolean).length;
+  if (geoeffnet.length === 1) return geoeffnetStatus(n === 1);
+  if (n === 0) return { art: "offen", text: "Neu" };
+  if (n === geoeffnet.length) return { art: "erledigt", text: t === "lesen" ? "Geöffnet" : "Erledigt" };
+  return { art: "begonnen", text: `${n} von ${geoeffnet.length}` };
+}
+
+/** Index des ersten noch nicht geöffneten Eintrags, sonst 0. */
+export function ersterUngeoeffneter(geoeffnet: boolean[]): number {
+  const i = geoeffnet.indexOf(false);
+  return i >= 0 ? i : 0;
+}
+
+/** Treffer aus fn_lektion_empfehlung (0086), schon auf Video- bzw. Übungsnummer (ab 1) abgebildet. */
+export type Treffer = { art: "ansehen" | "ueben"; nr: number; falsche: number };
+
+/**
+ * Empfehlungen nach nicht bestandenem Test: Hauptempfehlung ist der Treffer
+ * mit den meisten falschen Fragen (bei Gleichstand Video vor Übung, dann die
+ * kleinere Nummer); je Tätigkeit der beste Treffer für die Kachel.
+ */
+export function ordneEmpfehlungen(treffer: Treffer[]): {
+  haupt: Treffer | null;
+  jeTaetigkeit: Partial<Record<Treffer["art"], Treffer>>;
+} {
+  const sortiert = [...treffer].sort(
+    (a, b) => b.falsche - a.falsche || (a.art === b.art ? 0 : a.art === "ansehen" ? -1 : 1) || a.nr - b.nr
+  );
+  const jeTaetigkeit: Partial<Record<Treffer["art"], Treffer>> = {};
+  for (const t of sortiert) jeTaetigkeit[t.art] ??= t;
+  return { haupt: sortiert[0] ?? null, jeTaetigkeit };
+}
+
+export function fragenFalschText(n: number): string {
+  return `${n} ${n === 1 ? "Frage" : "Fragen"} falsch`;
+}
+
+/** Hauptknopf zur Empfehlung: „Video 2 ansehen“, „Übung 3 starten“. */
+export function empfehlungLabel(t: Treffer): string {
+  return t.art === "ansehen" ? `Video ${t.nr} ansehen` : `Übung ${t.nr} starten`;
+}

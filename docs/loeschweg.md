@@ -74,9 +74,11 @@ Ablauf für den Pilot nach den Entscheidungen der Geschäftsführung vom 18.10.2
 | `fachsprache_erledigt` | Fachsprache-Einheit durchgearbeitet (SR-84) | wird gelöscht (`cascade`, `0074`) | — |
 | `warmup_erledigt` | Warm-up durchgeblättert (SR-84) | wird gelöscht (`cascade`, `0076`) | — |
 | `pruefung_durchgang`, `pruefung_durchgang_frage`, `pruefung_antwort` | Durchgänge und Antworten der Prüfungsfragen (SR-100, SR-105) | werden gelöscht (`cascade`, `0077`) | — |
+| `uebung_versuch`, `uebung_loesung_gezeigt` | Versuche und gezeigte Lösungen in Übungen (SR-114, SR-115) | werden gelöscht (`cascade`, `0083`) | — |
+| `material_geoeffnet` | geöffnete Materialien und Videos im Lektionslayout | wird gelöscht (`cascade`, `0085`) | — |
 | Storage `praxis-dateien` | Dateien im Praxisflow, Ordner `<person_id>/` | bleibt liegen (Storage kaskadiert nicht, `0059`) | Schritt 6, von Hand |
 
-Nicht personenbezogen: Buckets `scorm-packages`, `lesson-resources`, `fachsprache-bilder` und das Organisationslogo (`0016`, `0023`, `0051`, `0025`). Die Prüf-Spalten in `fachsprache_einheit` (`restrict`) sind mit `0053` entfernt.
+Nicht personenbezogen: Buckets `scorm-packages`, `lesson-resources`, `fachsprache-bilder`, `uebung-bilder` und das Organisationslogo (`0016`, `0023`, `0051`, `0083`, `0025`). Die Prüf-Spalten in `fachsprache_einheit` (`restrict`) sind mit `0053` entfernt.
 
 ## Hintergrund zu den Entscheidungen
 
@@ -122,6 +124,9 @@ union all select 'fachsprache_erledigt', count(*) from fachsprache_erledigt wher
 union all select 'warmup_erledigt', count(*) from warmup_erledigt where learner_id = :pid
 union all select 'pruefung_durchgang', count(*) from pruefung_durchgang where learner_id = :pid
 union all select 'pruefung_antwort', count(*) from pruefung_antwort where learner_id = :pid
+union all select 'uebung_versuch', count(*) from uebung_versuch where learner_id = :pid
+union all select 'uebung_loesung_gezeigt', count(*) from uebung_loesung_gezeigt where learner_id = :pid
+union all select 'material_geoeffnet', count(*) from material_geoeffnet where learner_id = :pid
 union all select 'praxis-dateien (Dateien)', count(*) from storage.objects where bucket_id = 'praxis-dateien' and (storage.foldername(name))[1] = :pid::text;
 
 -- B) Blockaden lösen, nur nach Entscheidung E3 (UNGETESTET)
