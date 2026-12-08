@@ -2,7 +2,7 @@ import { plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
 import { youtubeId } from "@/lib/youtube";
 import { createClient } from "@/lib/supabase/server";
-import type { ContentType, UnitProgressStatus } from "@/lib/database.types";
+import type { ContentType, SonderterminArt, UnitProgressStatus } from "@/lib/database.types";
 
 export type FeldEintrag = {
   kind: "feld";
@@ -55,11 +55,25 @@ export type TheorieEintrag = {
   } | null;
 };
 
+/** Prüfung, Feiertag, Puffertag oder Veranstaltung der Kohorte (0087) */
+export type SonderEintrag = {
+  id: string;
+  art: SonderterminArt;
+  titel: string;
+  thema: string | null;
+  /** beide null = ganztägig */
+  start: string | null;
+  ende: string | null;
+  ort: string | null;
+};
+
 export type TagesAgenda = {
   datum: string;
   istPraxistag: boolean;
   feld: FeldEintrag[];
   theorie: TheorieEintrag[];
+  /** Sondertermine der Kohorte (0087), nach Uhrzeit, ganztägige zuerst */
+  sonder: SonderEintrag[];
 };
 
 /**
@@ -308,7 +322,19 @@ export async function getAgendaZeitraum(
     }
     return theorie;
   };
-  const [feld, theorie] = await Promise.all([ladeFeld(), ladeTheorie()]);
+  // Sondertermine der Kohorte (0087, RLS sondertermin_learner_select)
+  const ladeSonder = async () => {
+    const { data } = await supabase
+      .from("sondertermin")
+      .select("id, datum, art, titel, thema, start, ende, ort")
+      .eq("cohort_id", cohortId)
+      .gte("datum", von)
+      .lte("datum", bis)
+      .order("datum", { ascending: true })
+      .order("start", { ascending: true, nullsFirst: true });
+    return data ?? [];
+  };
+  const [feld, theorie, sonder] = await Promise.all([ladeFeld(), ladeTheorie(), ladeSonder()]);
 
   const ohneDatum = <T extends { datum: string }>(eintrag: T): Omit<T, "datum"> => {
     const kopie: Partial<T> = { ...eintrag };
@@ -323,6 +349,7 @@ export async function getAgendaZeitraum(
       istPraxistag: tagFeld.length > 0,
       feld: tagFeld,
       theorie: theorie.filter((e) => e.datum === d).map(ohneDatum),
+      sonder: sonder.filter((e) => e.datum === d).map(ohneDatum),
     });
   }
   return tage;

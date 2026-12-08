@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 
 import { Begruessung, TestzeitHinweis } from "./begruessung";
 import { DeinTag, type StaerktFn } from "./dein-tag";
-import { AlleKompetenzen, FreiKarte, FreiZeilen } from "./freier-tag";
+import { AlleKompetenzen, FreiKarte, FreiZeilen, SonderKarte } from "./freier-tag";
+import { SONDER, SonderLeiste } from "../schedule/plan-bausteine";
 import { aktivitaeten } from "./home-hilfen";
 import { ModulFortschritt, type RingKompetenz } from "./kompetenz-bereich";
 import { FokusFlex, type GestaerkteKompetenz } from "./tages-karten";
@@ -139,13 +140,24 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     const offenAusDerWoche =
       wochenende && zustand.nachholen && tageZwischen(zustand.nachholen.datum, heute) <= 7 ? zustand.nachholen : null;
     const text = freiText(rueckblick, vorname, heute, naechster?.datum ?? null, !!kohortenStart && kohortenStart < heute);
+    // Sondertermine (0087): Prüfung oder Veranstaltung statt „Heute frei“; an
+    // Feier- und Puffertagen bleibt die Karte, mit dem Anlass als Etikett.
+    const hervor = tag.sonder.find((e) => !SONDER[e.art].ruhig) ?? null;
+    const ruhig = tag.sonder.find((e) => SONDER[e.art].ruhig) ?? null;
+    const anlass = ruhig
+      ? ruhig.titel.trim().toLowerCase() === SONDER[ruhig.art].text.toLowerCase()
+        ? SONDER[ruhig.art].text
+        : ruhig.titel
+      : null;
     return (
       <div data-breit className="flex flex-col gap-9">
         {simuliert && <TestzeitHinweis heute={heute} jetzt={jetzt} />}
         {begruessung}
         <div className={cn("grid items-start gap-12", modul && ringe.length > 0 && "min-[960px]:grid-cols-[2fr_1fr]")}>
           <section aria-label="Dein Tag" className="flex min-w-0 flex-col gap-4">
-            {offenAusDerWoche ? (
+            {hervor ? (
+              <SonderKarte eintrag={hervor} vorname={vorname} />
+            ) : offenAusDerWoche ? (
               <FokusFlex
                 lektion={{ ...offenAusDerWoche, thema: null, festigt: false }}
                 etikett="Noch offen aus der Woche"
@@ -156,7 +168,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 text={text}
                 zaehlung={zaehlText(rueckblick)}
                 tage={rueckblick?.tage ?? []}
-                etikett={wochenende ? "Wochenende" : "Heute frei"}
+                etikett={anlass ?? (wochenende ? "Wochenende" : "Heute frei")}
               />
             )}
             {modul && wochenWoerter > 0 && (
@@ -174,6 +186,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <div data-breit className="flex flex-col gap-10">
       {simuliert && <TestzeitHinweis heute={heute} jetzt={jetzt} />}
       {begruessung}
+      {/* Sondertermine (0087) an Tagen mit weiteren Terminen: Hinweis über „Dein Tag“ */}
+      {tag.sonder.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {tag.sonder.map((e) => (
+            <SonderLeiste key={e.id} eintrag={e} gross vorbei={false} />
+          ))}
+        </div>
+      )}
       <DeinTag
         zustand={zustand}
         heute={heute}

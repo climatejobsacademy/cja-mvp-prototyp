@@ -13,6 +13,9 @@ import {
   FlexChip,
   FlexLeiste,
   GanztagsLeiste,
+  SONDER,
+  SonderLeiste,
+  sonderTitel,
   MonatsTags,
   StundenSpalte,
   TagSpalte,
@@ -215,14 +218,17 @@ export function WochenAnsicht({
         </div>
       )}
 
-      {/* Praxistage ohne Uhrzeit (SR-13): ganztägig über dem Raster */}
-      {tage.some((t) => t.ganztags.length > 0) && (
+      {/* Praxistage ohne Uhrzeit (SR-13) und Sondertermine (0087): über dem Raster */}
+      {tage.some((t) => t.ganztags.length > 0 || t.sonder.length > 0) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
             Ganztägig
           </div>
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
+              {t.sonder.map((e) => (
+                <SonderLeiste key={e.id} eintrag={e} gross={false} vorbei={t.datum < jetzt.slice(0, 10)} />
+              ))}
               {t.ganztags.map((g) => (
                 <GanztagsLeiste key={g.id} tag={g} gross={false} />
               ))}
@@ -335,12 +341,15 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
           </div>
         </div>
       )}
-      {tag.ganztags.length > 0 && (
+      {(tag.ganztags.length > 0 || tag.sonder.length > 0) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
             {mobil ? "" : "Ganztägig"}
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
+            {tag.sonder.map((e) => (
+              <SonderLeiste key={e.id} eintrag={e} gross={!mobil} vorbei={tag.datum < jetzt.slice(0, 10)} />
+            ))}
             {tag.ganztags.map((g) => (
               <GanztagsLeiste key={g.id} tag={g} gross={!mobil} />
             ))}
@@ -363,7 +372,7 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
           </div>
         </div>
       )}
-      {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && (
+      {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && tag.sonder.length === 0 && (
         <p className="text-center text-sm text-ink-muted">An diesem Tag ist nichts geplant.</p>
       )}
     </div>
@@ -534,12 +543,19 @@ export function inWochen(tage: TagModell[], montage: string[]): TagModell[][] {
 // Raster vom Laptop nicht. Woche als Liste der Tage untereinander, Monat als
 // kleiner Kalender mit farbigen Punkten; Antippen öffnet den Tag.
 
-const PUNKT = { live: "bg-brand", praxis: "bg-praxis", selbst: "bg-self" } as const;
+const PUNKT = { live: "bg-brand", praxis: "bg-praxis", selbst: "bg-self", ruhig: "bg-ink-subtle" } as const;
 
 type Zeile = { id: string; zeit: string | null; text: string; art: keyof typeof PUNKT; erledigt: boolean };
 
 function zeilenDes(t: TagModell): Zeile[] {
   return [
+    ...t.sonder.map((e) => ({
+      id: e.id,
+      zeit: e.start ? e.start.slice(0, 5) : "ganztägig",
+      text: sonderTitel(e),
+      art: SONDER[e.art].ruhig ? ("ruhig" as const) : ("live" as const),
+      erledigt: false,
+    })),
     ...t.ganztags.map((g) => ({ id: g.id, zeit: "ganztägig", text: g.titel, art: "praxis" as const, erledigt: g.status === "erledigt" })),
     ...[...t.bloecke]
       .sort((a, b) => a.start.localeCompare(b.start))
