@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, CircleCheck, CircleDashed, ClipboardCheck, ListChecks, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleCheck, CircleDashed, ClipboardCheck, ListChecks, RotateCcw } from "lucide-react";
 
 import { Ring } from "@/components/fortschritts-ring";
 import { GEWERTETE_DURCHGAENGE, mindestRichtig } from "@/lib/pruefung";
 import { testStand, type TestStand } from "@/lib/lektion-layout";
 import { cn } from "@/lib/utils";
 
-import { PRIMAER, SEKUNDAER } from "./knoepfe";
+import { FOKUS, PRIMAER, SEKUNDAER } from "./knoepfe";
 import type { LektionKompetenz, LektionLayout } from "./lektion-daten";
 import { MarkCompleteButton } from "./mark-complete-button";
 import { Kacheln } from "./taetigkeit-panel";
@@ -180,18 +180,30 @@ function RingBox({ k }: { k: LektionKompetenz }) {
         <p className="text-[16px] font-bold text-ink">{titel}</p>
         <p className="text-[13px] text-ink-muted">{k.name}</p>
         {k.weitere.length > 0 && <p className="text-[12px] text-ink-muted">Auch: {k.weitere.join(", ")}</p>}
-        <ul className="mt-1.5 flex flex-col gap-1">
-          {k.teilschritte.map((s) => (
-            <li key={s.id} className="flex items-start gap-2 text-[14px] text-ink">
-              {s.erreicht ? (
-                <CircleCheck className="mt-0.5 size-4 shrink-0 text-progress" aria-label="erreicht" />
-              ) : (
-                <CircleDashed className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-label="offen" />
-              )}
-              {s.name}
-            </li>
-          ))}
-        </ul>
+        {/* Kann-Sätze sind lang: eingeklappt, damit die Box so hoch bleibt wie die Testseite (09.12.2026). */}
+        <details className="group mt-1">
+          <summary
+            className={cn(
+              "flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-md text-[13px] font-bold text-brand hover:underline [&::-webkit-details-marker]:hidden",
+              FOKUS
+            )}
+          >
+            Teilschritte ansehen
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <ul className="flex flex-col gap-1.5 pb-1">
+            {k.teilschritte.map((s) => (
+              <li key={s.id} className="flex items-start gap-2 text-[14px] text-ink">
+                {s.erreicht ? (
+                  <CircleCheck className="mt-0.5 size-4 shrink-0 text-progress" aria-label="erreicht" />
+                ) : (
+                  <CircleDashed className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-label="offen" />
+                )}
+                {s.name}
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
     </div>
   );
@@ -242,7 +254,7 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
           }
         />
         {/* Zweispaltig nur mit Kompetenz-Kreis rechts; ohne Kreis volle Breite, sonst brechen die Chips um (09.12.2026). */}
-        <div className={cn("grid gap-4 rounded-karte bg-brand-tint p-4 md:items-center md:p-6", kompetenz && "md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
+        <div className={cn("grid gap-4 rounded-karte bg-brand-tint p-4 md:items-start md:p-6", kompetenz && "md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]")}>
           <div className="flex flex-col gap-4">
             {pruefung && stand ? (
               <TestInhalt stand={stand} lessonId={lesson.id} anzahl={pruefung.ziehgroesse}
