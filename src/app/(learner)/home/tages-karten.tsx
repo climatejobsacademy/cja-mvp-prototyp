@@ -40,9 +40,10 @@ export type OffeneLektion = {
 };
 
 /**
- * Knopf „Unterlagen“ neben der Hauptaktion einer Fokus-Karte (SR-68, ergänzt
- * 26.11.2026): führt zum Abschnitt „Unterlagen“ der Lektion. Auf dem
- * lila Anker hell, Text immer sichtbar.
+ * Knopf „Unterlagen“ neben der Hauptaktion der Live-Fokus-Karte (SR-68, ergänzt
+ * 26.11.2026): führt zum Abschnitt „Unterlagen“ der Live-Lektion (Tafelbilder,
+ * täglich nach der Sitzung). Selbstlern-Lektionen haben keinen mehr
+ * (Produkt-Lead 09.12.2026). Auf dem lila Anker hell, Text immer sichtbar.
  */
 function UnterlagenKnopf({ lessonId, titel }: { lessonId: string; titel: string }) {
   const href = unterlagenHref(lektionHref(lessonId), true);
@@ -288,10 +289,9 @@ export function FokusFlex({
       </span>
       <FokusTitel titel={lektion.titel} thema={lektion.thema} stil={stil} />
       <StaerktPills kompetenzen={staerkt} />
-      <PrimaerAktion
-        href={lektionHref(lektion.lessonId)}
-        mehr={lektion.hatUnterlagen && <UnterlagenKnopf lessonId={lektion.lessonId} titel={lektion.titel} />}
-      >
+      {/* Kein Unterlagen-Knopf: Selbstlern-Lektionen führen über Kacheln und Abschlusstest
+          (Produkt-Lead 09.12.2026); Unterlagen gibt es nur noch am Live-Termin (Tafelbilder). */}
+      <PrimaerAktion href={lektionHref(lektion.lessonId)}>
         {lektion.begonnen ? "Weiterlernen" : "Starten"}
       </PrimaerAktion>
     </FokusRahmen>
@@ -512,11 +512,9 @@ export function FlexLeiste({
         <span className="line-clamp-2 text-sm text-ink-muted">
           {kopf ? `${kopf} · ` : ""}
           {lektion.titel}
-          <span className="sr-only">. {lektion.begonnen ? "Weiterlernen" : "Starten"}{lektion.hatUnterlagen ? ", mit Unterlagen" : ""}</span>
+          <span className="sr-only">. {lektion.begonnen ? "Weiterlernen" : "Starten"}</span>
         </span>
       </span>
-      {/* Hinweis auf Unterlagen (SR-68); die Leiste führt zur Lektion, wo sie oben stehen. */}
-      {lektion.hatUnterlagen && <Download className="size-[17px] flex-none text-ink-muted" aria-hidden="true" />}
       <ArrowRight className="size-[17px] flex-none text-ink-muted" aria-hidden="true" />
     </Link>
   );

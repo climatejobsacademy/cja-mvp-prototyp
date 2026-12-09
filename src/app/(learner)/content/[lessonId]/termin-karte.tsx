@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, BookOpen, Check, Video } from "lucide-react";
+import { ArrowRight, Check, Video } from "lucide-react";
 
 import { StaerktPills, type StaerktKompetenz } from "@/components/staerkt-pills";
 import { TrainerZeile } from "@/components/trainer-zeile";
@@ -12,7 +11,8 @@ import { cn } from "@/lib/utils";
 // eigenen Kohorte als Anker-Karte wie die Fokus-Karte auf Home -- links Pill
 // + große Uhrzeit, rechts Kamera-Symbol, Tag und Zeit, "Live mit …" mit
 // Foto (fn_meine_trainer), darunter "Beitreten" (bis zum Ende des Termins)
-// und "Wissen festigen" (live_lektion_id, 0029) in derselben Karte.
+// in derselben Karte. „Wissen festigen“ steht seit 09.12.2026 als eigene Karte
+// darunter (festigen-karte.tsx), deutlich sichtbarer als die frühere Pille.
 // "jetzt" und "heute" kommen aus den Berlin-Helfern (src/lib/date.ts).
 
 export type Termin = {
@@ -46,17 +46,12 @@ export function TerminKarte({
   termin,
   heute,
   jetzt,
-  festigenHref,
-  festigenTitel,
   trainer,
   staerkt,
 }: {
   termin: Termin | null;
   heute: string;
   jetzt: string;
-  festigenHref: string | null;
-  /** Titel der zugehörigen Selbstlern-Lektion, für Screenreader */
-  festigenTitel?: string;
   trainer: TrainerAnzeige | null;
   /** Kompetenzen, die die Lektion stärkt (wie auf Home, Geschäftsführung 2026-10-20) */
   staerkt?: StaerktKompetenz[];
@@ -112,9 +107,9 @@ export function TerminKarte({
         {/* Wer unterrichtet (SR-78); ohne eingetragene Person nichts. */}
         {trainer && <TrainerZeile art="live" trainer={trainer} className="text-[15px] text-white/85" />}
         <StaerktPills kompetenzen={staerkt} />
-        {(beitretbar || festigenHref) && (
+        {beitretbar && (
           <div className="mt-2 flex flex-wrap gap-2">
-            {beitretbar && termin.joinLink && (
+            {termin.joinLink && (
               <a
                 href={termin.joinLink}
                 target="_blank"
@@ -125,14 +120,6 @@ export function TerminKarte({
                 <ArrowRight className="size-[17px]" aria-hidden="true" />
                 <span className="sr-only">(öffnet in neuem Tab)</span>
               </a>
-            )}
-            {festigenHref && (
-              <Link href={festigenHref} className={cn(KNOPF, "bg-white/15 text-white hover:bg-white/25")}>
-                {/* Selbstlernen-Zeichen wie überall: Buch. */}
-                <BookOpen className="size-[18px]" aria-hidden="true" />
-                Wissen festigen
-                {festigenTitel && <span className="sr-only">: {festigenTitel}</span>}
-              </Link>
             )}
           </div>
         )}
