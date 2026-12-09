@@ -12,6 +12,8 @@ import {
   ersteOffeneUebung,
   fragenFalschText,
   ordneEmpfehlungen,
+  teilschrittAuswertung,
+  type TeilschrittStand,
   testStand,
   zielHref,
   ersterUngeoeffneter,
@@ -100,6 +102,8 @@ export type LektionLayout = {
   naechsteLektionId: string | null;
   /** Hauptknopf nach nicht bestandenem Test (0086); null ohne passenden Inhalt */
   empfehlung: { label: string; href: string } | null;
+  /** Nach nicht bestandenem Test: Teilschritte „noch üben“ mit Verweisen und „sitzt“ (0089); sonst null */
+  teilschritte: { ueben: TeilschrittStand[]; sitzt: TeilschrittStand[] } | null;
 };
 
 /** Neues Layout nur für Selbstlern-Lektionen ohne SCORM-Paket. */
@@ -270,6 +274,13 @@ async function getTreffer(lessonId: string, videos: LektionsVideo[], uebungen: U
   });
 }
 
+/** Auswertung je Teilschritt des letzten Durchgangs (0089); leer bei Fehler. */
+async function getTeilschrittZeilen(lessonId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fn_lektion_teilschritt_auswertung", { p_lesson: lessonId });
+  return error || !data ? [] : data;
+}
+
 /** Nächste Lektion im selben Thema (Kurs) nach Reihenfolge; sonst null. */
 async function getNaechsteLektionId(lessonId: string): Promise<string | null> {
   const supabase = await createClient();
@@ -320,7 +331,11 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
 
   // Empfehlungen nur nach nicht bestandenem Test mit verbleibenden Versuchen (Entscheidung 08.12.2026).
   const nichtBestanden = pruefung ? testStand(pruefung.durchgaenge).art === "nicht_bestanden" : false;
-  const { haupt, jeTaetigkeit } = ordneEmpfehlungen(nichtBestanden ? await getTreffer(lesson.id, videos, uebungen) : []);
+  const [treffer, zeilen] = nichtBestanden
+    ? await Promise.all([getTreffer(lesson.id, videos, uebungen), getTeilschrittZeilen(lesson.id)])
+    : [[], []];
+  const { haupt, jeTaetigkeit } = ordneEmpfehlungen(treffer);
+  const teilschritte = zeilen.length > 0 ? teilschrittAuswertung(zeilen, videos, uebungen) : null;
   const kachelEmpfehlung = (t: Treffer | undefined): KachelDaten["empfehlung"] =>
     t
       ? {
@@ -348,5 +363,5 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
   }
 
   const empfehlung = haupt ? { label: empfehlungLabel(haupt), href: zielHref(lesson.id, { art: haupt.art, nr: haupt.nr }) } : null;
-  return { lesson, kacheln, videos, uebungen, wissensCheck, uebenAnzahl: uebenStaende.length, pruefung, kompetenz, naechsteLektionId, empfehlung };
+  return { lesson, kacheln, videos, uebungen, wissensCheck, uebenAnzahl: uebenStaende.length, pruefung, kompetenz, naechsteLektionId, empfehlung, teilschritte };
 }

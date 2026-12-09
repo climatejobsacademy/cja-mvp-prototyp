@@ -10,6 +10,7 @@ import { PRIMAER, SEKUNDAER } from "./knoepfe";
 import type { LektionKompetenz, LektionLayout } from "./lektion-daten";
 import { MarkCompleteButton } from "./mark-complete-button";
 import { Kacheln } from "./taetigkeit-panel";
+import { TeilschrittAuswertung } from "./teilschritt-auswertung";
 
 // Neue Selbstlern-Lektion (Lektionslayout, Entscheidungen 08.12.2026; nur
 // Lektionen ohne SCORM-Paket): Kopf mit Rücklink, Modulzeile und Titel, dann
@@ -268,6 +269,15 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
           </div>
           {kompetenz && <RingBox k={kompetenz} />}
         </div>
+        {/* Empfehlungen je Teilschritt nach nicht bestandenem Test (Story 09.12.2026, 0089). */}
+        {stand?.art === "nicht_bestanden" && daten.teilschritte && (
+          <TeilschrittAuswertung
+            lessonId={lesson.id}
+            ueben={daten.teilschritte.ueben}
+            sitzt={daten.teilschritte.sitzt}
+            wissensCheckHref={daten.wissensCheck ? `/content/${lesson.id}/ueben/${daten.uebenAnzahl}` : null}
+          />
+        )}
       </section>
     </div>
   );
