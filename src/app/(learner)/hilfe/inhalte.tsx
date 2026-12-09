@@ -214,6 +214,7 @@ export const HILFE: HilfeGruppe[] = [
                 Hat es nicht geklappt, zeigt dir die Lektion unter <b>Was sitzt, was du noch üben kannst</b>, welche
                 Themen du schon kannst und wo du noch üben kannst, mit passenden Videos und Übungen.
               </li>
+              <li>Mit dem bestandenen Test und deiner Teilnahme am Live-Unterricht wächst deine Kompetenz.</li>
               <li>
                 Nach 3 Versuchen kannst du die richtigen Antworten mit Erklärung ansehen und den Test weiter üben. Das
                 zählt dann nicht mehr für das Ergebnis.
@@ -300,7 +301,10 @@ export const HILFE: HilfeGruppe[] = [
               Der Ring <Nr>1</Nr> zeigt, wie viele Kompetenzschritte du schon erreicht hast. Ein Kompetenzschritt zählt, wenn
             </p>
             <ul>
-              <li>deine Teilnahme am Live-Unterricht bestätigt ist oder</li>
+              <li>
+                deine Teilnahme am Live-Unterricht bestätigt ist <b>und</b> du die Selbstlern-Lektion dazu geschafft hast
+                (mit Abschlusstest: Test bestanden) oder
+              </li>
               <li>deine Trainer:in eine Praxisaufgabe bestätigt hat.</li>
             </ul>
             <p>

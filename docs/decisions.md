@@ -790,6 +790,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `umgebungen.md` (Schalter je Umgebung); Wert in Vercel (nicht im Repo)
 
+### 2026-12-09 – Kompetenzschritt verlangt Live-Teilnahme und Selbstlern-Lektion
+
+- **Entscheidung:** (Produkt-Lead) Ein theoretischer Teilschritt ist erst erreicht, wenn die Anwesenheit im Live-Unterricht bestätigt **und** die zugehörige Selbstlern-Lektion erledigt ist (mit Prüfung: erster bestandener Abschlusstest, 0077). Gilt für alle Module; bisher reichte die Live-Lektion.
+- **Umsetzung:** Jede Selbstlern-Lektion erbt die Zuordnungen ihrer Live-Lektion (`lesson.live_lektion_id`). `competency_fulfilment` (0052) verlangt schon jetzt alle zugeordneten Lektionen, also bleibt die Sicht unverändert. Bestand: `scripts/sql/kompetenz_selbstlern_zuordnen.sql`; neue Importe: `scripts/import-plan/import.sql`.
+- **Folgen:** Ringe sinken, bis die Selbstlern-Lektion erledigt ist; im Pilot ausdrücklich in Kauf genommen. Die Lektionsseite zeigt den Kompetenz-Kreis jetzt auch in der Selbstlern-Lektion.
+- **Status:** gültig
+- **Belegt:** Staging mit Probelauf und Freigabe der Produkt-Lead; Production offen
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
