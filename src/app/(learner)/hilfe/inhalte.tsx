@@ -177,23 +177,72 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Zu jedem Live-Unterricht gehört eine Selbstlern-Lektion <b>Wissen festigen</b>. Darin wiederholst du das
-              Wichtigste, lernst die Begriffe und prüfst dich mit einem kurzen Quiz.
+              Zu jedem Live-Unterricht gehört eine Selbstlern-Lektion <b>Wissen festigen</b>. Du findest sie im
+              Stundenplan unter <b>Flexibel</b> und auf der Seite zum Live-Unterricht in der Karte <b>Wissen festigen</b>.
             </p>
+            <p>Die Lektion hat bis zu drei Bereiche. Du wählst selbst, womit du anfängst:</p>
             <ul>
               <li>
-                Du findest sie im Stundenplan unter <b>Flexibel</b> und auf der Seite zum Live-Unterricht in der Karte{" "}
-                <b>Wissen festigen</b>.
+                <b>Lesen:</b> das Skript zum Thema als PDF, zum Ansehen, Herunterladen und Ausdrucken.
               </li>
               <li>
-                Oben siehst du, in welchem Kapitel du bist und wie weit <Nr>1</Nr>. Mit <b>Weiter</b> geht es zum
-                nächsten Schritt.
+                <b>Ansehen:</b> kurze Videos zum Thema.
               </li>
-              <li>Du kannst jederzeit aufhören und später weitermachen.</li>
+              <li>
+                <b>Üben:</b> Übungen und der Wissens-Check.
+              </li>
+            </ul>
+            <p>
+              Am Ende steht der <b>Abschlusstest</b>. Wenn du ihn bestehst, ist die Lektion geschafft. Bis dahin steht im
+              Stundenplan <b>Weiterlernen</b>, sobald du die Lektion einmal geöffnet hast.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "abschlusstest",
+        titel: "Wie funktioniert der Abschlusstest?",
+        antwort: (
+          <>
+            <p>
+              Der Abschlusstest hat meist 10 Fragen zum Thema der Lektion. Du bestehst ihn, wenn du mindestens 7 von 10
+              Fragen richtig beantwortest.
+            </p>
+            <ul>
+              <li>Du hast 3 Versuche. Bei jedem Versuch werden die Fragen neu gemischt.</li>
+              <li>
+                Hat es nicht geklappt, zeigt dir die Lektion unter <b>Was sitzt, was du noch üben kannst</b>, welche
+                Themen du schon kannst und wo du noch üben kannst, mit passenden Videos und Übungen.
+              </li>
+              <li>
+                Nach 3 Versuchen kannst du die richtigen Antworten mit Erklärung ansehen und den Test weiter üben. Das
+                zählt dann nicht mehr für das Ergebnis.
+              </li>
             </ul>
           </>
         ),
-        bild: { datei: "frage-07.jpg", breite: 471, hoehe: 412 },
+      },
+      {
+        id: "ueben",
+        titel: "Was sind Übungen und der Wissens-Check?",
+        antwort: (
+          <>
+            <p>
+              Unter <b>Üben</b> findest du Übungen zum Thema, zum Beispiel Teile in einem Bild beschriften, Fehler in
+              einem Schaltplan finden, Schritte in die richtige Reihenfolge bringen oder Lücken füllen.
+            </p>
+            <ul>
+              <li>
+                Nach jeder Antwort siehst du sofort, ob sie stimmt. Ab dem zweiten Fehlversuch kannst du dir die Lösung
+                zeigen lassen.
+              </li>
+              <li>
+                Der <b>Wissens-Check</b> hat 5 Fragen wie im Abschlusstest, mit Erklärung nach jeder Antwort. Er ist
+                eine gute Probe vor dem Test und zählt nicht für das Ergebnis.
+              </li>
+            </ul>
+          </>
+        ),
       },
       {
         id: "fachsprache",
@@ -216,15 +265,22 @@ export const HILFE: HilfeGruppe[] = [
       },
       {
         id: "unterlagen",
-        titel: "Wo finde ich die Unterlagen zur Lektion?",
+        titel: "Wo finde ich die Unterlagen?",
         antwort: (
-          <p>
-            Öffne die Lektion, zum Beispiel aus dem Stundenplan. Unter <b>Zum Nachlesen</b> <Nr>1</Nr> findest du die
-            Unterlagen zum Unterricht. Ein Tipp öffnet sie, du kannst sie ansehen und herunterladen. Unterlagen aus dem
-            Live-Unterricht, zum Beispiel Tafelbilder, findest du auch auf der Startseite über den Knopf <b>Unterlagen</b>.
-          </p>
+          <>
+            <ul>
+              <li>
+                <b>Zur Selbstlern-Lektion:</b> Öffne die Lektion, zum Beispiel aus dem Stundenplan. Unter <b>Lesen</b>{" "}
+                findest du das Skript. Du kannst es ansehen, herunterladen und ausdrucken.
+              </li>
+              <li>
+                <b>Zum Live-Unterricht:</b> Unterlagen aus dem Unterricht, zum Beispiel Tafelbilder, stellt deine
+                Trainer:in nach der Sitzung bereit. Du findest sie auf der Startseite über den Knopf <b>Unterlagen</b> und
+                auf der Seite zum Live-Unterricht.
+              </li>
+            </ul>
+          </>
         ),
-        bild: { datei: "frage-09.jpg", breite: 547, hoehe: 141 },
       },
     ],
   },
@@ -244,7 +300,6 @@ export const HILFE: HilfeGruppe[] = [
               Der Ring <Nr>1</Nr> zeigt, wie viele Kompetenzschritte du schon erreicht hast. Ein Kompetenzschritt zählt, wenn
             </p>
             <ul>
-              <li>du eine Selbstlern-Lektion erledigt hast,</li>
               <li>deine Teilnahme am Live-Unterricht bestätigt ist oder</li>
               <li>deine Trainer:in eine Praxisaufgabe bestätigt hat.</li>
             </ul>

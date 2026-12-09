@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowRight, ChevronRight, CircleCheck, CircleDashed, Contrast, Download, FileText, Link2, Play, Target, X } from "lucide-react";
+import { ArrowRight, ChevronRight, CircleCheck, Download, FileText, Link2, Play, Target, X } from "lucide-react";
 
 import { TAETIGKEIT_WORT, type Taetigkeit } from "@/lib/lektion-layout";
 import { cn } from "@/lib/utils";
@@ -27,13 +27,36 @@ export function TaetigkeitIcon({ t, className }: { t: Taetigkeit; className?: st
   return <Icon className={className} aria-hidden="true" />;
 }
 
-/** Status mit Icon und Text, nie nur Farbe. */
-export function StatusZeile({ status, className }: { status: EintragStatus; className?: string }) {
-  const Icon = status.art === "erledigt" ? CircleCheck : status.art === "begonnen" ? Contrast : CircleDashed;
+/**
+ * Status mit Text, nie nur Farbe. Regel Fortschrittsanzeigen (09.12.2026):
+ * Kreise gehören den Kompetenzen -- hier also kein Kreis für „offen“ oder
+ * „begonnen“, sondern ein kleiner Balken, wenn der Stand als Anteil bekannt
+ * ist; „erledigt“ behält das Häkchen.
+ */
+export function StatusZeile({
+  status,
+  anteil,
+  className,
+}: {
+  status: EintragStatus;
+  /** Stand als Anteil (z. B. 2 von 5 geübt): kleiner Balken vor dem Text */
+  anteil?: { wert: number; von: number } | null;
+  className?: string;
+}) {
+  const erledigt = status.art === "erledigt";
   return (
     <span className={cn("flex items-center gap-1.5 text-[13px] text-ink", className)}>
-      <Icon className={cn("size-4 shrink-0", status.art === "erledigt" ? "text-progress" : "text-ink-muted")} aria-hidden="true" />
-      {status.text}
+      {erledigt ? (
+        <CircleCheck className="size-4 shrink-0 text-progress" aria-hidden="true" />
+      ) : (
+        anteil &&
+        anteil.von > 0 && (
+          <span aria-hidden="true" className="block h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-progress-track">
+            <span className="block h-full rounded-full bg-progress" style={{ width: `${Math.round((anteil.wert / anteil.von) * 100)}%` }} />
+          </span>
+        )
+      )}
+      <span className={cn(!erledigt && status.art === "offen" && "text-ink-muted")}>{status.text}</span>
     </span>
   );
 }
@@ -253,7 +276,7 @@ export function Kachel({ k }: { k: KachelDaten }) {
         <span className="hidden text-[13px] text-ink-muted md:block">{e ? e.info : k.info}</span>
         {e && <span className="text-[12px] font-bold text-brand md:text-[13px]">{e.grund}</span>}
       </span>
-      {k.status && <StatusZeile status={k.status} className="mt-auto text-[12px] md:pt-3 md:text-[13px]" />}
+      {k.status && <StatusZeile status={k.status} anteil={k.panel.fortschritt} className="mt-auto text-[12px] md:pt-3 md:text-[13px]" />}
     </>
   );
 
