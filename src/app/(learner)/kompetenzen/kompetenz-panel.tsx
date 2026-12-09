@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 
+import { Ring } from "@/components/fortschritts-ring";
+
 // Kompetenzseite (SR-62), Entscheidung Geschäftsführung 2026-10-12: die Details einer
 // Kompetenz fahren wie die Modul-Inhalte ("Inhalte ansehen") auf der Programmseite als Panel
 // von rechts herein (mobil volle Breite), die Übersicht bleibt dahinter.
@@ -61,11 +63,10 @@ export function KompetenzPanel({
               </Dialog.Close>
             </div>
             {gesamt > 0 && (
-              <div className="flex flex-col gap-2">
-                <span aria-hidden="true" className="block h-1.5 w-full overflow-hidden rounded-full bg-white/25">
-                  <span className="block h-full rounded-full bg-white" style={{ width: `${Math.round((erreicht / gesamt) * 100)}%` }} />
-                </span>
-                <span className="text-[13px] text-white tabular-nums">
+              // Kompetenz-Fortschritt = Kreis (Regel in fortschritts-ring.tsx)
+              <div className="flex items-center gap-3.5">
+                <Ring prozent={Math.round((erreicht / gesamt) * 100)} dunkel groesse={64} />
+                <span className="text-[15px] text-white tabular-nums">
                   {erreicht} von {gesamt} Kompetenzschritten erreicht
                 </span>
               </div>
