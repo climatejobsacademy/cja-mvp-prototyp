@@ -34,8 +34,10 @@ import { getLessonMaterialien, type Material } from "@/lib/queries/materialien";
 import { getPruefungStand, type PruefungStand } from "@/lib/queries/pruefung";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { getUebungen } from "@/lib/queries/uebung";
+import { getWissensCheck } from "@/lib/queries/wissens-check";
 import { createClient } from "@/lib/supabase/server";
 import type { Uebung } from "@/lib/uebung";
+import { WISSENS_CHECK_TITEL, type WissensCheck } from "@/lib/wissens-check";
 import { ausschnittText, youtubeId } from "@/lib/youtube";
 
 import type { LektionsVideo } from "./video-abschnitt";
@@ -89,6 +91,10 @@ export type LektionLayout = {
   kacheln: KachelDaten[];
   videos: LektionsVideo[];
   uebungen: Uebung[];
+  /** Wissens-Check (0088): letzter Eintrag im Panel „Üben“; null ohne Fragenpool */
+  wissensCheck: WissensCheck | null;
+  /** Einträge im Panel „Üben“: Übungen plus Wissens-Check */
+  uebenAnzahl: number;
   pruefung: PruefungStand | null;
   kompetenz: LektionKompetenz | null;
   naechsteLektionId: string | null;
@@ -170,14 +176,16 @@ function ansehenPanel(lessonId: string, videos: LektionsVideo[], offen: Set<stri
   };
 }
 
-function uebenPanel(lessonId: string, uebungen: Uebung[], staende: UebungStand[]): PanelDaten {
+function uebenPanel(lessonId: string, uebungen: Uebung[], staende: UebungStand[], wissensCheck: WissensCheck | null): PanelDaten {
+  const n = staende.length;
   const erledigt = staende.filter((s) => s.art === "erledigt").length;
   const i = ersteOffeneUebung(staende);
   const verb = staende[i]?.art === "begonnen" ? "weitermachen" : "starten";
   return {
     taetigkeit: "ueben",
-    titel: uebungInfo(uebungen.length),
-    eintraege: uebungen.map((u, j) => ({
+    titel: uebungInfo(n),
+    eintraege: [
+      ...uebungen.map((u, j) => ({
       id: u.id,
       titel: u.titel,
       info: FORMAT_NAME[u.format] ?? "",
@@ -186,8 +194,24 @@ function uebenPanel(lessonId: string, uebungen: Uebung[], staende: UebungStand[]
       extern: false,
       download: null,
       merken: null,
-    })),
-    fortschritt: { wert: erledigt, von: uebungen.length, text: `${erledigt} von ${uebungen.length} geübt` },
+      })),
+      // Wissens-Check immer zuletzt (0088): Fragen aus dem Abschlusstest mit sofortiger Erklärung.
+      ...(wissensCheck
+        ? [
+            {
+              id: "wissens-check",
+              titel: WISSENS_CHECK_TITEL,
+              info: `${wissensCheck.fragen.length} Fragen aus dem Abschlusstest`,
+              status: { art: wissensCheck.stand.art, text: uebungStatusText(wissensCheck.stand) },
+              href: `/content/${lessonId}/ueben/${n}`,
+              extern: false,
+              download: null,
+              merken: null,
+            },
+          ]
+        : []),
+    ],
+    fortschritt: { wert: erledigt, von: n, text: `${erledigt} von ${n} geübt` },
     knopf: { label: `Übung ${i + 1} ${verb}`, href: `/content/${lessonId}/ueben/${i + 1}`, extern: false, merken: null },
   };
 }
@@ -283,14 +307,16 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
   const videos = materialien.flatMap((m) => (m.art === "link" && youtubeId(m.url) ? [{ id: m.id, titel: m.titel, url: m.url }] : []));
   const unterlagen = materialien.filter((m) => !(m.art === "link" && youtubeId(m.url)));
 
-  const [uebungen, pruefung, kompetenz, naechsteLektionId, offen] = await Promise.all([
+  const [uebungen, wissensCheck, pruefung, kompetenz, naechsteLektionId, offen] = await Promise.all([
     getUebungen(lesson.id),
+    getWissensCheck(lesson.id),
     getPruefungStand(lesson.id, learner.personId),
     getLektionKompetenz(lesson.id, learner.personId, learner.programmeId),
     getNaechsteLektionId(lesson.id),
     getGeoeffnet(materialien.map((m) => m.id)),
   ]);
   const staende = uebungen.map((u) => uebungStand(u.stationen));
+  const uebenStaende = wissensCheck ? [...staende, wissensCheck.stand] : staende;
 
   // Empfehlungen nur nach nicht bestandenem Test mit verbleibenden Versuchen (Entscheidung 08.12.2026).
   const nichtBestanden = pruefung ? testStand(pruefung.durchgaenge).art === "nicht_bestanden" : false;
@@ -316,11 +342,11 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
     const status = geoeffnetKachelStatus(videos.map((v) => offen.has(v.id)), "ansehen");
     kacheln.push({ taetigkeit: "ansehen", info: panel.titel, status, panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ansehen) });
   }
-  if (uebungen.length > 0) {
-    const panel = uebenPanel(lesson.id, uebungen, staende);
-    kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(staende), panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ueben) });
+  if (uebenStaende.length > 0) {
+    const panel = uebenPanel(lesson.id, uebungen, uebenStaende, wissensCheck);
+    kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(uebenStaende), panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ueben) });
   }
 
   const empfehlung = haupt ? { label: empfehlungLabel(haupt), href: zielHref(lesson.id, { art: haupt.art, nr: haupt.nr }) } : null;
-  return { lesson, kacheln, videos, uebungen, pruefung, kompetenz, naechsteLektionId, empfehlung };
+  return { lesson, kacheln, videos, uebungen, wissensCheck, uebenAnzahl: uebenStaende.length, pruefung, kompetenz, naechsteLektionId, empfehlung };
 }
