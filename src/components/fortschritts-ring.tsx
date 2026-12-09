@@ -2,6 +2,14 @@ import { cn } from "@/lib/utils";
 
 // Fortschrittsring: erreichte Teilschritte / alle Teilschritte einer
 // Kompetenz (competency_fulfilment, SR-63) -- nie "Lektion angesehen".
+//
+// Regel Fortschrittsanzeigen (Produkt-Lead 09.12.2026):
+// - Kreis = Kompetenz: was du kannst (erreichte Teilschritte einer Kompetenz).
+// - Balken = Inhalt und Ablauf: wie weit du in etwas bist (Lektionen, Wochen,
+//   Fragen, Karten, Schritte). Auch die Summe über mehrere Kompetenzen
+//   (Kopf der Kompetenzen-Seite) ist ein Balken, damit sie nicht mit den
+//   Kreisen der Liste darunter konkurriert.
+// Stationen (Praxisflow-Phasen) zeigen den Ablauf selbst, ohne Kreis.
 // Farben (visuelles Update 2026-10-11): Fortschritt neutral in --progress auf
 // --progress-track; auf Anker-Flächen weiß.
 
