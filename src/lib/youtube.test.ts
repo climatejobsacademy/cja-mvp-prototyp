@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { ausschnittText, einbettAdresse, endSekunden, startSekunden, youtubeId } from "./youtube.ts";
+import { ausschnittText, einbettAdresse, endSekunden, istShort, startSekunden, youtubeId } from "./youtube.ts";
 
 const ID = "dQw4w9WgXcQ";
 
@@ -79,4 +79,13 @@ test("SR-102: YouTube: Player-Adresse mit Endzeit nur, wenn sie nach dem Start l
   assert.equal(new URL(einbettAdresse(ID, null, 45)).searchParams.get("end"), "45");
   assert.equal(new URL(einbettAdresse(ID, 90, 60)).searchParams.get("end"), null);
   assert.equal(new URL(einbettAdresse(ID, 90)).searchParams.get("end"), null);
+});
+
+test("istShort: nur Adressen youtube.com/shorts/<id>", () => {
+  assert.equal(istShort("https://www.youtube.com/shorts/vMu6DmfKHTs"), true);
+  assert.equal(istShort("https://youtube.com/shorts/vMu6DmfKHTs?feature=share"), true);
+  assert.equal(istShort("https://www.youtube.com/watch?v=vMu6DmfKHTs"), false);
+  assert.equal(istShort("https://youtu.be/vMu6DmfKHTs"), false);
+  assert.equal(istShort("https://example.com/shorts/vMu6DmfKHTs"), false);
+  assert.equal(istShort(null), false);
 });

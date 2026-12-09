@@ -345,8 +345,7 @@ export const HILFE: HilfeGruppe[] = [
               </a>
             </p>
             <p>
-              Bei Fragen zum Inhalt einer Lektion hilft dir <b>Fragen zur Lektion</b>. Bei allem anderen kannst du auch
-              im <b>Chat</b> fragen.
+              Fragen zum Inhalt einer Lektion stellst du am besten im <b>Live-Unterricht</b> oder im <b>Chat</b>.
             </p>
             <p>
               <b>Seite leer oder etwas fehlt?</b> Lade die Seite einmal neu. Hilft das nicht, melde dich ab und wieder an.
