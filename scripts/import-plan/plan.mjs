@@ -51,6 +51,8 @@ export const FOLIENSAETZE_MODUL_I = {
 const BEGLEITKURSE = ["Deutsch/Fachdeutsch", "Softskills Coaching"];
 
 /** Termintyp in der Excel -> sondertermin.art (0087) */
+const textOderNull = (v) => (v === null || v === undefined || String(v).trim() === "" ? null : String(v).trim());
+
 export const SONDERTERMIN_ART = { "Prüfung": "pruefung", Feiertag: "feiertag", Puffertag: "puffertag", Veranstaltung: "veranstaltung" };
 
 const liste = (wert) =>
@@ -404,10 +406,11 @@ export function erstellePlan(tabs, optionen = {}) {
         datum: t.datum,
         art: SONDERTERMIN_ART[t.art],
         titel: t.kurstitel,
-        thema: t.thema,
+        // Leere Zellen kommen als "" aus der Excel; 0087 erlaubt nur null oder Text.
+        thema: textOderNull(t.thema),
         start: mitZeit ? t.start : null,
         ende: mitZeit ? t.ende : null,
-        ort: t.ort ?? t.lage ?? null,
+        ort: textOderNull(t.ort) ?? textOderNull(t.lage),
       });
     } else {
       melde("termintyp", `${t.kennung} übersprungen: Termintyp "${t.art}" wird in diesem Lauf nicht importiert.`);
