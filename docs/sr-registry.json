@@ -1,6 +1,6 @@
 {
   "quelle": "Notion-Datenbank \"System Requirements\" (SR-ID ist dort ein Auto-Zähler). Nummern werden nie im Repo vergeben.",
-  "stand": "2026-12-07",
+  "stand": "2026-12-08",
   "hinweis": "Bei jeder neuen Notion-SR die Nummer im selben PR hier ergänzen. 10, 33, 41, 43 und 87 sind in Notion nicht belegt.",
   "ids": [
     1,
@@ -112,7 +112,8 @@
     112,
     113,
     114,
-    115
+    115,
+    116
   ],
   "legacyFiles": [
     "supabase/migrations/**"

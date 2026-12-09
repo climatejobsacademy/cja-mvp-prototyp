@@ -161,3 +161,26 @@ test("Theorietage M1: Daten je Foliensatz an der Modul-I-Zuordnung", () => {
   const z = erstellePlan(v, { module: ["I", "II"] }).lektionZuordnungen.find((x) => x.teilschritt === "M01-K01-T01");
   assert.deepEqual(z.daten, ["2026-10-08", "2026-10-09"]);
 });
+
+test("Sondertermine (0087): Prüfung, Feiertag, Puffertag, Veranstaltung", () => {
+  const v = vorlage();
+  v.Stundenplan.push(
+    { Kennung: "M02-S010", Datum: "04.11.2026", Modul: "II", "Woche im Modul": "1.0", "Theorie/Praxis": "Feiertag", Kurstitel: "Feiertag A (regional)" },
+    { Kennung: "M02-S011", Datum: "05.11.2026", Modul: "II", "Woche im Modul": "1.0", "Theorie/Praxis": "Puffertag", "online/Präsenz": "online", Kurstitel: "Puffertag" },
+    { Kennung: "M02-S012", Datum: "13.11.2026", Modul: "II", "Woche im Modul": "2.0", "Theorie/Praxis": "Prüfung", "online/Präsenz": "Präsenz", von: "08:00", bis: "17:00", Kurstitel: "Test Modul II", Thema: "Schriftlich, Praktisch" },
+    { Kennung: "M02-S013", Datum: "14.11.2026", Modul: "II", "Woche im Modul": "2.0", "Theorie/Praxis": "Veranstaltung", "online/Präsenz": "Präsenz", von: "10:00", Kurstitel: "Feier" },
+    { Kennung: "M02-S014", Datum: "15.11.2026", Modul: "II", "Woche im Modul": "2.0", "Theorie/Praxis": "Prüfung", Kurstitel: "" }
+  );
+  const plan = erstellePlan(v, { module: ["II"] });
+  assert.deepEqual(plan.sondertermine, [
+    { kennung: "M02-S010", datum: "2026-11-04", art: "feiertag", titel: "Feiertag A (regional)", thema: null, start: null, ende: null, ort: null },
+    { kennung: "M02-S011", datum: "2026-11-05", art: "puffertag", titel: "Puffertag", thema: null, start: null, ende: null, ort: "online" },
+    { kennung: "M02-S012", datum: "2026-11-13", art: "pruefung", titel: "Test Modul II", thema: "Schriftlich, Praktisch", start: "08:00", ende: "17:00", ort: "Präsenz" },
+    { kennung: "M02-S013", datum: "2026-11-14", art: "veranstaltung", titel: "Feier", thema: null, start: null, ende: null, ort: "Präsenz" },
+  ]);
+  assert.ok(!plan.termine.some((t) => /^M02-S01[0-4]$/.test(t.kennung)), "Sondertermine sind keine Live- oder Praxistermine");
+  assert.ok(plan.meldungen.some((m) => m.text.includes("M02-S013") && m.text.includes("ganztägig")));
+  assert.ok(plan.meldungen.some((m) => m.text.includes("M02-S014") && m.text.includes("Kurstitel fehlt")));
+  assert.ok(!plan.meldungen.some((m) => m.art === "termintyp"));
+  assert.equal(plan.wochen.length, 2, "Sondertermine ändern die Wochen nicht");
+});

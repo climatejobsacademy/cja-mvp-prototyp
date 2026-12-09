@@ -21,6 +21,9 @@
 //   werden Labortage (field_job_type.ablauf = labor, kein Praxisflow).
 // - Mit ohnePraxis: ["II"] entfallen Praxis- und Labortermine eines Moduls
 //   ganz.
+// - Termintypen Prüfung, Feiertag, Puffertag, Veranstaltung (SR-116, 0087,
+//   08.12.2026): als Sondertermine der Kohorte, Titel aus Kurstitel, Uhrzeit
+//   optional (ohne Uhrzeit ganztägig), Ort aus Ort oder online/Präsenz.
 
 const ROEMISCH = { I: 1, II: 2, III: 3, IV: 4, V: 5, Abschluss: 6 };
 
@@ -46,6 +49,9 @@ export const FOLIENSAETZE_MODUL_I = {
 };
 
 const BEGLEITKURSE = ["Deutsch/Fachdeutsch", "Softskills Coaching"];
+
+/** Termintyp in der Excel -> sondertermin.art (0087) */
+export const SONDERTERMIN_ART = { "Prüfung": "pruefung", Feiertag: "feiertag", Puffertag: "puffertag", Veranstaltung: "veranstaltung" };
 
 const liste = (wert) =>
   (wert ?? "")
@@ -218,6 +224,8 @@ export function erstellePlan(tabs, optionen = {}) {
   // ---------- Wochen ----------
   const wochenMap = new Map();
   for (const t of termineRoh) {
+    // Sondertermine (0087) bestimmen weder Wochentyp noch Lage.
+    if (SONDERTERMIN_ART[t.art]) continue;
     const schluessel = `${t.modul}|${t.woche}`;
     const w = wochenMap.get(schluessel) ?? { modul: t.modul, nummer: t.woche, arten: new Set(), lagen: new Set() };
     if (t.art === "Theorie" && !BEGLEITKURSE.includes(t.kurstitel)) w.arten.add("theorie");
@@ -358,6 +366,7 @@ export function erstellePlan(tabs, optionen = {}) {
   // ---------- Termine (je Kohorte in import.sql) ----------
   const begleitkurse = [];
   const termine = [];
+  const sondertermine = [];
   for (const m of ohnePraxis) {
     const anzahl = termineRoh.filter((t) => t.modul === m && t.art === "Praxis").length;
     if (anzahl) melde("ohne-praxis", `Modul ${m}: ${anzahl} Praxistermine weggelassen (Option ohne Praxis).`);
@@ -381,6 +390,25 @@ export function erstellePlan(tabs, optionen = {}) {
         continue;
       }
       termine.push({ ...basis, art: "praxis", auftraege: t.auftraege, ort: t.ort, labor: t.labor, trainer2: t.trainer2 });
+    } else if (SONDERTERMIN_ART[t.art]) {
+      if (!t.kurstitel) {
+        melde("sondertermin", `${t.kennung} übersprungen: Kurstitel fehlt (Titel des Termins).`);
+        continue;
+      }
+      if (!t.start !== !t.ende) {
+        melde("ohne-zeit", `${t.kennung}: nur Beginn oder nur Ende angegeben, wird ganztägig importiert.`);
+      }
+      const mitZeit = !!t.start && !!t.ende;
+      sondertermine.push({
+        kennung: t.kennung,
+        datum: t.datum,
+        art: SONDERTERMIN_ART[t.art],
+        titel: t.kurstitel,
+        thema: t.thema,
+        start: mitZeit ? t.start : null,
+        ende: mitZeit ? t.ende : null,
+        ort: t.ort ?? t.lage ?? null,
+      });
     } else {
       melde("termintyp", `${t.kennung} übersprungen: Termintyp "${t.art}" wird in diesem Lauf nicht importiert.`);
     }
@@ -410,6 +438,7 @@ export function erstellePlan(tabs, optionen = {}) {
     lektionZuordnungen,
     auftragZuordnungen,
     termine,
+    sondertermine,
     analyse: { typregel, ohneZuordnung, nichtImportiert: nichtImportiert(tabs, umfang, termineRoh) },
     meldungen,
   };

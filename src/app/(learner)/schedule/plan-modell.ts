@@ -5,6 +5,7 @@
 import type { EinstiegEintrag } from "@/lib/fachsprache-einstiege";
 import { unterlagenHref } from "@/lib/materialien";
 import { praxisaufgabeHref, praxistagHref } from "@/lib/schalter";
+import type { SonderEintrag } from "@/lib/queries/schedule";
 import type { Plantag } from "@/lib/queries/stundenplan";
 import type { TrainerAnzeige } from "@/lib/queries/trainer";
 import { praxistagFortschritt, praxistagTitel, type PraxistagFortschritt } from "@/lib/praxistag-kachel";
@@ -98,6 +99,8 @@ export type TagModell = {
   bloecke: Block[];
   ganztags: Ganztag[];
   chips: Chip[];
+  /** Prüfung, Feiertag, Puffertag, Veranstaltung (0087): Hinweis über dem Raster, nichts zu erledigen */
+  sonder: SonderEintrag[];
   /** Fachsprache-Einheiten zu den Live-Lektionen des Tages (veröffentlicht, Schalter an), sonst leer */
   fachsprache: EinstiegEintrag[];
 };
@@ -283,6 +286,7 @@ export function planModell(
       bloecke,
       ganztags,
       chips,
+      sonder: tag.sonder ?? [],
       fachsprache: einstiege?.get(tag.datum) ?? [],
     };
   });

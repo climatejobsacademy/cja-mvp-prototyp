@@ -6,11 +6,12 @@ import { datumKurz, tageZwischen, wochentagLang } from "@/lib/date";
 import type { FreiText, WochenTag } from "@/lib/home-frei";
 import type { NachholLektion } from "@/lib/home-tag";
 import type { ModulMitZeitraum } from "@/lib/queries/modul";
-import type { NaechsterTermin } from "@/lib/queries/schedule";
+import type { NaechsterTermin, SonderEintrag } from "@/lib/queries/schedule";
 import { cn } from "@/lib/utils";
 
 import type { RingKompetenz } from "./kompetenz-bereich";
 import { kompetenzHref } from "./tages-karten";
+import { SONDER, sonderZeit } from "../schedule/plan-bausteine";
 
 // Home, Zustand "freier Tag" (docs/design_handoff_home_v6/claude-code-aenderungen-home-freier-tag.md
 // + design/home-freier-tag-referenz.html; SR-79): an Tagen ohne Termin
@@ -64,6 +65,27 @@ export function FreiKarte({
           ))}
         </ul>
       )}
+    </article>
+  );
+}
+
+/**
+ * Home an einem Prüfungs- oder Veranstaltungstag ohne weiteren Termin (0087):
+ * Anker-Karte wie „Heute frei“, mit Titel, Thema und Uhrzeit. Zur Prüfung ein
+ * ermutigender Satz (Supportive Tone).
+ */
+export function SonderKarte({ eintrag: e, vorname }: { eintrag: SonderEintrag; vorname: string }) {
+  const { text, Icon } = SONDER[e.art];
+  return (
+    <article className="flex flex-col gap-3 rounded-karte bg-anchor-brand px-6 py-7 text-white shadow-anchor-brand md:px-10 md:py-9">
+      <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-white/15 px-3 py-[5px] text-xs font-semibold">
+        <Icon className="size-3.5" aria-hidden="true" />
+        Heute: {text}
+      </span>
+      <h3 className="text-[24px] leading-tight font-bold md:text-[26px]">{e.titel}</h3>
+      {e.thema && <p className="text-[17px] text-white/85">{e.thema}</p>}
+      <p className="text-sm font-semibold text-white">{sonderZeit(e)}</p>
+      {e.art === "pruefung" && <p className="text-[17px] text-white/85">Viel Erfolg, {vorname} – du schaffst das.</p>}
     </article>
   );
 }

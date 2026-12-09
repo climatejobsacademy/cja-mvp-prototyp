@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Download, FlaskConical, Play, Video, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarOff, ClipboardCheck, Download, FlaskConical, Hourglass, PartyPopper, Play, Video, Wrench } from "lucide-react";
 
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 
@@ -7,6 +7,8 @@ import { spuren, stunden, type Tagestyp } from "@/lib/stundenplan";
 import { TrainerZeile } from "@/components/trainer-zeile";
 import { fortschrittKurz, fortschrittText } from "@/lib/praxistag-kachel";
 import { terminZiel } from "@/lib/materialien";
+import type { SonderEintrag } from "@/lib/queries/schedule";
+import type { SonderterminArt } from "@/lib/database.types";
 import { cn } from "@/lib/utils";
 
 import { JetztLinie } from "./jetzt-linie";
@@ -217,6 +219,62 @@ export function GanztagsLeiste({ tag: g, gross }: { tag: Ganztag; gross: boolean
 }
 
 /**
+ * Sondertermine (SR-116, 0087): Prüfung, Feiertag, Puffertag, Veranstaltung. Kein
+ * Link, nichts zu erledigen. Prüfung und Veranstaltung hervorgehoben (Lila),
+ * Feier- und Puffertag ruhig (grau). Immer Icon und Text, nie nur Farbe.
+ */
+export const SONDER: Record<SonderterminArt, { text: string; Icon: typeof Video; ruhig: boolean }> = {
+  pruefung: { text: "Prüfung", Icon: ClipboardCheck, ruhig: false },
+  veranstaltung: { text: "Veranstaltung", Icon: PartyPopper, ruhig: false },
+  feiertag: { text: "Feiertag", Icon: CalendarOff, ruhig: true },
+  puffertag: { text: "Puffertag", Icon: Hourglass, ruhig: true },
+};
+
+/** "Ganztägig" bzw. "08:00 – 17:00", mit Ort */
+export function sonderZeit(e: SonderEintrag): string {
+  const zeit = e.start && e.ende ? `${e.start.slice(0, 5)} – ${e.ende.slice(0, 5)}` : "Ganztägig";
+  return e.ort ? `${zeit} · ${e.ort}` : zeit;
+}
+
+/** "Feiertag: Heilige Drei Könige …" bzw. nur "Puffertag", wenn der Titel nur die Art nennt */
+export function sonderTitel(e: SonderEintrag): string {
+  const art = SONDER[e.art].text;
+  return e.titel.trim().toLowerCase() === art.toLowerCase() ? art : `${art}: ${e.titel}`;
+}
+
+/** Kurztext für Monat und mobile Liste: "Prüfung" bzw. "08:00 Prüfung" */
+export function sonderKurz(e: SonderEintrag): string {
+  return e.start ? `${e.start.slice(0, 5)} ${SONDER[e.art].text}` : SONDER[e.art].text;
+}
+
+export function SonderLeiste({ eintrag: e, gross, vorbei }: { eintrag: SonderEintrag; gross: boolean; vorbei: boolean }) {
+  const { text, Icon, ruhig } = SONDER[e.art];
+  // Titel wie „Feiertag“ oder „Puffertag“ nicht doppelt nennen
+  const titelIstArt = e.titel.trim().toLowerCase() === text.toLowerCase();
+  return (
+    <div
+      role="group"
+      aria-label={`${text}${titelIstArt ? "" : `: ${e.titel}`}${e.thema ? `, ${e.thema}` : ""}, ${sonderZeit(e)}`}
+      className={cn(
+        "flex min-w-0 items-start gap-2 rounded-xl px-3 py-2 font-semibold",
+        gross ? "text-sm" : "text-[13px] leading-snug",
+        vorbei || ruhig ? "border border-line bg-card text-ink-muted" : "border-l-[3px] border-l-brand bg-brand-tint text-ink"
+      )}
+    >
+      <Icon className={cn("mt-px size-4 shrink-0", vorbei || ruhig ? "text-ink-muted" : "text-brand")} aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="hyphens-auto break-words">{titelIstArt ? text : e.titel}</span>
+        {e.thema && <span className="text-xs font-normal">{e.thema}</span>}
+        <span className="text-xs font-normal text-ink-muted">
+          {titelIstArt ? "" : `${text} · `}
+          {sonderZeit(e)}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/**
  * Positionen im Raster in Prozent der Rasterhöhe -- so passt das Raster sich
  * der verfügbaren Höhe an (Entscheidung Geschäftsführung 2026-10-10: die ganze Woche auf
  * einen Blick, ohne Scrollen). Die Höhe gibt die Ansicht vor.
@@ -311,6 +369,14 @@ export function TagSpalte({
  */
 export function MonatsTags({ tag }: { tag: TagModell }) {
   const tags = [
+    ...tag.sonder.map((e) => ({
+      id: e.id,
+      text: sonderKurz(e),
+      lang: `${sonderTitel(e)}, ${sonderZeit(e)}`,
+      erledigt: false,
+      vorbei: SONDER[e.art].ruhig,
+      punkt: SONDER[e.art].ruhig ? "bg-ink-subtle" : "bg-brand",
+    })),
     ...tag.bloecke.map((b) => ({
       id: b.id,
       text: b.art === "live" ? `${b.start.slice(0, 5)} Live` : b.labor ? "Labor" : b.sammel ? `Praxis ${fortschrittKurz(b.sammel)}` : "Praxis",

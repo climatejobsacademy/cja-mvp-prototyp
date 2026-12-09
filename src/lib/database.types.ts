@@ -683,6 +683,25 @@ type ScheduleEntryRow = Flatten<
   }
 >;
 
+/** Art eines Sondertermins im Stundenplan (0087) */
+export type SonderterminArt = "pruefung" | "feiertag" | "puffertag" | "veranstaltung";
+
+type SonderterminRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    cohort_id: string;
+    kennung: string;
+    datum: string;
+    art: SonderterminArt;
+    titel: string;
+    thema: string | null;
+    start: string | null;
+    ende: string | null;
+    ort: string | null;
+  }
+>;
+
 type UnitProgressRow = Flatten<
   Timestamps & {
     id: string;
@@ -1170,6 +1189,7 @@ export type Database = {
         >,
         Partial<ScheduleEntryRow>
       >;
+      sondertermin: Table<SonderterminRow, Record<string, never>, Record<string, never>>;
       unit_progress: Table<
         UnitProgressRow,
         Flatten<

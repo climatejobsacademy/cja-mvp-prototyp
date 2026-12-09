@@ -23,6 +23,7 @@
 --   Begleitkurs           Programm + Name (Deutsch/Fachdeutsch, Softskills Coaching)
 --   live_session          Kohorte (über schedule_entry) + Lektion bzw. Kurs + Datum
 --   field_job             Lernende:r + Auftrag + Datum
+--   sondertermin          Kohorte + Kennung aus der Excel (0087)
 --   Trainer:in            Auth-Konto über die E-Mail aus --trainer-datei
 
 create temp table import_bericht (
@@ -720,6 +721,32 @@ begin
             end if;
           end loop;
         end loop;
+      end if;
+    end loop;
+
+    -- Sondertermine (0087): Prüfung, Feiertag, Puffertag, Veranstaltung. Feiertage
+    -- gelten nach dem Kalender und werden nicht mit der Kohorte verschoben.
+    if to_regclass('public.sondertermin') is null and jsonb_array_length(coalesce(p->'sondertermine', '[]'::jsonb)) > 0 then
+      perform pg_temp.melde(p_lauf, 'sondertermin', 'Sondertermine übersprungen: Migration 0087 fehlt im Ziel.');
+    end if;
+    for t in select * from jsonb_array_elements(coalesce(p->'sondertermine', '[]'::jsonb))
+              where to_regclass('public.sondertermin') is not null loop
+      v_datum := (t->>'datum')::date
+        + case when t->>'art' = 'feiertag' then 0 else coalesce((k->>'versatz')::int, 0) end;
+      if exists (select 1 from sondertermin where cohort_id = v_kohorte.id and kennung = t->>'kennung') then
+        update sondertermin
+           set datum = v_datum, art = t->>'art', titel = t->>'titel', thema = t->>'thema',
+               start = (t->>'start')::time, ende = (t->>'ende')::time, ort = t->>'ort'
+         where cohort_id = v_kohorte.id and kennung = t->>'kennung'
+           and (datum, art, titel, thema, start, ende, ort)
+               is distinct from (v_datum, t->>'art', t->>'titel', t->>'thema', (t->>'start')::time, (t->>'ende')::time, t->>'ort');
+        get diagnostics v_n = row_count;
+        perform pg_temp.zaehle(p_lauf, 'sondertermin', case when v_n > 0 then 'geändert' else 'unverändert' end);
+      else
+        insert into sondertermin (organisation_id, cohort_id, kennung, datum, art, titel, thema, start, ende, ort)
+        values (v_org, v_kohorte.id, t->>'kennung', v_datum, t->>'art', t->>'titel', t->>'thema',
+                (t->>'start')::time, (t->>'ende')::time, t->>'ort');
+        perform pg_temp.zaehle(p_lauf, 'sondertermin', 'neu');
       end if;
     end loop;
   end loop;

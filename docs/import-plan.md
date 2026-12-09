@@ -136,6 +136,13 @@ Die Ausgabe listet, was bewusst nicht in die Datenbank geht, mit Grund (u. a. Mo
 - **Mehrere Aufträge an einem Praxistermin** (SR-13, SR-64): Alle Aufträge der Spalte Auftragsnummer liegen an diesem Tag, im Zeitslot des Termins (von, bis), in der Reihenfolge der Spalte (`schedule_entry.reihenfolge`). Der Stundenplan zeigt dafür einen Block „Praxistag“. Die frühere Verteilung auf Blocktage („VORLÄUFIG“) entfällt. Ein neuer Lauf setzt die Reihenfolge schon angelegter Einträge nach. Praxistage, die ein früherer Lauf an anderen Tagen angelegt hat, entfernt das Skript nicht.
 - **Labortag** (SR-94): Spalte Theorie/Praxis = „Labor“. Sonst wie ein Praxistermin, mit Auftragsnummer aus dem Tab Aufträge. Diese Aufträge werden Labortage (`field_job_type.ablauf = labor`, kein Praxisflow). Ein Auftrag steht entweder an Praxis- oder an Labor-Terminen, sonst bricht das Skript ab. Die Unterlagen kommen über `scripts/praxis-hilfen.mjs` (`praxis-hilfen-einspielen.md`).
 - **Zweite Trainer:in** (SR-78): Bei „Trainer:in A, Trainer:in C“ an einem Praxis- oder Labortermin ist A zuständig (Rechte, Freigaben, Anrechnung), C wird nur angezeigt.
+
+### Prüfung, Feiertag, Puffertag, Veranstaltung (SR-116, seit 08.12.2026, Migration 0087)
+
+- Spalte Theorie/Praxis = „Prüfung“, „Feiertag“, „Puffertag“ oder „Veranstaltung“. Der Lauf legt je Kohorte einen Sondertermin an (`sondertermin`, Schlüssel Kohorte + Kennung). Titel ist der Kurstitel (Pflicht, sonst gemeldet und übersprungen), dazu Thema, Ort (Spalte Ort, sonst online/Präsenz) und Uhrzeit.
+- **Uhrzeit optional:** Mit „von“ und „bis“ zeigt der Stundenplan die Uhrzeit, ohne gilt der Termin ganztägig. Steht nur eins von beiden da, wird gemeldet und ganztägig importiert.
+- **Feiertage sind regional** und kommen nur aus der Excel, es gibt keinen eingebauten Kalender. Beispiel: „Heilige Drei Könige (regionaler Feiertag)“ am 06.01. Feiertage werden bei Kohorten mit Versatz nicht verschoben, alle anderen Sondertermine schon.
+- Sondertermine zählen nicht für Fortschritt oder Anwesenheit und bestimmen weder Wochentyp noch Lage der Woche. Ist 0087 im Ziel nicht angewendet, überspringt der Lauf sie mit einer Meldung.
 - Voraussetzung: Migrationen `0070` und `0071` im Ziel, sonst bricht der Lauf ab.
 
 ## Fachsprache-Einheiten

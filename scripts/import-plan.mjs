@@ -232,7 +232,7 @@ function zeigeAnalyse() {
   console.log(
     `Module ${plan.module.length}, Wochen ${plan.wochen.length}, Kompetenzen ${plan.kompetenzen.length}, ` +
       `Teilschritte ${plan.teilschritte.length}, Aufträge ${plan.auftraege.length}, Theorietag-Kurse ${plan.kurse.length}, ` +
-      `Begleitkurse ${plan.begleitkurse.length}, Termine ${plan.termine.length}, Trainer:innen ${plan.trainer.length}`
+      `Begleitkurse ${plan.begleitkurse.length}, Termine ${plan.termine.length}, Sondertermine ${plan.sondertermine.length}, Trainer:innen ${plan.trainer.length}`
   );
   console.log(
     `Zuordnungen: Lektion ↔ theoretisch ${plan.lektionZuordnungen.length}, Auftrag ↔ praktisch ${plan.auftragZuordnungen.length}`
