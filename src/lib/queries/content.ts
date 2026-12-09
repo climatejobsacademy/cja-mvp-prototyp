@@ -242,6 +242,8 @@ export type LessonDetail = {
     joinLink: string | null;
     /** live_session.trainer_id (SR-78), sonst null */
     trainerId: string | null;
+    /** Anwesenheit als „anwesend“ bestätigt (attendance_aktuell, SR-63): Termin zählt als erledigt */
+    teilgenommen: boolean;
   } | null;
   scorm: ScormPaket | null;
   /** Live-Lektion: die zugehörige Selbstlern-Lektion ("Wissen festigen") */
@@ -315,12 +317,20 @@ export async function getLessonDetail(
       : { data: [] };
     const session = eigenerLiveTermin(sessions ?? [], eintraege ?? [], plan);
     if (session) {
+      // SR-63: erledigt, sobald die Anwesenheit bestätigt ist (aktueller Wert ohne Storno)
+      const { data: anwesenheit } = await supabase
+        .from("attendance_aktuell")
+        .select("status")
+        .eq("learner_id", learnerId)
+        .eq("live_session_id", session.id)
+        .maybeSingle();
       liveSession = {
         datum: session.datum,
         start: session.start,
         ende: session.ende,
         joinLink: session.join_link,
         trainerId: session.trainer_id,
+        teilgenommen: anwesenheit?.status === "anwesend",
       };
     }
   }

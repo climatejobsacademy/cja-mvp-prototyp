@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, BookOpen, Video } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Video } from "lucide-react";
 
 import { StaerktPills, type StaerktKompetenz } from "@/components/staerkt-pills";
 import { TrainerZeile } from "@/components/trainer-zeile";
@@ -15,7 +15,14 @@ import { cn } from "@/lib/utils";
 // und "Wissen festigen" (live_lektion_id, 0029) in derselben Karte.
 // "jetzt" und "heute" kommen aus den Berlin-Helfern (src/lib/date.ts).
 
-export type Termin = { datum: string; start: string; ende: string; joinLink: string | null };
+export type Termin = {
+  datum: string;
+  start: string;
+  ende: string;
+  joinLink: string | null;
+  /** Anwesenheit bestätigt (SR-63): nach dem Termin „Teilgenommen“ statt „Vorbei“ */
+  teilgenommen?: boolean;
+};
 
 const hhmm = (zeit: string) => zeit.slice(0, 5);
 
@@ -70,7 +77,14 @@ export function TerminKarte({
   const beitretbar = !vorbei && !!termin.joinLink;
   const wann = tagRelativ(termin.datum, heute);
 
-  const pill = vorbei ? (
+  // SR-63: bestätigte Anwesenheit = erledigt, wie im Stundenplan (Häkchen). Ohne
+  // Bestätigung bleibt es bei „Vorbei“ -- auch wenn der Termin schon um ist.
+  const pill = vorbei && termin.teilgenommen ? (
+    <Pill grau>
+      <Check className="size-3.5 text-progress" strokeWidth={3} aria-hidden="true" />
+      Teilgenommen
+    </Pill>
+  ) : vorbei ? (
     <Pill grau>Vorbei</Pill>
   ) : laeuft ? (
     <Pill puls>Läuft gerade</Pill>
