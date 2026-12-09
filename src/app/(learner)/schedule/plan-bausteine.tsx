@@ -218,6 +218,47 @@ export const SONDER: Record<SonderterminArt, { text: string; Icon: typeof Video;
   puffertag: { text: "Puffertag", Icon: Hourglass, ruhig: true },
 };
 
+/**
+ * Feier- und Puffertag liegen als ruhige Fläche im Raster statt in der Zeile
+ * „Ganztägig“ (Produkt-Lead 09.12.2026): Sie passen so zu den anderen Tagen.
+ */
+export const imRaster = (e: SonderEintrag) => SONDER[e.art].ruhig;
+
+/**
+ * Ruhige Fläche für Feier- und Puffertag in der Tagesspalte: feine graue
+ * Streifen, mittig Symbol, Art und Name. Mit Uhrzeit nur über diese Zeit,
+ * sonst über das ganze Raster.
+ */
+function FreiFlaeche({ eintrag: e, von, bis, gross }: { eintrag: SonderEintrag; von: number; bis: number; gross: boolean }) {
+  const { text, Icon } = SONDER[e.art];
+  const titelIstArt = e.titel.trim().toLowerCase() === text.toLowerCase();
+  const start = e.start && e.ende ? Math.max(stunden(e.start), von) : von;
+  const ende = e.start && e.ende ? Math.min(stunden(e.ende), bis) : bis;
+  const { links, rechts } = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
+  return (
+    <div
+      role="group"
+      aria-label={`${text}${titelIstArt ? "" : `: ${e.titel}`}${e.thema ? `, ${e.thema}` : ""}${e.start && e.ende ? `, ${sonderZeit(e)}` : ""}`}
+      className="absolute flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-center text-ink-muted"
+      style={{
+        top: `calc(${prozent(start, von, bis)} + 2px)`,
+        height: `calc(${((ende - start) / (bis - von)) * 100}% - 4px)`,
+        left: links,
+        right: rechts,
+        backgroundImage: "repeating-linear-gradient(135deg, transparent 0 9px, var(--line) 9px 10px)",
+      }}
+    >
+      <span className="flex size-9 items-center justify-center rounded-full bg-card shadow-card">
+        <Icon className="size-[18px]" aria-hidden="true" />
+      </span>
+      <span className={cn("rounded-md bg-card/90 px-1.5 leading-snug font-semibold", gross ? "text-sm" : "text-xs")}>
+        <span className="block text-ink">{text}</span>
+        {!titelIstArt && <span className="block font-normal hyphens-auto break-words">{e.titel}</span>}
+      </span>
+    </div>
+  );
+}
+
 /** "Ganztägig" bzw. "08:00 – 17:00", mit Ort */
 export function sonderZeit(e: SonderEintrag): string {
   const zeit = e.start && e.ende ? `${e.start.slice(0, 5)} – ${e.ende.slice(0, 5)}` : "Ganztägig";
@@ -324,6 +365,9 @@ export function TagSpalte({
         backgroundSize: `100% calc(100% / ${bis - von})`,
       }}
     >
+      {tag.sonder.filter(imRaster).map((e) => (
+        <FreiFlaeche key={e.id} eintrag={e} von={von} bis={bis} gross={gross} />
+      ))}
       {tag.bloecke.map((b) => {
         const { spalte, spalten } = lanes.get(b.id) ?? { spalte: 0, spalten: 1 };
         const anteil = (stunden(b.ende) - stunden(b.start)) / (bis - von);

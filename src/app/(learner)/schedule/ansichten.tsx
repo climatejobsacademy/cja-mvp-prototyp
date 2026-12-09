@@ -13,6 +13,7 @@ import {
   FlexChip,
   FlexLeiste,
   GanztagsLeiste,
+  imRaster,
   SONDER,
   SonderLeiste,
   sonderTitel,
@@ -219,14 +220,14 @@ export function WochenAnsicht({
       )}
 
       {/* Praxistage ohne Uhrzeit (SR-13) und Sondertermine (0087): über dem Raster */}
-      {tage.some((t) => t.ganztags.length > 0 || t.sonder.length > 0) && (
+      {tage.some((t) => t.ganztags.length > 0 || t.sonder.some((e) => !imRaster(e))) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
             Ganztägig
           </div>
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
-              {t.sonder.map((e) => (
+              {t.sonder.filter((e) => !imRaster(e)).map((e) => (
                 <SonderLeiste key={e.id} eintrag={e} gross={false} vorbei={t.datum < jetzt.slice(0, 10)} />
               ))}
               {t.ganztags.map((g) => (
@@ -341,13 +342,13 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
           </div>
         </div>
       )}
-      {(tag.ganztags.length > 0 || tag.sonder.length > 0) && (
+      {(tag.ganztags.length > 0 || tag.sonder.some((e) => !imRaster(e))) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
             {mobil ? "" : "Ganztägig"}
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            {tag.sonder.map((e) => (
+            {tag.sonder.filter((e) => !imRaster(e)).map((e) => (
               <SonderLeiste key={e.id} eintrag={e} gross={!mobil} vorbei={tag.datum < jetzt.slice(0, 10)} />
             ))}
             {tag.ganztags.map((g) => (
