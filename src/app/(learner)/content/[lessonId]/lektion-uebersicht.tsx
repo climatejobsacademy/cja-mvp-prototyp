@@ -22,7 +22,7 @@ function Chip({ children, dunkel = false, lila = false }: { children: React.Reac
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap",
         dunkel ? "bg-ink text-white" : lila ? "bg-brand-tint text-brand" : "border border-line bg-white text-ink"
       )}
     >
@@ -241,7 +241,8 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
             )
           }
         />
-        <div className="grid gap-4 rounded-karte bg-brand-tint p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center md:p-6">
+        {/* Zweispaltig nur mit Kompetenz-Kreis rechts; ohne Kreis volle Breite, sonst brechen die Chips um (09.12.2026). */}
+        <div className={cn("grid gap-4 rounded-karte bg-brand-tint p-4 md:items-center md:p-6", kompetenz && "md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
           <div className="flex flex-col gap-4">
             {pruefung && stand ? (
               <TestInhalt stand={stand} lessonId={lesson.id} anzahl={pruefung.ziehgroesse}

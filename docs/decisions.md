@@ -782,6 +782,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 **Folge:** Migration 0083. Ansicht der Formate folgt in eigenen PRs (Reihenfolge + Fehler im Bild, Beschriften + Schaltplan, Lückentext + Zuordnen). Supabase-Kosten: eine Zeile je Versuch (klein), Bilder zählen gegen Speicher und Egress; bei 2 MB je Bild und wenigen Bildern je Lektion vernachlässigbar.
 
+### 2026-12-09 – Fragen-Thread auch auf Staging aus
+
+- **Entscheidung:** (Produkt-Lead) Der Fragen-Thread in Lektionen (SR-74) verschwindet auch auf Staging: `FRAGEN_THREAD=aus` in Vercel auch für Staging (Preview, Branch `dev`), gesetzt von der Produkt-Lead. Der Code bleibt unverändert.
+- **Begründung:** Der Thread wird nicht genutzt (Modul II: 5 von 8 haben nie eine Frage gestellt) und passt nicht zum neuen Lektionslayout. So zeigen Production und Staging dasselbe.
+- **Folgen:** Production und Staging sind aus, lokal ohne Variable bleibt er an. Code und Daten bleiben; die Änderung wirkt erst nach einem neuen Deployment. Wird der Thread wieder gebraucht, die Variable entfernen (auf Production vorher Datenschutzerklärung ergänzen, Eintrag 2026-11-30).
+- **Status:** gültig
+- **Belegt:** `umgebungen.md` (Schalter je Umgebung); Wert in Vercel (nicht im Repo)
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
