@@ -182,7 +182,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
             <ul>
               <li>
-                Du findest sie im Stundenplan unter <b>Flexibel</b> und auf der Seite zum Live-Unterricht über den Knopf{" "}
+                Du findest sie im Stundenplan unter <b>Flexibel</b> und auf der Seite zum Live-Unterricht in der Karte{" "}
                 <b>Wissen festigen</b>.
               </li>
               <li>
@@ -220,7 +220,8 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <p>
             Öffne die Lektion, zum Beispiel aus dem Stundenplan. Unter <b>Zum Nachlesen</b> <Nr>1</Nr> findest du die
-            Unterlagen zum Unterricht. Ein Tipp öffnet sie, du kannst sie ansehen und herunterladen.
+            Unterlagen zum Unterricht. Ein Tipp öffnet sie, du kannst sie ansehen und herunterladen. Unterlagen aus dem
+            Live-Unterricht, zum Beispiel Tafelbilder, findest du auch auf der Startseite über den Knopf <b>Unterlagen</b>.
           </p>
         ),
         bild: { datei: "frage-09.jpg", breite: 547, hoehe: 141 },

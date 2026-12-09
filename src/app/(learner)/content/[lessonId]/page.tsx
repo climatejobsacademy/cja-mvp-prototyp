@@ -12,6 +12,7 @@ import { zurueckZu, type ZurueckZiel } from "@/lib/zurueck";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getLessonDetail } from "@/lib/queries/content";
+import { getFestigenUeberblick } from "@/lib/queries/festigen";
 import { getHeutigeKompetenzen } from "@/lib/queries/home";
 import { getLektionThread } from "@/lib/queries/lektion-thread";
 import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
@@ -35,6 +36,7 @@ import { PruefungAbschnitt } from "./pruefung-abschnitt";
 import { UebungenAbschnitt } from "./uebungen-abschnitt";
 import { ScormPlayer } from "./scorm-player";
 import { TerminKarte } from "./termin-karte";
+import { FestigenKarte } from "./festigen-karte";
 import { baueLektionLayout, mitNeuemLayout } from "./lektion-daten";
 import { LektionUebersicht } from "./lektion-uebersicht";
 
@@ -98,6 +100,8 @@ export default async function LessonPage({
   // "Live mit …" (SR-78): Trainer:in des eigenen Termins, Name und Foto aus fn_meine_trainer().
   const trainerId = lesson.liveSession?.trainerId ?? null;
   const trainer = trainerId ? ((await getMeineTrainer()).get(trainerId) ?? null) : null;
+  // Karte „Wissen festigen“ (Produkt-Lead 09.12.2026): Inhalt und eigener Stand der Selbstlern-Lektion.
+  const festigen = lesson.contentType === "live" && lesson.festigen ? await getFestigenUeberblick(lesson.festigen.id, learner.personId) : null;
 
   // "Stärkt"-Pills wie auf Home (Geschäftsführung 2026-10-20): Kompetenzen über
   // content_competency_mapping, in Lehrplan-Reihenfolge. Ohne Zuordnung leer.
@@ -209,17 +213,14 @@ export default async function LessonPage({
       )}
 
       {lesson.contentType === "live" && (
-        // Anker der Seite wie die Fokus-Karte auf Home (Geschäftsführung 2026-10-12),
-        // "Beitreten" und "Wissen festigen" in derselben Karte.
-        <TerminKarte
-          termin={lesson.liveSession}
-          heute={heuteInBerlin()}
-          jetzt={jetztInBerlin()}
-          festigenHref={lesson.festigen ? lektionHref(lesson.festigen.id) : null}
-          festigenTitel={lesson.festigen?.titel}
-          trainer={trainer}
-          staerkt={staerkt}
-        />
+        // Anker der Seite wie die Fokus-Karte auf Home (Geschäftsführung 2026-10-12) mit
+        // „Beitreten“; darunter die Selbstlern-Lektion als eigene Karte (Produkt-Lead 09.12.2026).
+        <>
+          <TerminKarte termin={lesson.liveSession} heute={heuteInBerlin()} jetzt={jetztInBerlin()} trainer={trainer} staerkt={staerkt} />
+          {lesson.festigen && festigen && (
+            <FestigenKarte href={lektionHref(lesson.festigen.id)} titel={lesson.festigen.titel} ueberblick={festigen} />
+          )}
+        </>
       )}
 
       {lesson.contentType === "repository" && (
