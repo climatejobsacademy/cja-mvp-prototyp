@@ -202,7 +202,7 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
   const stand = pruefung ? testStand(pruefung.durchgaenge) : null;
   const wiederholen = stand?.art === "nicht_bestanden" || stand?.art === "verbraucht";
   const naechsteHref = daten.naechsteLektionId ? `/content/${daten.naechsteLektionId}` : "/content";
-  const uebenHref = daten.uebungen.length > 0 ? `/content/${lesson.id}/ueben/1` : null;
+  const uebenHref = daten.uebenAnzahl > 0 ? `/content/${lesson.id}/ueben/1` : null;
 
   return (
     <div className="flex flex-col gap-7">

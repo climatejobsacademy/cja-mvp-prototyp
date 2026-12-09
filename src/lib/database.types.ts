@@ -1380,6 +1380,35 @@ export type Database = {
       fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
       // Lösung ab dem zweiten Fehlversuch (sonst P0001).
       fn_uebung_loesung_zeigen: { Args: { p_station: string }; Returns: { loesung: Json; erklaerung: string | null } };
+      // Wissens-Check (0088): feste Auswahl von fünf Prüfungsfragen ohne Lösung, mit eigenem Stand je Frage.
+      fn_wissens_check_fragen: {
+        Args: { p_lesson: string };
+        Returns: {
+          position: number;
+          frage_id: string;
+          fragetyp: Fragetyp;
+          fragetext: string;
+          optionen: { nr: number; text: string; bild?: string | null; bild_alt?: string | null; bild_quelle?: string | null }[];
+          programme_id: string;
+          bild: string | null;
+          bild_alt: string | null;
+          bild_quelle: string | null;
+          versuche: number;
+          zuletzt_richtig: boolean | null;
+        }[];
+      };
+      fn_wissens_check_antworten: {
+        Args: { p_lesson: string; p_frage: string; p_option: number };
+        Returns: {
+          richtig: boolean;
+          richtige_option: number;
+          erklaerung_richtig: string;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+          gespeichert: boolean;
+        };
+      };
       fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };
       // Fragen eines eigenen Durchgangs in Anzeigereihenfolge; Lösung erst nach der Antwort.
       fn_pruefung_durchgang_fragen: {

@@ -22,6 +22,7 @@ import {
   optionName,
   prozent,
   rueckmeldung,
+  type Antwort,
   type Durchgang,
   type Frage,
 } from "@/lib/pruefung";
@@ -254,8 +255,6 @@ function DurchgangAnsicht({
     setLauf({ ...lauf, index: naechste >= 0 ? naechste : ersteOffene(lauf.fragen) });
   }
 
-  const richtigeText = antwort ? frage.optionen.find((o) => o.nr === antwort.richtigeOption)?.text : null;
-
   return (
     <div className={FLAECHE}>
       <div className="flex flex-col gap-2">
@@ -277,112 +276,10 @@ function DurchgangAnsicht({
         <FormelText text={frage.text} />
       </h3>
 
-      <div role="radiogroup" aria-label={frage.text} className="flex flex-col gap-2">
-        {frage.optionen.map((o) => {
-          const gewaehlt = antwort ? antwort.gewaehlt === o.nr : wahl === o.nr;
-          const istRichtig = antwort !== null && o.nr === antwort.richtigeOption;
-          const istFalsch = antwort !== null && gewaehlt && !antwort.richtig;
-          return (
-            <div key={o.nr} className="relative">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={gewaehlt}
-                disabled={antwort !== null || speichert}
-                onClick={() => setWahl(o.nr)}
-                // Option nur mit Bild: Name aus der Bildbeschreibung (SR-105, 0081).
-                aria-label={o.text ? undefined : optionName(o)}
-                className={cn(
-                  o.bild && "w-full pr-16",
-                  "flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
-                  !antwort && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
-                  !antwort && !gewaehlt && "bg-white text-ink hover:bg-subtle",
-                  istRichtig && "bg-brand font-semibold text-white",
-                  istFalsch && "bg-white text-ink ring-2 ring-praxis-text",
-                  antwort && !istRichtig && !istFalsch && "bg-white text-ink opacity-60",
-                  FOKUS
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex size-6 flex-none items-center justify-center rounded-full border-2",
-                    istRichtig
-                      ? "border-white bg-white text-brand"
-                      : istFalsch
-                        ? "border-praxis-text bg-white text-praxis-text"
-                        : gewaehlt
-                          ? "border-brand bg-white text-brand"
-                          : "border-line bg-white"
-                  )}
-                >
-                  {istFalsch ? (
-                    <X className="size-3.5" strokeWidth={3} />
-                  ) : istRichtig || gewaehlt ? (
-                    <Check className="size-3.5" strokeWidth={3} />
-                  ) : null}
-                </span>
-                {o.bild ? (
-                  <span className="flex min-w-0 flex-1 flex-col gap-2">
-                    {/* Signierter Link, bewusst einfaches <img> wie in KartenBild. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={o.bild.url}
-                      alt={o.text ? o.bild.alt : ""}
-                      className="max-h-40 w-auto max-w-full self-start rounded-lg bg-white object-contain"
-                    />
-                    {o.text && <FormelText text={o.text} />}
-                    {o.bild.quelle && <span className="text-[11px] leading-snug font-normal break-words opacity-80">{o.bild.quelle}</span>}
-                  </span>
-                ) : (
-                  <FormelText text={o.text} />
-                )}
-              </button>
-              {/* Vergrößern, ohne die Option zu wählen (eigener Knopf, nicht im Optionsknopf). */}
-              {o.bild && (
-                <ZoomFenster
-                  src={o.bild.url}
-                  alt={o.bild.alt}
-                  className="absolute top-2 right-2 inline-flex size-11 cursor-zoom-in items-center justify-center rounded-full bg-white text-self shadow-card outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <Maximize2 className="size-5" aria-hidden="true" />
-                </ZoomFenster>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <FrageOptionen frage={frage} antwort={antwort} wahl={wahl} onWahl={setWahl} gesperrt={speichert} />
 
       <div role="status" aria-live="polite">
-        {antwort && (
-          <Rueckmeldung
-            meldung={antwort.richtig ? LOB[frage.position % LOB.length] : DANEBEN[frage.position % DANEBEN.length]}
-            richtig={antwort.richtig}
-          >
-            <div className="flex flex-col gap-2">
-              {antwort.richtig ? (
-                <p>{antwort.erklaerungRichtig}</p>
-              ) : (
-                <>
-                  <p>
-                    <span className="font-semibold">Richtig ist: {richtigeText}.</span> {antwort.erklaerungRichtig}
-                  </p>
-                  {antwort.erklaerungGewaehlt && (
-                    <p>
-                      <span className="font-semibold">Deine Antwort:</span> {antwort.erklaerungGewaehlt}
-                    </p>
-                  )}
-                </>
-              )}
-              {antwort.loesungsweg && (
-                <p className="whitespace-pre-line">
-                  <span className="font-semibold">Lösungsweg:</span> <FormelText text={antwort.loesungsweg} />
-                </p>
-              )}
-              {antwort.quelle && <p className="text-sm text-ink-muted">Quelle: {antwort.quelle}</p>}
-            </div>
-          </Rueckmeldung>
-        )}
+        {antwort && <FrageRueckmeldung frage={frage} antwort={antwort} />}
       </div>
 
       {antwort ? (
@@ -402,5 +299,132 @@ function DurchgangAnsicht({
         </p>
       )}
     </div>
+  );
+}
+
+/** Antwortoptionen einer Frage; auch für den Wissens-Check (0088). */
+export function FrageOptionen({
+  frage,
+  antwort,
+  wahl,
+  onWahl,
+  gesperrt,
+}: {
+  frage: Frage;
+  antwort: Antwort | null;
+  wahl: number | null;
+  onWahl: (nr: number) => void;
+  gesperrt: boolean;
+}) {
+  return (
+    <div role="radiogroup" aria-label={frage.text} className="flex flex-col gap-2">
+      {frage.optionen.map((o) => {
+        const gewaehlt = antwort ? antwort.gewaehlt === o.nr : wahl === o.nr;
+        const istRichtig = antwort !== null && o.nr === antwort.richtigeOption;
+        const istFalsch = antwort !== null && gewaehlt && !antwort.richtig;
+        return (
+          <div key={o.nr} className="relative">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={gewaehlt}
+              disabled={antwort !== null || gesperrt}
+              onClick={() => onWahl(o.nr)}
+              // Option nur mit Bild: Name aus der Bildbeschreibung (SR-105, 0081).
+              aria-label={o.text ? undefined : optionName(o)}
+              className={cn(
+                o.bild && "w-full pr-16",
+                "flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
+                !antwort && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
+                !antwort && !gewaehlt && "bg-white text-ink hover:bg-subtle",
+                istRichtig && "bg-brand font-semibold text-white",
+                istFalsch && "bg-white text-ink ring-2 ring-praxis-text",
+                antwort && !istRichtig && !istFalsch && "bg-white text-ink opacity-60",
+                FOKUS
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex size-6 flex-none items-center justify-center rounded-full border-2",
+                  istRichtig
+                    ? "border-white bg-white text-brand"
+                    : istFalsch
+                      ? "border-praxis-text bg-white text-praxis-text"
+                      : gewaehlt
+                        ? "border-brand bg-white text-brand"
+                        : "border-line bg-white"
+                )}
+              >
+                {istFalsch ? (
+                  <X className="size-3.5" strokeWidth={3} />
+                ) : istRichtig || gewaehlt ? (
+                  <Check className="size-3.5" strokeWidth={3} />
+                ) : null}
+              </span>
+              {o.bild ? (
+                <span className="flex min-w-0 flex-1 flex-col gap-2">
+                  {/* Signierter Link, bewusst einfaches <img> wie in KartenBild. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={o.bild.url}
+                    alt={o.text ? o.bild.alt : ""}
+                    className="max-h-40 w-auto max-w-full self-start rounded-lg bg-white object-contain"
+                  />
+                  {o.text && <FormelText text={o.text} />}
+                  {o.bild.quelle && <span className="text-[11px] leading-snug font-normal break-words opacity-80">{o.bild.quelle}</span>}
+                </span>
+              ) : (
+                <FormelText text={o.text} />
+              )}
+            </button>
+            {/* Vergrößern, ohne die Option zu wählen (eigener Knopf, nicht im Optionsknopf). */}
+            {o.bild && (
+              <ZoomFenster
+                src={o.bild.url}
+                alt={o.bild.alt}
+                className="absolute top-2 right-2 inline-flex size-11 cursor-zoom-in items-center justify-center rounded-full bg-white text-self shadow-card outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <Maximize2 className="size-5" aria-hidden="true" />
+              </ZoomFenster>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Rückmeldung mit Erklärungen zu einer beantworteten Frage; auch für den Wissens-Check. */
+export function FrageRueckmeldung({ frage, antwort }: { frage: Frage; antwort: Antwort }) {
+  const richtigeText = frage.optionen.find((o) => o.nr === antwort.richtigeOption)?.text;
+  return (
+    <Rueckmeldung
+      meldung={antwort.richtig ? LOB[frage.position % LOB.length] : DANEBEN[frage.position % DANEBEN.length]}
+      richtig={antwort.richtig}
+    >
+      <div className="flex flex-col gap-2">
+        {antwort.richtig ? (
+          <p>{antwort.erklaerungRichtig}</p>
+        ) : (
+          <>
+            <p>
+              <span className="font-semibold">Richtig ist: {richtigeText}.</span> {antwort.erklaerungRichtig}
+            </p>
+            {antwort.erklaerungGewaehlt && (
+              <p>
+                <span className="font-semibold">Deine Antwort:</span> {antwort.erklaerungGewaehlt}
+              </p>
+            )}
+          </>
+        )}
+        {antwort.loesungsweg && (
+          <p className="whitespace-pre-line">
+            <span className="font-semibold">Lösungsweg:</span> <FormelText text={antwort.loesungsweg} />
+          </p>
+        )}
+        {antwort.quelle && <p className="text-sm text-ink-muted">Quelle: {antwort.quelle}</p>}
+      </div>
+    </Rueckmeldung>
   );
 }

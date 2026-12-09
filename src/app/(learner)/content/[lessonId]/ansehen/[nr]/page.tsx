@@ -19,7 +19,7 @@ export default async function AnsehenSeite({ params }: { params: Promise<{ lesso
   if (!nr) notFound();
   const video = daten.videos[nr - 1];
   const panel = daten.kacheln.find((k) => k.taetigkeit === "ansehen")?.panel;
-  const weiter = naechsterSchritt("ansehen", nr, { ansehen: daten.videos.length, ueben: daten.uebungen.length }, !!daten.pruefung);
+  const weiter = naechsterSchritt("ansehen", nr, { ansehen: daten.videos.length, ueben: daten.uebenAnzahl }, !!daten.pruefung);
 
   return (
     <div data-fokus className="flex flex-col gap-5">
