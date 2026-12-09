@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ExternalLink, Play, Video } from "lucide-react";
 
-import { ausschnittText, einbettAdresse, endSekunden, startSekunden, youtubeId } from "@/lib/youtube";
+import { cn } from "@/lib/utils";
+import { ausschnittText, einbettAdresse, endSekunden, istShort, startSekunden, youtubeId } from "@/lib/youtube";
 
 import { materialGeoeffnet } from "./geoeffnet-actions";
 
@@ -53,7 +54,13 @@ export function VideoKarte({ video, alsSeite = false, merkeIn }: { video: Lektio
         )}
         {ausschnitt && <span className="text-[13px] text-ink-muted">{ausschnitt}</span>}
       </figcaption>
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-subtle">
+      {/* Shorts hochkant, schmal und mittig (sonst große schwarze Ränder im 16:9-Player) */}
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-xl bg-subtle",
+          istShort(video.url) ? "mx-auto aspect-[9/16] max-w-[340px]" : "aspect-video"
+        )}
+      >
         {geladen ? (
           <iframe
             src={einbettAdresse(id, startSekunden(video.url), endSekunden(video.url))}

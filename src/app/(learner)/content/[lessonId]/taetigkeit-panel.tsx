@@ -280,9 +280,14 @@ export function Kachel({ k }: { k: KachelDaten }) {
   );
 }
 
+// Fehlt eine Tätigkeit (z. B. noch keine Übungen), teilen sich die übrigen
+// Kacheln die Breite und schließen bündig mit dem Abschlusstest ab
+// (Produkt-Lead 09.12.2026) -- keine Lücke, keine ausgegraute Kachel.
+const SPALTEN: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
+
 export function Kacheln({ kacheln }: { kacheln: KachelDaten[] }) {
   return (
-    <ul className="grid grid-cols-3 gap-2.5 md:gap-4">
+    <ul className={cn("grid gap-2.5 md:gap-4", SPALTEN[kacheln.length] ?? "grid-cols-3")}>
       {kacheln.map((k) => (
         <li key={k.taetigkeit}>
           <Kachel k={k} />

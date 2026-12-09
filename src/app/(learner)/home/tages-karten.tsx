@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { kompetenzHref, StaerktPills, type StaerktKompetenz } from "@/components/staerkt-pills";
 import { unterlagenHref } from "@/lib/materialien";
-import { PRAXISAUFGABE_LINK } from "@/lib/schalter";
+import { FRAGEN_THREAD, PRAXISAUFGABE_LINK } from "@/lib/schalter";
 import { ArrowRight, BookOpen, CalendarDays, Check, Download, FlaskConical, Video, Wrench } from "lucide-react";
 
 import type { ErledigtEintrag, LiveAktivitaet, PraxisAktivitaet } from "@/lib/home-tag";
@@ -238,7 +238,9 @@ export function FokusLive({
             live.lessonId && (
               <>
                 {live.hatUnterlagen && <UnterlagenKnopf lessonId={live.lessonId} titel={live.titel} />}
-                <MehrMenue lessonId={live.lessonId} />
+                {/* „⋯“ führt zu Unterlagen und Fragen-Thread; ohne Thread (FRAGEN_THREAD=aus,
+                    SR-74) reicht der Unterlagen-Knopf, sonst endet „Fragen zur Lektion“ im Leeren. */}
+                {FRAGEN_THREAD && <MehrMenue lessonId={live.lessonId} />}
               </>
             )
           }

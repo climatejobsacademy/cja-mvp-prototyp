@@ -46,6 +46,16 @@ function adresse(url: string): URL | null {
 }
 
 /** Startzeit in Sekunden aus „t“ oder „start“ (z. B. 90, 90s, 1m30s), sonst null. */
+/**
+ * Hochkant-Video (YouTube Short): Adresse youtube.com/shorts/<id>. Der Import
+ * speichert Shorts in dieser Form (oEmbed-Format hochkant), die Lektion zeigt
+ * sie dann im Hochformat statt mit schwarzen Rändern im 16:9-Player.
+ */
+export function istShort(url: string | null | undefined): boolean {
+  if (!youtubeId(url)) return false;
+  return new URL(url!.trim()).pathname.split("/").filter(Boolean)[0] === "shorts";
+}
+
 export function startSekunden(url: string): number | null {
   const u = adresse(url);
   return u ? sekunden(u.searchParams.get("t") ?? u.searchParams.get("start")) : null;

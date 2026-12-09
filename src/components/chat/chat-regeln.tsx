@@ -14,7 +14,7 @@ const ABSCHNITTE: { titel: string; punkte: string[] }[] = [
     punkte: [
       "Ankündigungen: Hier schreiben deine Trainer:innen und die Academy for Climate Jobs. Du kannst mitlesen.",
       "Treffpunkt: Hier schreiben alle aus deiner Kohorte. Für Fragen, Absprachen und Austausch.",
-      "Fragen zur Lektion stellst du am besten im Fragen-Thread unter der Lektion. Dann finden alle die Antwort an der richtigen Stelle.",
+      "Fragen zum Inhalt einer Lektion kannst du hier im Treffpunkt stellen oder direkt im Live-Unterricht.",
     ],
   },
   {
