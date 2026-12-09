@@ -110,8 +110,10 @@ function Kennzahlen({ kacheln }: { kacheln: Kachel[] }) {
   return (
     <dl className={cn("grid flex-1 divide-x divide-line", SPALTEN[kacheln.length])}>
       {kacheln.map((k) => (
-        <div key={k.label} className="flex min-w-0 flex-col-reverse items-center gap-1 px-2 text-center sm:px-5">
-          <dt className="text-[12px] leading-tight text-ink-subtle hyphens-auto break-words sm:text-[13px] sm:leading-normal">
+        // Zahl oben auf einer Linie, Beschriftung darunter von oben (nicht von unten) --
+        // sonst rutscht die Zahl hoch, wenn eine Beschriftung umbricht (09.12.2026).
+        <div key={k.label} className="flex min-w-0 flex-col items-center justify-start gap-1 px-2 text-center sm:px-5">
+          <dt className="text-[12px] leading-tight text-balance text-ink-subtle break-words sm:text-[13px] sm:leading-snug">
             {k.kurz ? (
               <>
                 <span className="sm:hidden">{k.kurz}</span>
@@ -121,7 +123,7 @@ function Kennzahlen({ kacheln }: { kacheln: Kachel[] }) {
               k.label
             )}
           </dt>
-          <dd className="font-heading text-[26px] leading-[1.1] whitespace-nowrap tabular-nums sm:text-[34px]">{k.wert}</dd>
+          <dd className="order-first font-heading text-[26px] leading-[1.1] whitespace-nowrap tabular-nums sm:text-[34px]">{k.wert}</dd>
         </div>
       ))}
     </dl>
