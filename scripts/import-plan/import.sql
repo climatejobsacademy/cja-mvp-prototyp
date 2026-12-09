@@ -541,6 +541,11 @@ begin
   end loop;
 
   -- ========== content_competency_mapping (nur theoretische Teilschritte) ==========
+  -- Seit 09.12.2026 (Produkt-Lead): Jeder theoretische Teilschritt hängt an der
+  -- Live-Lektion UND an ihrer Selbstlern-Lektion (lesson.live_lektion_id). Damit
+  -- verlangt competency_fulfilment (0052, alle zugeordneten Lektionen erledigt)
+  -- bestätigte Anwesenheit und erledigte Selbstlern-Lektion (mit Prüfung: erster
+  -- bestandener Abschlusstest, 0077).
   for r in select * from jsonb_array_elements(p->'lektionZuordnungen') loop
     select id into v_id from _schritt where kennung = r->>'teilschritt';
     if r ? 'kurs' then
@@ -581,6 +586,7 @@ begin
         end if;
       end if;
     end if;
+    v_ids := v_ids || array(select s.id from lesson s where s.live_lektion_id = any(v_ids));
     for v_id2 in select unnest(v_ids) loop
       insert into content_competency_mapping (lesson_id, competency_step_id) values (v_id2, v_id) on conflict do nothing;
       get diagnostics v_n = row_count;
@@ -606,8 +612,9 @@ begin
      where not exists (
        select 1 from jsonb_array_elements(p->'lektionZuordnungen') z
         where z->>'teilschritt' = s.kennung
-          and ((z ? 'kurs' and l.id in (select live_id from _kurs where schluessel = z->>'kurs'))
-            or (z ? 'themen' and l.thema in (select jsonb_array_elements_text(z->'themen')))))
+          and ((z ? 'kurs' and coalesce(l.live_lektion_id, l.id) in (select live_id from _kurs where schluessel = z->>'kurs'))
+            or (z ? 'themen' and (select lv.thema from lesson lv where lv.id = coalesce(l.live_lektion_id, l.id))
+                                  in (select jsonb_array_elements_text(z->'themen')))))
     union all
     select format('%s: zusätzlich an Auftrag "%s" (bleibt).', s.kennung, f.titel)
       from _schritt s
