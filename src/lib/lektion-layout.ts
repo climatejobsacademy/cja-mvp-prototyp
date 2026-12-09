@@ -203,3 +203,51 @@ export function fragenFalschText(n: number): string {
 export function empfehlungLabel(t: Treffer): string {
   return t.art === "ansehen" ? `Video ${t.nr} ansehen` : `Übung ${t.nr} starten`;
 }
+
+/** Zeile aus fn_lektion_teilschritt_auswertung (0089). */
+export type TeilschrittZeile = { titel: string; gefragt: number; falsche: number; videos: string[]; uebungen: string[] };
+
+/** Verweis auf Video bzw. Übung der Lektion, Nummer ab 1. */
+export type Verweis = { art: "ansehen" | "ueben"; nr: number; titel: string };
+
+export type TeilschrittStand = { titel: string; richtig: number; gefragt: number; verweise: Verweis[] };
+
+/** Höchstens so viele Teilschritte mit Verweisen und so viele Verweise je Teilschritt (Story 09.12.2026). */
+export const MAX_TEILSCHRITTE = 3;
+export const MAX_VERWEISE = 3;
+
+/**
+ * Auswertung je Teilschritt nach dem Abschlusstest (Story „Empfehlungen nach
+ * Prüfungsfragen“): „noch üben“ ab einer falschen Frage, die mit den meisten
+ * falschen zuerst, höchstens drei; je Teilschritt abwechselnd Video und Übung,
+ * höchstens drei Verweise. „sitzt“ = alle Fragen des Teilschritts richtig.
+ * Verweise auf Inhalte, die die Lektion nicht (mehr) zeigt, fallen weg.
+ */
+export function teilschrittAuswertung(
+  zeilen: TeilschrittZeile[],
+  videos: { id: string; titel: string }[],
+  uebungen: { id: string; titel: string }[]
+): { ueben: TeilschrittStand[]; sitzt: TeilschrittStand[] } {
+  const verweis = (art: Verweis["art"], liste: { id: string; titel: string }[], id: string): Verweis[] => {
+    const i = liste.findIndex((x) => x.id === id);
+    return i < 0 ? [] : [{ art, nr: i + 1, titel: liste[i].titel }];
+  };
+  const stand = (z: TeilschrittZeile): TeilschrittStand => {
+    const v = z.videos.flatMap((id) => verweis("ansehen", videos, id));
+    const u = z.uebungen.flatMap((id) => verweis("ueben", uebungen, id));
+    const verweise: Verweis[] = [];
+    for (let i = 0; verweise.length < MAX_VERWEISE && (i < v.length || i < u.length); i++) {
+      if (v[i]) verweise.push(v[i]);
+      if (u[i] && verweise.length < MAX_VERWEISE) verweise.push(u[i]);
+    }
+    return { titel: z.titel, richtig: z.gefragt - z.falsche, gefragt: z.gefragt, verweise };
+  };
+  const ueben = zeilen
+    .map((z, i) => ({ z, i }))
+    .filter(({ z }) => z.falsche > 0)
+    .sort((a, b) => b.z.falsche - a.z.falsche || a.i - b.i)
+    .slice(0, MAX_TEILSCHRITTE)
+    .map(({ z }) => stand(z));
+  const sitzt = zeilen.filter((z) => z.falsche === 0).map((z) => ({ ...stand(z), verweise: [] }));
+  return { ueben, sitzt };
+}

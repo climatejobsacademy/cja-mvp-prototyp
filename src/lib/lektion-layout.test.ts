@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import {
   empfehlungLabel,
+  teilschrittAuswertung,
   fragenFalschText,
   ordneEmpfehlungen,
   ersterUngeoeffneter,
@@ -115,4 +116,31 @@ test("Empfehlung: meiste falsche Fragen, bei Gleichstand Video vor Übung", () =
   assert.equal(empfehlungLabel(u1), "Übung 1 starten");
   assert.equal(fragenFalschText(1), "1 Frage falsch");
   assert.equal(fragenFalschText(3), "3 Fragen falsch");
+});
+
+test("Empfehlungen je Teilschritt: noch üben ab einer falschen, höchstens drei, meiste falsche zuerst", () => {
+  const z = (titel: string, gefragt: number, falsche: number, videos: string[] = [], uebungen: string[] = []) => ({ titel, gefragt, falsche, videos, uebungen });
+  const { ueben, sitzt } = teilschrittAuswertung(
+    [z("A", 3, 1), z("B", 2, 0), z("C", 3, 2), z("D", 2, 1), z("E", 2, 1)],
+    [],
+    []
+  );
+  assert.deepEqual(ueben.map((t) => t.titel), ["C", "A", "D"]);
+  assert.deepEqual(sitzt.map((t) => [t.titel, t.richtig, t.gefragt]), [["B", 2, 2]]);
+});
+
+test("Empfehlungen je Teilschritt: abwechselnd Video und Übung, höchstens drei, unbekannte fallen weg", () => {
+  const videos = [{ id: "v1", titel: "Drehfeld" }, { id: "v2", titel: "Schlupf" }];
+  const uebungen = [{ id: "u1", titel: "Stern oder Dreieck?" }, { id: "u2", titel: "Leistungsschild" }];
+  const { ueben } = teilschrittAuswertung(
+    [{ titel: "A", gefragt: 3, falsche: 2, videos: ["v2", "weg", "v1"], uebungen: ["u2", "u1"] }],
+    videos,
+    uebungen
+  );
+  assert.deepEqual(ueben[0].verweise, [
+    { art: "ansehen", nr: 2, titel: "Schlupf" },
+    { art: "ueben", nr: 2, titel: "Leistungsschild" },
+    { art: "ansehen", nr: 1, titel: "Drehfeld" },
+  ]);
+  assert.equal(ueben[0].richtig, 1);
 });

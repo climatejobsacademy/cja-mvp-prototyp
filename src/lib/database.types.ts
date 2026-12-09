@@ -1378,6 +1378,11 @@ export type Database = {
       fn_material_geoeffnet: { Args: { p_resource: string }; Returns: undefined };
       // Lektionslayout (0086): Videos und Übungen zu den Teilschritten falscher Fragen im letzten eigenen Durchgang.
       fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
+      // Empfehlungen nach Prüfungsfragen (0089): je Teilschritt gefragte und falsche Fragen des letzten eigenen Durchgangs.
+      fn_lektion_teilschritt_auswertung: {
+        Args: { p_lesson: string };
+        Returns: { teilschritt_id: string; kennung: string | null; titel: string; gefragt: number; falsche: number; videos: string[]; uebungen: string[] }[];
+      };
       // Lösung ab dem zweiten Fehlversuch (sonst P0001).
       fn_uebung_loesung_zeigen: { Args: { p_station: string }; Returns: { loesung: Json; erklaerung: string | null } };
       // Wissens-Check (0088): feste Auswahl von fünf Prüfungsfragen ohne Lösung, mit eigenem Stand je Frage.
