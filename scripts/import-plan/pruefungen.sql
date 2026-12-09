@@ -117,8 +117,9 @@ begin
 
   -- ---------- Teilschritte vorab prüfen (alle Fehler auf einmal) ----------
   for v_text in
-    select distinct f->>'teilschritt'
-      from jsonb_array_elements(p->'pruefungen') pp, jsonb_array_elements(pp->'fragen') f
+    -- Alias ff statt f: f ist eine Variable der Funktion (sonst „ambiguous“)
+    select distinct ff->>'teilschritt'
+      from jsonb_array_elements(p->'pruefungen') pp, jsonb_array_elements(pp->'fragen') ff
      order by 1
   loop
     select id into v_schritt from competency_step where kennung = v_text and typ = 'theoretisch';

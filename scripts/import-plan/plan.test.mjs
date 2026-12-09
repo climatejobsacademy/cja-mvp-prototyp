@@ -184,3 +184,11 @@ test("Sondertermine (0087): Prüfung, Feiertag, Puffertag, Veranstaltung", () =>
   assert.ok(!plan.meldungen.some((m) => m.art === "termintyp"));
   assert.equal(plan.wochen.length, 2, "Sondertermine ändern die Wochen nicht");
 });
+
+test("Sondertermine: leere Zellen werden null, nicht leerer Text (0087-Check)", () => {
+  const v = vorlage();
+  v.Stundenplan.push({ Kennung: "M02-S010", Datum: "04.11.2026", Modul: "II", "Woche im Modul": "1.0", "Theorie/Praxis": "Feiertag", "online/Präsenz": "", Ort: " ", Thema: "", Kurstitel: "Feiertag A" });
+  const [s] = erstellePlan(v, { module: ["II"] }).sondertermine;
+  assert.equal(s.ort, null);
+  assert.equal(s.thema, null);
+});
