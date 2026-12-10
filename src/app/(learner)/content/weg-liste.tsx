@@ -225,31 +225,39 @@ export function WegListe({
                 className="flex flex-col gap-5 p-5 duration-300 animate-in fade-in-0 slide-in-from-top-2 motion-reduce:animate-none md:flex-row md:items-center md:gap-8 md:p-7"
               >
                 <Kennzahlen kacheln={m.kacheln} />
-                <div className="flex flex-col gap-3 md:ml-auto md:shrink-0 md:flex-row">
-                  {m.kompetenzenHref && (
-                    <Link
-                      href={m.kompetenzenHref}
-                      className={cn(
-                        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand/90",
-                        FOKUS
-                      )}
-                    >
-                      Kompetenzen im Modul
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  )}
-                  <button
-                    ref={inhalteKnopf}
-                    type="button"
-                    onClick={() => panelSetzen(true)}
-                    className={cn(
-                      "inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-white px-5 text-[15px] font-semibold text-ink hover:bg-subtle",
-                      FOKUS
+                {/* Leeres Modul: beide Knöpfe fallen weg, wie die Kennzahlen (Produkt-Lead 10.12.2026). */}
+                {m.kacheln.length === 0 && !m.kompetenzenHref && m.wochen.length === 0 && (
+                  <p className="text-[15px] text-ink-muted">Inhalte und Kompetenzen folgen.</p>
+                )}
+                {(m.kompetenzenHref || m.wochen.length > 0) && (
+                  <div className="flex flex-col gap-3 md:ml-auto md:shrink-0 md:flex-row">
+                    {m.kompetenzenHref && (
+                      <Link
+                        href={m.kompetenzenHref}
+                        className={cn(
+                          "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand/90",
+                          FOKUS
+                        )}
+                      >
+                        Kompetenzen im Modul
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Link>
                     )}
-                  >
-                    Inhalte ansehen
-                  </button>
-                </div>
+                    {m.wochen.length > 0 && (
+                      <button
+                        ref={inhalteKnopf}
+                        type="button"
+                        onClick={() => panelSetzen(true)}
+                        className={cn(
+                          "inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-white px-5 text-[15px] font-semibold text-ink hover:bg-subtle",
+                          FOKUS
+                        )}
+                      >
+                        Inhalte ansehen
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ) : (
