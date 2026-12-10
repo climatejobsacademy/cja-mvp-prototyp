@@ -95,9 +95,9 @@ export function WissensCheckKarte({
           <div className="flex flex-col gap-3 rounded-karte bg-card p-5 shadow-card">
             <p className="flex flex-col">
               <span className="font-heading text-[34px] leading-tight text-ink">
-                {richtig} von {n}
+                {richtig} von {n} richtig
               </span>
-              <span className="text-[15px] font-semibold text-ink">richtig. {wissensCheckFazit(richtig, n)}</span>
+              <span className="text-[15px] font-semibold text-ink">{wissensCheckFazit(richtig, n)}</span>
             </p>
             <ul className="flex flex-col divide-y divide-line">
               {fragen.map((f, i) => {

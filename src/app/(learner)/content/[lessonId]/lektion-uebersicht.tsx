@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleCheck, CircleDashed, ClipboardCheck, ListChecks, RotateCcw } from "lucide-react";
 
 import { Ring } from "@/components/fortschritts-ring";
-import { GEWERTETE_DURCHGAENGE, mindestRichtig } from "@/lib/pruefung";
+import { GEWERTETE_DURCHGAENGE } from "@/lib/pruefung";
 import { testStand, type TestStand } from "@/lib/lektion-layout";
 import { cn } from "@/lib/utils";
 
@@ -145,7 +145,7 @@ function TestInhalt({
           <li>
             <Chip>
               <Check className="size-3.5" aria-hidden="true" />
-              ab {mindestRichtig(anzahl)} richtig
+              bestanden ab 70 %
             </Chip>
           </li>
           <li>
@@ -260,7 +260,13 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
               <TestInhalt stand={stand} lessonId={lesson.id} anzahl={pruefung.ziehgroesse}
                 naechsteHref={naechsteHref}
                 uebenHref={uebenHref}
-                empfehlung={daten.empfehlung}
+                // Gibt es die Teilschritt-Box darunter, springt der Hauptknopf dorthin statt
+                // auf ein einzelnes Video (Feedback 10.12.2026: wirkte doppelt).
+                empfehlung={
+                  stand?.art === "nicht_bestanden" && daten.teilschritte && daten.teilschritte.ueben.length > 0
+                    ? { label: "Gezielt üben", href: "#teilschritte" }
+                    : daten.empfehlung
+                }
               />
             ) : done ? (
               <>

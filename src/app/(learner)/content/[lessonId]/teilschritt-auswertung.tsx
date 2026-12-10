@@ -22,7 +22,7 @@ export function TeilschrittAuswertung({
   wissensCheckHref: string | null;
 }) {
   return (
-    <div aria-labelledby="teilschritte-titel" role="region" className="flex flex-col gap-4 rounded-karte border border-line bg-card p-4 md:p-6">
+    <div id="teilschritte" aria-labelledby="teilschritte-titel" role="region" className="scroll-mt-24 flex flex-col gap-4 rounded-karte border border-line bg-card p-4 md:p-6">
       <div className="flex flex-col gap-1">
         <h3 id="teilschritte-titel" className="text-[17px] font-bold text-ink">
           Was sitzt, was du noch üben kannst
@@ -48,13 +48,13 @@ export function TeilschrittAuswertung({
                   {t.verweise.map((v) => {
                     const Icon = VERWEIS_ICON[v.art];
                     return (
-                      <li key={`${v.art}-${v.nr}`}>
+                      <li key={`${v.art}-${v.nr}`} className="max-w-full min-w-0">
                         <Link
                           href={zielHref(lessonId, { art: v.art, nr: v.nr })}
-                          className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[13px] font-semibold text-ink outline-none hover:border-brand hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
+                          className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-[20px] border border-line bg-white px-3 py-2 text-left text-[13px] leading-snug font-semibold text-ink outline-none hover:border-brand hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
                         >
-                          <Icon className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
-                          <span className="truncate">
+                          <Icon className="size-3.5 shrink-0 self-start mt-0.5 text-brand" aria-hidden="true" />
+                          <span className="min-w-0 break-words">
                             {v.art === "ansehen" ? "Video" : "Übung"} {v.nr} · {v.titel}
                           </span>
                         </Link>
@@ -83,7 +83,7 @@ export function TeilschrittAuswertung({
 
       {ueben.length > 0 && wissensCheckHref && (
         <Link href={wissensCheckHref} className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand">
-          Oder gemischt üben im Wissens-Check
+          Oder alles mit 5 Übungsfragen durchgehen
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       )}
