@@ -38,6 +38,7 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { getUebungen } from "@/lib/queries/uebung";
 import { getWissensCheck } from "@/lib/queries/wissens-check";
 import { createClient } from "@/lib/supabase/server";
+import { empfehlungZiel } from "@/lib/lern-ereignis";
 import type { Uebung } from "@/lib/uebung";
 import { WISSENS_CHECK_TITEL, type WissensCheck } from "@/lib/wissens-check";
 import { ausschnittText, youtubeId } from "@/lib/youtube";
@@ -101,7 +102,7 @@ export type LektionLayout = {
   kompetenz: LektionKompetenz | null;
   naechsteLektionId: string | null;
   /** Hauptknopf nach nicht bestandenem Test (0086); null ohne passenden Inhalt */
-  empfehlung: { label: string; href: string } | null;
+  empfehlung: { label: string; href: string; ziel: string } | null;
   /** Nach nicht bestandenem Test: Teilschritte „noch üben“ mit Verweisen und „sitzt“ (0089); sonst null */
   teilschritte: { ueben: TeilschrittStand[]; sitzt: TeilschrittStand[] } | null;
 };
@@ -362,6 +363,8 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
     kacheln.push({ taetigkeit: "ueben", info: panel.titel, status: uebenKachelStatus(uebenStaende), panel, empfehlung: kachelEmpfehlung(jeTaetigkeit.ueben) });
   }
 
-  const empfehlung = haupt ? { label: empfehlungLabel(haupt), href: zielHref(lesson.id, { art: haupt.art, nr: haupt.nr }) } : null;
+  const empfehlung = haupt
+    ? { label: empfehlungLabel(haupt), href: zielHref(lesson.id, { art: haupt.art, nr: haupt.nr }), ziel: empfehlungZiel("haupt", haupt.art, haupt.nr) }
+    : null;
   return { lesson, kacheln, videos, uebungen, wissensCheck, uebenAnzahl: uebenStaende.length, pruefung, kompetenz, naechsteLektionId, empfehlung, teilschritte };
 }

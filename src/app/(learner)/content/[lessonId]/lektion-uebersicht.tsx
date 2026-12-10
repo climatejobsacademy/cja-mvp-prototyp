@@ -10,6 +10,8 @@ import { FOKUS, PRIMAER, SEKUNDAER } from "./knoepfe";
 import type { LektionKompetenz, LektionLayout } from "./lektion-daten";
 import { MarkCompleteButton } from "./mark-complete-button";
 import { Kacheln } from "./taetigkeit-panel";
+import { EmpfehlungLink } from "@/components/lern-ereignis/lern-ereignis";
+
 import { TeilschrittAuswertung } from "./teilschritt-auswertung";
 
 // Neue Selbstlern-Lektion (Lektionslayout, Entscheidungen 08.12.2026; nur
@@ -79,7 +81,7 @@ function TestInhalt({
   naechsteHref: string;
   uebenHref: string | null;
   /** Hauptknopf zum empfohlenen Inhalt nach nicht bestandenem Test (0086) */
-  empfehlung: { label: string; href: string } | null;
+  empfehlung: { label: string; href: string; ziel: string } | null;
 }) {
   const testHref = `/content/${lessonId}/test`;
   if (stand.art === "bestanden") {
@@ -112,10 +114,10 @@ function TestInhalt({
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {empfehlung && !verbraucht && (
-            <Link href={empfehlung.href} className={PRIMAER}>
+            <EmpfehlungLink lessonId={lessonId} ziel={empfehlung.ziel} href={empfehlung.href} className={PRIMAER}>
               {empfehlung.label}
               <ArrowRight aria-hidden="true" />
-            </Link>
+            </EmpfehlungLink>
           )}
           <Link href={testHref} className={empfehlung && !verbraucht ? SEKUNDAER : PRIMAER}>
             {verbraucht ? "Test nochmal üben" : "Test nochmal starten"}
@@ -234,7 +236,7 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
       {kacheln.length > 0 && (
         <section aria-labelledby="vorbereitung" className="flex flex-col gap-3">
           <BlockKopf id="vorbereitung" titel={wiederholen ? "Wiederholen" : "Vorbereitung"} chip={<Chip>freiwillig</Chip>} />
-          <Kacheln kacheln={kacheln} />
+          <Kacheln kacheln={kacheln} lessonId={lesson.id} />
         </section>
       )}
 
@@ -264,7 +266,7 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
                 // auf ein einzelnes Video (Feedback 10.12.2026: wirkte doppelt).
                 empfehlung={
                   stand?.art === "nicht_bestanden" && daten.teilschritte && daten.teilschritte.ueben.length > 0
-                    ? { label: "Gezielt üben", href: "#teilschritte" }
+                    ? { label: "Gezielt üben", href: "#teilschritte", ziel: "gezielt_ueben" }
                     : daten.empfehlung
                 }
               />

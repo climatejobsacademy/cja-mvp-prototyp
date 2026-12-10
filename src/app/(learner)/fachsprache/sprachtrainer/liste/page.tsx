@@ -5,6 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import { DruckenKnopf } from "@/components/fachsprache/drucken-knopf";
 import { druckListe, reiterHref, sprachtrainerHref, woerterText } from "@/lib/sprachtrainer";
 
+import { SprachtrainerGeoeffnet } from "@/components/lern-ereignis/lern-ereignis";
+
 import { ladeSprachtrainer, type SprachtrainerParameter } from "../laden";
 import { REITER_INHALT_ID, ReiterLeiste, reiterTabId } from "../reiter-leiste";
 
@@ -25,6 +27,7 @@ export default async function SprachtrainerListe({ searchParams }: { searchParam
 
   return (
     <article className="flex flex-col gap-6 text-ink print:gap-4">
+      <SprachtrainerGeoeffnet modulId={modul.id} ziel="liste" />
       <Link
         href={reiter ? reiterHref(modul.id, reiter) : sprachtrainerHref(modul.id, filter)}
         className="flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand print:hidden"

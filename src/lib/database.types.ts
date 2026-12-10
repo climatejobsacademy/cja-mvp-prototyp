@@ -998,6 +998,22 @@ export type Database = {
         >,
         Partial<LessonResourceRow>
       >;
+      // Evaluation Modul IV (0090): Sprachtrainer geöffnet, Empfehlung geklickt; Schreiben nur über fn_lern_ereignis_melden.
+      lern_ereignis: Table<
+        {
+          id: string;
+          created_at: string;
+          updated_at: string;
+          organisation_id: string;
+          learner_id: string;
+          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt";
+          lesson_id: string | null;
+          module_id: string | null;
+          ziel: string;
+        },
+        Record<string, never>,
+        Record<string, never>
+      >;
       // Lektionslayout (0085): „geöffnet“ je Person und Eintrag; Schreiben nur über fn_material_geoeffnet.
       material_geoeffnet: Table<
         { id: string; created_at: string; updated_at: string; organisation_id: string; learner_id: string; resource_id: string },
@@ -1376,6 +1392,8 @@ export type Database = {
       };
       // Lektionslayout (0085): „geöffnet“ merken; ohne Einschreibung nichts, nicht lesbar 42501.
       fn_material_geoeffnet: { Args: { p_resource: string }; Returns: undefined };
+      // Evaluation Modul IV (0090): Ereignis ohne Inhalte; ohne Einschreibung nichts.
+      fn_lern_ereignis_melden: { Args: { p_art: string; p_lesson: string | null; p_modul: string | null; p_ziel: string }; Returns: undefined };
       // Lektionslayout (0086): Videos und Übungen zu den Teilschritten falscher Fragen im letzten eigenen Durchgang.
       fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
       // Empfehlungen nach Prüfungsfragen (0089): je Teilschritt gefragte und falsche Fragen des letzten eigenen Durchgangs.

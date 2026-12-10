@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { ArrowRight, CircleCheck, CircleDashed, Play, Target } from "lucide-react";
 
+import { EmpfehlungLink } from "@/components/lern-ereignis/lern-ereignis";
+import { empfehlungZiel } from "@/lib/lern-ereignis";
 import { zielHref, type TeilschrittStand } from "@/lib/lektion-layout";
 
 // Story „Empfehlungen nach Prüfungsfragen“ (Produkt-Lead 09.12.2026): nach
@@ -49,7 +50,9 @@ export function TeilschrittAuswertung({
                     const Icon = VERWEIS_ICON[v.art];
                     return (
                       <li key={`${v.art}-${v.nr}`} className="max-w-full min-w-0">
-                        <Link
+                        <EmpfehlungLink
+                          lessonId={lessonId}
+                          ziel={empfehlungZiel("teilschritt", v.art, v.nr)}
                           href={zielHref(lessonId, { art: v.art, nr: v.nr })}
                           className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-[20px] border border-line bg-white px-3 py-2 text-left text-[13px] leading-snug font-semibold text-ink outline-none hover:border-brand hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
                         >
@@ -57,7 +60,7 @@ export function TeilschrittAuswertung({
                           <span className="min-w-0 break-words">
                             {v.art === "ansehen" ? "Video" : "Übung"} {v.nr} · {v.titel}
                           </span>
-                        </Link>
+                        </EmpfehlungLink>
                       </li>
                     );
                   })}
@@ -82,10 +85,10 @@ export function TeilschrittAuswertung({
       )}
 
       {ueben.length > 0 && wissensCheckHref && (
-        <Link href={wissensCheckHref} className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand">
+        <EmpfehlungLink lessonId={lessonId} ziel="teilschritt:wissens_check" href={wissensCheckHref} className="inline-flex min-h-11 w-fit items-center gap-1.5 text-[14px] font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand">
           Oder alles mit 5 Übungsfragen durchgehen
           <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
+        </EmpfehlungLink>
       )}
     </div>
   );

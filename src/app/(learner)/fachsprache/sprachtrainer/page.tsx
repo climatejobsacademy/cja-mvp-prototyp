@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Printer } from "lucide-react";
 
+import { SprachtrainerGeoeffnet } from "@/components/lern-ereignis/lern-ereignis";
 import { gemischt, reiterHref, sprachtrainerHref, woerterText, type Reiter } from "@/lib/sprachtrainer";
 
 import { ladeSprachtrainer, type SprachtrainerParameter } from "./laden";
@@ -45,6 +46,7 @@ export default async function SprachtrainerSeite({ searchParams }: { searchParam
         <h1 className="font-heading text-[32px] leading-tight md:text-[40px]">Sprachtrainer</h1>
       </header>
 
+      <SprachtrainerGeoeffnet modulId={modul.id} ziel={reiter ?? "auswahl"} />
       <ReiterLeiste modulId={modul.id} reiter={reiter} />
 
       <div

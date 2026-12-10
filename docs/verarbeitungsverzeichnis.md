@@ -95,6 +95,18 @@ Seit Migration 0083 (SR-114, SR-115), Empfehlung seit 0086. Technischer Stand, r
 - **Löschfrist:** Versuche und gezeigte Lösungen nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht.
 - **Entschieden 08.12.2026 (Produkt-Lead):** Löschfrist wie Tätigkeit 3b und Text der Datenschutzerklärung (Abschnitt „Übungen in Lektionen“, Empfehlung im Abschnitt „Prüfungsfragen“); rechtliche Prüfung steht aus.
 
+### 3d. Lern-Ereignisse für die Pilot-Auswertung
+
+Seit Migration 0090 (Evaluation Modul IV, Entscheidung Produkt-Lead 10.12.2026). Technischer Stand, rechtlich nicht geprüft.
+
+- **Zweck:** Auswertung des Pilots in aggregierter Form: Wird der Sprachtrainer genutzt, und werden Empfehlungen nach nicht bestandenem Abschlusstest angeklickt? Kein Nachweis, keine Leistungsbewertung einzelner Personen.
+- **Betroffene:** Lernende mit Einschreibung (ohne Einschreibung, z. B. AfCJ admin oder Trainer:innen, wird nichts gespeichert).
+- **Daten** (`lern_ereignis`): Zeitpunkt, Person, Organisation, Art (`sprachtrainer_geoeffnet` mit Modul und Reiter; `empfehlung_geklickt` mit Lektion und Ziel-Kennung, z. B. „teilschritt:ansehen:2“, „gezielt_ueben“, „kachel:ueben“). Keine Inhalte, keine Titel, kein Freitext. Gleiches Ereignis innerhalb von 3 Sekunden nur einmal.
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Verbesserung der Qualifizierung).
+- **Empfänger und Sichtbarkeit:** nur Team der Akademie (AfCJ admin); weder die Person selbst noch Trainer:innen. Auswertung nur aggregiert (`scripts/sql/lern_ereignis_auswertung.sql`), ohne Team- und Trainer-Konten.
+- **Speicherort:** Supabase, Frankfurt (wie oben).
+- **Löschfrist:** wie die Ereignisse im Praxisflow (3a): nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; von Hand (`loeschweg.md`). Beim Löschen des Kontos, der Lektion oder des Moduls werden die Zeilen mitgelöscht.
+
 ### 4. Profilfoto und Kohortenansicht
 
 - **Zweck:** Gruppe kennt sich, gemeinsames Lernen.
