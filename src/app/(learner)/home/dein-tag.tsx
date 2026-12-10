@@ -1,12 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import type { Tageszustand } from "@/lib/home-tag";
+import { WoerterVonHeute } from "@/components/fachsprache/einstieg-kaestchen";
+import type { EinstiegEintrag } from "@/lib/fachsprache-einstiege";
+
+import type { HeuteNochEintrag, Tageszustand } from "@/lib/home-tag";
 import type { NaechsterTermin } from "@/lib/queries/schedule";
 import type { TrainerAnzeige } from "@/lib/queries/trainer";
+import { woerterVonHeute } from "@/lib/sprachtrainer";
 import { cn } from "@/lib/utils";
 
-import { naechsterTagText, naechsterTagZeile, naechsterTerminText, nochOffenText } from "./home-hilfen";
+import { naechsterTagText, naechsterTerminText, nochOffenText } from "./home-hilfen";
 import {
   ErledigtLeiste,
   FlexLeiste,
@@ -16,7 +20,7 @@ import {
   FokusPraxis,
   FokusRuhig,
   HeuteErledigtLeiste,
-  NaechsterTagZeile,
+  HeuteNochKarte,
   type GestaerkteKompetenz,
   type StaerktKompetenz,
   type TitelStil,
@@ -37,7 +41,7 @@ function karten(
   trainer: Map<string, TrainerAnzeige>,
   stil: TitelStil,
   abends: boolean
-): { fokus: ReactNode; leiste: ReactNode } {
+): { fokus: ReactNode; flex: ReactNode; erledigt: ReactNode } {
   const person = (id: string | null) => (id ? (trainer.get(id) ?? null) : null);
   switch (zustand.zustand) {
     case "A":
@@ -51,7 +55,8 @@ function karten(
             stil={stil}
           />
         ),
-        leiste: zustand.danach && <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />,
+        flex: zustand.danach && <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />,
+        erledigt: null,
       };
     case "B":
       return {
@@ -64,7 +69,8 @@ function karten(
             stil={stil}
           />
         ),
-        leiste: zustand.danach && <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />,
+        flex: zustand.danach && <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />,
+        erledigt: null,
       };
     case "C": {
       const hatteLive = zustand.erledigt.some((e) => e.typ === "live");
@@ -77,8 +83,10 @@ function karten(
             stil={stil}
           />
         ),
-        // Ohne Live-Unterricht heute keine "Erledigt"-Leiste, dafür die Zeile mit dem nächsten Tag.
-        leiste: hatteLive && <ErledigtLeiste erledigt={zustand.erledigt} />,
+        // Die Selbstlern-Lektion ist hier selbst die Jetzt-Karte: rechts nur die Wörter.
+        flex: null,
+        // Ohne Live-Unterricht heute keine "Erledigt"-Leiste.
+        erledigt: hatteLive && <ErledigtLeiste erledigt={zustand.erledigt} />,
       };
     }
     case "D":
@@ -90,7 +98,8 @@ function karten(
             abends={abends}
           />
         ),
-        leiste: <HeuteErledigtLeiste erledigt={zustand.erledigt} />,
+        flex: null,
+        erledigt: <HeuteErledigtLeiste erledigt={zustand.erledigt} />,
       };
     case "E":
       return {
@@ -105,20 +114,22 @@ function karten(
             stil={stil}
           />
         ),
-        leiste: zustand.danach ? (
+        flex: zustand.danach ? (
           <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />
         ) : (
           zustand.nachholen && (
             <FlexLeiste lektion={zustand.nachholen} kopf={nochOffenText(zustand.nachholen.datum, heute)} />
           )
         ),
+        erledigt: null,
       };
     case "F":
       return {
         fokus: <FokusRuhig naechsterTermin={naechster ? naechsterTerminText(naechster) : null} />,
-        leiste: zustand.nachholen && (
+        flex: zustand.nachholen && (
           <FlexLeiste lektion={zustand.nachholen} kopf={nochOffenText(zustand.nachholen.datum, heute)} />
         ),
+        erledigt: null,
       };
   }
 }
@@ -132,7 +143,8 @@ export function DeinTag({
   trainer,
   stil,
   abends,
-  vorweg,
+  heuteNoch,
+  woerter,
 }: {
   zustand: Tageszustand;
   heute: string;
@@ -145,15 +157,19 @@ export function DeinTag({
   stil: TitelStil;
   /** Ab 17 Uhr (SR-93): bei erledigtem Tag wird „Als Nächstes“ zum Fokus */
   abends: boolean;
-  /** Erste Karte in „Dein Tag“ (SR-109): „Wörter von heute“; null = keine */
-  vorweg?: ReactNode;
+  /** Restliche feste Termine von heute ohne den der Jetzt-Karte */
+  heuteNoch: HeuteNochEintrag[];
+  /** „Wörter von heute“ (SR-109): Fachsprache-Einstiege des Tages */
+  woerter: EinstiegEintrag[];
 }) {
-  const { fokus, leiste } = karten(zustand, heute, naechster, staerkt, gestaerkt, trainer, stil, abends);
-  // SR-93: „Als Nächstes“ ist immer sichtbar -- als Zeile neben der Fokus-Karte,
-  // außer in D und F, wo die Karte den nächsten Tag selbst nennt.
-  const naechsterZeile =
-    naechster && zustand.zustand !== "D" && zustand.zustand !== "F" ? naechsterTagZeile(naechster, heute) : null;
-  const rechts = !!(leiste || naechsterZeile);
+  const { fokus, flex, erledigt } = karten(zustand, heute, naechster, staerkt, gestaerkt, trainer, stil, abends);
+  // Layout „Richtung Jetzt-Karte“ (Produkt-Lead 10.12.2026): links die
+  // Jetzt-Karte und „Heute noch“, rechts (mobil darunter) „Ohne feste Zeit“
+  // mit „Wörter von heute“ und der Selbstlern-Karte. Nichts von morgen außer
+  // dem, was die Jetzt-Karte selbst sagt.
+  const { warmup, einheiten } = woerterVonHeute(woerter);
+  const mitWoertern = !!warmup || einheiten.length > 0;
+  const rechts = mitWoertern || !!flex;
   return (
     <section aria-labelledby="dein-tag" className="flex min-w-0 flex-col gap-4">
       <div className="flex items-baseline justify-between gap-4">
@@ -167,19 +183,17 @@ export function DeinTag({
           Woche ansehen →
         </Link>
       </div>
-      {vorweg}
-      {/* Entscheidung Geschäftsführung 2026-10-12: die Kästchen stehen rechts neben der
-          Fokus-Karte statt darunter, gleich hoch wie die Karte. */}
-      <div className={cn("grid gap-4", rechts && "min-[960px]:grid-cols-[2fr_1fr]")}>
-        {fokus}
+      <div className={cn("grid items-start gap-5", rechts && "min-[960px]:grid-cols-[2fr_1fr]")}>
+        <div className="flex min-w-0 flex-col gap-3">
+          {fokus}
+          <HeuteNochKarte eintraege={heuteNoch} trainer={trainer} />
+          {erledigt}
+        </div>
         {rechts && (
-          // Ab 960 px bestimmt nur die Fokus-Karte die Höhe: die rechte
-          // Spalte füllt genau diese Höhe, statt sie zu vergrößern.
-          <div className="min-w-0 min-[960px]:relative">
-            <div className="flex flex-col gap-4 min-[960px]:absolute min-[960px]:inset-0">
-              {leiste}
-              {naechsterZeile && <NaechsterTagZeile {...naechsterZeile} />}
-            </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <h3 className="text-[15px] font-bold text-ink-muted">Ohne feste Zeit</h3>
+            {mitWoertern && <WoerterVonHeute einheiten={woerter} />}
+            {flex}
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Dumbbell, MessageCircle, Printer } from "lucide-react";
+import { ArrowRight, Dumbbell, MessageCircle } from "lucide-react";
 
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 
@@ -71,34 +71,5 @@ export function WoerterVonHeute({ einheiten }: { einheiten: EinstiegEintrag[] })
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * Freier Tag (SR-109): Einladung, die Wörter dieser Woche zu wiederholen --
- * öffnet den Sprachtrainer auf dem Reiter „Diese Woche“, daneben die
- * Druckliste. Die Seite zeigt sie nur, wenn die Woche Wörter hat.
- */
-export function WochenWoerter({ href, listeHref }: { href: string; listeHref: string }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-karte bg-self-tint p-4 text-ink shadow-card sm:flex-row sm:items-center sm:justify-between md:px-5">
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex size-11 flex-none items-center justify-center rounded-full bg-lime text-on-lime">
-          <Dumbbell className="size-5" />
-        </span>
-        <p className="text-[17px] leading-snug font-bold">Wiederhole die Wörter dieser Woche</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Link href={href} className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-5 text-[15px] font-bold text-white hover:bg-brand/90", FOKUS)}>
-          Üben <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
-        <Link
-          href={listeHref}
-          className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold text-ink hover:bg-subtle", FOKUS)}
-        >
-          <Printer className="size-4" aria-hidden="true" /> Liste drucken
-        </Link>
-      </div>
-    </div>
   );
 }

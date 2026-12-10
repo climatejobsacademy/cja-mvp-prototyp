@@ -5,7 +5,7 @@ import { unterlagenHref } from "@/lib/materialien";
 import { FRAGEN_THREAD, PRAXISAUFGABE_LINK } from "@/lib/schalter";
 import { ArrowRight, BookOpen, CalendarDays, Check, Download, FlaskConical, Video, Wrench } from "lucide-react";
 
-import type { ErledigtEintrag, LiveAktivitaet, PraxisAktivitaet } from "@/lib/home-tag";
+import { zeitspanne, type ErledigtEintrag, type HeuteNochEintrag, type LiveAktivitaet, type PraxisAktivitaet } from "@/lib/home-tag";
 import { PHASEN } from "@/lib/praxisflow-inhalte";
 import type { TrainerAnzeige } from "@/lib/queries/trainer";
 import { Ring } from "@/components/fortschritts-ring";
@@ -568,11 +568,38 @@ export function HeuteErledigtLeiste({ erledigt }: { erledigt: ErledigtEintrag[] 
   );
 }
 
-/** Home v13: dezente Zeile mit dem nächsten geplanten Tag, wenn sonst nichts unter der Fokus-Karte steht. */
-export function NaechsterTagZeile({ wann, was }: { wann: string; was: string }) {
+/**
+ * Karte „Heute noch“ (Produkt-Lead 10.12.2026): die restlichen festen Termine
+ * von heute unter der Jetzt-Karte, mit Uhrzeit, Titel und mit wem. Nichts von
+ * morgen.
+ */
+export function HeuteNochKarte({ eintraege, trainer }: { eintraege: HeuteNochEintrag[]; trainer: Map<string, TrainerAnzeige> }) {
   return (
-    <p className="rounded-zeile border border-dashed border-line px-5 py-4 text-sm text-ink-muted">
-      {wann}: <span className="font-semibold text-ink">{was}</span>
-    </p>
+    <section aria-labelledby="heute-noch" className="rounded-karte bg-card px-5 py-4 text-ink shadow-card">
+      <h3 id="heute-noch" className="text-base font-bold">
+        Heute noch
+      </h3>
+      {eintraege.length === 0 ? (
+        <p className="mt-1 text-[15px] text-ink-muted">Keine weiteren Termine.</p>
+      ) : (
+        <ul className="mt-1">
+          {eintraege.map((e, i) => {
+            const person = e.trainerId ? trainer.get(e.trainerId) : null;
+            const art = e.art === "live" ? "Live" : "Praxis";
+            return (
+              <li key={e.id} className={cn("flex items-center gap-4 py-2.5", i > 0 && "border-t border-line")}>
+                <span className="w-[7.5rem] shrink-0 text-base font-bold text-brand tabular-nums">
+                  {zeitspanne(e.start, e.ende)}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-base font-semibold break-words">{e.titel}</span>
+                  <span className="text-sm text-ink-muted">{person ? `${art} mit ${person.rufname}` : art}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

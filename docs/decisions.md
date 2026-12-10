@@ -798,6 +798,16 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** Staging mit Probelauf und Freigabe der Produkt-Lead; Production offen
 
+### 2026-12-10 – Lernhilfen als zwei schwebende Knöpfe, Home „Richtung Jetzt-Karte“
+
+- **Entscheidung:** (Produkt-Lead, Entwurf „Richtung Jetzt-Karte“) Sprachtrainer und Kohorten-Chat sind auf allen Lernenden-Seiten zwei runde Knöpfe unten rechts (grün und lila, rote Zahl). Sie ersetzen die Pill-Leiste (SR-107) und für Lernende den runden Chat-Knopf. Auf den Fokus-Seiten der Lektion (Test, Übungen) erscheinen sie nicht.
+- **Zahlen:** Chat = alle ungelesenen Nachrichten, Ankündigungen mitgezählt. Sprachtrainer = Wörter im heutigen Warm-up, solange es nicht erledigt ist; der Knopf führt trotzdem zu allen Wörtern des Moduls, das aria-label nennt beides.
+- **Home:** Links die unveränderte Jetzt-Karte und darunter „Heute noch“ (restliche feste Termine von heute: Uhrzeit, Titel, mit wem), rechts „Ohne feste Zeit“ mit „Wörter von heute“ und der Selbstlern-Karte. Die Zeile „Als Nächstes · …“ und die Einladung „Wörter dieser Woche“ am freien Tag entfallen; was die Jetzt-Karte selbst über den nächsten Tag sagt, bleibt.
+- **Weitere Einstiege:** nur noch „Wörter von heute“ (Home, Stundenplan) und „Mit wem du lernst“ (Programm, öffnet den Chat).
+- **Folgen:** Keine Migration. Das Layout lädt für die Zahl die Wörter von heute (zwei kleine Abfragen je Seitenaufruf, auf Home über React `cache` geteilt); kein messbarer Einfluss auf die Supabase-Kosten. Die Zahl am Sprachtrainer folgt dem Layout und aktualisiert sich bei Navigation innerhalb der App erst nach einem Neuladen.
+- **Status:** gültig
+- **Belegt:** `src/components/lernhilfen/lernhilfen-knoepfe.tsx`, `src/lib/lernhilfen.ts` (Test), `src/lib/home-tag.ts` (`heuteNoch`, Test), `src/app/(learner)/home/dein-tag.tsx`, `src/lib/queries/heute.ts`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
