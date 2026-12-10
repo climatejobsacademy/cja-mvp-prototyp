@@ -12,7 +12,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUp, Check, CircleCheck, CircleDashed, Eye, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, CircleCheck, CircleDashed, Eye, GripVertical, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
 import { KartenBild } from "@/components/fachsprache/karten-bild";
@@ -459,6 +459,14 @@ function StationAnsicht({
           onBewegen={(i, richtung) =>
             setReihenfolge((alt) => verschiebe(alt, i, richtung))
           }
+          onSetzen={(von, nach) =>
+            setReihenfolge((alt) => {
+              const neu = [...alt];
+              const [e] = neu.splice(von, 1);
+              neu.splice(nach, 0, e);
+              return neu;
+            })
+          }
           gesperrt={gesperrt}
           loesung={!!loesungReihenfolge}
         />
@@ -598,19 +606,35 @@ function StationAnsicht({
   );
 }
 
-/** Reihenfolge: Schritte mit Pfeil-Knöpfen ordnen (ohne Ziehen; Handy und Tastatur). */
+/**
+ * Reihenfolge: Schritte am Griff ziehen (Maus und Finger, wie die Arbeitsschritte
+ * im Praxisflow) oder mit den Pfeil-Knöpfen ordnen (Tastatur, Screenreader).
+ */
 function ReihenfolgeEingabe({
   eintraege,
   onBewegen,
+  onSetzen,
   gesperrt,
   loesung,
 }: {
   eintraege: { key: string; text: string }[];
   onBewegen: (i: number, richtung: -1 | 1) => void;
+  onSetzen: (von: number, nach: number) => void;
   gesperrt: boolean;
   loesung: boolean;
 }) {
   const liste = useRef<HTMLOListElement>(null);
+  const [gezogen, setGezogen] = useState<string | null>(null);
+
+  // Zeile unter dem Zeiger: die erste, deren Mitte unterhalb liegt.
+  function zielIndex(y: number) {
+    const zeilen = Array.from(liste.current?.children ?? []);
+    const i = zeilen.findIndex((z) => {
+      const r = z.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    return i < 0 ? zeilen.length - 1 : i;
+  }
 
   function bewegen(i: number, richtung: -1 | 1) {
     onBewegen(i, richtung);
@@ -641,9 +665,36 @@ function ReihenfolgeEingabe({
           key={key}
           className={cn(
             "flex min-h-12 items-center gap-3 rounded-xl bg-white py-2 pr-2 pl-4 text-[16px] text-ink",
+            !loesung && "pl-1",
             loesung && "ring-2 ring-brand",
+            gezogen === key && "shadow-card ring-2 ring-self",
           )}
         >
+          {!loesung && (
+            <span
+              aria-hidden="true"
+              title="Ziehen zum Verschieben"
+              className={cn(
+                "-mr-2 flex size-10 flex-none touch-none items-center justify-center text-ink-subtle",
+                gesperrt ? "opacity-30" : "cursor-grab active:cursor-grabbing",
+              )}
+              onPointerDown={(ev) => {
+                if (gesperrt) return;
+                ev.preventDefault(); // sonst markiert der Browser beim Ziehen Text
+                ev.currentTarget.setPointerCapture(ev.pointerId);
+                setGezogen(key);
+              }}
+              onPointerMove={(ev) => {
+                if (gezogen !== key) return;
+                const ziel = zielIndex(ev.clientY);
+                if (ziel !== i) onSetzen(i, ziel);
+              }}
+              onPointerUp={() => setGezogen(null)}
+              onPointerCancel={() => setGezogen(null)}
+            >
+              <GripVertical className="size-5" />
+            </span>
+          )}
           <span
             aria-hidden="true"
             className={cn(
