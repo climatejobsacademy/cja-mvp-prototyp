@@ -1,17 +1,10 @@
-// Lernhilfen-Leiste (SR-107): reine Regeln ohne React und ohne Supabase,
-// getestet in src/lib/lernhilfen.test.ts. Die Leiste führt zum Sprachtrainer
-// und zum Kohorten-Chat; der Chat zeigt eine Zahl nur bei einem konkreten
-// Anlass (ungelesene Nachrichten oder Ankündigungen). Grundlage ist allein der
-// Gelesen-Stand im Chat (0050), den das Chat-Fenster ohnehin abfragt; die
-// Leiste speichert und erfasst nichts.
-
-/** Seiten mit Leiste. Nur genau diese Pfade: /content/<id> ist eine Lektion und hat keine Leiste. */
-export const LEISTEN_PFADE = ["/home", "/schedule", "/kompetenzen", "/content"] as const;
-
-export function zeigtLeiste(pfad: string): boolean {
-  const ohneSchraegstrich = pfad.length > 1 ? pfad.replace(/\/+$/, "") : pfad;
-  return (LEISTEN_PFADE as readonly string[]).includes(ohneSchraegstrich);
-}
+// Lernhilfen (SR-107, seit 10.12.2026 zwei schwebende Knöpfe auf allen
+// Lernenden-Seiten): reine Regeln ohne React und ohne Supabase, getestet in
+// src/lib/lernhilfen.test.ts. Die Knöpfe führen zum Sprachtrainer und zum
+// Kohorten-Chat; Zahlen nur bei einem konkreten Anlass (ungelesene
+// Nachrichten, offene Wörter von heute). Grundlage ist allein der
+// Gelesen-Stand im Chat (0050), den das Chat-Fenster ohnehin abfragt, und
+// der Erledigt-Stand der Warm-ups (0074); die Knöpfe speichern und erfassen nichts.
 
 /** Was die Leiste je Kanal braucht: Zahl ungelesen und Anzeigename der neuesten Nachricht. */
 export type KanalZahl = { kanal: "ankuendigungen" | "treffpunkt"; ungelesen: number; letzteName: string | null };
@@ -42,18 +35,34 @@ export function chatHinweis(kanaele: KanalZahl[]): ChatHinweis {
   return { art: "ruhig" };
 }
 
-/** Zugänglicher Name des Chat-Knopfs mit Zahl und Anlass (die Zahl am Knopf ist für Screenreader ausgeblendet). */
-export function chatLabel(hinweis: ChatHinweis): string {
-  if (hinweis.art === "nachrichten") {
-    return `Chat öffnen, ${hinweis.anzahl === 1 ? "1 neue Nachricht" : `${hinweis.anzahl} neue Nachrichten`}`;
-  }
-  if (hinweis.art === "ankuendigung") {
-    const von = hinweis.vorname ? ` von ${hinweis.vorname}` : "";
-    return hinweis.anzahl === 1
-      ? `Chat öffnen, neue Ankündigung${von}`
-      : `Chat öffnen, ${hinweis.anzahl} neue Ankündigungen, die neueste${von}`;
-  }
-  return "Chat öffnen";
+/** Gesamtzahl ungelesener Nachrichten über alle Kanäle; Ankündigungen zählen mit (10.12.2026). */
+export function ungelesenGesamt(kanaele: KanalZahl[]): number {
+  return kanaele.reduce((summe, k) => summe + Math.max(0, k.ungelesen), 0);
+}
+
+/**
+ * Zugänglicher Name des runden Chat-Knopfs (die Zahl am Knopf ist für
+ * Screenreader ausgeblendet). Ankündigungen werden genannt, wenn welche
+ * ungelesen sind.
+ */
+export function chatKnopfLabel(hinweis: ChatHinweis, gesamt: number): string {
+  if (gesamt <= 0) return "Chat, alles gelesen";
+  const nachrichten = gesamt === 1 ? "1 neue Nachricht" : `${gesamt} neue Nachrichten`;
+  if (hinweis.art !== "ankuendigung") return `Chat, ${nachrichten}`;
+  const ankuendigung = hinweis.anzahl === 1 ? "1 neue Ankündigung" : `${hinweis.anzahl} neue Ankündigungen`;
+  return hinweis.anzahl >= gesamt ? `Chat, ${ankuendigung}` : `Chat, ${nachrichten}, davon ${ankuendigung}`;
+}
+
+/** Zugänglicher Name des Sprachtrainer-Knopfs; `offen` = Wörter von heute, die noch nicht geübt sind. */
+export function sprachtrainerLabel(offen: number): string {
+  const basis = "Sprachtrainer, alle Wörter des Moduls";
+  if (offen <= 0) return basis;
+  return `${basis}, ${offen === 1 ? "1 Wort" : `${offen} Wörter`} von heute offen`;
+}
+
+/** Zahl am Sprachtrainer: Wörter im heutigen Warm-up, solange es nicht erledigt ist; sonst 0. */
+export function sprachtrainerZahl(warmup: { woerter: number; erledigt: boolean } | null): number {
+  return warmup && !warmup.erledigt ? warmup.woerter : 0;
 }
 
 /** Zahl im Badge: ab 100 "99+". */

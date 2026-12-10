@@ -5,14 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { badgeZahl, chatHinweis, chatLabel, vorname, zeigtLeiste } from "./lernhilfen.ts";
-
-test("SR-107 zeigtLeiste: nur Home, Stundenplan, Kompetenzen und Programm, keine Lektion", () => {
-  for (const pfad of ["/home", "/schedule", "/kompetenzen", "/content", "/content/"]) assert.equal(zeigtLeiste(pfad), true, pfad);
-  for (const pfad of ["/content/abc-123", "/fachsprache/sprachtrainer", "/praxistag/1", "/", "/homepage"]) {
-    assert.equal(zeigtLeiste(pfad), false, pfad);
-  }
-});
+import { badgeZahl, chatHinweis, chatKnopfLabel, sprachtrainerLabel, sprachtrainerZahl, ungelesenGesamt, vorname } from "./lernhilfen.ts";
 
 test("SR-107 vorname: erstes Wort ohne Punkt", () => {
   assert.equal(vorname("Mia K."), "Mia");
@@ -36,16 +29,32 @@ test("SR-107 chatHinweis: Ankündigung vor Treffpunkt, sonst ruhig", () => {
   });
 });
 
-test("SR-107 chatLabel: Zahl und Anlass im Namen", () => {
-  assert.equal(chatLabel({ art: "ruhig" }), "Chat öffnen");
-  assert.equal(chatLabel({ art: "nachrichten", anzahl: 1 }), "Chat öffnen, 1 neue Nachricht");
-  assert.equal(chatLabel({ art: "nachrichten", anzahl: 3 }), "Chat öffnen, 3 neue Nachrichten");
-  assert.equal(chatLabel({ art: "ankuendigung", anzahl: 1, vorname: "Mia" }), "Chat öffnen, neue Ankündigung von Mia");
-  assert.equal(chatLabel({ art: "ankuendigung", anzahl: 1, vorname: null }), "Chat öffnen, neue Ankündigung");
+test("Lernhilfen 10.12.2026 ungelesenGesamt: Ankündigungen zählen mit", () => {
+  const k = (kanal: "ankuendigungen" | "treffpunkt", ungelesen: number) => ({ kanal, ungelesen, letzteName: null });
+  assert.equal(ungelesenGesamt([]), 0);
+  assert.equal(ungelesenGesamt([k("ankuendigungen", 1), k("treffpunkt", 3)]), 4);
+  assert.equal(ungelesenGesamt([k("ankuendigungen", -1), k("treffpunkt", 2)]), 2);
+});
+
+test("Lernhilfen 10.12.2026 chatKnopfLabel: Zahl und Ankündigung in Worten", () => {
+  assert.equal(chatKnopfLabel({ art: "ruhig" }, 0), "Chat, alles gelesen");
+  assert.equal(chatKnopfLabel({ art: "nachrichten", anzahl: 1 }, 1), "Chat, 1 neue Nachricht");
+  assert.equal(chatKnopfLabel({ art: "nachrichten", anzahl: 3 }, 3), "Chat, 3 neue Nachrichten");
+  assert.equal(chatKnopfLabel({ art: "ankuendigung", anzahl: 1, vorname: "Mia" }, 1), "Chat, 1 neue Ankündigung");
+  assert.equal(chatKnopfLabel({ art: "ankuendigung", anzahl: 2, vorname: null }, 2), "Chat, 2 neue Ankündigungen");
   assert.equal(
-    chatLabel({ art: "ankuendigung", anzahl: 2, vorname: "Mia" }),
-    "Chat öffnen, 2 neue Ankündigungen, die neueste von Mia"
+    chatKnopfLabel({ art: "ankuendigung", anzahl: 1, vorname: "Mia" }, 4),
+    "Chat, 4 neue Nachrichten, davon 1 neue Ankündigung"
   );
+});
+
+test("Lernhilfen 10.12.2026 Sprachtrainer: Zahl nur für offene Wörter von heute", () => {
+  assert.equal(sprachtrainerZahl(null), 0);
+  assert.equal(sprachtrainerZahl({ woerter: 10, erledigt: false }), 10);
+  assert.equal(sprachtrainerZahl({ woerter: 10, erledigt: true }), 0);
+  assert.equal(sprachtrainerLabel(0), "Sprachtrainer, alle Wörter des Moduls");
+  assert.equal(sprachtrainerLabel(1), "Sprachtrainer, alle Wörter des Moduls, 1 Wort von heute offen");
+  assert.equal(sprachtrainerLabel(10), "Sprachtrainer, alle Wörter des Moduls, 10 Wörter von heute offen");
 });
 
 test("SR-107 badgeZahl: ab 100 gekürzt", () => {

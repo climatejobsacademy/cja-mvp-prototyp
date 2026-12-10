@@ -259,6 +259,10 @@ export const HILFE: HilfeGruppe[] = [
                 Mit dem Lautsprecher-Symbol <Nr>1</Nr> hörst du, wie man das Wort ausspricht.
               </li>
               <li>Danach folgen ein kurzes Quiz und Übungen mit Sätzen.</li>
+              <li>
+                Mit dem runden grünen Knopf unten rechts öffnest du den <b>Sprachtrainer</b> mit allen Wörtern deines
+                Moduls. Die Zahl am Knopf zeigt, wie viele Wörter von heute noch offen sind.
+              </li>
             </ul>
           </>
         ),

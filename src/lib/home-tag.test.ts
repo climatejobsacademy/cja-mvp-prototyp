@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { begruessungText, getDayState, istAbend, istWochenende, type TagesAktivitaeten } from "./home-tag.ts";
+import { begruessungText, getDayState, heuteNoch, istAbend, istWochenende, zeitspanne, type TagesAktivitaeten } from "./home-tag.ts";
 
 const DATUM = "2026-10-09";
 const jetzt = (hhmm: string) => `${DATUM}T${hhmm}:00`;
@@ -131,4 +131,18 @@ test("SR-94: Labortag ist Fokus, wenn kein Praxisauftrag offen ist, und nie 'ges
   const gemischt = getDayState("2026-11-18T09:00:00", { datum: "2026-11-18", live: [], flex: [], praxis: [labor, offen] });
   if (gemischt.zustand === "E") assert.equal(gemischt.praxis.id, "p1");
   else assert.fail("E erwartet");
+});
+
+test("Heute noch (10.12.2026): nur kommende feste Termine ohne den Fokus, nach Uhrzeit", () => {
+  const frueh = { ...live, id: "l0", start: "08:00:00", ende: "09:30:00" };
+  const spaet = { ...live, id: "l2", start: "15:30:00", ende: "16:00:00", trainerId: "t1" };
+  const praxisOhneZeit = { id: "p0", fieldJobId: "f0", titel: "Werkstatt", standort: null, start: null, ende: null, durchgefuehrt: false, trainerId: null };
+  const praxisMitZeit = { ...praxisOhneZeit, id: "p1", start: "14:00:00", ende: "15:00:00" };
+  const tag: TagesAktivitaeten = { datum: "2027-01-04", live: [spaet, live, frueh], flex: [], praxis: [praxisOhneZeit, praxisMitZeit] };
+  const ids = (jetzt: string, fokus: string | null) => heuteNoch(jetzt, tag, fokus).map((e) => e.id);
+  assert.deepEqual(ids("2027-01-04T10:00:00", "l1"), ["p1", "l2"]);
+  assert.deepEqual(ids("2027-01-04T10:00:00", null), ["l1", "p1", "l2"]);
+  assert.deepEqual(ids("2027-01-04T13:30:00", "l1"), ["p1", "l2"]);
+  assert.deepEqual(ids("2027-01-04T16:00:00", null), []);
+  assert.equal(zeitspanne("13:00:00", "14:30:00"), "13:00 – 14:30");
 });

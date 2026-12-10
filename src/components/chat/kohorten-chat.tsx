@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { usePathname } from "next/navigation";
 import { ArrowLeft, Coffee, Flag, Megaphone, MessageCircle, Pin, PinOff, Reply, Send, Trash2, X } from "lucide-react";
 
 import { anheften, nachrichtLoeschen, nachrichtMelden, nachrichtSenden, reagieren } from "@/app/(learner)/chat-actions";
@@ -14,7 +13,7 @@ import {
 } from "@/app/(trainer)/trainer/chat-actions";
 import { ChatRegelnLink } from "@/components/chat/chat-regeln";
 import { HilfeLink } from "@/components/hilfe-link";
-import { useChatHinweisMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
+import { useChatStandMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
 import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
 import { zeitpunktKurzInBerlin } from "@/lib/date";
 import {
@@ -30,7 +29,7 @@ import {
   reaktionUmschalten,
   vorschau,
 } from "@/lib/kohorten-chat";
-import { chatHinweis, zeigtLeiste } from "@/lib/lernhilfen";
+import { chatHinweis, ungelesenGesamt as summeUngelesen } from "@/lib/lernhilfen";
 import type { ChatNachricht, ChatStand } from "@/lib/queries/kohorten-chat";
 import { cn } from "@/lib/utils";
 
@@ -180,18 +179,17 @@ export function KohortenChat({
 
   const aktualisieren = useCallback(() => setNeuLaden((n) => n + 1), []);
 
-  // SR-107: Auf Seiten mit Lernhilfen-Leiste öffnet die Leiste den Chat; der
-  // runde Knopf entfällt dort. Den Zustand (ungelesen je Kanal) meldet das
-  // Fenster an die Leiste, damit sie keine eigene Abfrage braucht.
-  const pathname = usePathname();
-  const mitLeiste = !trainer && zeigtLeiste(pathname);
-  const hinweisMelden = useChatHinweisMelden();
+  // Lernhilfen (SR-107, seit 10.12.2026): Für Lernende öffnet der Chat-Knopf
+  // der Lernhilfen das Fenster; der eigene runde Knopf bleibt nur für
+  // Trainer:innen. Den Stand (ungelesen je Kanal) meldet das Fenster an die
+  // Lernhilfen, damit sie keine eigene Abfrage brauchen.
+  const mitLernhilfen = !trainer;
+  const standMelden = useChatStandMelden();
   useEffect(() => {
-    if (trainer || !stand || !hinweisMelden) return;
-    hinweisMelden(
-      chatHinweis(stand.kanaele.map((k) => ({ kanal: k.kanal, ungelesen: k.ungelesen, letzteName: k.letzte?.name ?? null })))
-    );
-  }, [stand, trainer, hinweisMelden]);
+    if (trainer || !stand || !standMelden) return;
+    const kanaele = stand.kanaele.map((k) => ({ kanal: k.kanal, ungelesen: k.ungelesen, letzteName: k.letzte?.name ?? null }));
+    standMelden({ hinweis: chatHinweis(kanaele), gesamt: summeUngelesen(kanaele) });
+  }, [stand, trainer, standMelden]);
 
   /** Fokus nach dem Schließen zurück auf den Knopf, der das Fenster geöffnet hat. */
   function fokusZurueck() {
@@ -404,7 +402,7 @@ export function KohortenChat({
 
   return (
     <>
-      {!offen && !mitLeiste && (
+      {!offen && !mitLernhilfen && (
         <button
           ref={knopfRef}
           type="button"
