@@ -30,6 +30,8 @@ export default function DatenschutzPage() {
   // geprüft): Kohorten-Chat um Reaktionen, Antworten und Anheften ergänzt.
   // 2026-12-08 (Lektionslayout, 0085, Entwurf Produkt-Lead mit Claude, nicht
   // rechtlich geprüft): geöffnete Lernmaterialien und Videos je Lektion.
+  // 2026-12-10 (Evaluation Modul IV, 0090, Entwurf Produkt-Lead mit Claude,
+  // nicht rechtlich geprüft): Sprachtrainer geöffnet, Empfehlung geklickt.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -457,7 +459,14 @@ export default function DatenschutzPage() {
         Sicherheit zu gewährleisten. Die Speicherdauer richtet sich nach den
         Vorgaben dieser Anbieter. Eigene Zugriffsprotokolle führen wir nicht;
         im Praxisablauf speichern wir die oben unter „Praxisaufträge“
-        beschriebenen Nutzungsereignisse ohne Inhalte.
+        beschriebenen Nutzungsereignisse ohne Inhalte. Außerdem speichern wir
+        zwei Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
+        auszuwerten: wann Sie den Sprachtrainer eines Moduls öffnen (mit dem
+        gewählten Reiter) und wann Sie nach einem nicht bestandenen
+        Abschlusstest auf eine Empfehlung klicken (zum Beispiel „Video 2“).
+        Diese Ereignisse sehen weder Sie noch Ihre Trainerinnen und Trainer,
+        nur berechtigtes Personal der Akademie, und wir werten sie nur
+        zusammengefasst aus, nicht für einzelne Personen.
         Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.
       </p>
 
@@ -510,7 +519,8 @@ export default function DatenschutzPage() {
         Datenbankdienstes enthalten sein.
       </p>
       <p>
-        Die Nutzungsereignisse aus dem Praxisablauf (ohne Inhalte) löschen wir
+        Die Nutzungsereignisse aus dem Praxisablauf und die Ereignisse zu
+        Sprachtrainer und Empfehlungen (ohne Inhalte) löschen wir
         nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate nach
         dem Ende Ihrer Qualifizierung. Ihre Eingaben und Dateien in
         Praxisaufträgen gehören zu Ihren Nachweisen und werden wie diese

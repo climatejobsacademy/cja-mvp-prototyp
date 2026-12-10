@@ -808,6 +808,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/components/lernhilfen/lernhilfen-knoepfe.tsx`, `src/lib/lernhilfen.ts` (Test), `src/lib/home-tag.ts` (`heuteNoch`, Test), `src/app/(learner)/home/dein-tag.tsx`, `src/lib/queries/heute.ts`
 
+### 2026-12-10 – Klickmessung für die Evaluation Modul IV (0090)
+
+- **Entscheidung:** (Produkt-Lead, Evaluationsdesign Modul IV) Die Plattform speichert zwei Klicks, die sonst nirgends sichtbar sind: Sprachtrainer geöffnet (mit Reiter) und Empfehlung nach nicht bestandenem Abschlusstest geklickt (Teilschritt-Box, „Gezielt üben“, Hauptempfehlung, Kachel mit Empfehlung).
+- **Umsetzung:** Eigene Tabelle `lern_ereignis` statt `praxis_ereignis`, damit Zweck und Löschung getrennt bleiben. Nur Ziel-Kennungen, keine Inhalte oder Titel. Ohne Einschreibung nichts; gleiches Ereignis innerhalb von 3 Sekunden nur einmal. Nur AfCJ admin liest, Auswertung nur aggregiert.
+- **Folgen:** Kein Analyse-Tool, keine Cookies, daher kein Banner. Absatz in der Datenschutzerklärung (Technische Protokolle, Speicherdauer), Verzeichnis 3d, Löschweg. Löschfrist wie die Praxisflow-Ereignisse. Kosten vernachlässigbar. Rechtlich nicht geprüft.
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0090_lern_ereignis.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/lern-ereignis/lern-ereignis.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

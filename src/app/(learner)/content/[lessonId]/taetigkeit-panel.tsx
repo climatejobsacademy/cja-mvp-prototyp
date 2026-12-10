@@ -10,6 +10,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
+
+import { empfehlungKachelMelden } from "@/components/lern-ereignis/lern-ereignis";
 import { ArrowRight, ChevronRight, CircleCheck, Download, FileText, Link2, Play, Target, X } from "lucide-react";
 
 import { TAETIGKEIT_WORT, type Taetigkeit } from "@/lib/lektion-layout";
@@ -308,11 +310,12 @@ export function Kachel({ k }: { k: KachelDaten }) {
 // (Produkt-Lead 09.12.2026) -- keine Lücke, keine ausgegraute Kachel.
 const SPALTEN: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
 
-export function Kacheln({ kacheln }: { kacheln: KachelDaten[] }) {
+export function Kacheln({ kacheln, lessonId }: { kacheln: KachelDaten[]; lessonId: string }) {
   return (
     <ul className={cn("grid gap-2.5 md:gap-4", SPALTEN[kacheln.length] ?? "grid-cols-3")}>
       {kacheln.map((k) => (
-        <li key={k.taetigkeit}>
+        // Klick auf eine Kachel mit Empfehlung (Evaluation, 0090), auch wenn sie das Panel öffnet.
+        <li key={k.taetigkeit} onClickCapture={k.empfehlung ? () => empfehlungKachelMelden(lessonId, k.taetigkeit) : undefined}>
           <Kachel k={k} />
         </li>
       ))}
