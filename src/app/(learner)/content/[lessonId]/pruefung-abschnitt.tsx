@@ -134,6 +134,8 @@ function Uebersicht({
   const letzter = fertige.at(-1) ?? null;
   const r = letzter ? rueckmeldung(letzter, fertige) : null;
   const anzahl = g.offen?.anzahlFragen ?? letzter?.anzahlFragen ?? ziehgroesse;
+  // Alle Versuche ohne Bestehen genutzt: kein weiterer Durchgang, auch nicht zur Übung (Produkt-Lead 11.12.2026).
+  const vorbei = !g.offen && !g.naechsterZaehlt && !g.bestanden && fertige.length > 0;
 
   let knopf: string;
   if (g.offen && offeneFragen) {
@@ -192,14 +194,21 @@ function Uebersicht({
         </ul>
       )}
 
-      {!g.offen && !g.naechsterZaehlt && fertige.length > 0 && (
-        <p className="text-sm text-ink-muted">Weitere Durchgänge sind Übung und ändern dein Ergebnis nicht.</p>
+      {vorbei ? (
+        <p className="text-[15px] text-ink">
+          Alle {GEWERTETE_DURCHGAENGE} Versuche genutzt. Diese Lektion zählt jetzt nicht für deine Kompetenz.
+        </p>
+      ) : (
+        <>
+          {!g.offen && !g.naechsterZaehlt && fertige.length > 0 && (
+            <p className="text-sm text-ink-muted">Weitere Durchgänge sind Übung und ändern dein Ergebnis nicht.</p>
+          )}
+          <button type="button" className={PRIMAER} onClick={onStart} disabled={laedt}>
+            {laedt ? "Wird geladen …" : knopf}
+            {!laedt && <ArrowRight aria-hidden="true" />}
+          </button>
+        </>
       )}
-
-      <button type="button" className={PRIMAER} onClick={onStart} disabled={laedt}>
-        {laedt ? "Wird geladen …" : knopf}
-        {!laedt && <ArrowRight aria-hidden="true" />}
-      </button>
       {fehler && (
         <p className="text-sm text-destructive" role="alert">
           {fehler}

@@ -211,13 +211,13 @@ export const HILFE: HilfeGruppe[] = [
             <ul>
               <li>Du hast 3 Versuche. Bei jedem Versuch werden die Fragen neu gemischt.</li>
               <li>
-                Hat es nicht geklappt, zeigt dir die Lektion unter <b>Was sitzt, was du noch üben kannst</b>, welche
-                Themen du schon kannst und wo du noch üben kannst, mit passenden Videos und Übungen.
+                Hat es nicht geklappt, zeigt dir die Lektion unter <b>Hier gezielt weiterüben</b>, welche Themen du schon
+                kannst und wo du noch üben kannst, mit passenden Videos und Übungen.
               </li>
               <li>Mit dem bestandenen Test und deiner Teilnahme am Live-Unterricht wächst deine Kompetenz.</li>
               <li>
-                Nach 3 Versuchen kannst du die richtigen Antworten mit Erklärung ansehen und den Test weiter üben. Das
-                zählt dann nicht mehr für das Ergebnis.
+                Nach 3 Versuchen ohne Bestehen zählt die Lektion nicht für deine Kompetenz. Du kannst dann die richtigen
+                Antworten mit Erklärung ansehen und mit den Videos und Übungen weiterüben.
               </li>
             </ul>
           </>

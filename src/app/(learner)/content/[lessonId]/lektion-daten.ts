@@ -330,8 +330,9 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
   const staende = uebungen.map((u) => uebungStand(u.stationen));
   const uebenStaende = wissensCheck ? [...staende, wissensCheck.stand] : staende;
 
-  // Empfehlungen nur nach nicht bestandenem Test mit verbleibenden Versuchen (Entscheidung 08.12.2026).
-  const nichtBestanden = pruefung ? testStand(pruefung.durchgaenge).art === "nicht_bestanden" : false;
+  // Empfehlungen nach jedem nicht bestandenen Versuch, auch nach dem dritten (Produkt-Lead 11.12.2026).
+  const testArt = pruefung ? testStand(pruefung.durchgaenge).art : null;
+  const nichtBestanden = testArt === "nicht_bestanden" || testArt === "verbraucht";
   const [treffer, zeilen] = nichtBestanden
     ? await Promise.all([getTreffer(lesson.id, videos, uebungen), getTeilschrittZeilen(lesson.id)])
     : [[], []];
