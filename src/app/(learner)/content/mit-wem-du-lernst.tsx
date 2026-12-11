@@ -108,7 +108,7 @@ export function MitWemDuLernst({
     >
       <div className="flex min-w-0 flex-col gap-4 bg-brand-tint p-5 md:p-7">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#9D80E4] text-white">
+          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-lernhilfe-chat text-white">
             <MessageCircle className="size-[22px]" />
           </span>
           <h2 id="mit-wem-titel" className="text-xl font-bold">
