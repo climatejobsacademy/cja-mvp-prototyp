@@ -817,6 +817,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Korrektur 11.12.2026 (0091):** „Sprachtrainer geöffnet“ wurde nicht gespeichert, weil 0090 eine Woche (`module`) statt eines Moduls (`modul`) erwartete. Die Spalte heißt jetzt `modul_id` und verweist auf `modul`; die Funktion sucht die Einschreibung über das Programm des Moduls. Es gingen keine Daten verloren (noch nicht auf Production).
 - **Belegt:** `supabase/migrations/0090_lern_ereignis.sql`, `supabase/migrations/0091_lern_ereignis_modul.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/lern-ereignis/lern-ereignis.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
 
+### 2026-12-11 – Programmseite ruhiger: alle Module einzeln, Fortschritt oben, Inhalte als Hauptknopf
+
+- **Entscheidung:** (Produkt-Lead, SR-111 angepasst, Entwurf Design „Variante A · Ruhige Liste“) Über „Dein Weg“ steht „x von y Modulen erledigt“ mit einem Balken in Abschnitten (ein Abschnitt je Modul ohne Abschluss, das aktuelle anteilig nach erledigten Lerntagen). Erledigte Module werden nicht mehr zu einer Zeile zusammengefasst; jedes steht einzeln mit „Erledigt“ und zeigt aufgeklappt seine Kennzahlen. Das aufgeklappte Modul ist eine weiße Karte mit lila Rand statt mit lila Kopf; Kompetenzschritte und Lerntage tragen einen Balken in Eco Deep Green. „Inhalte ansehen“ ist der Hauptknopf, „Kompetenzen im Modul“ der zweite. Ein Modul ohne eigene Termine gilt als erledigt, sobald ein späteres Modul begonnen hat. „Mit wem du lernst“ bekommt einen frischeren Look (Gruppe auf hellem Lila, Symbol wie der Chat-Knopf der Lernhilfen-Leiste); Verhalten nach SR-112/113 unverändert.
+- **Begründung:** Die Seite hatte zu viele Zustände; das Zusammenfassen erledigter Module nahm das Gefühl, voranzukommen, und die Programme haben nur wenige Module. Manche Module übernehmen andere Anbieter und haben keine Termine im Stundenplan, bekamen aber nie einen Haken. Die Inhalte sind der häufigste Weg von hier aus.
+- **Folgen:** Keine Migration, keine neuen Abfragen (Kennzahlen aller Module kamen schon beim Laden mit). Andere Seiten (Stundenplan, Kompetenzen, Sprachtrainer, Home, Lernhilfen-Leiste) lesen aus `modulStatus` nur das aktuelle Modul; das bleibt unverändert. Löst im Eintrag „Programmseite: ‚Dein Weg‘ senkrecht“ (07.12.2026) die Sammelzeile und „Kompetenzen im Modul“ als Hauptknopf ab.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/weg-liste.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/content/mit-wem-du-lernst.tsx`, `src/lib/programm.ts` (Test `src/lib/programm.test.ts`); SR-111 in Notion und `requirements.md`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

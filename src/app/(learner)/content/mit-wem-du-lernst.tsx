@@ -30,16 +30,21 @@ function Gruppe({ kohortenName, mitglieder }: { kohortenName: string; mitglieder
         <ul aria-hidden="true" className="flex">
           {mitglieder.slice(0, KOHORTE_AVATARE_MAX).map((m) => (
             <li key={m.personId} className="-mr-2">
-              <PersonAvatar name={m.anzeigename} fotoUrl={m.fotoUrl} className="size-9 border-2 border-white" fallbackClassName="bg-subtle text-sm" />
+              <PersonAvatar
+                name={m.anzeigename}
+                fotoUrl={m.fotoUrl}
+                className="size-10 border-[3px] border-brand-tint"
+                fallbackClassName="bg-white text-sm"
+              />
             </li>
           ))}
           {mitglieder.length > KOHORTE_AVATARE_MAX && (
-            <li className="-mr-2 flex size-9 items-center justify-center rounded-full border-2 border-white bg-subtle text-[13px] font-bold">
+            <li className="-mr-2 flex size-10 items-center justify-center rounded-full border-[3px] border-brand-tint bg-white text-[13px] font-bold">
               +{mitglieder.length - KOHORTE_AVATARE_MAX}
             </li>
           )}
         </ul>
-        <p className="pl-2 text-sm text-ink-muted">
+        <p className="pl-2 text-sm font-semibold">
           {kohortenAnzahlText(mitglieder.length)} · {kohortenName}
           <span className="sr-only">. Dabei: {avatarReiheLabel(mitglieder.map((m) => m.anzeigename))}</span>
         </p>
@@ -93,102 +98,111 @@ export function MitWemDuLernst({
     : null;
 
   return (
-    <section aria-labelledby="mit-wem-titel" className="flex flex-col gap-5 rounded-karte bg-card p-5 text-ink shadow-card md:p-7">
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand">
-          <MessageCircle className="size-[18px]" />
-        </span>
-        <h2 id="mit-wem-titel" className="text-xl font-bold">
-          Mit wem du lernst
-        </h2>
-      </div>
-
-      <div className={cn("grid gap-5", trainer.length > 0 && "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-8")}>
-        <div className="flex min-w-0 flex-col gap-4">
-          <h3 className={KLEIN}>Deine Gruppe</h3>
-          {mitglieder.length === 0 ? (
-            <p className="text-[15px]">
-              Du bist als Erste:r in {kohortenName}. Die anderen siehst du hier, sobald sie dabei sind.
-            </p>
-          ) : (
-            <>
-              {chat && neu && (
-                <ChatOeffnenKnopf
-                  wunsch={{ kanal: "treffpunkt", nachrichtId: neu.id, antworten: true }}
-                  label={`Neu im Chat. ${neu.name ?? "Jemand"}, ${neu.vor}: ${anfang(neu.text, 160)}. Antworten.`}
-                  className={cn("flex w-full flex-col gap-2.5 rounded-zeile bg-brand-tint p-4 text-left hover:bg-brand-tint/70", FOKUS)}
-                >
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-brand">
-                    <MessageCircle className="size-4" />
-                    Neu im Chat
-                  </span>
-                  <span className="flex items-center gap-2.5">
-                    <PersonAvatar
-                      name={neu.name ?? "?"}
-                      fotoUrl={neu.personId ? (foto.get(neu.personId) ?? null) : null}
-                      className="size-8"
-                      fallbackClassName="bg-white text-[13px]"
-                    />
-                    <span className="text-[15px] font-semibold">{neu.name ?? "Jemand"}</span>
-                    <span className="text-[13px] text-ink-muted">{neu.vor}</span>
-                  </span>
-                  <span className="line-clamp-2 text-[15px] break-words">{neu.text}</span>
-                  <span className="flex items-center gap-0.5 self-end text-sm font-semibold text-brand">
-                    Antworten
-                    <ChevronRight className="size-4" />
-                  </span>
-                </ChatOeffnenKnopf>
-              )}
-              {schreiben && !neu && (
-                <div className="flex flex-col gap-2.5">
-                  <p className="text-[15px]">Etwas unklar? Starte ein Gespräch mit deiner Gruppe.</p>
-                  <ChatOeffnenKnopf
-                    wunsch={{ kanal: "treffpunkt", schreiben: true }}
-                    label="Gespräch starten. Öffnet den Chat."
-                    className={cn(
-                      "flex h-[52px] w-full items-center gap-3 rounded-full border border-border bg-white pr-1.5 pl-5 text-left hover:bg-subtle",
-                      FOKUS
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate text-[15px] text-ink-muted">Schreib deiner Gruppe …</span>
-                    <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-white">
-                      <MessageCircle className="size-[18px]" />
-                    </span>
-                  </ChatOeffnenKnopf>
-                </div>
-              )}
-              <Gruppe kohortenName={kohortenName} mitglieder={mitglieder} />
-            </>
-          )}
+    // Frischer Look (Produkt-Lead 11.12.2026): Gruppe auf hellem Lila, Symbol wie der Chat-Knopf der Lernhilfen-Leiste.
+    <section
+      aria-labelledby="mit-wem-titel"
+      className={cn(
+        "grid overflow-hidden rounded-karte bg-card text-ink shadow-card",
+        trainer.length > 0 && "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-4 bg-brand-tint p-5 md:p-7">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#9D80E4] text-white">
+            <MessageCircle className="size-[22px]" />
+          </span>
+          <h2 id="mit-wem-titel" className="text-xl font-bold">
+            Mit wem du lernst
+          </h2>
         </div>
-
-        {trainer.length > 0 && (
-          <div className="flex min-w-0 flex-col gap-4 border-t border-line pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-8">
-            <h3 className={KLEIN}>Deine Trainer:innen</h3>
-            <ul className="flex flex-col gap-3">
-              {trainer.map((t) => (
-                <li key={t.personId} className="flex items-center gap-3">
-                  <PersonAvatar name={t.rufname} fotoUrl={t.fotoUrl} className="size-9" fallbackClassName="bg-subtle text-sm" />
-                  <span className="min-w-0 truncate text-[15px] font-semibold">{t.rufname}</span>
-                </li>
-              ))}
-            </ul>
-            {chat && ankuendigung && (
+        <h3 className={cn(KLEIN, "text-ink-muted")}>Deine Gruppe</h3>
+        {mitglieder.length === 0 ? (
+          <p className="text-[15px]">Du bist als Erste:r in {kohortenName}. Die anderen siehst du hier, sobald sie dabei sind.</p>
+        ) : (
+          <>
+            {chat && neu && (
               <ChatOeffnenKnopf
-                wunsch={{ kanal: "ankuendigungen", nachrichtId: ankuendigung.id }}
-                label={`Ankündigung von ${ankuendigungVon}: ${anfang(ankuendigung.text, 160)}. Lesen.`}
-                className={cn("flex min-h-11 w-full items-center gap-2.5 rounded-zeile bg-subtle px-3 py-2 text-left hover:bg-subtle/70", FOKUS)}
+                wunsch={{
+                  kanal: "treffpunkt",
+                  nachrichtId: neu.id,
+                  antworten: true,
+                }}
+                label={`Neu im Chat. ${neu.name ?? "Jemand"}, ${neu.vor}: ${anfang(neu.text, 160)}. Antworten.`}
+                className={cn("flex w-full flex-col gap-2.5 rounded-zeile bg-white p-4 text-left hover:bg-white/80", FOKUS)}
               >
-                <Megaphone className="size-4 shrink-0 text-brand" />
-                <span className="min-w-0 flex-1 truncate text-sm">
-                  <span className="font-semibold">{ankuendigungVon}:</span> {ankuendigung.text}
+                <span className="flex items-center gap-1.5 text-xs font-bold text-brand">
+                  <MessageCircle className="size-4" />
+                  Neu im Chat
                 </span>
-                <span className="shrink-0 text-sm font-semibold text-brand">Lesen</span>
+                <span className="flex items-center gap-2.5">
+                  <PersonAvatar
+                    name={neu.name ?? "?"}
+                    fotoUrl={neu.personId ? (foto.get(neu.personId) ?? null) : null}
+                    className="size-8"
+                    fallbackClassName="bg-brand-tint text-[13px]"
+                  />
+                  <span className="text-[15px] font-semibold">{neu.name ?? "Jemand"}</span>
+                  <span className="text-[13px] text-ink-muted">{neu.vor}</span>
+                </span>
+                <span className="line-clamp-2 text-[15px] break-words">{neu.text}</span>
+                <span className="flex items-center gap-0.5 self-end text-sm font-semibold text-brand">
+                  Antworten
+                  <ChevronRight className="size-4" />
+                </span>
               </ChatOeffnenKnopf>
             )}
-          </div>
+            {schreiben && !neu && (
+              <div className="flex flex-col gap-2.5">
+                <p className="text-[15px]">Etwas unklar? Starte ein Gespräch mit deiner Gruppe.</p>
+                <ChatOeffnenKnopf
+                  wunsch={{ kanal: "treffpunkt", schreiben: true }}
+                  label="Gespräch starten. Öffnet den Chat."
+                  className={cn(
+                    "flex h-[52px] w-full items-center gap-3 rounded-full bg-white pr-1.5 pl-5 text-left hover:bg-white/80",
+                    FOKUS
+                  )}
+                >
+                  <span className="min-w-0 flex-1 truncate text-[15px] text-ink-muted">Schreib deiner Gruppe …</span>
+                  <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+                    <MessageCircle className="size-5" />
+                  </span>
+                </ChatOeffnenKnopf>
+              </div>
+            )}
+            <Gruppe kohortenName={kohortenName} mitglieder={mitglieder} />
+          </>
         )}
       </div>
+
+      {trainer.length > 0 && (
+        <div className="flex min-w-0 flex-col gap-4 border-t border-line p-5 md:border-t-0 md:p-7">
+          <h3 className={KLEIN}>Deine Trainer:innen</h3>
+          <ul className="flex flex-col gap-3">
+            {trainer.map((t) => (
+              <li key={t.personId} className="flex items-center gap-3">
+                <PersonAvatar name={t.rufname} fotoUrl={t.fotoUrl} className="size-10" fallbackClassName="bg-subtle text-sm" />
+                <span className="min-w-0 truncate text-[15px] font-semibold">{t.rufname}</span>
+              </li>
+            ))}
+          </ul>
+          {chat && ankuendigung && (
+            <ChatOeffnenKnopf
+              wunsch={{ kanal: "ankuendigungen", nachrichtId: ankuendigung.id }}
+              label={`Ankündigung von ${ankuendigungVon}: ${anfang(ankuendigung.text, 160)}. Lesen.`}
+              className={cn(
+                "flex min-h-11 w-full items-center gap-2.5 rounded-zeile bg-subtle px-3 py-2 text-left hover:bg-subtle/70",
+                FOKUS
+              )}
+            >
+              <Megaphone className="size-4 shrink-0 text-brand" />
+              <span className="min-w-0 flex-1 truncate text-sm">
+                <span className="font-semibold">{ankuendigungVon}:</span> {ankuendigung.text}
+              </span>
+              <span className="shrink-0 text-sm font-semibold text-brand">Lesen</span>
+            </ChatOeffnenKnopf>
+          )}
+        </div>
+      )}
     </section>
   );
 }
