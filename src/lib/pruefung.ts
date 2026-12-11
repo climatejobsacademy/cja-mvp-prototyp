@@ -61,7 +61,7 @@ const TEXTE: Record<Stufe, { titel: string; text: string }> = {
   },
   fest: {
     titel: "Ergebnis steht fest",
-    text: "Dein Ergebnis steht jetzt fest, aber lernen kannst du weiter, ohne dass es zählt. Deine Trainerin oder dein Trainer sieht das und unterstützt dich.",
+    text: "Dein Ergebnis steht jetzt fest. Weiterüben kannst du trotzdem jederzeit mit den Videos und Übungen. Deine Trainerin oder dein Trainer sieht das und unterstützt dich.",
   },
 };
 

@@ -110,19 +110,28 @@ function TestInhalt({
           richtig={stand.richtig}
           gesamt={stand.gesamt}
           titel="Nicht bestanden"
-          unter={verbraucht ? `Alle ${GEWERTETE_DURCHGAENGE} Versuche genutzt. Üben zählt nicht mehr.` : `Versuch ${stand.versuch} von ${GEWERTETE_DURCHGAENGE}`}
+          unter={verbraucht ? `Alle ${GEWERTETE_DURCHGAENGE} Versuche genutzt` : `Versuch ${stand.versuch} von ${GEWERTETE_DURCHGAENGE}`}
         />
+        {/* Nach drei Versuchen kein Test mehr, auch nicht zur Übung (Produkt-Lead 11.12.2026). */}
+        {verbraucht && (
+          <p className="text-[15px] text-ink">
+            Diese Lektion zählt jetzt nicht für deine Kompetenz. Weiterüben kannst du trotzdem jederzeit, das hilft dir im Unterricht und
+            in der Praxis.
+          </p>
+        )}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          {empfehlung && !verbraucht && (
+          {empfehlung && (
             <EmpfehlungLink lessonId={lessonId} ziel={empfehlung.ziel} href={empfehlung.href} className={PRIMAER}>
               {empfehlung.label}
               <ArrowRight aria-hidden="true" />
             </EmpfehlungLink>
           )}
-          <Link href={testHref} className={empfehlung && !verbraucht ? SEKUNDAER : PRIMAER}>
-            {verbraucht ? "Test nochmal üben" : "Test nochmal starten"}
-            <RotateCcw aria-hidden="true" />
-          </Link>
+          {!verbraucht && (
+            <Link href={testHref} className={empfehlung ? SEKUNDAER : PRIMAER}>
+              Test nochmal starten
+              <RotateCcw aria-hidden="true" />
+            </Link>
+          )}
           {/* Erklärungen erst nach drei gewerteten Versuchen (Entscheidung 08.12.2026). */}
           {verbraucht && (
             <Link href={`${testHref}/antworten`} className={SEKUNDAER}>
@@ -265,8 +274,8 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
                 // Gibt es die Teilschritt-Box darunter, springt der Hauptknopf dorthin statt
                 // auf ein einzelnes Video (Feedback 10.12.2026: wirkte doppelt).
                 empfehlung={
-                  stand?.art === "nicht_bestanden" && daten.teilschritte && daten.teilschritte.ueben.length > 0
-                    ? { label: "Gezielt üben", href: "#teilschritte", ziel: "gezielt_ueben" }
+                  (stand?.art === "nicht_bestanden" || stand?.art === "verbraucht") && daten.teilschritte && daten.teilschritte.ueben.length > 0
+                    ? { label: "Jetzt gezielt üben", href: "#teilschritte", ziel: "gezielt_ueben" }
                     : daten.empfehlung
                 }
               />
@@ -290,10 +299,11 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
           </div>
           {kompetenz && <RingBox k={kompetenz} />}
         </div>
-        {/* Empfehlungen je Teilschritt nach nicht bestandenem Test (Story 09.12.2026, 0089). */}
-        {stand?.art === "nicht_bestanden" && daten.teilschritte && (
+        {/* Empfehlungen je Teilschritt nach jedem nicht bestandenen Versuch (Story 09.12.2026, 0089; auch nach dem dritten seit 11.12.2026). */}
+        {(stand?.art === "nicht_bestanden" || stand?.art === "verbraucht") && daten.teilschritte && (
           <TeilschrittAuswertung
             lessonId={lesson.id}
+            testVorbei={stand.art === "verbraucht"}
             ueben={daten.teilschritte.ueben}
             sitzt={daten.teilschritte.sitzt}
             wissensCheckHref={daten.wissensCheck ? `/content/${lesson.id}/ueben/${daten.uebenAnzahl}` : null}
