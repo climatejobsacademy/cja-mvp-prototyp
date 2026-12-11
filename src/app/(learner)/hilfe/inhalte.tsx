@@ -140,8 +140,8 @@ export const HILFE: HilfeGruppe[] = [
                 <Nr>2</Nr> Ein Klick auf einen Termin öffnet die Lektion.
               </li>
               <li>
-                <Nr>3</Nr> Unter <b>Flexibel</b> stehen Aufgaben ohne feste Uhrzeit: <b>Wissen festigen</b> und{" "}
-                <b>Fachsprache</b>. Die machst du, wann es dir passt.
+                <Nr>3</Nr> Oben unter <b>Flexibel</b> stehen Aufgaben ohne feste Uhrzeit: die <b>Wörter des Tages</b> und{" "}
+                <b>Wissen festigen</b>. Die machst du, wann es dir passt.
               </li>
             </ul>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
