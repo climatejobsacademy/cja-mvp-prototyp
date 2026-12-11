@@ -30,15 +30,17 @@ export type ModulZeitraum = { von: string | null; bis: string | null };
  * - aktuell ist das erste geplante Modul, das noch nicht vorbei ist ("Hier
  *   bist du", auch in einer Pause davor);
  * - geplante Module davor sind abgeschlossen, alle danach kommend;
- * - ungeplante Module (ohne Termine) sind nie abgeschlossen oder aktuell,
- *   sondern kommend -- die Seite zeigt "noch nicht geplant".
+ * - ungeplante Module (ohne Termine) sind nie aktuell; abgeschlossen sind sie,
+ *   sobald ein späteres Modul begonnen hat (manche Module übernehmen andere
+ *   Anbieter, SR-111, Produkt-Lead 11.12.2026), sonst kommend.
  * Sind alle geplanten Module vorbei, gibt es kein aktuelles.
  */
 export function modulStatus(module: ModulZeitraum[], heute: string): ModulStatus[] {
   const aktuell = aktuellerModulIndex(module, heute);
+  const begonnen = module.map((m) => m.von !== null && m.von <= heute);
   return module.map((m, i) => {
     if (i === aktuell) return "aktuell";
-    if (!m.bis) return "kommend";
+    if (!m.bis) return begonnen.slice(i + 1).some(Boolean) ? "abgeschlossen" : "kommend";
     return aktuell === -1 || i < aktuell ? "abgeschlossen" : "kommend";
   });
 }
@@ -79,16 +81,4 @@ export function waehleModul<T extends { id: string; kompetenzIds: Set<string> }>
     if (mitKompetenz) return mitKompetenz;
   }
   return aktuell ?? module[0] ?? null;
-}
-
-/**
- * SR-111: Zeile zu den erledigten Modulen auf der Programmseite, z. B.
- * "Modul I und II" oder "Modul I, II und III". Beginnen nicht alle
- * Überzeilen mit "Modul ", stehen sie vollständig da.
- */
-export function erledigtZeile(ueberzeilen: string[]): string {
-  const alleModul = ueberzeilen.every((u) => u.startsWith("Modul "));
-  const teile = alleModul ? ueberzeilen.map((u) => u.slice("Modul ".length)) : ueberzeilen;
-  const liste = teile.length > 1 ? `${teile.slice(0, -1).join(", ")} und ${teile.at(-1)}` : (teile[0] ?? "");
-  return alleModul && liste ? `Modul ${liste}` : liste;
 }

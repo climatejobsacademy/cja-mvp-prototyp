@@ -95,11 +95,33 @@ export default async function ProgrammPage({
     // ohne eigene Lektion wie Deutsch oder Coaching zählt nicht, Geschäftsführung 2026-10-20).
     const lernTage = planModell(imZeitraum, heute, jetzt).filter(tagZaehlt);
 
-    const kacheln: Kachel[] = [
-      imModul.length > 0 ? { wert: String(imModul.length), label: imModul.length === 1 ? "Kompetenz" : "Kompetenzen" } : null,
-      steps.size > 0 ? { wert: `${stepsErreicht} / ${steps.size}`, label: "Kompetenzschritte erreicht", kurz: "Schritte erreicht" } : null,
-      lernTage.length > 0 ? { wert: `${lernTage.filter(tagErledigt).length} / ${lernTage.length}`, label: "Lerntage erledigt" } : null,
-    ].filter((k): k is Kachel => !!k);
+    const tageErledigt = lernTage.filter(tagErledigt).length;
+    // Balken an den Kennzahlen (SR-111, 11.12.2026), nur wo es einen Anteil gibt.
+    const kacheln = (
+      [
+        imModul.length > 0
+          ? {
+              wert: String(imModul.length),
+              label: imModul.length === 1 ? "Kompetenz" : "Kompetenzen",
+            }
+          : null,
+        steps.size > 0
+          ? {
+              wert: `${stepsErreicht} / ${steps.size}`,
+              label: "Kompetenzschritte erreicht",
+              kurz: "Schritte erreicht",
+              anteil: stepsErreicht / steps.size,
+            }
+          : null,
+        lernTage.length > 0
+          ? {
+              wert: `${tageErledigt} / ${lernTage.length}`,
+              label: "Lerntage erledigt",
+              anteil: tageErledigt / lernTage.length,
+            }
+          : null,
+      ] as (Kachel | null)[]
+    ).filter((k): k is Kachel => !!k);
 
     return {
       id: m.id,
@@ -110,6 +132,7 @@ export default async function ProgrammPage({
       zeitraum: m.von && m.bis ? zeitraumPunkt(m.von, m.bis) : null,
       ziel: m.ueberzeile === "Abschluss",
       kacheln,
+      lerntageAnteil: lernTage.length > 0 ? tageErledigt / lernTage.length : undefined,
       kompetenzenHref: imModul.length > 0 ? `/kompetenzen?modul=${m.id}${nowZusatz}` : null,
       wochen: panelWochen(
         groups.filter((g) => g.modulId === m.id),

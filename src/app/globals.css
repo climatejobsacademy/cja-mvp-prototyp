@@ -28,6 +28,8 @@
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
   --color-brand-tint: var(--brand-tint);
+  --color-lernhilfe-woerter: var(--lernhilfe-woerter);
+  --color-lernhilfe-chat: var(--lernhilfe-chat);
   --color-praxis: var(--praxis);
   --color-praxis-2: var(--praxis-2);
   --color-praxis-tint: var(--praxis-tint);
@@ -143,6 +145,8 @@
   --brand: #6e44d6;            /* Lylac dunkel */
   --brand-2: #8959df;          /* Lylac, AA-Abstufung */
   --brand-tint: #f1ebfc;       /* Lylac hell */
+  --lernhilfe-woerter: #4fa383; /* Knopf „Wörter üben“ der Lernhilfen-Leiste */
+  --lernhilfe-chat: #9d80e4;    /* Chat-Knopf der Lernhilfen-Leiste, auch Symbol bei „Mit wem du lernst“ */
   /* Geschäftsführung 2026-10-12: Praxis überall im Marken-Coral #FFA573 statt Coral
      dunkel (zu massiv). Coral ist eine Hintergrundfarbe: Schrift und Symbole
      darauf in Eco Deep Green (7.0:1), nie Weiß (1.93:1). */

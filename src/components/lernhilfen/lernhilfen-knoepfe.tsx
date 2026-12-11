@@ -62,7 +62,7 @@ export function LernhilfenKnoepfe({
     >
       {sprachtrainerHref && (
         <Link href={sprachtrainerHref} aria-label={sprachtrainerLabel(woerterOffen)} className={cn("rounded-full", FOKUS)}>
-          <span className={cn(KREIS, "bg-[#4FA383]")}>
+          <span className={cn(KREIS, "bg-lernhilfe-woerter")}>
             <Dumbbell className="size-7 md:size-8" strokeWidth={2.2} aria-hidden="true" />
             <Zahl wert={woerterOffen} />
           </span>
@@ -76,7 +76,7 @@ export function LernhilfenKnoepfe({
           aria-label={chatKnopfLabel(stand.hinweis, stand.gesamt)}
           className={cn("rounded-full", FOKUS)}
         >
-          <span className={cn(KREIS, "bg-[#9D80E4]")}>
+          <span className={cn(KREIS, "bg-lernhilfe-chat")}>
             <MessageCircle className="size-7 md:size-[30px]" aria-hidden="true" />
             <Zahl wert={stand.gesamt} />
           </span>

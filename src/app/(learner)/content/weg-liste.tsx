@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, ChevronUp, GraduationCap } from "lucide-react";
 
-import { erledigtZeile, type ModulStatus } from "@/lib/programm";
+import type { ModulStatus } from "@/lib/programm";
 import type { PanelWoche } from "@/lib/programm-inhalte";
 import { cn } from "@/lib/utils";
 
@@ -12,15 +12,24 @@ import { HierChip } from "./hier-chip";
 import { InhaltePanel } from "./inhalte-panel";
 
 // Programmseite (SR-111, löst den waagrechten Modulpfad und die Tracking-Karte
-// ab): "Dein Weg" als senkrechte Liste. Links je ein Marker, verbunden durch
-// eine Linie; erledigte Module zu einer Zeile zusammengefasst. Genau ein
-// Modul ist aufgeklappt (beim Öffnen das aktuelle) und zeigt seine
-// Kennzahlen, "Kompetenzen im Modul" und "Inhalte ansehen" (Seitenpanel).
+// ab): oben "x von y Modulen erledigt" mit Balken, darunter "Dein Weg" als
+// senkrechte Liste. Links je ein Marker, verbunden durch eine Linie; alle
+// Module stehen einzeln da, auch die erledigten (Produkt-Lead 11.12.2026:
+// Zusammenfassen schluckt das Gefühl, voranzukommen). Genau ein Modul ist
+// aufgeklappt (beim Öffnen das aktuelle) und zeigt seine Kennzahlen mit
+// Balken, "Inhalte ansehen" (Hauptknopf, Seitenpanel) und "Kompetenzen im Modul".
 // Die Daten aller Module kommen beim Laden mit, darum klappt ein anderes
 // Modul ohne Neuladen auf (Entscheidung Produkt-Lead 07.12.2026, Variante A).
 // ?modul=… in der Adresse merkt sich das offene Modul, &inhalte=1 das Panel.
 
-export type Kachel = { wert: string; label: string; /** mobil, wenn label zu lang ist */ kurz?: string };
+export type Kachel = {
+  wert: string;
+  label: string;
+  /** mobil, wenn label zu lang ist */
+  kurz?: string;
+  /** 0–1 für den Balken unter der Zahl; ohne Anteil kein Balken */
+  anteil?: number;
+};
 
 export type WegModul = {
   id: string;
@@ -36,6 +45,8 @@ export type WegModul = {
   kacheln: Kachel[];
   kompetenzenHref: string | null;
   wochen: PanelWoche[];
+  /** Erledigte Lerntage / geplante Lerntage, für den Fortschrittsbalken oben */
+  lerntageAnteil?: number;
 };
 
 const STATUS_TEXT: Record<ModulStatus, string> = {
@@ -103,17 +114,13 @@ function Zeile({
   );
 }
 
-const SPALTEN: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
-
 function Kennzahlen({ kacheln }: { kacheln: Kachel[] }) {
   if (kacheln.length === 0) return null;
   return (
-    <dl className={cn("grid flex-1 divide-x divide-line", SPALTEN[kacheln.length])}>
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-2">
       {kacheln.map((k) => (
-        // Zahl oben auf einer Linie, Beschriftung darunter von oben (nicht von unten) --
-        // sonst rutscht die Zahl hoch, wenn eine Beschriftung umbricht (09.12.2026).
-        <div key={k.label} className="flex min-w-0 flex-col items-center justify-start gap-1 px-2 text-center sm:px-5">
-          <dt className="text-[12px] leading-tight text-balance text-ink-subtle break-words sm:text-[13px] sm:leading-snug">
+        <div key={k.label} className="flex min-w-0 flex-col gap-2 rounded-xl bg-background p-3 sm:px-4">
+          <dt className="text-[13px] leading-snug text-ink-muted hyphens-auto break-words">
             {k.kurz ? (
               <>
                 <span className="sm:hidden">{k.kurz}</span>
@@ -123,10 +130,43 @@ function Kennzahlen({ kacheln }: { kacheln: Kachel[] }) {
               k.label
             )}
           </dt>
-          <dd className="order-first font-heading text-[26px] leading-[1.1] whitespace-nowrap tabular-nums sm:text-[34px]">{k.wert}</dd>
+          <dd className="order-first font-heading text-[26px] leading-none whitespace-nowrap tabular-nums sm:text-[30px]">{k.wert}</dd>
+          {k.anteil !== undefined && (
+            // Fortschritt immer in Eco Deep Green, nie Lila (Regel „Fortschritt neutral“); Zahl steht als Text daneben.
+            <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-progress-track">
+              <span className="block h-full rounded-full bg-progress" style={{ width: `${Math.round(k.anteil * 100)}%` }} />
+            </span>
+          )}
         </div>
       ))}
     </dl>
+  );
+}
+
+/** SR-111: "x von y Modulen erledigt", ein Abschnitt je Modul (ohne Abschluss), das aktuelle anteilig. */
+function Fortschritt({ module }: { module: WegModul[] }) {
+  const nurModule = module.filter((m) => !m.ziel);
+  if (nurModule.length === 0) return null;
+  const erledigt = nurModule.filter((m) => m.status === "abgeschlossen").length;
+  return (
+    <div className="flex flex-col gap-3 rounded-karte bg-card px-5 py-4 shadow-card md:px-7 md:py-5">
+      <p className="text-[17px] font-bold">
+        {erledigt} von {nurModule.length} {nurModule.length === 1 ? "Modul" : "Modulen"} erledigt
+      </p>
+      <div aria-hidden="true" className="flex gap-1.5">
+        {nurModule.map((m) => (
+          <span key={m.id} className="h-2.5 flex-1 overflow-hidden rounded-full bg-progress-track">
+            <span
+              className="block h-full rounded-full bg-progress"
+              style={{
+                width:
+                  m.status === "abgeschlossen" ? "100%" : m.status === "aktuell" ? `${Math.round((m.lerntageAnteil ?? 0) * 100)}%` : "0%",
+              }}
+            />
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -143,11 +183,6 @@ export function WegListe({
 }) {
   const [offenId, setOffenId] = useState(startId);
   const [panelOffen, setPanelOffen] = useState(inhalteOffen && startId !== null);
-  // Erledigte Module am Anfang des Wegs werden zu einer Zeile zusammengefasst.
-  const ersterOffener = module.findIndex((m) => m.status !== "abgeschlossen");
-  const erledigte = module.slice(0, ersterOffener === -1 ? module.length : ersterOffener);
-  const rest = module.slice(erledigte.length);
-  const [erledigteSichtbar, setErledigteSichtbar] = useState(erledigte.some((m) => m.id === startId));
 
   // Nach einem Klick: Fokus auf den Knopf desselben Moduls (er wird beim
   // Auf- bzw. Zuklappen neu gezeichnet) und zum geöffneten Modul scrollen.
@@ -161,7 +196,10 @@ export function WegListe({
     knoepfe.current.get(id)?.focus({ preventScroll: true });
     if (offenId === id) {
       const ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document.getElementById(`weg-${id}`)?.scrollIntoView({ block: "start", behavior: ruhig ? "auto" : "smooth" });
+      document.getElementById(`weg-${id}`)?.scrollIntoView({
+        block: "start",
+        behavior: ruhig ? "auto" : "smooth",
+      });
     }
   }, [offenId]);
 
@@ -203,26 +241,27 @@ export function WegListe({
                   aria-expanded="true"
                   aria-controls={inhaltId}
                   onClick={() => umschalten(m.id)}
-                  className="flex w-full items-center gap-3 bg-anchor-brand px-5 py-4 text-left text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset md:px-7"
+                  className="flex w-full items-center gap-3 px-5 pt-4 pb-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset md:px-7 md:pt-5"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.08em] text-white/85 uppercase">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.08em] text-ink-subtle uppercase">
                       <span>
                         {m.ueberzeile} · <span className="tracking-normal normal-case tabular-nums">{zeitraum}</span>
+                        {m.status === "abgeschlossen" && <span className="tracking-normal normal-case"> · Erledigt</span>}
                       </span>
                       {aktuell && <HierChip />}
                     </span>
                     <span className="text-[20px] leading-tight font-bold hyphens-auto break-words md:text-[22px]">
                       {m.name}
-                      {!aktuell && statusText}
+                      {m.status === "kommend" && statusText}
                     </span>
                   </span>
-                  <ChevronUp className="size-5 shrink-0" aria-hidden="true" />
+                  <ChevronUp className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
                 </button>
               </h3>
               <div
                 id={inhaltId}
-                className="flex flex-col gap-5 p-5 duration-300 animate-in fade-in-0 slide-in-from-top-2 motion-reduce:animate-none md:flex-row md:items-center md:gap-8 md:p-7"
+                className="flex flex-col gap-5 px-5 pt-3 pb-5 duration-300 animate-in fade-in-0 slide-in-from-top-2 motion-reduce:animate-none md:px-7 md:pb-7"
               >
                 <Kennzahlen kacheln={m.kacheln} />
                 {/* Leeres Modul: beide Knöpfe fallen weg, wie die Kennzahlen (Produkt-Lead 10.12.2026). */}
@@ -230,31 +269,32 @@ export function WegListe({
                   <p className="text-[15px] text-ink-muted">Inhalte und Kompetenzen folgen.</p>
                 )}
                 {(m.kompetenzenHref || m.wochen.length > 0) && (
-                  <div className="flex flex-col gap-3 md:ml-auto md:shrink-0 md:flex-row">
-                    {m.kompetenzenHref && (
-                      <Link
-                        href={m.kompetenzenHref}
-                        className={cn(
-                          "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand/90",
-                          FOKUS
-                        )}
-                      >
-                        Kompetenzen im Modul
-                        <ArrowRight className="size-4" aria-hidden="true" />
-                      </Link>
-                    )}
+                  // Reihenfolge nach Gewicht (SR-111, 11.12.2026): Inhalte ist der Hauptknopf.
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                     {m.wochen.length > 0 && (
                       <button
                         ref={inhalteKnopf}
                         type="button"
                         onClick={() => panelSetzen(true)}
                         className={cn(
-                          "inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-white px-5 text-[15px] font-semibold text-ink hover:bg-subtle",
+                          "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-6 text-base font-bold text-white hover:bg-brand/90",
                           FOKUS
                         )}
                       >
                         Inhalte ansehen
+                        <ArrowRight className="size-4" aria-hidden="true" />
                       </button>
+                    )}
+                    {m.kompetenzenHref && (
+                      <Link
+                        href={m.kompetenzenHref}
+                        className={cn(
+                          "inline-flex min-h-12 items-center justify-center rounded-full border border-border bg-white px-5 text-[15px] font-semibold text-ink hover:bg-subtle",
+                          FOKUS
+                        )}
+                      >
+                        Kompetenzen im Modul
+                      </Link>
                     )}
                   </div>
                 )}
@@ -286,7 +326,14 @@ export function WegListe({
                     {m.status === "kommend" && statusText}
                   </span>
                 </span>
-                <span className="hidden text-[13px] whitespace-nowrap text-ink-subtle tabular-nums md:block">{zeitraum}</span>
+                {m.status === "abgeschlossen" ? (
+                  <span className="hidden items-center gap-1 text-[13px] font-bold whitespace-nowrap md:flex">
+                    <Check className="size-4" strokeWidth={3} aria-hidden="true" />
+                    Erledigt
+                  </span>
+                ) : (
+                  <span className="hidden text-[13px] whitespace-nowrap text-ink-subtle tabular-nums md:block">{zeitraum}</span>
+                )}
                 <ChevronDown className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
               </button>
             </h3>
@@ -298,45 +345,11 @@ export function WegListe({
 
   return (
     <section aria-labelledby="dein-weg" className="flex flex-col gap-4 text-ink">
+      <Fortschritt module={module} />
       <h2 id="dein-weg" className="text-xl font-bold">
         Dein Weg
       </h2>
-      <ol className="flex flex-col">
-        {erledigte.length > 0 && (
-          <Zeile
-            marker={<Marker m={{ status: "abgeschlossen", nummer: 0, ziel: false }} />}
-            linieDunkel
-            letzte={rest.length === 0 && !erledigteSichtbar}
-          >
-            <button
-              type="button"
-              aria-expanded={erledigteSichtbar}
-              onClick={() => setErledigteSichtbar((s) => !s)}
-              className={cn(
-                "flex min-h-[60px] w-full items-center gap-3 rounded-zeile border-2 border-dashed border-progress-track px-4 py-2.5 text-left hover:bg-subtle md:min-h-16 md:px-5",
-                FOKUS
-              )}
-            >
-              <span className="min-w-0 flex-1 text-[15px]">
-                <span className="font-bold">
-                  {erledigte.length} {erledigte.length === 1 ? "Modul" : "Module"} erledigt
-                </span>
-                {" · "}
-                {erledigtZeile(erledigte.map((m) => m.ueberzeile))}
-              </span>
-              <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
-                {erledigteSichtbar ? "Ausblenden" : "Anzeigen"}
-                <ChevronDown
-                  className={cn("size-4 transition-transform motion-reduce:transition-none", erledigteSichtbar && "rotate-180")}
-                  aria-hidden="true"
-                />
-              </span>
-            </button>
-          </Zeile>
-        )}
-        {erledigteSichtbar && erledigte.map((m, i) => modulZeile(m, rest.length === 0 && i === erledigte.length - 1))}
-        {rest.map((m, i) => modulZeile(m, i === rest.length - 1))}
-      </ol>
+      <ol className="flex flex-col">{module.map((m, i) => modulZeile(m, i === module.length - 1))}</ol>
 
       {offenesModul && (
         <InhaltePanel
