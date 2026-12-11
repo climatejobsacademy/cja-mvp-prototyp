@@ -155,7 +155,7 @@ function DatumsKreis({ datum, heute, klein = false }: { datum: string; heute: bo
   );
 }
 
-/** Brief 2.4: Tageskopf, Zeitraster und darunter die Zeile "Flexibel" über Mo–Fr -- ohne Rahmen (Punkt 2). */
+/** Brief 2.4: Tageskopf, darunter „Flexibel“ (seit 11.12.2026 oben), dann das Zeitraster über Mo–Fr -- ohne Rahmen (Punkt 2). */
 export function WochenAnsicht({
   tage,
   haupt,
@@ -172,9 +172,7 @@ export function WochenAnsicht({
   const bloecke = tage.flatMap((t) => t.bloecke);
   const bereich = stundenBereich(bloecke);
   const { von } = bereich;
-  // Wunsch Geschäftsführung 2026-10-11: unter dem letzten Termin nur eine halbe Stunde
-  // Luft, damit "Flexibel" näher am Kalender steht.
-  const bis = bloecke.length > 0 ? bereich.bis - 0.5 : bereich.bis;
+  const { bis } = bereich;
   const raster = "grid grid-cols-[64px_repeat(5,minmax(0,1fr))]";
   const heute = (t: TagModell) => t.heute && "bg-heute-flaeche";
   const kuerzester = Math.min(bis - von, ...bloecke.map((b) => stunden(b.ende) - stunden(b.start)).filter((d) => d > 0));
@@ -203,16 +201,20 @@ export function WochenAnsicht({
         ))}
       </div>
 
-      {/* Warm-up (SR-84, ergänzt 27.11.2026): Fachsprache zu Beginn des Tages, über dem Raster. */}
-      {tage.some((t) => t.fachsprache.length > 0) && (
+      {/* Flexibel oben (Produkt-Lead 11.12.2026, wie Home): zuerst die Wörter des Tages,
+          darunter das Selbstlernen; die eigene Zeile „Start“ entfällt. Leer: ausgeblendet. */}
+      {tage.some((t) => t.fachsprache.length > 0 || t.chips.length > 0) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            Start
+            Flexibel
           </div>
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
               {t.fachsprache.map((e) => (
                 <FachspracheChip key={e.einheitId} eintrag={e} mitTitel={t.fachsprache.length > 1} />
+              ))}
+              {t.chips.map((c) => (
+                <FlexChip key={c.id} chip={c} />
               ))}
             </div>
           ))}
@@ -242,19 +244,6 @@ export function WochenAnsicht({
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
         {tage.map((t) => (
           <TagSpalte key={t.datum} tag={t} von={von} bis={bis} hoehe={hoehe} gross={false} jetzt={jetzt} simuliert={simuliert} heuteToenen />
-        ))}
-      </div>
-      {/* Geschäftsführung 2026-10-11: Selbstlernen unter dem Kalender -- der Unterricht steht im Vordergrund. */}
-      <div className={raster}>
-        <div className="pt-4 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-          Flexibel
-        </div>
-        {tage.map((t) => (
-          <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-2 pb-1.5", heute(t))}>
-            {t.chips.map((c) => (
-              <FlexChip key={c.id} chip={c} />
-            ))}
-          </div>
         ))}
       </div>
 
@@ -321,7 +310,7 @@ export function TagesListe({
   );
 }
 
-/** Ein Tag: Zeitraster, darunter die Flexibel-Leisten (Punkt 9; unten seit 2026-10-11), ohne Rahmen. */
+/** Ein Tag: oben die Flexibel-Leisten (Wörter des Tages, dann Selbstlernen; seit 11.12.2026), dann das Zeitraster, ohne Rahmen. */
 export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; jetzt: string; simuliert: boolean; mobil: boolean }) {
   const bereich = stundenBereich(tag.bloecke);
   const { von, bis } = mobil ? bereich : { von: Math.min(7, bereich.von), bis: Math.max(19, bereich.bis) };
@@ -329,15 +318,17 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
   const hoehe = mobil ? mobilHoehe(von, bis) : tagesHoehe(von, bis);
   return (
     <div className="flex flex-col gap-3 text-ink">
-      {/* Warm-up (SR-84, ergänzt 27.11.2026): erste Zeile des Tages. */}
-      {tag.fachsprache.length > 0 && (
+      {(tag.fachsprache.length > 0 || tag.chips.length > 0) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            Start
+            {mobil ? "Flex" : "Flexibel"}
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             {tag.fachsprache.map((e) => (
               <FachspracheLeiste key={e.einheitId} eintrag={e} gross={!mobil} mitTitel={tag.fachsprache.length > 1} />
+            ))}
+            {tag.chips.map((c) => (
+              <FlexLeiste key={c.id} chip={c} gross={!mobil} />
             ))}
           </div>
         </div>
@@ -361,18 +352,6 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
         <TagSpalte tag={tag} von={von} bis={bis} hoehe={hoehe} gross={!mobil} jetzt={jetzt} simuliert={simuliert} />
       </div>
-      {tag.chips.length > 0 && (
-        <div className={raster}>
-          <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            {mobil ? "Flex" : "Flexibel"}
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            {tag.chips.map((c) => (
-              <FlexLeiste key={c.id} chip={c} gross={!mobil} />
-            ))}
-          </div>
-        </div>
-      )}
       {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && tag.sonder.length === 0 && (
         <p className="text-center text-sm text-ink-muted">An diesem Tag ist nichts geplant.</p>
       )}
