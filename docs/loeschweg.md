@@ -76,7 +76,7 @@ Ablauf für den Pilot nach den Entscheidungen der Geschäftsführung vom 18.10.2
 | `pruefung_durchgang`, `pruefung_durchgang_frage`, `pruefung_antwort` | Durchgänge und Antworten der Prüfungsfragen (SR-100, SR-105) | werden gelöscht (`cascade`, `0077`) | — |
 | `uebung_versuch`, `uebung_loesung_gezeigt` | Versuche und gezeigte Lösungen in Übungen (SR-114, SR-115) | werden gelöscht (`cascade`, `0083`) | — |
 | `material_geoeffnet` | geöffnete Materialien und Videos im Lektionslayout | wird gelöscht (`cascade`, `0085`) | — |
-| `lern_ereignis` | Sprachtrainer geöffnet, Empfehlung geklickt (Evaluation, ohne Inhalte) | wird gelöscht (`cascade`, `0090`) | — |
+| `lern_ereignis` | Sprachtrainer geöffnet, Empfehlung geklickt (Evaluation, ohne Inhalte) | wird gelöscht (`cascade`, `0090`, `0091`) | — |
 | Storage `praxis-dateien` | Dateien im Praxisflow, Ordner `<person_id>/` | bleibt liegen (Storage kaskadiert nicht, `0059`) | Schritt 6, von Hand |
 
 Nicht personenbezogen: Buckets `scorm-packages`, `lesson-resources`, `fachsprache-bilder`, `uebung-bilder` und das Organisationslogo (`0016`, `0023`, `0051`, `0083`, `0025`). Die Prüf-Spalten in `fachsprache_einheit` (`restrict`) sind mit `0053` entfernt.

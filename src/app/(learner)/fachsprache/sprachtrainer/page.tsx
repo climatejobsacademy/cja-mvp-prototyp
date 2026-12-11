@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Printer } from "lucide-react";
 
 import { SprachtrainerGeoeffnet } from "@/components/lern-ereignis/lern-ereignis";
-import { gemischt, reiterHref, sprachtrainerHref, woerterText, type Reiter } from "@/lib/sprachtrainer";
+import { gemischt, type Reiter, REITER_INHALT_ID, reiterHref, reiterTabId, sprachtrainerHref, woerterText } from "@/lib/sprachtrainer";
 
 import { ladeSprachtrainer, type SprachtrainerParameter } from "./laden";
-import { REITER_INHALT_ID, ReiterLeiste, reiterTabId } from "./reiter-leiste";
+import { ReiterLeiste } from "./reiter-leiste";
 import { TrainerKarten } from "./trainer-karten";
 
 /**
@@ -29,7 +29,9 @@ export default async function SprachtrainerSeite({ searchParams }: { searchParam
   const daten = await ladeSprachtrainer(await searchParams, true);
   if (!daten) notFound();
   const { modul, reiter, filter, auswahl, alle } = daten;
-  const listeHref = reiter ? reiterHref(modul.id, reiter, "liste") : sprachtrainerHref(modul.id, filter, "liste");
+  const listeHref = reiter
+    ? reiterHref(modul.id, reiter, "liste", daten.nowZusatz)
+    : sprachtrainerHref(modul.id, filter, "liste", daten.nowZusatz);
 
   return (
     <article className="flex flex-col gap-6 text-ink">
@@ -47,7 +49,7 @@ export default async function SprachtrainerSeite({ searchParams }: { searchParam
       </header>
 
       <SprachtrainerGeoeffnet modulId={modul.id} ziel={reiter ?? "auswahl"} />
-      <ReiterLeiste modulId={modul.id} reiter={reiter} />
+      <ReiterLeiste modulId={modul.id} reiter={reiter} nowZusatz={daten.nowZusatz} />
 
       <div
         id={REITER_INHALT_ID}

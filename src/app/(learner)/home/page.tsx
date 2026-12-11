@@ -39,6 +39,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
   const jetzt = simuliert ?? jetztInBerlin();
   const heute = simuliert ? simuliert.slice(0, 10) : heuteInBerlin();
+  const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
 
   const [tag, naechster, modul, alleKompetenzen, nachholen, trainer] = await Promise.all([
     getTagesAgendaHeute(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
@@ -199,7 +200,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         abends={abends}
         heuteNoch={heuteNoch(jetzt, heuteAktiv, fokusId(zustand))}
         // SR-109: „Wörter von heute“ unter „Ohne feste Zeit“; „Üben“ öffnet den Reiter „Heute“.
-        woerter={mitReiterHeute(fachsprache, tag.datum, modul?.id ?? null).get(tag.datum) ?? []}
+        woerter={mitReiterHeute(fachsprache, tag.datum, modul?.id ?? null, nowZusatz).get(tag.datum) ?? []}
       />
       {modul && <ModulFortschritt modul={modul} kompetenzen={ringe} />}
     </div>
