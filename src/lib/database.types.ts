@@ -998,7 +998,7 @@ export type Database = {
         >,
         Partial<LessonResourceRow>
       >;
-      // Evaluation Modul IV (0090): Sprachtrainer geöffnet, Empfehlung geklickt; Schreiben nur über fn_lern_ereignis_melden.
+      // Evaluation Modul IV (0090, 0091): Sprachtrainer geöffnet, Empfehlung geklickt; Schreiben nur über fn_lern_ereignis_melden.
       lern_ereignis: Table<
         {
           id: string;
@@ -1008,7 +1008,7 @@ export type Database = {
           learner_id: string;
           art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt";
           lesson_id: string | null;
-          module_id: string | null;
+          modul_id: string | null;
           ziel: string;
         },
         Record<string, never>,

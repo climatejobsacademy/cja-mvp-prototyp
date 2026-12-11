@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
 
-import { REITER, REITER_NAME, reiterHref, type Reiter } from "@/lib/sprachtrainer";
+import { REITER, REITER_INHALT_ID, REITER_NAME, reiterHref, reiterTabId, type Reiter } from "@/lib/sprachtrainer";
 import { cn } from "@/lib/utils";
 
 // Reiter des Sprachtrainers (SR-110): „Heute“, „Diese Woche“, „Modul“ als
@@ -12,13 +12,17 @@ import { cn } from "@/lib/utils";
 // Tastatur: Tab springt in die Leiste auf den gewählten Reiter, Pfeiltasten,
 // Pos1 und Ende wechseln den Fokus, Enter oder Leertaste öffnet. Nicht im Druck.
 
-export const REITER_INHALT_ID = "sprachtrainer-reiter-inhalt";
-
-export function reiterTabId(reiter: Reiter): string {
-  return `sprachtrainer-reiter-${reiter}`;
-}
-
-export function ReiterLeiste({ modulId, reiter, ansicht }: { modulId: string; reiter: Reiter | null; ansicht?: "liste" }) {
+export function ReiterLeiste({
+  modulId,
+  reiter,
+  ansicht,
+  nowZusatz = "",
+}: {
+  modulId: string;
+  reiter: Reiter | null;
+  ansicht?: "liste";
+  nowZusatz?: string;
+}) {
   const refs = useRef<(HTMLAnchorElement | null)[]>([]);
   const fokusbar = reiter ? REITER.indexOf(reiter) : 0;
 
@@ -53,7 +57,7 @@ export function ReiterLeiste({ modulId, reiter, ansicht }: { modulId: string; re
             aria-selected={aktiv}
             aria-controls={REITER_INHALT_ID}
             tabIndex={i === fokusbar ? 0 : -1}
-            href={reiterHref(modulId, r, ansicht)}
+            href={reiterHref(modulId, r, ansicht, nowZusatz)}
             onKeyDown={(e) => taste(e, i)}
             className={cn(
               "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",

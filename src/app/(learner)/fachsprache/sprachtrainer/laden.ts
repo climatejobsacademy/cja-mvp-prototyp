@@ -5,7 +5,7 @@ import { getModulIdFuerWarmup, getSprachtrainerWoerter } from "@/lib/queries/spr
 import { getStundenplanDerPerson } from "@/lib/queries/stundenplan";
 import { fachspracheEinheitAn } from "@/lib/schalter";
 import { auswahlAus, filterOptionen, gefiltert, type Reiter, type TrainerFilter, type TrainerVokabel } from "@/lib/sprachtrainer";
-import { zeitraumText } from "@/lib/stundenplan";
+import { parseNowParameter, zeitraumText } from "@/lib/stundenplan";
 
 // Gemeinsames Laden für Sprachtrainer und Druckliste (SR-101, Reiter SR-110):
 // Modul aus `modul`, sonst aus `warmup` (Einstieg am Ende des Warm-ups), sonst
@@ -19,6 +19,8 @@ export type SprachtrainerParameter = {
   reiter?: string | string[];
   woche?: string | string[];
   tag?: string | string[];
+  /** Simuliertes „jetzt“ zum Testen wie auf Home (?now=2027-01-04T08:00), nie auf Production */
+  now?: string | string[];
 };
 
 export type SprachtrainerDaten = {
@@ -34,13 +36,18 @@ export type SprachtrainerDaten = {
   filterText: string | null;
   /** Warm-ups von heute, nur im Reiter „Heute“; nach der letzten Karte erledigt */
   heuteWarmups: string[];
+  /** "&now=…", wenn ein simuliertes Datum aktiv ist; sonst "" (für Reiter- und Listen-Links) */
+  nowZusatz: string;
 };
 
 /** null = 404 (Schalter aus, kein Modul). */
 export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: boolean): Promise<SprachtrainerDaten | null> {
   if (!fachspracheEinheitAn()) return null;
   const learner = await requireCurrentLearner();
-  const heute = heuteInBerlin();
+  const now = typeof p.now === "string" ? p.now : undefined;
+  const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
+  const heute = simuliert ? simuliert.slice(0, 10) : heuteInBerlin();
+  const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
   const modulListe = await getModuleDerKohorte(learner.programmeId, learner.cohortId, heute);
 
   const ausWarmup = !p.modul && p.warmup ? await getModulIdFuerWarmup(p.warmup) : null;
@@ -67,5 +74,6 @@ export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: b
     auswahl: gefiltert(alle, filter),
     filterText: filter.art === "woche" ? wocheLabel(filter.montag) : filter.art === "tag" ? datumKurz(filter.datum) : null,
     heuteWarmups: reiter === "heute" ? heuteWarmups : [],
+    nowZusatz,
   };
 }

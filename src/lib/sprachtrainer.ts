@@ -152,11 +152,11 @@ export function filterAus(tag: string | string[] | undefined, woche: string | st
 }
 
 /** Adresse der Seite (`ansicht: "liste"` = Druckliste) für Modul und Filter. */
-export function sprachtrainerHref(modulId: string, filter: TrainerFilter = { art: "alle" }, ansicht?: "liste"): string {
+export function sprachtrainerHref(modulId: string, filter: TrainerFilter = { art: "alle" }, ansicht?: "liste", zusatz = ""): string {
   const teile = [`modul=${encodeURIComponent(modulId)}`];
   if (filter.art === "woche") teile.push(`woche=${filter.montag}`);
   if (filter.art === "tag") teile.push(`tag=${filter.datum}`);
-  return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?${teile.join("&")}`;
+  return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?${teile.join("&")}${zusatz}`;
 }
 
 /** "1 Wort", "12 Wörter". */
@@ -169,6 +169,14 @@ export function woerterText(anzahl: number): string {
 export const REITER = ["heute", "woche", "modul"] as const;
 export type Reiter = (typeof REITER)[number];
 export const REITER_NAME: Record<Reiter, string> = { heute: "Heute", woche: "Diese Woche", modul: "Modul" };
+
+/** Ids für Reiter-Leiste und Inhalt (aria-controls/-labelledby). Hier statt in der
+ * Client-Komponente, weil die Server-Seiten sie ebenfalls aufrufen. */
+export const REITER_INHALT_ID = "sprachtrainer-reiter-inhalt";
+
+export function reiterTabId(reiter: Reiter): string {
+  return `sprachtrainer-reiter-${reiter}`;
+}
 
 /** Reiter aus dem Parameter `reiter`; unbekannt oder fehlend: null. */
 export function reiterAus(wert: string | string[] | undefined): Reiter | null {
@@ -213,8 +221,9 @@ export function auswahlAus(
 }
 
 /** Adresse eines Reiters (`ansicht: "liste"` = Druckliste). */
-export function reiterHref(modulId: string, reiter: Reiter, ansicht?: "liste"): string {
-  return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?modul=${encodeURIComponent(modulId)}&reiter=${reiter}`;
+/** `zusatz`: weitere Query-Parameter, z. B. "&now=…" zum Testen (nicht auf Production). */
+export function reiterHref(modulId: string, reiter: Reiter, ansicht?: "liste", zusatz = ""): string {
+  return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?modul=${encodeURIComponent(modulId)}&reiter=${reiter}${zusatz}`;
 }
 
 // ---------- Einstiege „Wörter von heute“ (SR-109) ----------
@@ -224,15 +233,20 @@ type Einstieg = { art: "einheit" | "warmup"; href: string; karten: number | null
 /**
  * Warm-ups von `heute` führen auf den Reiter „Heute“ des Moduls; Warm-ups
  * anderer Tage (dort zeigt „Heute“ andere Wörter) und Einheiten alter Form
- * behalten ihren Link. Ohne Modul bleibt alles, wie es ist.
+ * behalten ihren Link. Ohne Modul bleibt alles, wie es ist. `zusatz` wie bei reiterHref.
  */
-export function mitReiterHeute<T extends Einstieg>(einstiege: Map<string, T[]>, heute: string, modulId: string | null): Map<string, T[]> {
+export function mitReiterHeute<T extends Einstieg>(
+  einstiege: Map<string, T[]>,
+  heute: string,
+  modulId: string | null,
+  zusatz = ""
+): Map<string, T[]> {
   const heutige = einstiege.get(heute);
   if (!modulId || !heutige) return einstiege;
   const neu = new Map(einstiege);
   neu.set(
     heute,
-    heutige.map((e) => (e.art === "warmup" ? { ...e, href: reiterHref(modulId, "heute") } : e))
+    heutige.map((e) => (e.art === "warmup" ? { ...e, href: reiterHref(modulId, "heute", undefined, zusatz) } : e))
   );
   return neu;
 }

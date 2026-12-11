@@ -182,6 +182,11 @@ test("SR-109 Wörter von heute: heutige Warm-ups führen auf den Reiter Heute, a
   assert.equal(neu.get("2027-01-06")![0].href, "/w/2");
   assert.equal(einstiege.get("2027-01-05")![0].href, "/w/1");
   assert.equal(mitReiterHeute(einstiege, "2027-01-05", null), einstiege);
+  // Simuliertes Datum zum Testen bleibt im Link erhalten.
+  assert.equal(
+    mitReiterHeute(einstiege, "2027-01-05", "m1", "&now=2027-01-05T08%3A00").get("2027-01-05")![0].href,
+    "/fachsprache/sprachtrainer?modul=m1&reiter=heute&now=2027-01-05T08%3A00"
+  );
 
   const zusammen = woerterVonHeute([e("warmup", "/a", 8, true), e("warmup", "/a", 4, false), e("einheit", "/e")]);
   assert.deepEqual(zusammen.warmup, { woerter: 12, erledigt: false, href: "/a" });

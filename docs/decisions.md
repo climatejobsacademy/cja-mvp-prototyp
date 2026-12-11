@@ -814,7 +814,8 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Umsetzung:** Eigene Tabelle `lern_ereignis` statt `praxis_ereignis`, damit Zweck und Löschung getrennt bleiben. Nur Ziel-Kennungen, keine Inhalte oder Titel. Ohne Einschreibung nichts; gleiches Ereignis innerhalb von 3 Sekunden nur einmal. Nur AfCJ admin liest, Auswertung nur aggregiert.
 - **Folgen:** Kein Analyse-Tool, keine Cookies, daher kein Banner. Absatz in der Datenschutzerklärung (Technische Protokolle, Speicherdauer), Verzeichnis 3d, Löschweg. Löschfrist wie die Praxisflow-Ereignisse. Kosten vernachlässigbar. Rechtlich nicht geprüft.
 - **Status:** gültig
-- **Belegt:** `supabase/migrations/0090_lern_ereignis.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/lern-ereignis/lern-ereignis.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
+- **Korrektur 11.12.2026 (0091):** „Sprachtrainer geöffnet“ wurde nicht gespeichert, weil 0090 eine Woche (`module`) statt eines Moduls (`modul`) erwartete. Die Spalte heißt jetzt `modul_id` und verweist auf `modul`; die Funktion sucht die Einschreibung über das Programm des Moduls. Es gingen keine Daten verloren (noch nicht auf Production).
+- **Belegt:** `supabase/migrations/0090_lern_ereignis.sql`, `supabase/migrations/0091_lern_ereignis_modul.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/lern-ereignis/lern-ereignis.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
 
 ## Offene technische Schulden
 

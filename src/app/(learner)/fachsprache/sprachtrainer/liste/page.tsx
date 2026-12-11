@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { DruckenKnopf } from "@/components/fachsprache/drucken-knopf";
-import { druckListe, reiterHref, sprachtrainerHref, woerterText } from "@/lib/sprachtrainer";
+import { druckListe, REITER_INHALT_ID, reiterHref, reiterTabId, sprachtrainerHref, woerterText } from "@/lib/sprachtrainer";
 
 import { SprachtrainerGeoeffnet } from "@/components/lern-ereignis/lern-ereignis";
 
 import { ladeSprachtrainer, type SprachtrainerParameter } from "../laden";
-import { REITER_INHALT_ID, ReiterLeiste, reiterTabId } from "../reiter-leiste";
+import { ReiterLeiste } from "../reiter-leiste";
 
 /**
  * Druckliste des Sprachtrainers (SR-101, als Tabelle SR-110): die Wörter des
@@ -29,7 +29,11 @@ export default async function SprachtrainerListe({ searchParams }: { searchParam
     <article className="flex flex-col gap-6 text-ink print:gap-4">
       <SprachtrainerGeoeffnet modulId={modul.id} ziel="liste" />
       <Link
-        href={reiter ? reiterHref(modul.id, reiter) : sprachtrainerHref(modul.id, filter)}
+        href={
+          reiter
+            ? reiterHref(modul.id, reiter, undefined, daten.nowZusatz)
+            : sprachtrainerHref(modul.id, filter, undefined, daten.nowZusatz)
+        }
         className="flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand print:hidden"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Zurück zum Sprachtrainer
@@ -45,7 +49,7 @@ export default async function SprachtrainerListe({ searchParams }: { searchParam
         </p>
       </header>
 
-      <ReiterLeiste modulId={modul.id} reiter={reiter} ansicht="liste" />
+      <ReiterLeiste modulId={modul.id} reiter={reiter} ansicht="liste" nowZusatz={daten.nowZusatz} />
 
       <div
         id={REITER_INHALT_ID}
