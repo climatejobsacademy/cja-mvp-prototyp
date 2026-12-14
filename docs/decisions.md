@@ -884,6 +884,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Kosten:** eine Abfrage der Wörter mit signierten Bild-Links je Aufruf der Hilfe und je erstem Öffnen des Chats in einer Sitzung.
 - **Status:** gültig, SR in Notion noch freizugeben
 - **Belegt:** `src/app/(learner)/hilfe/markiert.tsx`, `page.tsx`, `src/components/chat/kohorten-chat.tsx`, `src/app/(learner)/vokabeln-actions.ts`
+### 2026-12-14 – Vokabelklick D: gebeugte Formen und zusammengesetzte Wörter
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung D) Fachwörter werden auch über übliche Endungen (-s, -es, -n, -en, -e, -er, -ern) und in zusammengesetzten Wörtern erkannt (Fachwort ab 5 Buchstaben am Ende oder am Anfang, Rest mindestens 3 Buchstaben, am Anfang mit Fugen-s). Das Fenster zeigt die Grundform.
+- **Regeln:** genauer Treffer vor Endung vor Zusammensetzung (je Wort und Text zählt der beste Treffer); Grundwort am Ende vor Bestimmungswort am Anfang; längere Begriffe vor kürzeren. Nomen treffen nur großgeschriebene Wörter („schützen“ ist nicht „das Schütz“).
+- **Abweichung vom SR-Entwurf:** Die Ausschlussliste liegt vorerst im Code (`AUSSCHLUSS` in `src/lib/vokabeln.ts`), nicht im Import; die Stichprobe auf Staging (535 Texte, 29 neue Treffer) zeigte keinen Fehltreffer. Import-Spalte erst, wenn das LD Fälle meldet.
+- **Folgen:** Keine Migration, keine Kosten; gilt überall, wo markiert wird (Lektion, Übungen, Wissens-Check, Titel, Teilschritte, Kompetenz-Panel).
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/lib/vokabeln.ts` (`formTreffer`, `markieren`), `src/lib/vokabeln.test.ts`
 
 ## Offene technische Schulden
 
