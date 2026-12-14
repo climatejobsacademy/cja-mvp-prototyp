@@ -48,7 +48,7 @@ export default async function SprachtrainerSeite({ searchParams }: { searchParam
         <h1 className="font-heading text-[32px] leading-tight md:text-[40px]">Sprachtrainer</h1>
       </header>
 
-      <SprachtrainerGeoeffnet modulId={modul.id} ziel={reiter ?? "auswahl"} />
+      <SprachtrainerGeoeffnet modulId={modul.id} ziel={daten.vonVokabel ? "vokabel" : (reiter ?? "auswahl")} />
       <ReiterLeiste modulId={modul.id} reiter={reiter} nowZusatz={daten.nowZusatz} />
 
       <div

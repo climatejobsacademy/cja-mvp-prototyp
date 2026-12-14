@@ -848,6 +848,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig, SR in Notion noch freizugeben
 - **Belegt:** `src/app/(learner)/content/[lessonId]/uebungen-abschnitt.tsx` (`Auswahl`, `ZuordnenKarte`)
 
+### 2026-12-14 – Vokabelklick E: aus der Erklärung in den Sprachtrainer
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung E) Das Erklärfenster hat den Link „Im Sprachtrainer wiederholen“. Er öffnet den Sprachtrainer am frühesten Tag, an dem das Wort im Stundenplan liegt, sonst mit dem ganzen Modul. Die Messung zählt ihn als „Sprachtrainer geöffnet“ mit Ziel `vokabel`.
+- **Umsetzung:** Adresse `/fachsprache/sprachtrainer?vokabel=<Wort-Kennung>`; `vokabelEinstieg` in `src/lib/sprachtrainer.ts`. Das Modul ist wie ohne Angabe das aktuelle der Kohorte. Keine Migration (das Ziel ist ein freier Text).
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `src/components/fachsprache/vokabel-fenster.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
