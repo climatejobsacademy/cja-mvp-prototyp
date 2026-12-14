@@ -910,6 +910,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/content/[lessonId]/page.tsx`
 
+### 2026-12-14 – Praxisflow: Phasenzuschnitt nach der vollständigen Handlung (Version 2)
+
+- **Entscheidung:** (Produkt-Lead, nach der Rückmeldung des Trainers aus der ersten Praxiswoche) Informieren mit Notizen; Planen mit Materialplan (Bezeichnung und Stückzahl Pflicht) und Arbeitsplan (Arbeitsschritt, gemeinsame Spalte Werkzeug/Hilfsmittel/Vorschrift) als Tabellen; Entscheiden mit bearbeitbarem Plan bis zur Freigabe; Durchführen zeigt den ganzen Plan nur zum Lesen, ohne Abhaken; Kontrollieren mit Messen, Prüfprotokoll und Rückblick; Bewerten mit den Freitexten zur Deutung; die Reflexion (Selbst-, Peer- und Fremdbewertung) ist eine eigene Phase außerhalb der vollständigen Handlung, mit Codewort und Auswahl der Trainer:in vor den Punkten. „Was machst du beim nächsten Mal anders?“ entfällt. „Ausführen“ heißt in der Oberfläche „Durchführen“ (Kennung bleibt `ausfuehren`).
+- **Umsetzung:** Neue Regeln nur für Aufträge mit `praxisflow.version = 2`, gesetzt über `fn_praxis_version2_starten` bei einem unberührten Auftrag; alle anderen laufen unverändert. Freigaben bleiben vorerst beim Codewort; `fn_praxis_trainer_freischalten` kapselt die Fremdbewertung für ein späteres Trainer-Backend. Nach altem Ablauf begonnene Aufträge (Modul II) werden in der Oberfläche nur noch lesbar; Teilschritte und Anrechnung bleiben.
+- **Warum:** Messen gehört zu Kontrollieren, Deuten zu Bewerten, Plan und Werkzeuge gehören zusammen; laufende Aufträge dürfen nicht brechen.
+- **Status:** gültig (Datenbank; Oberfläche folgt)
+- **Belegt:** `supabase/migrations/0094_praxisflow_zuschnitt.sql`, `supabase/tests/database/059_praxisflow_zuschnitt.test.sql`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
