@@ -57,7 +57,7 @@ export type PraxisPhase =
   | "reflexion"
   | "abgeschlossen";
 export type PraxisEintrag = { id: string; text: string };
-export type PraxisMaterialZeile = { id: string; pos: number; bezeichnung: string; stueck: number; masse?: string; preis?: number };
+export type PraxisMaterialZeile = { id: string; pos: number; bezeichnung: string; stueck: number | string; masse?: string; preis?: number | string };
 export type PraxisArbeitsZeile = { id: string; schritt: string; hilfsmittel?: string };
 // 0059 (SR-88): Art einer hochgeladenen Datei im Praxisflow.
 export type PraxisDateiArt = "auftrag" | "hilfe" | "plan" | "protokoll";

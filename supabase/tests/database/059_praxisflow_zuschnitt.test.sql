@@ -110,19 +110,19 @@ select throws_ok($$select fn_praxis_plan2_speichern('00000000-0000-0000-0000-000
     '[{"bezeichnung": "Leitung NYM 3x1,5"}]', '[{"schritt": "Aufbau"}]')$$,
   '23514', null, 'Materialplan: ohne Stückzahl abgelehnt');
 select throws_ok($$select fn_praxis_plan2_speichern('00000000-0000-0000-0000-000000059081',
-    '[{"bezeichnung": "Leitung", "stueck": "viel"}]', '[{"schritt": "Aufbau"}]')$$,
-  '23514', null, 'Materialplan: Stückzahl muss eine Zahl sein');
+    '[{"bezeichnung": "Leitung", "stueck": "01234567890123456789012345678901"}]', '[{"schritt": "Aufbau"}]')$$,
+  '23514', null, 'Materialplan: Menge höchstens 30 Zeichen');
 select throws_ok($$select fn_praxis_plan2_speichern('00000000-0000-0000-0000-000000059081',
     '[]', '[{"hilfsmittel": "Spannungsprüfer"}]')$$,
   '23514', null, 'Arbeitsplan: ohne Arbeitsschritt abgelehnt');
 select is(
   jsonb_array_length((fn_praxis_plan2_speichern('00000000-0000-0000-0000-000000059081',
-    '[{"bezeichnung": "Leitung NYM 3x1,5", "stueck": "12,5", "masse": "m", "preis": "0,80"}, {"bezeichnung": "", "stueck": ""}]',
+    '[{"bezeichnung": "Leitung NYM 3x1,5", "stueck": "12,5 m", "masse": "NYM-J", "preis": "ca. 0,80 €"}, {"bezeichnung": "", "stueck": ""}]',
     '[{"schritt": "Freischalten", "hilfsmittel": "zweipoliger Spannungsprüfer, DGUV V3"}, {"schritt": "Aufbau"}]')) -> 'materialplan'),
   1, 'Ganz leere Zeilen fallen weg');
 select is(
-  (select (praxisflow -> 'materialplan' -> 0 ->> 'stueck')::numeric from field_job where id = '00000000-0000-0000-0000-000000059081'),
-  12.5, 'Stückzahl mit Komma wird als Zahl gespeichert');
+  (select praxisflow -> 'materialplan' -> 0 ->> 'stueck' from field_job where id = '00000000-0000-0000-0000-000000059081'),
+  '12,5 m', 'Die Menge darf eine Einheit enthalten');
 
 -- 14–15: alte Planlisten und Abhaken gesperrt
 select throws_ok($$select fn_praxis_plan_speichern('00000000-0000-0000-0000-000000059081', array['Zange'], array[]::text[], array['Aufbau'])$$,
