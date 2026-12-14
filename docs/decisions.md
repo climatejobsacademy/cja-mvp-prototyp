@@ -893,6 +893,15 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig, SR in Notion noch freizugeben
 - **Belegt:** `src/lib/vokabeln.ts` (`formTreffer`, `markieren`), `src/lib/vokabeln.test.ts`
 
+### 2026-12-14 – Vokabelklick F: Titel der Live- und Material-Lektionen
+
+- **Entscheidung:** (Produkt-Lead) Der Lektionstitel zeigt Fachwörter auch bei Live-, Material- und SCORM-Lektionen (bisher nur im neuen Layout). Die Wörter werden dafür bei jedem Lektionsaufruf geladen (eine Abfrage, wie in der nativen Lektion).
+- **Nicht markiert:** „Gehört zum Live-Unterricht: …“ (Link), Karten in Programm, Stundenplan und Home (antippbar).
+- **Zurückgenommen:** Teilschritte in der Kompetenz-Karte der Lektionsübersicht sind wieder nicht markiert (das Layout in der schmalen Spalte stimmt mit Markierungen nicht); im Kompetenz-Panel bleiben sie markiert.
+- **Bild-Links:** Wortbilder gelten jetzt 60 Minuten statt 10 (`BILD_GUELTIGKEIT_SEKUNDEN`). Bei länger offener Seite waren die Bilder im Erklärfenster nicht mehr ladbar. Kosten: keine, nur längere Gültigkeit der signierten Links.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/[lessonId]/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
