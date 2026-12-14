@@ -1,5 +1,6 @@
 import { ArrowRight, CircleCheck, CircleDashed, Play, Target } from "lucide-react";
 
+import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { EmpfehlungLink } from "@/components/lern-ereignis/lern-ereignis";
 import { empfehlungZiel } from "@/lib/lern-ereignis";
 import { zielHref, type TeilschrittStand } from "@/lib/lektion-layout";
@@ -47,7 +48,9 @@ export function TeilschrittAuswertung({
               <div className="flex items-start gap-2.5">
                 <CircleDashed className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden="true" />
                 <div className="flex min-w-0 flex-col">
-                  <span className="text-[15px] leading-snug font-semibold text-ink">{t.titel}</span>
+                  <span className="text-[15px] leading-snug font-semibold text-ink">
+                    <MarkierterText text={t.titel} ort="teilschritt" />
+                  </span>
                   <span className="text-[13px] text-ink-muted">
                     Noch üben · {t.richtig} von {t.gefragt} richtig
                   </span>
@@ -87,7 +90,7 @@ export function TeilschrittAuswertung({
             <li key={t.titel} className="flex items-start gap-2.5 text-[14px] text-ink">
               <CircleCheck className="mt-0.5 size-[18px] shrink-0 text-progress" aria-hidden="true" />
               <span className="min-w-0">
-                {t.titel} <span className="text-ink-muted">· sitzt</span>
+                <MarkierterText text={t.titel} ort="teilschritt" /> <span className="text-ink-muted">· sitzt</span>
               </span>
             </li>
           ))}
