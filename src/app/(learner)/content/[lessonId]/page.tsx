@@ -15,7 +15,7 @@ import { getLessonDetail } from "@/lib/queries/content";
 import { getFestigenUeberblick } from "@/lib/queries/festigen";
 import { getHeutigeKompetenzen } from "@/lib/queries/home";
 import { getLektionThread } from "@/lib/queries/lektion-thread";
-import { VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
@@ -141,7 +141,8 @@ export default async function LessonPage({
       ? await lernkursLaden(lesson.scorm.speicherPfad, lesson.scorm.zipSignedUrl)
       : null;
   // Vokabelklick (SR-24): Fachwörter des Moduls, nur für die native Ansicht.
-  const vokabeln = nativKurs ? await getVokabelnFuerLektion(lesson.id) : [];
+  // Auch für Live- und Material-Lektionen: der Lektionstitel zeigt Fachwörter (SR-24 Ergänzung F).
+  const vokabeln = await getVokabelnFuerLektion(lesson.id);
   if (nativKurs) {
     // Der Browser fragt die ersten Bilder schon aus dem Seitenkopf an.
     const ersteBilder = nativKurs.kapitel.flatMap((k) => k.schritte).slice(0, 2).flatMap(schrittBilder).slice(0, 4);
@@ -169,7 +170,11 @@ export default async function LessonPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Groß das Thema (lesson.thema, 0029), sonst der Titel. */}
-          <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">{lesson.thema ?? lesson.name}</h1>
+          <VokabelBereich vokabeln={vokabeln} ort="lektion">
+            <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">
+              <MarkierterText text={lesson.thema ?? lesson.name} />
+            </h1>
+          </VokabelBereich>
           <UnitProgressBadge status={lesson.status} />
         </div>
         {/* Selbstlern-Lektion: zugehöriger Live-Unterricht (SR-15, 0029). */}

@@ -893,6 +893,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig, SR in Notion noch freizugeben
 - **Belegt:** `src/lib/vokabeln.ts` (`formTreffer`, `markieren`), `src/lib/vokabeln.test.ts`
 
+### 2026-12-14 – Vokabelklick F: Titel der Live- und Material-Lektionen
+
+- **Entscheidung:** (Produkt-Lead) Der Lektionstitel zeigt Fachwörter auch bei Live-, Material- und SCORM-Lektionen (bisher nur im neuen Layout). Die Wörter werden dafür bei jedem Lektionsaufruf geladen (eine Abfrage, wie in der nativen Lektion).
+- **Nicht markiert:** „Gehört zum Live-Unterricht: …“ (Link), Karten in Programm, Stundenplan und Home (antippbar).
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/[lessonId]/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
