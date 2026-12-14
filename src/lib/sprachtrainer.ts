@@ -230,6 +230,18 @@ export function vokabelEinstieg(vokabeln: TrainerVokabel[], vokabelId: string): 
   return tag ? { reiter: null, filter: { art: "tag", datum: tag } } : { reiter: "modul", filter: { art: "alle" } };
 }
 
+/**
+ * Rücksprung aus dem Sprachtrainer dorthin, wo man herkam (Erklärfenster, SR-24
+ * Ergänzung E): nur Seiten einer Lektion (`/content/<id>` und darunter), nie
+ * fremde Adressen. Sonst null, die Seite führt dann zur Startseite.
+ */
+export function zurueckZiel(wert: string | string[] | undefined): { href: string; label: string } | null {
+  if (typeof wert !== "string") return null;
+  const m = /^\/content\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/[a-z0-9-]+){0,2}$/i.exec(wert);
+  if (!m) return null;
+  return { href: wert, label: /\/ueben\//.test(wert) ? "Zurück zur Übung" : "Zurück zur Lektion" };
+}
+
 /** Adresse eines Reiters (`ansicht: "liste"` = Druckliste). */
 /** `zusatz`: weitere Query-Parameter, z. B. "&now=…" zum Testen (nicht auf Production). */
 export function reiterHref(modulId: string, reiter: Reiter, ansicht?: "liste", zusatz = ""): string {

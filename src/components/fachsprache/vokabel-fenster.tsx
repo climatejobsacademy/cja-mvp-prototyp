@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { Repeat2, X } from "lucide-react";
 
@@ -18,6 +19,7 @@ import type { Vokabel } from "@/lib/vokabeln";
 // ohne Text (SR-24 Ergänzung A, 0092; Evaluation Modul IV).
 
 export function VokabelFenster({ vokabel, ort, onSchliessen }: { vokabel: Vokabel | null; ort: VokabelOrt; onSchliessen: () => void }) {
+  const pfad = usePathname();
   const vokabelId = vokabel?.id ?? null;
   useEffect(() => {
     if (vokabelId) vokabelGeoeffnetMelden(vokabelId, ort);
@@ -55,7 +57,7 @@ export function VokabelFenster({ vokabel, ort, onSchliessen }: { vokabel: Vokabe
               </div>
               {/* SR-24 Ergänzung E: Wort mit den Wörtern des Tages wiederholen; Ziel `vokabel` in der Messung. */}
               <Link
-                href={`/fachsprache/sprachtrainer?vokabel=${encodeURIComponent(vokabel.id)}`}
+                href={`/fachsprache/sprachtrainer?vokabel=${encodeURIComponent(vokabel.id)}&zurueck=${encodeURIComponent(pfad)}`}
                 className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-subtle px-4 text-sm font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
               >
                 <Repeat2 className="size-4" aria-hidden="true" /> Im Sprachtrainer wiederholen
