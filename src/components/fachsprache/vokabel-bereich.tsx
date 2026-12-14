@@ -1,0 +1,61 @@
+"use client";
+
+import { createContext, useContext, useMemo, useState } from "react";
+
+import { FormelText } from "@/components/formel-text";
+import { VokabelFenster } from "@/components/fachsprache/vokabel-fenster";
+import type { VokabelOrt } from "@/lib/lern-ereignis";
+import { markieren, sucheAus, type Suche, type Vokabel } from "@/lib/vokabeln";
+
+// Vokabelklick außerhalb der nativen Lektion (SR-24 Ergänzung B, 14.12.2026):
+// Übungen und Wissens-Check. Der Bereich legt Suchmuster und Erklärfenster an,
+// MarkierterText markiert darin Fachwörter. Ohne Bereich (z. B. im
+// Abschlusstest) oder ohne Wörter zeigt MarkierterText den Text unverändert.
+// Je Textstück wird jedes Fachwort nur beim ersten Vorkommen markiert.
+
+type Kontext = { suche: Suche; oeffnen: (id: string) => void; titel: (id: string) => string };
+
+const KEIN_KONTEXT: Kontext = { suche: { muster: null, jeBegriff: new Map() }, oeffnen: () => {}, titel: () => "" };
+const BereichKontext = createContext<Kontext>(KEIN_KONTEXT);
+
+export function VokabelBereich({ vokabeln, ort, children }: { vokabeln: Vokabel[]; ort: VokabelOrt; children: React.ReactNode }) {
+  const suche = useMemo(() => sucheAus(vokabeln), [vokabeln]);
+  const [offen, setOffen] = useState<string | null>(null);
+  const wert = useMemo<Kontext>(
+    () => ({ suche, oeffnen: setOffen, titel: (id) => vokabeln.find((v) => v.id === id)?.wort ?? "" }),
+    [suche, vokabeln]
+  );
+  return (
+    <BereichKontext.Provider value={wert}>
+      <VokabelFenster vokabel={vokabeln.find((v) => v.id === offen) ?? null} ort={ort} onSchliessen={() => setOffen(null)} />
+      {children}
+    </BereichKontext.Provider>
+  );
+}
+
+/** Text mit markierten Fachwörtern; Formeln (KaTeX) bleiben unmarkiert. */
+export function MarkierterText({ text }: { text: string }) {
+  const { suche, oeffnen, titel } = useContext(BereichKontext);
+  const abschnitte = useMemo(() => markieren(text, suche, new Set<string>()), [text, suche]);
+  if (!suche.muster) return <FormelText text={text} />;
+  return (
+    <>
+      {abschnitte.map((a, i) =>
+        "vokabelId" in a ? (
+          <button
+            key={i}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${a.text}, Fachwort erklären${titel(a.vokabelId) && titel(a.vokabelId) !== a.text ? ` (${titel(a.vokabelId)})` : ""}`}
+            onClick={() => oeffnen(a.vokabelId)}
+            className="inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-self decoration-dotted decoration-2 underline-offset-4 outline-none hover:bg-self-tint focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {a.text}
+          </button>
+        ) : (
+          <FormelText key={i} text={a.text} />
+        )
+      )}
+    </>
+  );
+}

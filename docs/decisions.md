@@ -833,6 +833,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `supabase/migrations/0092_lern_ereignis_vokabel.sql`, `supabase/tests/database/057_lern_ereignis_vokabel.test.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/fachsprache/vokabel-fenster.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
 
+### 2026-12-14 – Vokabelklick in Übungen und Wissens-Check (SR-24 Ergänzung B)
+
+- **Entscheidung:** (Produkt-Lead und Geschäftsführung, Variante B2) Fachwörter sind auch in den Fokus-Seiten „Üben“ antippbar, weil Modul IV keine nativen Lektionen nutzt und der Vokabelklick dort sonst nirgends greift.
+- **Umsetzung:** `VokabelBereich` und `MarkierterText` (`src/components/fachsprache/vokabel-bereich.tsx`). Markiert werden Aufgabentext, Frage des Wissens-Checks und die Erklärungen nach der Antwort; je Textstück nur das erste Vorkommen. Nicht markiert: Antwortoptionen, Felder, Knöpfe, Texte mit Formeln und der Abschlusstest (ohne Bereich bleibt der Text unverändert). Das Fenster meldet „Vokabel geöffnet“ mit Ort `uebung` bzw. `wissens_check` (0092).
+- **Folgen:** Keine Migration, kein Einfluss auf die Supabase-Kosten (eine Abfrage der Wörter je Seitenaufruf, wie in der Lektion).
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `src/app/(learner)/content/[lessonId]/ueben/[nr]/page.tsx`, `uebungen-abschnitt.tsx`, `wissens-check.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
