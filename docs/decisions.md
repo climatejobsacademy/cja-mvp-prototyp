@@ -855,6 +855,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig, SR in Notion noch freizugeben
 - **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `src/components/fachsprache/vokabel-fenster.tsx`
 
+### 2026-12-14 – Vokabelklick F: Titel von Videos, Lektionen und Teilschritten
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung F) Fachwörter sind in Videotiteln (Ansehen-Seite), Lektionstitel und Teilschritt-Namen der Lektionsübersicht antippbar. Nicht markiert: Kacheln und Listen, die selbst antippbar sind (Kompetenzliste, Programm, Stundenplan).
+- **Umsetzung:** `MarkierterText` mit Ort je Textstück; neue Orte `video` und `teilschritt` in `VOKABEL_ORTE`. Keine Migration (die Datenbank erlaubt freie Orte). Eine Abfrage der Wörter mehr je Aufruf der Ansehen-Seite und der Lektionsübersicht.
+- **Zurückgestellt:** Titel im Kompetenz-Fenster (Fenster über Fenster, Wörter des Programms ohne Lektion, nur Namen ohne Beschreibung); Entscheidung nach den ersten Messdaten.
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `src/lib/lern-ereignis.ts`, `video-abschnitt.tsx`, `lektion-uebersicht.tsx`, `ansehen/[nr]/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

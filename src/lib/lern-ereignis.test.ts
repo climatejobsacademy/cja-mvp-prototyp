@@ -43,3 +43,11 @@ test("empfehlungZiel", () => {
   assert.equal(empfehlungZiel("teilschritt", "ueben", 3), "teilschritt:ueben:3");
   assert.equal(empfehlungZiel("haupt", "ansehen", 1), "haupt:ansehen:1");
 });
+
+test("Vokabel geöffnet: Orte Video und Teilschritt sind erlaubt (SR-24 Ergänzung F)", () => {
+  const id = "e91305ce-1e45-4035-afab-d51a3a2843a5";
+  for (const ziel of ["video", "teilschritt"]) {
+    assert.deepEqual(lernEreignisPruefen({ art: "vokabel_geoeffnet", vokabelId: id, ziel }), { art: "vokabel_geoeffnet", vokabelId: id, ziel });
+  }
+  assert.equal(lernEreignisPruefen({ art: "vokabel_geoeffnet", vokabelId: id, ziel: "kompetenz_liste" }), null);
+});

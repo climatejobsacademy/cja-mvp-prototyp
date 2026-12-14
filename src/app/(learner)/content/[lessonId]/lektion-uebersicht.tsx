@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, CircleCheck, CircleDashed, ClipboardCheck, ListChecks, RotateCcw } from "lucide-react";
 
+import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { Ring } from "@/components/fortschritts-ring";
 import { GEWERTETE_DURCHGAENGE } from "@/lib/pruefung";
 import { testStand, type TestStand } from "@/lib/lektion-layout";
@@ -210,7 +211,7 @@ function RingBox({ k }: { k: LektionKompetenz }) {
                 ) : (
                   <CircleDashed className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-label="offen" />
                 )}
-                {s.name}
+                <MarkierterText text={s.name} ort="teilschritt" />
               </li>
             ))}
           </ul>
@@ -239,7 +240,9 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
             {lesson.modul.ueberzeile} · {lesson.modul.name}
           </p>
         )}
-        <h1 className="font-heading text-[30px] leading-tight text-ink md:text-[40px]">{lesson.thema ?? lesson.name}</h1>
+        <h1 className="font-heading text-[30px] leading-tight text-ink md:text-[40px]">
+          <MarkierterText text={lesson.thema ?? lesson.name} ort="lektion" />
+        </h1>
       </div>
 
       {kacheln.length > 0 && (
