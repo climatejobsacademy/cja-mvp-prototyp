@@ -1,3 +1,4 @@
+import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { praxisaufgabeHref } from "@/lib/schalter";
@@ -89,7 +90,7 @@ function TeilschrittZeile({
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn("text-[15px]", step.status === "offen" && !heute ? "text-ink-muted" : "text-ink")}>
-          {step.name}
+          <MarkierterText text={step.name} ort="teilschritt" />
           <span className="sr-only">
             {" "}
             · {typ} · {text || "offen"}

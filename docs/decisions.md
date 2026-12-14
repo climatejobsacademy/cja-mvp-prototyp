@@ -870,6 +870,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `page.tsx`, `src/components/fachsprache/vokabel-fenster.tsx`
 
+### 2026-12-14 – Vokabelklick F: Teilschritt-Box und Kompetenz-Panel
+
+- **Entscheidung:** (Produkt-Lead) Fachwörter sind auch in der Teilschritt-Box nach einem nicht bestandenen Test und im Seitenpanel der Kompetenzen antippbar: Titel (Kompetenzname) und Teilschritt-Namen. Das ersetzt die Zurückstellung des Kompetenz-Fensters vom selben Tag. Kompetenzliste, Programm und Stundenplan bleiben unmarkiert (antippbare Kacheln).
+- **Umsetzung:** Ort `kompetenz` (Titel) und `teilschritt`. Das Erklärfenster liegt im Panel, damit es darüber steht; Esc schließt zuerst das Erklärfenster. Die Wörter des Programms werden nur bei geöffnetem Panel geladen (`getVokabelnFuerProgramm`, eine Abfrage). Ein Wort in einer aufklappbaren Zeile öffnet das Erklärfenster, ohne die Zeile umzuschalten. Keine Migration.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/kompetenzen/kompetenz-panel.tsx`, `kompetenz-detail.tsx`, `page.tsx`, `src/lib/queries/fachsprache.ts`, `teilschritt-auswertung.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

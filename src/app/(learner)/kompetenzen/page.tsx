@@ -1,5 +1,6 @@
 import { heuteInBerlin } from "@/lib/date";
 import { waehleModul } from "@/lib/programm";
+import { getVokabelnFuerProgramm } from "@/lib/queries/fachsprache";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getHeuteStepIds, getLernaktivitaeten } from "@/lib/queries/kompetenzen-seite";
 import { getModulKompetenzen, getModuleDerKohorte } from "@/lib/queries/modul";
@@ -109,6 +110,8 @@ export default async function KompetenzenPage({
     .sort((a, b) => Number(b.heute) - Number(a.heute));
 
   const detail = kompetenzParam ? (kompetenzen.find((k) => k.id === kompetenzParam) ?? null) : null;
+  // Vokabelklick (SR-24 Ergänzung F): Fachwörter des Programms, nur bei geöffnetem Panel geladen.
+  const vokabeln = detail ? await getVokabelnFuerProgramm(learner.programmeId) : [];
   const aktivitaeten = detail
     ? await getLernaktivitaeten(
         detail.steps.map((s) => s.id),
@@ -145,6 +148,7 @@ export default async function KompetenzenPage({
           erreicht={detail.teilschritteErfuellt}
           gesamt={detail.teilschritteGesamt}
           schliessenHref={`/kompetenzen${modulZusatz ? `?${modulZusatz.slice(1)}` : ""}`}
+          vokabeln={vokabeln}
         >
           <KompetenzDetail
             kompetenz={detail}

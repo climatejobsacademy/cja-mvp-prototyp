@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 
 import { FormelText } from "@/components/formel-text";
+import { cn } from "@/lib/utils";
 import { VokabelFenster } from "@/components/fachsprache/vokabel-fenster";
 import type { VokabelOrt } from "@/lib/lern-ereignis";
 import { markieren, sucheAus, type Suche, type Vokabel } from "@/lib/vokabeln";
@@ -35,7 +36,7 @@ export function VokabelBereich({ vokabeln, ort, children }: { vokabeln: Vokabel[
 
 /** Text mit markierten Fachwörtern; Formeln (KaTeX) bleiben unmarkiert. */
 /** `ort` überschreibt den Ort des Bereichs für dieses Textstück (z. B. Teilschritt in der Lektionsübersicht). */
-export function MarkierterText({ text, ort }: { text: string; ort?: VokabelOrt }) {
+export function MarkierterText({ text, ort, hell = false }: { text: string; ort?: VokabelOrt; hell?: boolean }) {
   const { suche, oeffnen, titel } = useContext(BereichKontext);
   const abschnitte = useMemo(() => markieren(text, suche, new Set<string>()), [text, suche]);
   if (!suche.muster) return <FormelText text={text} />;
@@ -49,7 +50,10 @@ export function MarkierterText({ text, ort }: { text: string; ort?: VokabelOrt }
             aria-haspopup="dialog"
             aria-label={`${a.text}, Fachwort erklären${titel(a.vokabelId) && titel(a.vokabelId) !== a.text ? ` (${titel(a.vokabelId)})` : ""}`}
             onClick={() => oeffnen(a.vokabelId, ort)}
-            className="inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-self decoration-dotted decoration-2 underline-offset-4 outline-none hover:bg-self-tint focus-visible:ring-2 focus-visible:ring-brand"
+            className={cn(
+              "inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2",
+              hell ? "decoration-white/80 hover:bg-white/15 focus-visible:ring-white" : "decoration-self hover:bg-self-tint focus-visible:ring-brand"
+            )}
           >
             {a.text}
           </button>
