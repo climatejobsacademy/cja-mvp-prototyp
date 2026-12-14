@@ -11,11 +11,14 @@ import {
   nachrichtSendenTrainer,
   reagierenTrainer,
 } from "@/app/(trainer)/trainer/chat-actions";
+import { vokabelnFuerChat } from "@/app/(learner)/vokabeln-actions";
 import { ChatRegelnLink } from "@/components/chat/chat-regeln";
+import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { HilfeLink } from "@/components/hilfe-link";
 import { useChatStandMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
 import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
 import { zeitpunktKurzInBerlin } from "@/lib/date";
+import type { Vokabel } from "@/lib/vokabeln";
 import {
   ABFRAGE_OFFEN_MS,
   ABFRAGE_ZU_MS,
@@ -152,6 +155,12 @@ export function KohortenChat({
   const trainer = modus === "trainer";
   const [kohorteId, setKohorteId] = useState<string | null>(kohorten[0]?.id ?? null);
   const [offen, setOffen] = useState(false);
+  // Vokabelklick (SR-24 Ergänzung C): Fachwörter erst beim ersten Öffnen laden; Trainer:innen haben kein Programm.
+  const [vokabeln, setVokabeln] = useState<Vokabel[] | null>(null);
+  useEffect(() => {
+    if (!offen || trainer || vokabeln !== null) return;
+    vokabelnFuerChat().then(setVokabeln, () => setVokabeln([]));
+  }, [offen, trainer, vokabeln]);
   const [kanal, setKanal] = useState<ChatKanal | null>(null);
   const [stand, setStand] = useState<ChatStand | null>(null);
   const [entwurf, setEntwurf] = useState("");
@@ -401,7 +410,7 @@ export function KohortenChat({
   }
 
   return (
-    <>
+    <VokabelBereich vokabeln={vokabeln ?? []} ort="chat">
       {!offen && !mitLernhilfen && (
         <button
           ref={knopfRef}
@@ -597,7 +606,7 @@ export function KohortenChat({
                                 n.eigene ? "rounded-tr-md bg-brand text-white" : "rounded-tl-md bg-subtle"
                               )}
                             >
-                              {n.text}
+                              <MarkierterText text={n.text} hell={n.eigene} />
                             </span>
                           )}
                           {n.text !== null && (
@@ -751,6 +760,6 @@ export function KohortenChat({
           )}
         </section>
       )}
-    </>
+    </VokabelBereich>
   );
 }

@@ -877,6 +877,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/kompetenzen/kompetenz-panel.tsx`, `kompetenz-detail.tsx`, `page.tsx`, `src/lib/queries/fachsprache.ts`, `teilschritt-auswertung.tsx`
 
+### 2026-12-14 – Vokabelklick C: Hilfe und Kohorten-Chat
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung C; vor dem 04.01. statt danach) Fachwörter sind in den Antworten der Hilfe und im Text von Chat-Nachrichten (auch eigenen) antippbar. Nicht markiert: Links, Knöpfe, Überschriften der Fragen, Namen, Zitate und Vorschauen, Eingabefelder.
+- **Umsetzung:** Hilfe: `hilfeMarkiert` geht die Antworten durch (Ort `hilfe`). Chat: Ort `chat`; die Wörter des Programms werden erst beim ersten Öffnen des Chats per Server-Aktion geladen (`vokabelnFuerChat`), nicht für Trainer:innen. Die Markierung läuft nur im Browser; kein Chat-Text geht dafür an den Server oder irgendwohin. Je Textstück (Absatz, Listenpunkt, Nachricht) wird jedes Wort beim ersten Vorkommen markiert. Keine Migration.
+- **Kosten:** eine Abfrage der Wörter mit signierten Bild-Links je Aufruf der Hilfe und je erstem Öffnen des Chats in einer Sitzung.
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/app/(learner)/hilfe/markiert.tsx`, `page.tsx`, `src/components/chat/kohorten-chat.tsx`, `src/app/(learner)/vokabeln-actions.ts`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
