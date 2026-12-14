@@ -841,6 +841,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `src/app/(learner)/content/[lessonId]/ueben/[nr]/page.tsx`, `uebungen-abschnitt.tsx`, `wissens-check.tsx`
 
+### 2026-12-14 – Vokabelklick B2: Übungskarten und Antworten nach dem Beantworten
+
+- **Entscheidung:** (Produkt-Lead, Entwurf SR-24 Ergänzung B2) Titel, Anleitung und Zuordnen-Karte sind markiert. Textantworten sind erst nach dem Beantworten markiert, damit Antippen vor der Antwort immer auswählt.
+- **Nicht markiert:** Abschlusstest, Symbolkacheln, Lückentext, Reihenfolge, Bildbeschriftungen.
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/app/(learner)/content/[lessonId]/uebungen-abschnitt.tsx` (`Auswahl`, `ZuordnenKarte`)
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
