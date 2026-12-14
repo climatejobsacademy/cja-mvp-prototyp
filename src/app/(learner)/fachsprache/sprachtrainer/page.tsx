@@ -36,10 +36,10 @@ export default async function SprachtrainerSeite({ searchParams }: { searchParam
   return (
     <article className="flex flex-col gap-6 text-ink">
       <Link
-        href="/home"
+        href={daten.zurueck?.href ?? "/home"}
         className="flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
       >
-        <ArrowLeft className="size-4" aria-hidden="true" /> Zurück zur Startseite
+        <ArrowLeft className="size-4" aria-hidden="true" /> {daten.zurueck?.label ?? "Zurück zur Startseite"}
       </Link>
       <header className="flex flex-col gap-2">
         <p className="text-sm text-ink-muted">
