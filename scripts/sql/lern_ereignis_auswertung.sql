@@ -19,8 +19,6 @@
   \set ab '2000-01-01'
 \endif
 
-set session characteristics as transaction read only;
-select 'read_only=' || current_setting('transaction_read_only') as pruefung;
 
 create temp view p as
   select e.learner_id from enrolment e
@@ -34,6 +32,10 @@ create temp view p as
 create temp view ev as
   select le.* from lern_ereignis le join p on p.learner_id = le.learner_id
   where (le.created_at at time zone 'Europe/Berlin')::date >= :'ab'::date;
+
+-- Schreibschutz erst nach dem Anlegen der (nur in dieser Sitzung sichtbaren) Hilfsansichten.
+set session characteristics as transaction read only;
+select 'read_only=' || current_setting('transaction_read_only') as pruefung;
 
 \echo === Sprachtrainer: Personen und Öffnungen je Reiter
 select ziel as reiter,

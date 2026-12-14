@@ -33,6 +33,8 @@
   \set ab '2000-01-01'
 \endif
 
+
+-- Schreibschutz erst nach dem Anlegen der (nur in dieser Sitzung sichtbaren) Hilfsansichten.
 set session characteristics as transaction read only;
 select 'read_only=' || current_setting('transaction_read_only') as pruefung;
 
