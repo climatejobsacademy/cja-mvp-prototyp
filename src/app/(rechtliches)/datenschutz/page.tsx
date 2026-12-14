@@ -580,7 +580,7 @@ export default function DatenschutzPage() {
         <a href="https://learn.climatejobsacademy.com/">
           https://learn.climatejobsacademy.com/
         </a>{" "}
-        und wurde zuletzt am 08.12.2026 aktualisiert.
+        und wurde zuletzt am 14.12.2026 aktualisiert.
       </p>
     </main>
   );
