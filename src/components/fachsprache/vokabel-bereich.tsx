@@ -39,9 +39,10 @@ export function VokabelBereich({ vokabeln, ort, children }: { vokabeln: Vokabel[
 export function MarkierterText({ text, ort, hell = false }: { text: string; ort?: VokabelOrt; hell?: boolean }) {
   const { suche, oeffnen, titel } = useContext(BereichKontext);
   const abschnitte = useMemo(() => markieren(text, suche, new Set<string>()), [text, suche]);
-  if (!suche.muster) return <FormelText text={text} />;
+  // Immer ein einziges Element, damit der Text in Flex-Zeilen (Icon + Text) nicht in Stücke zerfällt.
+  if (!suche.muster) return <span><FormelText text={text} /></span>;
   return (
-    <>
+    <span>
       {abschnitte.map((a, i) =>
         "vokabelId" in a ? (
           <button
@@ -61,6 +62,6 @@ export function MarkierterText({ text, ort, hell = false }: { text: string; ort?
           <FormelText key={i} text={a.text} />
         )
       )}
-    </>
+    </span>
   );
 }
