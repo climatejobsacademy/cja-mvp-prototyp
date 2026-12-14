@@ -15,7 +15,7 @@ import { bildDateien, bildPfad, einheitAnzeige, parseInhalt, type EinheitStatus 
 import { zurueckZu, type ZurueckZiel } from "./zurueck.ts";
 
 /** Gültigkeit der signierten Bildlinks in Sekunden (kurzlebig, Seite lädt sie bei jedem Aufruf neu). */
-export const BILD_GUELTIGKEIT_SEKUNDEN = 600;
+export const BILD_GUELTIGKEIT_SEKUNDEN = 3600;
 
 /** Zeile aus fachsprache_einheit, so wie die RLS sie der Person liefert. */
 export type EinheitZeile = {

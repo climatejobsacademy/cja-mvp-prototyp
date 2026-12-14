@@ -211,7 +211,8 @@ function RingBox({ k }: { k: LektionKompetenz }) {
                 ) : (
                   <CircleDashed className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-label="offen" />
                 )}
-                <MarkierterText text={s.name} ort="teilschritt" />
+                {/* Nicht markiert: in schmalen Spalten bricht das Layout (14.12.2026); markiert bleibt es im Kompetenz-Panel. */}
+                <span>{s.name}</span>
               </li>
             ))}
           </ul>
