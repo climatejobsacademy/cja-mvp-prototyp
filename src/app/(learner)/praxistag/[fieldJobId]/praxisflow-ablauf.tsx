@@ -314,9 +314,9 @@ export function PraxisflowAblauf({
       ? (f.materialplan ?? []).map((m) => ({
           id: m.id,
           bezeichnung: m.bezeichnung,
-          stueck: String(m.stueck).replace(".", ","),
+          stueck: String(m.stueck).replace(/^(\d+)\.(\d+)$/, "$1,$2"),
           masse: m.masse ?? "",
-          preis: m.preis === undefined || m.preis === null ? "" : String(m.preis).replace(".", ","),
+          preis: m.preis === undefined || m.preis === null ? "" : String(m.preis).replace(/^(\d+)\.(\d+)$/, "$1,$2"),
         }))
       : [leereMaterialZeile(crypto.randomUUID())]
   );
@@ -534,9 +534,22 @@ export function PraxisflowAblauf({
     );
   }
 
+  // Version 2: Die Reflexion ist ein eigener Screen ohne Phasenleiste, Unterlagen und Auftragskopf,
+  // damit man optisch nicht mehr in der Struktur der Handlung steckt (Rückmeldung 14.12.2026).
+  const eigener = v2 && reflexion && aktuell.id !== "fertig";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 print:hidden">
+    <div className={cn("flex flex-col gap-4", eigener && "rounded-karte bg-subtle p-4 md:p-8")}>
+      {eigener && !phasenMoment && (
+        <header className="flex flex-col items-center gap-3 py-2 text-center print:hidden">
+          <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink" aria-hidden="true">
+            <Sparkles className="size-7" />
+          </span>
+          <h1 className="font-heading text-[32px] leading-tight text-ink md:text-[40px]">{TEXTE.rueckblick.reflexion}</h1>
+          <p className="max-w-md text-[15px] text-ink-muted">Dein Auftrag ist gemacht. Jetzt schaust du auf deine Arbeit zurück, mit einer Person aus deiner Kohorte und deiner Trainer:in. Das gehört nicht mehr zur Handlung selbst.</p>
+        </header>
+      )}
+      <div className={cn("flex flex-col gap-1 print:hidden", eigener && "hidden")}>
         <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
           <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
         </Link>
@@ -545,7 +558,7 @@ export function PraxisflowAblauf({
         <span className="mt-1 text-sm text-ink-muted">Praxisauftrag</span>
         <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">{daten.titel}</h1>
       </div>
-      <div className="flex flex-col gap-3 rounded-karte bg-card px-4 pt-4 pb-3 text-ink shadow-card md:px-6 print:hidden">
+      <div className={cn("flex flex-col gap-3 rounded-karte bg-card px-4 pt-4 pb-3 text-ink shadow-card md:px-6 print:hidden", eigener && "hidden")}>
         <PhasenAnzeige phasen={PHASEN} aktuell={phasenIndex} hell />
       </div>
       <p role="status" aria-live="polite" className={cn("min-h-6 text-center text-sm font-semibold text-progress print:hidden", !meldung && "sr-only")}>
@@ -571,7 +584,7 @@ export function PraxisflowAblauf({
         </div>
       )}
       {/* Reflexion: deutlich abgesetzt, außerhalb der vollständigen Handlung. */}
-      {reflexion && !phasenMoment && aktuell.id !== "fertig" && (
+      {reflexion && !v2 && !phasenMoment && aktuell.id !== "fertig" && (
         <div className="flex items-center gap-3 rounded-zeile bg-subtle px-4 py-3 print:hidden">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-ink" aria-hidden="true">
             <Sparkles className="size-[18px]" />
@@ -583,10 +596,12 @@ export function PraxisflowAblauf({
         </div>
       )}
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <UnterlagenLeiste
-          dateien={daten.dateien}
-          onGeoeffnet={(art) => ereignisseMelden(daten.fieldJobId, [{ art: art === "hilfe" ? "hilfe_geoeffnet" : "vorschau_geoeffnet", schritt: art }])}
-        />
+        {!eigener && (
+          <UnterlagenLeiste
+            dateien={daten.dateien}
+            onGeoeffnet={(art) => ereignisseMelden(daten.fieldJobId, [{ art: art === "hilfe" ? "hilfe_geoeffnet" : "vorschau_geoeffnet", schritt: art }])}
+          />
+        )}
         <div key={phasenMoment ? `moment-${phasenMoment.von}` : aktuell.id} className="min-w-0 flex-1 md:order-first">
           {phasenMoment ? (
             <PhasenMoment
@@ -659,9 +674,9 @@ export function PraxisflowAblauf({
             if (art === "materialplan") {
               const unvollstaendig = materialUnvollstaendig(material);
               return (
-                <Karte {...k} frage="Welches Material brauchst du?" hinweis="Schau in deinen Plan. Bezeichnung und Stückzahl brauchst du für jede Zeile, alles andere ist freiwillig.">
+                <Karte {...k} frage="Welches Material brauchst du?" hinweis="Schau in deinen Plan. Bezeichnung und Menge brauchst du für jede Zeile, zum Beispiel „5 m“ oder „3 Stück“. Alles andere ist freiwillig.">
                   <MaterialTabelle zeilen={material} onChange={setMaterial} neueId={neueId} />
-                  {unvollstaendig && <p className="text-sm text-ink-muted">Trag bei jeder Zeile Bezeichnung und Stückzahl ein oder entferne die Zeile.</p>}
+                  {unvollstaendig && <p className="text-sm text-ink-muted">Trag bei jeder Zeile Bezeichnung und Menge ein oder entferne die Zeile.</p>}
                   <button type="button" disabled={unvollstaendig || laeuft} onClick={() => plan2Sichern(() => gehe("arbeitsplan"))} className={GROSS}>
                     Weiter <ArrowRight aria-hidden="true" />
                   </button>
@@ -1544,11 +1559,11 @@ function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: s
   const e = f.einschaetzung ?? {};
   const PUNKTE = allePunkte(daten.pruefliste);
   const istV2 = daten.ablauf === "v2";
-  const zahl = (n: number | string) => String(n).replace(".", ",");
+  const zahl = (n: number | string) => String(n).replace(/^(\d+)\.(\d+)$/, "$1,$2");
   const materialien = istV2
     ? (f.materialplan ?? []).map((m) => ({
         id: m.id,
-        text: `${zahl(m.stueck)} × ${m.bezeichnung}${m.masse ? `, ${m.masse}` : ""}${m.preis !== undefined && m.preis !== null ? `, ${zahl(m.preis)} €` : ""}`,
+        text: `${zahl(m.stueck)} ${m.bezeichnung}${m.masse ? `, ${m.masse}` : ""}${m.preis !== undefined && m.preis !== null && m.preis !== "" ? `, ${zahl(m.preis)}` : ""}`,
       }))
     : (f.materialien ?? []);
   const planSchritte = istV2
