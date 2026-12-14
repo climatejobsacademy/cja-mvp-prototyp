@@ -19,8 +19,6 @@
   \set ab '2000-01-01'
 \endif
 
-set session characteristics as transaction read only;
-select 'read_only=' || current_setting('transaction_read_only') as pruefung;
 
 create temp view p as
   select e.learner_id from enrolment e
@@ -34,6 +32,13 @@ create temp view p as
 create temp view ev as
   select le.* from lern_ereignis le join p on p.learner_id = le.learner_id
   where (le.created_at at time zone 'Europe/Berlin')::date >= :'ab'::date;
+
+create function pg_temp.k(n bigint) returns text language sql as
+  $$ select case when n < 5 then '<5' else n::text end $$;
+
+-- Schreibschutz erst nach dem Anlegen der (nur in dieser Sitzung sichtbaren) Hilfsansichten.
+set session characteristics as transaction read only;
+select 'read_only=' || current_setting('transaction_read_only') as pruefung;
 
 \echo === Sprachtrainer: Personen und Öffnungen je Reiter
 select ziel as reiter,
@@ -92,3 +97,22 @@ select date_trunc('week', created_at at time zone 'Europe/Berlin')::date as woch
        count(*) as oeffnungen
 from ev where art = 'vokabel_geoeffnet'
 group by 1 order by 1;
+
+\echo === Vokabelklick: Nutzung (Anteil der Teilnehmenden mit mindestens einer Öffnung, Öffnungen je nutzender Person)
+select (select pg_temp.k(count(*)) from p) as teilnehmende,
+       pg_temp.k(count(distinct learner_id)) as mit_oeffnung,
+       round(100.0 * count(distinct learner_id) / nullif((select count(*) from p), 0)) as anteil_prozent,
+       round(count(*)::numeric / nullif(count(distinct learner_id), 0), 1) as oeffnungen_je_person
+from ev where art = 'vokabel_geoeffnet';
+
+\echo === Vokabelklick: Öffnungen je Person und Tag (Mittel über nutzende Personen-Tage)
+select round(avg(n), 1) as mittel, max(n) as hoechstens, pg_temp.k(count(distinct learner_id)) as personen
+from (select learner_id, (created_at at time zone 'Europe/Berlin')::date as tag, count(*) as n
+      from ev where art = 'vokabel_geoeffnet' group by 1, 2) t;
+
+\echo === Vokabelklick: Weg Fachwort zu Wiederholen (Sprachtrainer über das Erklärfenster im Verhältnis zu allen Fachwort-Öffnungen)
+select count(*) filter (where art = 'sprachtrainer_geoeffnet' and ziel = 'vokabel') as sprachtrainer_ueber_fenster,
+       count(*) filter (where art = 'vokabel_geoeffnet') as vokabel_oeffnungen,
+       round(100.0 * count(*) filter (where art = 'sprachtrainer_geoeffnet' and ziel = 'vokabel')
+             / nullif(count(*) filter (where art = 'vokabel_geoeffnet'), 0), 1) as verhaeltnis_prozent
+from ev;
