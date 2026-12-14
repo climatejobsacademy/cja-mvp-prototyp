@@ -15,6 +15,7 @@ import { getLessonDetail } from "@/lib/queries/content";
 import { getFestigenUeberblick } from "@/lib/queries/festigen";
 import { getHeutigeKompetenzen } from "@/lib/queries/home";
 import { getLektionThread } from "@/lib/queries/lektion-thread";
+import { VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
@@ -85,10 +86,14 @@ export default async function LessonPage({
   // den alten Lektionen.
   if (mitNeuemLayout(lesson)) {
     const daten = await baueLektionLayout(lesson, materialien);
+    // Vokabelklick (SR-24 Ergänzung F): Fachwörter in Lektionstitel und Teilschritten.
+    const uebersichtVokabeln = await getVokabelnFuerLektion(lesson.id);
     return (
       <>
         {begonnenSetzen(lesson.contentType, lesson.status) && <BegonnenMarker lessonId={lesson.id} />}
-        <LektionUebersicht daten={daten} zurueck={zurueck} />
+        <VokabelBereich vokabeln={uebersichtVokabeln} ort="lektion">
+          <LektionUebersicht daten={daten} zurueck={zurueck} />
+        </VokabelBereich>
       </>
     );
   }

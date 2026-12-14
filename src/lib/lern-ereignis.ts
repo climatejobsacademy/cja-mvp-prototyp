@@ -6,7 +6,7 @@ export type LernEreignis =
   | { art: "vokabel_geoeffnet"; vokabelId: string; ziel: VokabelOrt };
 
 /** Wo ein Fachwort geöffnet wurde (SR-24 Ergänzung A, 0092). */
-export const VOKABEL_ORTE = ["lektion", "uebung", "wissens_check", "hilfe", "chat"] as const;
+export const VOKABEL_ORTE = ["lektion", "uebung", "wissens_check", "hilfe", "chat", "video", "teilschritt"] as const;
 export type VokabelOrt = (typeof VOKABEL_ORTE)[number];
 
 const ZIEL = /^[a-z0-9:_-]{1,40}$/;

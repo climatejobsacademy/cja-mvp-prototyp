@@ -13,28 +13,29 @@ import { markieren, sucheAus, type Suche, type Vokabel } from "@/lib/vokabeln";
 // Abschlusstest) oder ohne Wörter zeigt MarkierterText den Text unverändert.
 // Je Textstück wird jedes Fachwort nur beim ersten Vorkommen markiert.
 
-type Kontext = { suche: Suche; oeffnen: (id: string) => void; titel: (id: string) => string };
+type Kontext = { suche: Suche; oeffnen: (id: string, ort?: VokabelOrt) => void; titel: (id: string) => string };
 
 const KEIN_KONTEXT: Kontext = { suche: { muster: null, jeBegriff: new Map() }, oeffnen: () => {}, titel: () => "" };
 const BereichKontext = createContext<Kontext>(KEIN_KONTEXT);
 
 export function VokabelBereich({ vokabeln, ort, children }: { vokabeln: Vokabel[]; ort: VokabelOrt; children: React.ReactNode }) {
   const suche = useMemo(() => sucheAus(vokabeln), [vokabeln]);
-  const [offen, setOffen] = useState<string | null>(null);
+  const [offen, setOffen] = useState<{ id: string; ort: VokabelOrt } | null>(null);
   const wert = useMemo<Kontext>(
-    () => ({ suche, oeffnen: setOffen, titel: (id) => vokabeln.find((v) => v.id === id)?.wort ?? "" }),
-    [suche, vokabeln]
+    () => ({ suche, oeffnen: (id, o) => setOffen({ id, ort: o ?? ort }), titel: (id) => vokabeln.find((v) => v.id === id)?.wort ?? "" }),
+    [suche, vokabeln, ort]
   );
   return (
     <BereichKontext.Provider value={wert}>
-      <VokabelFenster vokabel={vokabeln.find((v) => v.id === offen) ?? null} ort={ort} onSchliessen={() => setOffen(null)} />
+      <VokabelFenster vokabel={vokabeln.find((v) => v.id === offen?.id) ?? null} ort={offen?.ort ?? ort} onSchliessen={() => setOffen(null)} />
       {children}
     </BereichKontext.Provider>
   );
 }
 
 /** Text mit markierten Fachwörtern; Formeln (KaTeX) bleiben unmarkiert. */
-export function MarkierterText({ text }: { text: string }) {
+/** `ort` überschreibt den Ort des Bereichs für dieses Textstück (z. B. Teilschritt in der Lektionsübersicht). */
+export function MarkierterText({ text, ort }: { text: string; ort?: VokabelOrt }) {
   const { suche, oeffnen, titel } = useContext(BereichKontext);
   const abschnitte = useMemo(() => markieren(text, suche, new Set<string>()), [text, suche]);
   if (!suche.muster) return <FormelText text={text} />;
@@ -47,7 +48,7 @@ export function MarkierterText({ text }: { text: string }) {
             type="button"
             aria-haspopup="dialog"
             aria-label={`${a.text}, Fachwort erklären${titel(a.vokabelId) && titel(a.vokabelId) !== a.text ? ` (${titel(a.vokabelId)})` : ""}`}
-            onClick={() => oeffnen(a.vokabelId)}
+            onClick={() => oeffnen(a.vokabelId, ort)}
             className="inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-self decoration-dotted decoration-2 underline-offset-4 outline-none hover:bg-self-tint focus-visible:ring-2 focus-visible:ring-brand"
           >
             {a.text}
