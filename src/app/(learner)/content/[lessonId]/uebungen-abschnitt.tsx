@@ -169,11 +169,11 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
           tabIndex={-1}
           className={cn("leading-snug font-semibold text-ink outline-none", fokus ? "text-[22px] md:text-[26px]" : "text-[19px]")}
         >
-          {uebung.titel}
+          <MarkierterText text={uebung.titel} />
         </Titel>
         {uebung.anleitung && (
           <p className="text-[15px] whitespace-pre-line text-ink">
-            {uebung.anleitung}
+            <MarkierterText text={uebung.anleitung} />
           </p>
         )}
       </div>
@@ -984,15 +984,8 @@ function Auswahl({
         const istRichtig = loesung !== null ? o.wert === loesung : gewaehlt && ergebnis?.richtig === true;
         const istFalsch = gewaehlt && ergebnis !== null && !ergebnis.richtig;
         const offen = ergebnis === null && loesung === null;
-        return (
-          <div key={o.wert} className="relative">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={gewaehlt}
-              disabled={gesperrt}
-              onClick={() => setWahl(o.wert)}
-              className={cn(
+        const markierbar = !offen && !kacheln;
+        const klassen = cn(
                 "flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
                 kacheln && "h-full flex-col justify-center gap-2 px-3 text-center",
                 offen && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
@@ -1001,8 +994,9 @@ function Auswahl({
                 istFalsch && "bg-white text-ink ring-2 ring-praxis-text",
                 !offen && !istRichtig && !istFalsch && "bg-white text-ink opacity-60",
                 FOKUS
-              )}
-            >
+        );
+        const inhalt = (
+          <>
               {!kacheln && (
                 <span
                   aria-hidden="true"
@@ -1029,8 +1023,22 @@ function Auswahl({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={o.bild.url} alt="" className="size-14 rounded-md bg-white object-contain p-1" />
               )}
-              <span className="min-w-0 break-words">{o.wert}</span>
-            </button>
+              <span className="min-w-0 break-words">{markierbar ? <MarkierterText text={o.wert} /> : o.wert}</span>
+          </>
+        );
+        return (
+          <div key={o.wert} className="relative">
+            {/* Erst nach dem Beantworten (Auswahl gesperrt) sind Fachwörter in den Antworten antippbar
+                (SR-24 Ergänzung B2); davor bleibt die Antwort ein einziger Knopf. */}
+            {markierbar ? (
+              <div role="radio" aria-checked={gewaehlt} aria-disabled="true" className={klassen}>
+                {inhalt}
+              </div>
+            ) : (
+              <button type="button" role="radio" aria-checked={gewaehlt} disabled={gesperrt} onClick={() => setWahl(o.wert)} className={klassen}>
+                {inhalt}
+              </button>
+            )}
             {kacheln && o.bild && (
               <ZoomFenster
                 src={o.bild.url}
@@ -1127,7 +1135,11 @@ function ZuordnenKarte({
       {/* Gehört zum Namen der Auswahl: Screenreader hören, was zugeordnet wird. */}
       <div id={id} className="flex flex-col gap-3 rounded-xl bg-white p-4">
         {bild && <KartenBild key={station.id} bild={bild} onFehler={() => setBildFehlt(station.id)} />}
-        {text && <p className="text-[18px] leading-snug font-semibold whitespace-pre-line text-ink">{text}</p>}
+        {text && (
+          <p className="text-[18px] leading-snug font-semibold whitespace-pre-line text-ink">
+            <MarkierterText text={text} />
+          </p>
+        )}
       </div>
       {paare.length > 0 && (
         <div className="flex flex-col gap-1">
