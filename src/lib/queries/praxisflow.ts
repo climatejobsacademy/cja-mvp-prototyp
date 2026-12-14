@@ -86,7 +86,19 @@ export async function getPraxisflow(fieldJobId: string, learnerId: string): Prom
     naechster = null;
   }
 
+  const flow = job.praxisflow ?? {};
+  const BERUEHRT = ["schritte", "werkzeuge", "materialien", "erledigt", "kontrolle", "deutungen", "einschaetzung", "durchlaeufe", "plan_freigegeben_am"];
+  const ablauf: PraxisflowDaten["ablauf"] =
+    flow.version === 2 ? "v2" : job.phase === "informieren" && !BERUEHRT.some((k) => k in flow) ? "neu" : "alt";
+  // Wer die Fremdbewertung freischalten darf: Trainer:in und Zweittrainer:in des Auftrags, sonst die der Kohorte.
+  const gewaehlt = [job.instructor_id, job.zweit_trainer_id].filter((x): x is string => !!x);
+  const trainerAuswahl = (gewaehlt.length > 0 ? gewaehlt.map((id) => trainerListe.get(id)) : [...trainerListe.values()])
+    .filter((t): t is NonNullable<typeof t> => !!t)
+    .map((t) => ({ id: t.personId, name: t.name }));
+
   return {
+    ablauf,
+    trainerAuswahl,
     fieldJobId: job.id,
     learnerId: job.learner_id,
     organisationId: job.organisation_id,

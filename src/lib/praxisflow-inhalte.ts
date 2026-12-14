@@ -13,7 +13,7 @@ export const PHASEN: { id: Exclude<PraxisPhase, "abgeschlossen">; name: string }
   { id: "informieren", name: "Informieren" },
   { id: "planen", name: "Planen" },
   { id: "entscheiden", name: "Entscheiden" },
-  { id: "ausfuehren", name: "Ausführen" },
+  { id: "ausfuehren", name: "Durchführen" },
   { id: "kontrollieren", name: "Kontrollieren" },
   { id: "bewerten", name: "Bewerten" },
 ];

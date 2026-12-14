@@ -26,6 +26,19 @@ import { ListenEditor } from "@/components/praxisflow/listen-editor";
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 import { PhasenAnzeige, PHASEN_SYMBOL } from "@/components/praxisflow/phasen-anzeige";
 import { PlanUebersicht } from "@/components/praxisflow/plan-uebersicht";
+import {
+  ArbeitsTabelle,
+  MaterialTabelle,
+  PlanLesen,
+  arbeitsZeileLeer,
+  arbeitsplanUnvollstaendig,
+  leereArbeitsZeile,
+  leereMaterialZeile,
+  materialUnvollstaendig,
+  materialZeileLeer,
+  type ArbeitsZeile,
+  type MaterialZeile,
+} from "@/components/praxisflow/plan-tabellen";
 import { FOKUS, PRIMAER, SEKUNDAER, TEXT } from "@/components/praxisflow/stile";
 import type { PraxisPhase, PraxisRolle } from "@/lib/database.types";
 import { jetztInBerlin } from "@/lib/date";
@@ -53,12 +66,17 @@ import {
   einschaetzen,
   deutungSpeichern,
   kontrolleAbhaken,
+  notizenSpeichern,
   phaseWeiter,
   planFreigeben,
+  plan2Speichern,
   planSpeichern,
   rueckblickSpeichern,
   schrittAbhaken,
   trainerEinschaetzen,
+  trainerFreischalten,
+  trainerPunkte,
+  version2Starten,
   zurueckZumPlan,
   zuschaltenFreigeben,
 } from "./praxisflow-actions";
@@ -119,6 +137,82 @@ function alleSchritte(schritte: Eintrag[], liste: Pruefliste): Schritt[] {
     ]),
     { id: "fertig", phase: "bewerten" },
   ];
+}
+
+/**
+ * Version 2 (0094, 14.12.2026): Phasen nach der vollständigen Handlung. Messen
+ * und Rückblick gehören zu Kontrollieren, das Deuten zu Bewerten; die Reflexion
+ * ist eine eigene Phase außerhalb der vollständigen Handlung.
+ */
+function alleSchritte2(liste: Pruefliste): Schritt[] {
+  const s = (phase: Phase, ids: string[]) => ids.map((id) => ({ id, phase }));
+  return [
+    ...s("informieren", ["auftrag", "hilfen", "notizen"]),
+    ...s("planen", ["plaene", "materialplan", "arbeitsplan"]),
+    ...s("entscheiden", ["plan-pruefen"]),
+    ...s("ausfuehren", ["durchfuehren"]),
+    ...s("kontrollieren", [
+      "start-kontrolle",
+      ...liste.spannungsfrei.map((p) => `a:${p.id}`),
+      ...(liste.unterSpannung.length > 0 ? ["freigabe"] : []),
+      ...liste.unterSpannung.map((p) => `c:${p.id}`),
+      "protokoll",
+      "handlung",
+    ]),
+    ...s("bewerten", ["start-deuten", ...allePunkte(liste).map((p) => `deuten:${p.id}`)]),
+    ...s("reflexion", [
+      "uebergabe-selbst",
+      ...BOGEN.map((k) => `selbst:${k.id}`),
+      "uebergabe-peer",
+      ...BOGEN.map((k) => `peer:${k.id}`),
+      "uebergabe-trainer",
+      "trainer-wahl",
+      ...BOGEN.map((k) => `trainer:${k.id}`),
+      "ergebnis",
+    ]),
+    { id: "fertig", phase: "reflexion" },
+  ];
+}
+
+function startPosition2(d: PraxisflowDaten): string {
+  const f = d.fortschritt;
+  const kontrolle = new Set((f.kontrolle ?? []).map((e) => e.id));
+  const liste = d.pruefliste;
+  switch (d.phase) {
+    case "informieren":
+      return d.dateien.some((x) => x.art === "auftrag") ? "hilfen" : "auftrag";
+    case "planen":
+      return "plaene";
+    case "entscheiden":
+      return "plan-pruefen";
+    case "ausfuehren":
+      return "durchfuehren";
+    case "kontrollieren": {
+      if (kontrolle.size === 0) return "start-kontrolle";
+      const a = liste.spannungsfrei.find((p) => !kontrolle.has(p.id));
+      if (a) return `a:${a.id}`;
+      if (liste.unterSpannung.length > 0 && !f.zuschalten_freigegeben_am) return "freigabe";
+      const c = liste.unterSpannung.find((p) => !kontrolle.has(p.id));
+      if (c) return `c:${c.id}`;
+      return d.dateien.some((x) => x.art === "protokoll") ? "handlung" : "protokoll";
+    }
+    case "bewerten": {
+      const gedeutet = new Set((f.deutungen ?? []).map((x) => x.id));
+      if (gedeutet.size === 0) return "start-deuten";
+      const offen = allePunkte(liste).find((p) => !gedeutet.has(p.id)) ?? allePunkte(liste).at(-1);
+      return `deuten:${offen?.id}`;
+    }
+    case "reflexion": {
+      const e = f.einschaetzung ?? {};
+      if (e.trainer) return "ergebnis";
+      if (f.bewertung_freigeschaltet) return "trainer-wahl";
+      if (e.peer) return "uebergabe-trainer";
+      if (e.selbst) return "uebergabe-peer";
+      return "uebergabe-selbst";
+    }
+    default:
+      return "fertig";
+  }
 }
 
 /** Wo es nach dem Laden weitergeht: aus dem Stand auf dem Server. */
@@ -187,7 +281,8 @@ export function PraxisflowAblauf({
   einstieg: Einstieg;
 }) {
   const f = daten.fortschritt;
-  const [position, setPosition] = useState<string>(() => startPosition(daten));
+  const v2 = daten.ablauf === "v2";
+  const [position, setPosition] = useState<string>(() => (daten.ablauf === "v2" ? startPosition2(daten) : startPosition(daten)));
   const [meldung, setMeldung] = useState<string | null>(null);
   // Ende einer Phase: immer derselbe große Moment, dann weiter (ein Muster für alle Phasen).
   const [phasenMoment, setPhasenMoment] = useState<{ von: Phase; ziel: string } | null>(null);
@@ -204,13 +299,42 @@ export function PraxisflowAblauf({
   const [werte, setWerte] = useState<Record<PraxisRolle, Record<string, number>>>({ selbst: {}, peer: {}, trainer: {} });
   const [naechstesMal, setNaechstesMal] = useState("");
   // Bewerten: Rückblick je Phase (SR-64, 0073); nach dem Speichern beginnt die Reflexion.
-  const [rueckblickFertig, setRueckblickFertig] = useState(!!f.rueckblick_am);
+  const [rueckblickFertig, setRueckblickFertig] = useState(daten.ablauf !== "v2" && !!f.rueckblick_am);
   const [rueckblick, setRueckblick] = useState<Partial<Record<Phase, boolean>>>({});
   const [ansehen, setAnsehen] = useState(false);
   // Kontrollieren: Deutungen lokal bearbeiten, je Prüfpunkt beim Weiter speichern.
   const [deutungen, setDeutungen] = useState<Record<string, string>>(() =>
     Object.fromEntries((f.deutungen ?? []).map((d) => [d.id, d.text]))
   );
+
+  // Version 2 (0094): Material- und Arbeitsplan als Tabellen, Notizen, gewählte Trainer:in.
+  const neueId = () => crypto.randomUUID();
+  const [material, setMaterial] = useState<MaterialZeile[]>(() =>
+    (f.materialplan ?? []).length > 0
+      ? (f.materialplan ?? []).map((m) => ({
+          id: m.id,
+          bezeichnung: m.bezeichnung,
+          stueck: String(m.stueck).replace(".", ","),
+          masse: m.masse ?? "",
+          preis: m.preis === undefined || m.preis === null ? "" : String(m.preis).replace(".", ","),
+        }))
+      : [leereMaterialZeile(crypto.randomUUID())]
+  );
+  const [arbeit, setArbeit] = useState<ArbeitsZeile[]>(() =>
+    (f.arbeitsplan ?? []).length > 0
+      ? (f.arbeitsplan ?? []).map((a) => ({ id: a.id, schritt: a.schritt, hilfsmittel: a.hilfsmittel ?? "" }))
+      : [leereArbeitsZeile(crypto.randomUUID())]
+  );
+  const [notizen, setNotizen] = useState(f.notizen ?? "");
+  const [gewaehlterTrainer, setGewaehlterTrainer] = useState<string | null>(daten.trainerAuswahl.length === 1 ? daten.trainerAuswahl[0].id : null);
+
+  // Unberührter Auftrag: auf den neuen Ablauf stellen; die Seite lädt danach neu.
+  useEffect(() => {
+    if (daten.ablauf !== "neu") return;
+    version2Starten(daten.fieldJobId).then((r) => {
+      if (!r.ok) setFehler(r.fehler);
+    });
+  }, [daten.ablauf, daten.fieldJobId]);
 
   // Ereignisse (SR-92): beim Öffnen der Einstieg (0072) und der erste
   // Schritt, Schritt beendet beim Verlassen der Seite; Wechsel meldet gehe().
@@ -253,26 +377,26 @@ export function PraxisflowAblauf({
   }, [meldung]);
 
   const PUNKTE = allePunkte(daten.pruefliste);
-  const schritte = alleSchritte(f.schritte ?? [], daten.pruefliste);
+  const schritte = v2 ? alleSchritte2(daten.pruefliste) : alleSchritte(f.schritte ?? [], daten.pruefliste);
   const index = Math.max(0, schritte.findIndex((s) => s.id === position));
   const aktuell = schritte[index];
   // Reflexion: alle Schritte von Bewerten nach dem Rückblick, eigene Zählung.
-  const reflexion = aktuell.phase === "bewerten" && aktuell.id !== "handlung";
+  const reflexion = v2 ? aktuell.phase === "reflexion" : aktuell.phase === "bewerten" && aktuell.id !== "handlung";
   // Ausführen zählt in zwei Teilen (SR-64): die eigenen Arbeitsschritte
   // („2 von 3“) und danach das Messen (Start, Prüfpunkte, Freigabe, Protokoll).
   const arbeitsschritt = aktuell.id.startsWith("tun:");
-  const messen = aktuell.phase === "ausfuehren" && !arbeitsschritt;
+  const messen = !v2 && aktuell.phase === "ausfuehren" && !arbeitsschritt;
   const inPhase = schritte.filter(
     (s) =>
       s.phase === aktuell.phase &&
       s.id !== "fertig" &&
-      (aktuell.phase !== "bewerten" || (s.id !== "handlung") === reflexion) &&
+      (v2 || aktuell.phase !== "bewerten" || (s.id !== "handlung") === reflexion) &&
       (aktuell.phase !== "ausfuehren" || s.id.startsWith("tun:") === arbeitsschritt)
   );
   const nrInPhase = inPhase.findIndex((s) => s.id === aktuell.id) + 1;
   // Nach dem Rückblick sind alle sechs Phasen geschafft (SR-64, 13.11.2026).
   const phasenIndex =
-    daten.phase === "abgeschlossen" || rueckblickFertig ? PHASEN.length : PHASEN.findIndex((p) => p.id === daten.phase);
+    daten.phase === "abgeschlossen" || daten.phase === "reflexion" || rueckblickFertig ? PHASEN.length : PHASEN.findIndex((p) => p.id === daten.phase);
   const offen = daten.phase !== "abgeschlossen";
 
   function gehe(id: string, phasenMeldung?: string) {
@@ -327,6 +451,37 @@ export function PraxisflowAblauf({
     );
   }
 
+  /** Material- und Arbeitsplan speichern (Planen; Entscheiden bis zur Freigabe). */
+  function plan2Eingaben() {
+    return {
+      material: material.filter((z) => !materialZeileLeer(z)).map((z) => ({ bezeichnung: z.bezeichnung, stueck: z.stueck, masse: z.masse, preis: z.preis })),
+      arbeit: arbeit.filter((z) => !arbeitsZeileLeer(z)).map((z) => ({ schritt: z.schritt, hilfsmittel: z.hilfsmittel })),
+    };
+  }
+  function plan2Sichern(danach: () => void) {
+    const e = plan2Eingaben();
+    aktion(() => plan2Speichern(daten.fieldJobId, e.material, e.arbeit), danach);
+  }
+
+  /** Abschluss aus dem Ergebnis (Version 2) oder der Reflexion; bei K.-o. beginnt der Auftrag bei Informieren neu. */
+  function abschlussAusloesen(text: string) {
+    aktion(
+      () => abschliessen(daten.fieldJobId, text),
+      (ergebnis) => {
+        if (ergebnis !== "ko") {
+          vibrieren();
+          return gehe("fertig");
+        }
+        setWerte({ selbst: {}, peer: {}, trainer: {} });
+        setDeutungen({});
+        setNaechstesMal("");
+        setRueckblick({});
+        setRueckblickFertig(false);
+        gehe("auftrag", "Neuer Durchlauf");
+      }
+    );
+  }
+
   function gateErgebnis(r: AktionErgebnis<boolean>): GateErgebnis {
     if (!r.ok) return { ok: false, fehler: r.fehler };
     return r.wert ? { ok: true } : { ok: false, fehler: TEXTE.codewort.falsch };
@@ -336,13 +491,48 @@ export function PraxisflowAblauf({
   // ersten führt einen Schritt zurück; nur Anzeige, kein Stand ändert sich.
   // Über eine Phasengrenze nie. Bewerten legt Zurück selbst fest (nur
   // innerhalb der Einschätzung einer Person).
-  const vorher = aktuell.phase !== "bewerten" && nrInPhase > 1 ? inPhase[nrInPhase - 2].id : undefined;
+  const vorher = aktuell.phase !== (v2 ? "reflexion" : "bewerten") && nrInPhase > 1 ? inPhase[nrInPhase - 2].id : undefined;
   const k = {
     phase: reflexion ? TEXTE.rueckblick.reflexion : messen ? `${phasenName(aktuell.phase)} · Messen` : phasenName(aktuell.phase),
     nr: nrInPhase,
     von: inPhase.length,
     zurueck: vorher ? () => gehe(vorher) : undefined,
   };
+
+  // Version 2 wird gerade gestartet (unberührter Auftrag), die Seite lädt gleich neu.
+  if (daten.ablauf === "neu") {
+    return (
+      <div className="flex flex-col gap-4" aria-busy={!fehler}>
+        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
+          <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
+        </Link>
+        <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">{daten.titel}</h1>
+        {fehler ? (
+          <p role="alert" className="rounded-zeile border border-destructive/40 bg-destructive/10 px-4 py-3 text-[15px] text-ink">{fehler}</p>
+        ) : (
+          <p role="status" className="text-[15px] text-ink-muted">Dein Praxisauftrag wird vorbereitet …</p>
+        )}
+      </div>
+    );
+  }
+  // Nach dem bisherigen Ablauf begonnen: nur noch lesbar (Entscheidung 14.12.2026).
+  if (daten.ablauf === "alt" && daten.phase !== "abgeschlossen") {
+    return (
+      <div className="flex flex-col gap-4">
+        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
+          <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
+        </Link>
+        <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">{daten.titel}</h1>
+        <section aria-labelledby="alt-titel" className="flex flex-col gap-4 rounded-karte bg-card p-5 text-ink shadow-card md:p-7">
+          <h2 id="alt-titel" className="font-heading text-[26px] leading-tight md:text-[32px]">Dieser Auftrag ist nur noch zum Lesen</h2>
+          <p className="text-[15px] text-ink">
+            Du hast ihn nach dem bisherigen Ablauf begonnen. Der Ablauf hat sich geändert, deshalb lässt er sich nicht mehr weiterführen. Deine Eingaben und Dateien bleiben erhalten. Bei Fragen melde dich bei der Academy for Climate Jobs.
+          </p>
+          <PlanUebersicht werkzeuge={f.werkzeuge ?? []} materialien={f.materialien ?? []} schritte={f.schritte ?? []} />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -372,11 +562,11 @@ export function PraxisflowAblauf({
         </p>
       )}
       {/* Rückblick: eine frühere Phase nur ansehen (SR-64, 13.11.2026). */}
-      {ansehen && aktuell.phase !== "bewerten" && !phasenMoment && (
+      {ansehen && aktuell.phase !== "bewerten" && aktuell.id !== "handlung" && !phasenMoment && (
         <div className="flex flex-col gap-3 rounded-zeile border border-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
           <p className="text-[15px] text-ink">{TEXTE.rueckblick.ansehen}</p>
           <button type="button" onClick={() => { setAnsehen(false); gehe("handlung"); }} className={cn(SEKUNDAER, "shrink-0")}>
-            <ArrowLeft aria-hidden="true" /> {TEXTE.rueckblick.zurueckZuBewerten}
+            <ArrowLeft aria-hidden="true" /> {v2 ? "Zurück zum Rückblick" : TEXTE.rueckblick.zurueckZuBewerten}
           </button>
         </div>
       )}
@@ -432,10 +622,173 @@ export function PraxisflowAblauf({
                     <span className="text-sm text-ink-muted">Lade es hier dazu, zum Beispiel das Handbuch eines Schalters. Das ist freiwillig.</span>
                     <DateiUpload id="upload-hilfe" art="hilfe" fieldJobId={daten.fieldJobId} learnerId={daten.learnerId} organisationId={daten.organisationId} dateien={daten.dateien} offen={offen} />
                   </div>
-                  <button type="button" disabled={laeuft} onClick={() => phaseAbschliessen("informieren", "plaene")} className={GROSS}>
+                  <button type="button" disabled={laeuft} onClick={() => (v2 ? gehe("notizen") : phaseAbschliessen("informieren", "plaene"))} className={GROSS}>
                     Weiter zum Planen <ArrowRight aria-hidden="true" />
                   </button>
                 </Karte>
+              );
+            }
+
+            // ----- Version 2 (0094): Informieren, Notizen
+            if (art === "notizen") {
+              return (
+                <Karte {...k} frage="Was willst du dir merken?" hinweis="Schreib auf, was dir am Auftrag wichtig ist. Das ist freiwillig.">
+                  <label className="flex flex-col gap-2">
+                    <span className="sr-only">Deine Notizen</span>
+                    <textarea
+                      rows={6}
+                      maxLength={4000}
+                      value={notizen}
+                      onChange={(ev) => setNotizen(ev.target.value)}
+                      className={cn("rounded-zeile border border-line bg-white px-4 py-3 text-[16px] text-ink placeholder:text-ink-subtle", FOKUS)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={laeuft}
+                    onClick={() => aktion(() => notizenSpeichern(daten.fieldJobId, notizen), () => phaseAbschliessen("informieren", "plaene"))}
+                    className={GROSS}
+                  >
+                    Weiter zum Planen <ArrowRight aria-hidden="true" />
+                  </button>
+                </Karte>
+              );
+            }
+
+            // ----- Version 2: Planen mit Tabellen
+            if (art === "materialplan") {
+              const unvollstaendig = materialUnvollstaendig(material);
+              return (
+                <Karte {...k} frage="Welches Material brauchst du?" hinweis="Schau in deinen Plan. Bezeichnung und Stückzahl brauchst du für jede Zeile, alles andere ist freiwillig.">
+                  <MaterialTabelle zeilen={material} onChange={setMaterial} neueId={neueId} />
+                  {unvollstaendig && <p className="text-sm text-ink-muted">Trag bei jeder Zeile Bezeichnung und Stückzahl ein oder entferne die Zeile.</p>}
+                  <button type="button" disabled={unvollstaendig || laeuft} onClick={() => plan2Sichern(() => gehe("arbeitsplan"))} className={GROSS}>
+                    Weiter <ArrowRight aria-hidden="true" />
+                  </button>
+                </Karte>
+              );
+            }
+            if (art === "arbeitsplan") {
+              const unvollstaendig = arbeitsplanUnvollstaendig(arbeit);
+              const gesperrt = unvollstaendig || arbeit.every(arbeitsZeileLeer);
+              return (
+                <Karte {...k} frage="In welchen Schritten arbeitest du?" hinweis="Bring die Schritte in die Reihenfolge, in der du arbeitest. Schreib Werkzeug, Hilfsmittel oder Vorschrift dazu.">
+                  <ArbeitsTabelle zeilen={arbeit} onChange={setArbeit} neueId={neueId} />
+                  <button type="button" disabled={gesperrt || laeuft} onClick={() => plan2Sichern(() => phaseAbschliessen("planen", "plan-pruefen"))} className={GROSS}>
+                    Plan abschließen <ArrowRight aria-hidden="true" />
+                  </button>
+                  {gesperrt && <p className="text-center text-sm text-ink-muted">{TEXTE.planen.gesperrt}</p>}
+                </Karte>
+              );
+            }
+
+            // ----- Version 2: Entscheiden, der Plan lässt sich hier bis zur Freigabe ändern
+            if (art === "plan-pruefen") {
+              const planDateien = daten.dateien.filter((x) => x.art === "plan");
+              if (f.plan_freigegeben_am) {
+                return (
+                  <Karte {...k} frage="Dein Plan ist freigegeben" hinweis="Deine Trainer:in hat deinen Plan abgenommen. Du kannst anfangen.">
+                    <Freigegeben am={f.plan_freigegeben_am} />
+                    <PlanLesen material={f.materialplan ?? []} arbeit={f.arbeitsplan ?? []} />
+                    <button type="button" disabled={laeuft} onClick={() => phaseAbschliessen("entscheiden", "durchfuehren")} className={GROSS}>
+                      {TEXTE.entscheiden.button} <ArrowRight aria-hidden="true" />
+                    </button>
+                  </Karte>
+                );
+              }
+              const unvollstaendig = materialUnvollstaendig(material) || arbeitsplanUnvollstaendig(arbeit) || arbeit.every(arbeitsZeileLeer);
+              return (
+                <Karte {...k} frage="Prüfe deinen Plan" hinweis={`${TEXTE.entscheiden.bestaetigen} Du kannst ihn hier noch ändern.`}>
+                  {planDateien.length > 0 && <DateiVorschau dateien={planDateien} />}
+                  <MaterialTabelle zeilen={material} onChange={setMaterial} neueId={neueId} />
+                  <ArbeitsTabelle zeilen={arbeit} onChange={setArbeit} neueId={neueId} />
+                  <button type="button" disabled={unvollstaendig || laeuft} onClick={() => plan2Sichern(() => setMeldung("Plan gespeichert"))} className={SEKUNDAER}>
+                    Änderungen speichern
+                  </button>
+                  <div className="flex flex-col gap-3 rounded-zeile bg-subtle p-4">
+                    <TrainerBadge />
+                    {unvollstaendig ? (
+                      <p className="text-sm text-ink-muted">Trag bei jeder Zeile die Pflichtfelder ein, bevor deine Trainer:in freigibt.</p>
+                    ) : (
+                      <CodewortGate
+                        id="gate-plan"
+                        hinweis={TEXTE.gates.entscheiden}
+                        label={TEXTE.codewort.label}
+                        buttonText="Plan freigeben"
+                        trainer={daten.trainer}
+                        trainer2={daten.trainer2}
+                        pruefen={async (e) => {
+                          // Zuerst den Stand speichern, damit die Freigabe genau diesen Plan abnimmt.
+                          const eingaben = plan2Eingaben();
+                          const gespeichert = await plan2Speichern(daten.fieldJobId, eingaben.material, eingaben.arbeit);
+                          if (!gespeichert.ok) return { ok: false, fehler: gespeichert.fehler };
+                          return gateErgebnis(await planFreigeben(daten.fieldJobId, e));
+                        }}
+                        onFreigabe={() => vibrieren()}
+                      />
+                    )}
+                  </div>
+                </Karte>
+              );
+            }
+
+            // ----- Version 2: Durchführen, der ganze Plan zum Lesen
+            if (art === "durchfuehren") {
+              const planDateien = daten.dateien.filter((x) => x.art === "plan");
+              return (
+                <Karte {...k} frage="Arbeite nach deinem Plan" hinweis="Das ist dein ganzer Plan. Wenn du fertig bist, geht es zum Messen.">
+                  {planDateien.length > 0 && <DateiVorschau dateien={planDateien} />}
+                  <PlanLesen material={f.materialplan ?? []} arbeit={f.arbeitsplan ?? []} />
+                  <button type="button" disabled={laeuft} onClick={() => phaseAbschliessen("ausfuehren", "start-kontrolle")} className={GROSS}>
+                    <Check aria-hidden="true" /> Durchführung abgeschlossen
+                  </button>
+                </Karte>
+              );
+            }
+
+            // ----- Version 2: Reflexion, Fremdbewertung freischalten
+            if (art === "trainer-wahl") {
+              return (
+                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Wer bewertet?" hinweis="Wähle die Trainer:in, die bewertet. Sie bestätigt mit ihrem Codewort und gibt danach die Punkte.">
+                  <div className="flex flex-col gap-3">
+                    {f.bewertung_freigeschaltet && (
+                      <button type="button" onClick={() => gehe(`trainer:${BOGEN[0].id}`)} className={GROSS}>
+                        Weiter zu den Punkten <ArrowRight aria-hidden="true" />
+                      </button>
+                    )}
+                    <fieldset className="flex flex-col gap-2">
+                      <legend className="sr-only">Trainer:in auswählen</legend>
+                      {daten.trainerAuswahl.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          aria-pressed={gewaehlterTrainer === t.id}
+                          onClick={() => setGewaehlterTrainer(t.id)}
+                          className={cn(
+                            "flex min-h-14 w-full items-center gap-3 rounded-zeile px-4 py-2.5 text-left text-[15px] font-semibold",
+                            gewaehlterTrainer === t.id ? "bg-brand text-white" : "bg-subtle text-ink hover:bg-brand-tint",
+                            FOKUS
+                          )}
+                        >
+                          <UserRound className="size-5 shrink-0" aria-hidden="true" /> {t.name}
+                        </button>
+                      ))}
+                      {daten.trainerAuswahl.length === 0 && <p className="text-sm text-ink-muted">Für diesen Auftrag ist keine Trainer:in hinterlegt. Bitte melde dich bei der Academy for Climate Jobs.</p>}
+                    </fieldset>
+                    {gewaehlterTrainer && (
+                      <CodewortGate
+                        id="gate-bewertung"
+                        hinweis={TEXTE.gates.bewerten}
+                        label={TEXTE.codewort.label}
+                        buttonText="Bewertung freischalten"
+                        trainer={daten.trainer}
+                        trainer2={daten.trainer2}
+                        pruefen={async (e) => gateErgebnis(await trainerFreischalten(daten.fieldJobId, e, gewaehlterTrainer))}
+                        onFreigabe={() => gehe(`trainer:${BOGEN[0].id}`)}
+                      />
+                    )}
+                  </div>
+                </Uebergabe>
               );
             }
 
@@ -482,7 +835,7 @@ export function PraxisflowAblauf({
               return (
                 <Karte {...k} frage="Zeichne deinen Plan" hinweis="Auf Papier oder mit einem Programm. Mach ein Foto oder lade die Datei hoch. Aus dem Plan ergibt sich dein Material.">
                   <DateiUpload id="upload-plan" art="plan" fieldJobId={daten.fieldJobId} learnerId={daten.learnerId} organisationId={daten.organisationId} dateien={daten.dateien} offen={offen} />
-                  <button type="button" disabled={laeuft} onClick={() => gehe("materialien")} className={GROSS}>
+                  <button type="button" disabled={laeuft} onClick={() => gehe(v2 ? "materialplan" : "materialien")} className={GROSS}>
                     {hat ? "Weiter" : "Ohne Plan weiter"} <ArrowRight aria-hidden="true" />
                   </button>
                 </Karte>
@@ -645,7 +998,7 @@ export function PraxisflowAblauf({
               return (
                 <Karte {...k} frage="Lade das Prüfprotokoll hoch" hinweis={TEXTE.kontrolle.protokollText}>
                   <DateiUpload id="upload-protokoll" art="protokoll" fieldJobId={daten.fieldJobId} learnerId={daten.learnerId} organisationId={daten.organisationId} dateien={daten.dateien} offen={offen} />
-                  <button type="button" disabled={!hat || laeuft} onClick={() => phaseAbschliessen("ausfuehren", "start-deuten")} className={GROSS}>
+                  <button type="button" disabled={!hat || laeuft} onClick={() => (v2 ? gehe("handlung") : phaseAbschliessen("ausfuehren", "start-deuten"))} className={GROSS}>
                     Weiter <ArrowRight aria-hidden="true" />
                   </button>
                 </Karte>
@@ -690,12 +1043,12 @@ export function PraxisflowAblauf({
                     onClick={() =>
                       aktion(
                         () => deutungSpeichern(daten.fieldJobId, id, text),
-                        () => (letzter ? phaseAbschliessen("kontrollieren", "handlung") : gehe(naechster()))
+                        () => (letzter ? (v2 ? phaseAbschliessen("bewerten", "uebergabe-selbst") : phaseAbschliessen("kontrollieren", "handlung")) : gehe(naechster()))
                       )
                     }
                     className={GROSS}
                   >
-                    {letzter ? "Kontrolle abschließen" : "Weiter"} <ArrowRight aria-hidden="true" />
+                    {letzter ? (v2 ? "Deutung abschließen" : "Kontrolle abschließen") : "Weiter"} <ArrowRight aria-hidden="true" />
                   </button>
                 </Karte>
               );
@@ -713,7 +1066,7 @@ export function PraxisflowAblauf({
               const gedeutet = (f.deutungen ?? []).length;
               const uhr = (am?: string) => (am ? `, ${jetztInBerlin(new Date(am)).slice(11, 16)} Uhr` : "");
               type Punkt = { text: string; ok: boolean };
-              const zeilen: { phase: Phase; punkte: Punkt[]; ziel: string }[] = [
+              const zeilenV1: { phase: Phase; punkte: Punkt[]; ziel: string }[] = [
                 {
                   phase: "informieren",
                   punkte: [{ text: anzahl("auftrag") > 0 ? "Auftrag hochgeladen" : "Kein Auftrag hochgeladen", ok: anzahl("auftrag") > 0 }],
@@ -749,6 +1102,38 @@ export function PraxisflowAblauf({
                   ziel: "start-deuten",
                 },
               ];
+              const planZeilen = (f.arbeitsplan ?? []).length;
+              const zeilenV2: { phase: Phase; punkte: Punkt[]; ziel: string }[] = [
+                {
+                  phase: "informieren",
+                  punkte: [{ text: anzahl("auftrag") > 0 ? "Auftrag hochgeladen" : "Kein Auftrag hochgeladen", ok: anzahl("auftrag") > 0 }],
+                  ziel: "auftrag",
+                },
+                {
+                  phase: "planen",
+                  punkte: [
+                    { text: anzahl("plan") > 0 ? "Plan hochgeladen" : "Kein Plan hochgeladen", ok: anzahl("plan") > 0 },
+                    { text: n((f.materialplan ?? []).length, "Material", "Materialien"), ok: (f.materialplan ?? []).length > 0 },
+                    { text: n(planZeilen, "Arbeitsschritt", "Arbeitsschritte"), ok: planZeilen > 0 },
+                  ],
+                  ziel: "plaene",
+                },
+                {
+                  phase: "entscheiden",
+                  punkte: [{ text: f.plan_freigegeben_am ? `Plan freigegeben${uhr(f.plan_freigegeben_am)}` : "Plan nicht freigegeben", ok: !!f.plan_freigegeben_am }],
+                  ziel: "plan-pruefen",
+                },
+                { phase: "ausfuehren", punkte: [{ text: "Nach Plan durchgeführt", ok: true }], ziel: "durchfuehren" },
+                {
+                  phase: "kontrollieren",
+                  punkte: [
+                    { text: `${geprueft} von ${PUNKTE.length} Prüfpunkten gemessen`, ok: geprueft >= PUNKTE.length },
+                    { text: anzahl("protokoll") > 0 ? "Prüfprotokoll hochgeladen" : "Kein Prüfprotokoll hochgeladen", ok: anzahl("protokoll") > 0 },
+                  ],
+                  ziel: "start-kontrolle",
+                },
+              ];
+              const zeilen = v2 ? zeilenV2 : zeilenV1;
               const alleJa = zeilen.every((z) => rueckblick[z.phase] === true);
               const bestaetigt = zeilen.filter((z) => rueckblick[z.phase] === true).length;
               return (
@@ -859,6 +1244,7 @@ export function PraxisflowAblauf({
                         () => {
                           vibrieren();
                           setAnsehen(false);
+                          if (v2) return phaseAbschliessen("kontrollieren", "start-deuten");
                           setRueckblickFertig(true);
                           setPhasenMoment({ von: "bewerten", ziel: "uebergabe-selbst" });
                           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -890,12 +1276,13 @@ export function PraxisflowAblauf({
               const waehlen = (p: number) => {
                 const neu = { ...werte[rolle], [kriterium.id]: p };
                 setWerte((w) => ({ ...w, [rolle]: neu }));
-                if (!letzter || rolle === "trainer") {
+                if (!letzter || (rolle === "trainer" && !v2)) {
                   // Trainer:in: gespeichert wird erst mit dem Codewort im nächsten Schritt.
                   setTimeout(() => gehe(naechster()), 180);
                   return;
                 }
-                aktion(() => einschaetzen(daten.fieldJobId, rolle, neu), () => gehe(naechster()));
+                if (rolle === "trainer") aktion(() => trainerPunkte(daten.fieldJobId, neu), () => gehe(naechster()));
+                else aktion(() => einschaetzen(daten.fieldJobId, rolle, neu), () => gehe(naechster()));
               };
               return (
                 <Karte {...k} phase={`${k.phase} · ${titel}`} frage={kriterium.titel} hinweis={wer} ton={ton} zurueck={zurueckZu ? () => gehe(zurueckZu) : undefined}>
@@ -962,7 +1349,7 @@ export function PraxisflowAblauf({
             }
             if (art === "uebergabe-trainer") {
               return (
-                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Jetzt ist deine Trainer:in dran" hinweis="Gib das Gerät deiner Trainer:in. Sie schätzt ein und bestätigt am Ende mit ihrem Codewort.">
+                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Jetzt ist deine Trainer:in dran" hinweis={v2 ? "Gib das Gerät deiner Trainer:in. Sie bestätigt zuerst mit ihrem Codewort und gibt danach die Punkte." : "Gib das Gerät deiner Trainer:in. Sie schätzt ein und bestätigt am Ende mit ihrem Codewort."}>
                   <div className="flex flex-col gap-3">
                     {/* Deutungen der Messwerte vor der Einschätzung (Variante B, SR-64) */}
                     {(f.deutungen ?? []).length > 0 && (
@@ -1054,8 +1441,8 @@ export function PraxisflowAblauf({
                       </li>
                     ))}
                   </ul>
-                  <button type="button" onClick={() => gehe("reflexion")} className={GROSS}>
-                    Weiter <ArrowRight aria-hidden="true" />
+                  <button type="button" disabled={laeuft} onClick={() => (v2 ? abschlussAusloesen("") : gehe("reflexion"))} className={GROSS}>
+                    {v2 ? (ko ? TEXTE.bewerten.nacharbeitButton : "Auftrag abschließen") : "Weiter"} {v2 && !ko ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
                   </button>
                 </Karte>
               );
@@ -1133,7 +1520,8 @@ const ZEIT = (iso: string | undefined | null) => (iso ? jetztInBerlin(new Date(i
 const VERLAUF_TEXT: Record<string, string> = {
   "phase:planen": "Auftrag angenommen, Informieren erledigt",
   "phase:entscheiden": "Plan erledigt",
-  "phase:ausfuehren": "Ausführen begonnen",
+  "phase:ausfuehren": "Durchführen begonnen",
+  "phase:reflexion": "Reflexion begonnen",
   "phase:kontrollieren": "Aufbau, Messungen und Prüfprotokoll erledigt",
   "phase:bewerten": "Messwerte gedeutet",
   rueckblick: "Rückblick und vollständige Handlung erledigt",
@@ -1155,6 +1543,17 @@ function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: s
   const namen = (art: string) => daten.dateien.filter((d) => d.art === art).map((d) => d.dateiname);
   const e = f.einschaetzung ?? {};
   const PUNKTE = allePunkte(daten.pruefliste);
+  const istV2 = daten.ablauf === "v2";
+  const zahl = (n: number | string) => String(n).replace(".", ",");
+  const materialien = istV2
+    ? (f.materialplan ?? []).map((m) => ({
+        id: m.id,
+        text: `${zahl(m.stueck)} × ${m.bezeichnung}${m.masse ? `, ${m.masse}` : ""}${m.preis !== undefined && m.preis !== null ? `, ${zahl(m.preis)} €` : ""}`,
+      }))
+    : (f.materialien ?? []);
+  const planSchritte = istV2
+    ? (f.arbeitsplan ?? []).map((a) => ({ id: a.id, text: a.hilfsmittel ? `${a.schritt} (${a.hilfsmittel})` : a.schritt }))
+    : (f.schritte ?? []);
   // Letzter K.-o.-Durchlauf zum Vergleich (SR-90).
   const letzterKo = (f.durchlaeufe ?? []).at(-1);
   const vorher = letzterKo?.einschaetzung?.trainer
@@ -1187,10 +1586,10 @@ function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: s
         auftrag={{ titel: daten.titel, ausgabe: daten.datum.split("-").reverse().join("."), trainer: [daten.trainer?.name, daten.trainer2?.name].filter(Boolean).join(" und ") || "–" }}
         auftragDateien={namen("auftrag")}
         hilfeDateien={namen("hilfe")}
-        werkzeuge={f.werkzeuge ?? []}
-        materialien={f.materialien ?? []}
-        schritte={f.schritte ?? []}
-        ausgefuehrt={(f.schritte ?? []).map((s) => ({ titel: s.text, erledigt: (f.erledigt ?? []).some((e) => e.id === s.id) }))}
+        werkzeuge={istV2 ? [] : (f.werkzeuge ?? [])}
+        materialien={materialien}
+        schritte={planSchritte}
+        ausgefuehrt={planSchritte.map((x) => ({ titel: x.text, erledigt: istV2 || (f.erledigt ?? []).some((e) => e.id === x.id) }))}
         planDateien={namen("plan")}
         pruefungenOhneSpannung={daten.pruefliste.spannungsfrei.map((p) => ({ titel: p.titel, erledigt: kontrolle.has(p.id) }))}
         unterSpannung={daten.pruefliste.unterSpannung.length > 0}
@@ -1340,9 +1739,10 @@ function TrainerBadge() {
 const ALS_NAECHSTES: Record<Exclude<Phase, "informieren">, string> = {
   planen: "Du zeichnest deinen Plan und schreibst Material, Werkzeuge und Arbeitsschritte auf.",
   entscheiden: "Deine Trainer:in schaut sich deinen Plan an und gibt ihn frei.",
-  ausfuehren: "Du baust auf und misst danach.",
-  kontrollieren: "Du deutest deine Messwerte.",
-  bewerten: "Du schaust auf alle Phasen zurück.",
+  ausfuehren: "Du arbeitest nach deinem Plan.",
+  kontrollieren: "Du misst, lädst das Prüfprotokoll hoch und schaust auf deine Arbeit zurück.",
+  bewerten: "Du deutest deine Messwerte.",
+  reflexion: "Du, eine Person aus deiner Kohorte und deine Trainer:in schätzen die Arbeit ein.",
 };
 
 /** Ende einer Phase: immer derselbe große Moment (dunkelgrün, Häkchen, was als Nächstes kommt, ein Knopf). */

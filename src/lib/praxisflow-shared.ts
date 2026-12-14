@@ -34,6 +34,13 @@ export type PraxisflowDaten = {
   trainer2: { name: string; fotoUrl: string | null } | null;
   /** Prüfliste des Auftrags (SR-91): Variante aus der Datenbank, sonst Standard */
   pruefliste: { spannungsfrei: Pruefpunkt[]; unterSpannung: Pruefpunkt[] };
+  /**
+   * Ablauf des Auftrags (0094): "v2" neuer Zuschnitt, "neu" noch unberührt (startet in v2),
+   * "alt" nach dem bisherigen Ablauf begonnen oder fertig (nur noch lesbar bzw. Zusammenfassung).
+   */
+  ablauf: "v2" | "neu" | "alt";
+  /** Trainer:innen, die die Fremdbewertung freischalten dürfen (Auftrag, sonst Kohorte) */
+  trainerAuswahl: { id: string; name: string }[];
   /** Nächster offener Praxisauftrag desselben Tages (SR-90), null = keiner */
   naechster: { fieldJobId: string; titel: string } | null;
 };
