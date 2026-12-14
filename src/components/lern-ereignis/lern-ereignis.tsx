@@ -1,12 +1,12 @@
 "use client";
 
-// Evaluation Modul IV (0090): Klicks melden, ohne die Navigation aufzuhalten.
+// Evaluation Modul IV (0090–0092): Klicks melden, ohne die Navigation aufzuhalten.
 
 import { useEffect, useRef, type ComponentProps } from "react";
 import Link from "next/link";
 
 import { lernEreignisMelden } from "@/app/(learner)/lern-ereignis-actions";
-import type { LernEreignis } from "@/lib/lern-ereignis";
+import type { LernEreignis, VokabelOrt } from "@/lib/lern-ereignis";
 
 function melden(e: LernEreignis) {
   lernEreignisMelden(e).catch(() => {});
@@ -45,4 +45,9 @@ export function SprachtrainerGeoeffnet({ modulId, ziel }: { modulId: string; zie
 /** Meldet einen Klick auf eine Kachel mit Empfehlung (Klick-Erfassung am Container). */
 export function empfehlungKachelMelden(lessonId: string, taetigkeit: string) {
   melden({ art: "empfehlung_geklickt", lessonId, ziel: `kachel:${taetigkeit}` });
+}
+
+/** Meldet „Vokabel geöffnet“ (SR-24 Ergänzung A, 0092): Wort-Kennung und Ort, kein Text. */
+export function vokabelGeoeffnetMelden(vokabelId: string, ort: VokabelOrt) {
+  melden({ art: "vokabel_geoeffnet", vokabelId, ziel: ort });
 }

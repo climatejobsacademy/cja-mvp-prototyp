@@ -998,7 +998,7 @@ export type Database = {
         >,
         Partial<LessonResourceRow>
       >;
-      // Evaluation Modul IV (0090, 0091): Sprachtrainer geöffnet, Empfehlung geklickt; Schreiben nur über fn_lern_ereignis_melden.
+      // Evaluation Modul IV (0090–0092): Sprachtrainer geöffnet, Empfehlung geklickt, Vokabel geöffnet; Schreiben nur über fn_lern_ereignis_melden bzw. fn_lern_ereignis_vokabel.
       lern_ereignis: Table<
         {
           id: string;
@@ -1006,9 +1006,10 @@ export type Database = {
           updated_at: string;
           organisation_id: string;
           learner_id: string;
-          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt";
+          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt" | "vokabel_geoeffnet";
           lesson_id: string | null;
           modul_id: string | null;
+          vokabel_id: string | null;
           ziel: string;
         },
         Record<string, never>,
@@ -1394,6 +1395,8 @@ export type Database = {
       fn_material_geoeffnet: { Args: { p_resource: string }; Returns: undefined };
       // Evaluation Modul IV (0090): Ereignis ohne Inhalte; ohne Einschreibung nichts.
       fn_lern_ereignis_melden: { Args: { p_art: string; p_lesson: string | null; p_modul: string | null; p_ziel: string }; Returns: undefined };
+      // SR-24 Ergänzung A (0092): „Vokabel geöffnet“ mit Wort und Ort, ohne Inhalte.
+      fn_lern_ereignis_vokabel: { Args: { p_vokabel: string; p_ort: string }; Returns: undefined };
       // Lektionslayout (0086): Videos und Übungen zu den Teilschritten falscher Fragen im letzten eigenen Durchgang.
       fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
       // Empfehlungen nach Prüfungsfragen (0089): je Teilschritt gefragte und falsche Fragen des letzten eigenen Durchgangs.

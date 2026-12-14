@@ -28,6 +28,17 @@ test("lernEreignisPruefen: verwirft Unbekanntes, Inhalte und falsche Kombination
   assert.equal(lernEreignisPruefen({ art: "sprachtrainer_geoeffnet", modulId: ID, ziel: "a".repeat(41) }), null);
 });
 
+test("lernEreignisPruefen: Vokabel geöffnet nur mit Wort-Kennung und bekanntem Ort (0092)", () => {
+  assert.deepEqual(lernEreignisPruefen({ art: "vokabel_geoeffnet", vokabelId: ID, ziel: "uebung" }), {
+    art: "vokabel_geoeffnet",
+    vokabelId: ID,
+    ziel: "uebung",
+  });
+  assert.equal(lernEreignisPruefen({ art: "vokabel_geoeffnet", vokabelId: ID, ziel: "abschlusstest" }), null);
+  assert.equal(lernEreignisPruefen({ art: "vokabel_geoeffnet", vokabelId: "der Ständer", ziel: "uebung" }), null);
+  assert.equal(lernEreignisPruefen({ art: "vokabel_geoeffnet", lessonId: ID, ziel: "uebung" }), null);
+});
+
 test("empfehlungZiel", () => {
   assert.equal(empfehlungZiel("teilschritt", "ueben", 3), "teilschritt:ueben:3");
   assert.equal(empfehlungZiel("haupt", "ansehen", 1), "haupt:ansehen:1");

@@ -1,6 +1,7 @@
 -- scripts/sql/lern_ereignis_auswertung.sql
--- Team-Auswertung der Lern-Ereignisse (Evaluation Modul IV, 0090), nur lesend
--- und nur aggregiert: Sprachtrainer geöffnet, Empfehlung geklickt. Keine
+-- Team-Auswertung der Lern-Ereignisse (Evaluation Modul IV, 0090–0092), nur
+-- lesend und nur aggregiert: Sprachtrainer geöffnet, Empfehlung geklickt,
+-- Vokabel geöffnet. Keine
 -- Personen in der Ausgabe. Aufruf und Filter wie scripts/sql/pruefung_auswertung.sql:
 --   PGPASSWORD="$(security find-generic-password -s cja-db-irl -w)" psql \
 --     "host=<Session-Pooler> port=5432 dbname=postgres user=postgres.keijrwvegmwgpvprpoxa sslmode=require" \
@@ -69,3 +70,25 @@ select count(*) as person_lektion_nicht_bestanden,
          select 1 from ev where ev.art = 'empfehlung_geklickt'
            and ev.learner_id = nb.learner_id and ev.lesson_id = nb.lesson_id)) as davon_mit_klick
 from nb;
+
+\echo === Vokabel geöffnet: Personen und Öffnungen je Ort (0092)
+select ziel as ort,
+       count(distinct learner_id) as personen,
+       count(*) as oeffnungen
+from ev where art = 'vokabel_geoeffnet'
+group by ziel order by oeffnungen desc;
+
+\echo === Vokabel geöffnet: die 20 meistgeöffneten Wörter (Personen, Öffnungen)
+select v.wort,
+       count(distinct ev.learner_id) as personen,
+       count(*) as oeffnungen
+from ev join vokabel v on v.id = ev.vokabel_id
+where ev.art = 'vokabel_geoeffnet'
+group by v.wort order by oeffnungen desc, v.wort limit 20;
+
+\echo === Vokabel geöffnet: Personen je Woche (Montag)
+select date_trunc('week', created_at at time zone 'Europe/Berlin')::date as woche,
+       count(distinct learner_id) as personen,
+       count(*) as oeffnungen
+from ev where art = 'vokabel_geoeffnet'
+group by 1 order by 1;

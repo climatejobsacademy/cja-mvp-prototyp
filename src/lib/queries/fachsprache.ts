@@ -148,7 +148,7 @@ async function einheitenEinstiege(
  * veröffentlichten Warm-up stehen, mit signierten Bild-Links. Die
  * Fachsprache-Einheiten alter Form sind keine Quelle mehr. Leer bei
  * ausgeschaltetem Schalter oder ohne Warm-ups; mit dem Client der angemeldeten
- * Person (RLS aus 0076). Es wird nicht erfasst, wer welches Wort antippt.
+ * Person (RLS aus 0076). Das Öffnen eines Worts meldet das Fenster (0092).
  * Regeln: src/lib/vokabelklick-quelle.ts.
  */
 export async function getVokabelnFuerLektion(lessonId: string): Promise<Vokabel[]> {
