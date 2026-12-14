@@ -855,6 +855,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig, SR in Notion noch freizugeben
 - **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `src/components/fachsprache/vokabel-fenster.tsx`
 
+### 2026-12-14 – Sprachtrainer: Zurück dorthin, wo man herkam
+
+- **Entscheidung:** (Produkt-Lead) Kommt man aus dem Erklärfenster in den Sprachtrainer, führt „Zurück“ zur Übung bzw. Lektion statt zur Startseite.
+- **Umsetzung:** Parameter `zurueck` (nur Adressen `/content/<id>…`, geprüft in `zurueckZiel`, nie fremde Adressen); bleibt beim Umschalten von Reitern und in der Druckliste erhalten. Ohne Parameter wie bisher die Startseite.
+- **Folge:** Eine begonnene Übung setzt an der gespeicherten Stelle fort; der Wissens-Check beginnt neu (gemischt).
+- **Status:** gültig
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `page.tsx`, `src/components/fachsprache/vokabel-fenster.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

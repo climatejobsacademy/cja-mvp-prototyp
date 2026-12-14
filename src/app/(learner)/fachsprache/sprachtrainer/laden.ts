@@ -4,7 +4,7 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { getModulIdFuerWarmup, getSprachtrainerWoerter } from "@/lib/queries/sprachtrainer";
 import { getStundenplanDerPerson } from "@/lib/queries/stundenplan";
 import { fachspracheEinheitAn } from "@/lib/schalter";
-import { auswahlAus, filterOptionen, gefiltert, type Reiter, type TrainerFilter, type TrainerVokabel, vokabelEinstieg } from "@/lib/sprachtrainer";
+import { auswahlAus, filterOptionen, gefiltert, type Reiter, type TrainerFilter, type TrainerVokabel, vokabelEinstieg, zurueckZiel } from "@/lib/sprachtrainer";
 import { parseNowParameter, zeitraumText } from "@/lib/stundenplan";
 
 // Gemeinsames Laden für Sprachtrainer und Druckliste (SR-101, Reiter SR-110):
@@ -19,6 +19,8 @@ export type SprachtrainerParameter = {
   reiter?: string | string[];
   /** Wort-Kennung aus dem Erklärfenster (SR-24 Ergänzung E): Tag des Warm-ups bzw. ganzes Modul */
   vokabel?: string | string[];
+  /** Seite einer Lektion, von der man kam (Erklärfenster); nur geprüfte Adressen, siehe zurueckZiel */
+  zurueck?: string | string[];
   woche?: string | string[];
   tag?: string | string[];
   /** Simuliertes „jetzt“ zum Testen wie auf Home (?now=2027-01-04T08:00), nie auf Production */
@@ -42,6 +44,8 @@ export type SprachtrainerDaten = {
   nowZusatz: string;
   /** Einstieg aus dem Erklärfenster eines Worts; die Messung meldet dann das Ziel `vokabel` */
   vonVokabel: boolean;
+  /** Wohin „Zurück“ führt; null = Startseite */
+  zurueck: { href: string; label: string } | null;
 };
 
 /** null = 404 (Schalter aus, kein Modul). */
@@ -51,7 +55,9 @@ export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: b
   const now = typeof p.now === "string" ? p.now : undefined;
   const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
   const heute = simuliert ? simuliert.slice(0, 10) : heuteInBerlin();
-  const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
+  const zurueck = zurueckZiel(p.zurueck);
+  // Zusatz für Reiter- und Listen-Links: simuliertes „jetzt“ und Rücksprung bleiben beim Umschalten erhalten.
+  const nowZusatz = (simuliert && now ? `&now=${encodeURIComponent(now)}` : "") + (zurueck ? `&zurueck=${encodeURIComponent(zurueck.href)}` : "");
   const modulListe = await getModuleDerKohorte(learner.programmeId, learner.cohortId, heute);
 
   const ausWarmup = !p.modul && p.warmup ? await getModulIdFuerWarmup(p.warmup) : null;
@@ -81,5 +87,6 @@ export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: b
     heuteWarmups: reiter === "heute" ? heuteWarmups : [],
     nowZusatz,
     vonVokabel: vokabelId !== null,
+    zurueck,
   };
 }

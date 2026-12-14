@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import {
   auswahlAus,
+  zurueckZiel,
   vokabelEinstieg,
   datumParam,
   druckListe,
@@ -205,4 +206,15 @@ test("vokabelEinstieg: frühester Tag des Worts, sonst das ganze Modul (SR-24 Er
   assert.deepEqual(vokabelEinstieg(v, "a"), { reiter: null, filter: { art: "tag", datum: "2027-01-05" } });
   assert.deepEqual(vokabelEinstieg(v, "b"), { reiter: "modul", filter: { art: "alle" } });
   assert.deepEqual(vokabelEinstieg(v, "unbekannt"), { reiter: "modul", filter: { art: "alle" } });
+});
+
+test("zurueckZiel: nur Lektionsseiten, nie fremde Adressen", () => {
+  const id = "e91305ce-1e45-4035-afab-d51a3a2843a5";
+  assert.deepEqual(zurueckZiel(`/content/${id}/ueben/5`), { href: `/content/${id}/ueben/5`, label: "Zurück zur Übung" });
+  assert.deepEqual(zurueckZiel(`/content/${id}`), { href: `/content/${id}`, label: "Zurück zur Lektion" });
+  assert.equal(zurueckZiel("https://example.com"), null);
+  assert.equal(zurueckZiel("//example.com"), null);
+  assert.equal(zurueckZiel(`/content/${id}/../../x`), null);
+  assert.equal(zurueckZiel(`/content/${id}?a=b`), null);
+  assert.equal(zurueckZiel(undefined), null);
 });
