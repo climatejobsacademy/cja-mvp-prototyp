@@ -10,6 +10,7 @@
 // Schaltplan ergänzen (Schritt 3, gelöste Stellen erscheinen im Bild),
 // Lückentext und Zuordnen (Schritt 4).
 
+import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUp, Check, CircleCheck, CircleDashed, Eye, GripVertical, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
@@ -423,7 +424,7 @@ function StationAnsicht({
   const frageUnten = uebung.format === "zuordnen" || uebung.format === "lueckentext";
   const frageAbsatz = (
     <p id={frageId} className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
-      {mitAuswahl(uebung.format) ? frage : station.text}
+      <MarkierterText text={(mitAuswahl(uebung.format) ? frage : station.text) ?? ""} />
     </p>
   );
 
@@ -520,7 +521,9 @@ function StationAnsicht({
             meldung={ergebnisStand.meldung}
             richtig={ergebnisStand.richtig}
           >
-            <p className="whitespace-pre-line">{ergebnisStand.text}</p>
+            <p className="whitespace-pre-line">
+              <MarkierterText text={ergebnisStand.text} />
+            </p>
           </Rueckmeldung>
         )}
         {loesung && (
@@ -534,7 +537,9 @@ function StationAnsicht({
                   : ": die markierte Stelle."}
             </p>
             {loesung.text && (
-              <p className="whitespace-pre-line">{loesung.text}</p>
+              <p className="whitespace-pre-line">
+                <MarkierterText text={loesung.text} />
+              </p>
             )}
           </div>
         )}

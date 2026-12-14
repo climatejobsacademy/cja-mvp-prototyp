@@ -9,7 +9,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleCheck, CircleDashed, RotateCcw } from "lucide-react";
 
-import { FormelText } from "@/components/formel-text";
+import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { KartenBild } from "@/components/fachsprache/karten-bild";
 import type { Frage } from "@/lib/pruefung";
 import { cn } from "@/lib/utils";
@@ -140,7 +140,7 @@ export function WissensCheckKarte({
           {frage.bild && <KartenBild key={frage.id} bild={frage.bild} />}
 
           <h2 className="text-[20px] leading-snug font-semibold text-ink md:text-[22px]">
-            <FormelText text={frage.text} />
+            <MarkierterText text={frage.text} />
           </h2>
 
           {/* Antippen genügt: Rückmeldung kommt sofort (anders als in der Prüfung). */}

@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ClipboardCheck, Maximize2, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
+import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { FormelText } from "@/components/formel-text";
 import { KartenBild } from "@/components/fachsprache/karten-bild";
 import {
@@ -414,15 +415,17 @@ export function FrageRueckmeldung({ frage, antwort }: { frage: Frage; antwort: A
     >
       <div className="flex flex-col gap-2">
         {antwort.richtig ? (
-          <p>{antwort.erklaerungRichtig}</p>
+          <p>
+            <MarkierterText text={antwort.erklaerungRichtig} />
+          </p>
         ) : (
           <>
             <p>
-              <span className="font-semibold">Richtig ist: {richtigeText}.</span> {antwort.erklaerungRichtig}
+              <span className="font-semibold">Richtig ist: {richtigeText}.</span> <MarkierterText text={antwort.erklaerungRichtig} />
             </p>
             {antwort.erklaerungGewaehlt && (
               <p>
-                <span className="font-semibold">Deine Antwort:</span> {antwort.erklaerungGewaehlt}
+                <span className="font-semibold">Deine Antwort:</span> <MarkierterText text={antwort.erklaerungGewaehlt} />
               </p>
             )}
           </>
