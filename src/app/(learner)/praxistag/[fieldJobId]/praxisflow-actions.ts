@@ -94,6 +94,35 @@ export async function abschliessen(fieldJobId: string, naechstesMal: string) {
   );
 }
 
+// ----- Version 2 (0094, SR-64)
+/** Unberührten Auftrag auf den neuen Ablauf stellen (idempotent). */
+export async function version2Starten(fieldJobId: string) {
+  return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_version2_starten", { p_job: fieldJobId }));
+}
+
+export async function notizenSpeichern(fieldJobId: string, text: string) {
+  return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_notizen_speichern", { p_job: fieldJobId, p_text: text }));
+}
+
+export type MaterialEingabe = { bezeichnung: string; stueck: string; masse: string; preis: string };
+export type ArbeitEingabe = { schritt: string; hilfsmittel: string };
+
+/** Material- und Arbeitsplan als Tabellen speichern (Planen, und Entscheiden bis zur Freigabe). */
+export async function plan2Speichern(fieldJobId: string, material: MaterialEingabe[], arbeit: ArbeitEingabe[]) {
+  return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_plan2_speichern", { p_job: fieldJobId, p_materialplan: material, p_arbeitsplan: arbeit }));
+}
+
+/** Fremdbewertung freischalten: Codewort und gewählte Trainer:in; ok mit wert false = Codewort falsch. */
+export async function trainerFreischalten(fieldJobId: string, codewort: string, trainerId: string) {
+  return aufrufen<boolean>(fieldJobId, (s) =>
+    s.rpc("fn_praxis_trainer_freischalten", { p_job: fieldJobId, p_codewort: codewort, p_trainer: trainerId })
+  );
+}
+
+export async function trainerPunkte(fieldJobId: string, werte: Record<string, number>) {
+  return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_trainer_punkte", { p_job: fieldJobId, p_werte: werte }));
+}
+
 /** Nach Upload oder Löschen im Browser: Seite neu laden lassen. */
 export async function dateienGeaendert(fieldJobId: string) {
   await requireCurrentLearner();
