@@ -877,6 +877,15 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/kompetenzen/kompetenz-panel.tsx`, `kompetenz-detail.tsx`, `page.tsx`, `src/lib/queries/fachsprache.ts`, `teilschritt-auswertung.tsx`
 
+### 2026-12-14 – Vokabelklick D: gebeugte Formen und zusammengesetzte Wörter
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung D) Fachwörter werden auch über übliche Endungen (-s, -es, -n, -en, -e, -er, -ern) und in zusammengesetzten Wörtern erkannt (Fachwort ab 5 Buchstaben am Ende oder am Anfang, Rest mindestens 3 Buchstaben, am Anfang mit Fugen-s). Das Fenster zeigt die Grundform.
+- **Regeln:** genauer Treffer vor Endung vor Zusammensetzung (je Wort und Text zählt der beste Treffer); Grundwort am Ende vor Bestimmungswort am Anfang; längere Begriffe vor kürzeren. Nomen treffen nur großgeschriebene Wörter („schützen“ ist nicht „das Schütz“).
+- **Abweichung vom SR-Entwurf:** Die Ausschlussliste liegt vorerst im Code (`AUSSCHLUSS` in `src/lib/vokabeln.ts`), nicht im Import; die Stichprobe auf Staging (535 Texte, 29 neue Treffer) zeigte keinen Fehltreffer. Import-Spalte erst, wenn das LD Fälle meldet.
+- **Folgen:** Keine Migration, keine Kosten; gilt überall, wo markiert wird (Lektion, Übungen, Wissens-Check, Titel, Teilschritte, Kompetenz-Panel).
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/lib/vokabeln.ts` (`formTreffer`, `markieren`), `src/lib/vokabeln.test.ts`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

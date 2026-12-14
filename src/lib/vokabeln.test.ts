@@ -56,3 +56,24 @@ test("SR-24 Textbaum: Lesereihenfolge über verschachtelte Knoten, erstes Vorkom
     { abschnitte: [{ text: "Die Diode." }] },
   ]);
 });
+
+test("SR-24 D: Endungen finden die Grundform", () => {
+  const vs = [v("l", "der Läufer"), v("s", "der Ständer")];
+  assert.equal(markiert("Die Welle des Läufers dreht sich.", vs), "Die Welle des [Läufers] dreht sich.");
+  assert.equal(markiert("Zwischen den Ständern", vs), "Zwischen den [Ständern]");
+});
+
+test("SR-24 D: zusammengesetzte Wörter, Grundwort vor Bestimmungswort, Fugen-s", () => {
+  const vs = [v("sp", "die Spannung"), v("st", "der Strang")];
+  const treffer = markieren("Die Strangspannung messen", sucheAus(vs), new Set()).find((a: { text: string; vokabelId?: string }) => "vokabelId" in a) as { vokabelId: string } | undefined;
+  assert.equal(treffer?.vokabelId, "sp");
+  assert.equal(markiert("eine Spannungsquelle", [v("sp", "die Spannung")]), "eine [Spannungsquelle]");
+  assert.equal(markiert("Ein Leistungsschütz", [v("x", "das Schütz")]), "Ein [Leistungsschütz]");
+});
+
+test("SR-24 D: kurze Wörter nicht in Zusammensetzungen, Nomen nur großgeschrieben, genau vor Form", () => {
+  assert.equal(markiert("Ein Lastwagen", [v("l", "die Last")]), "Ein Lastwagen");
+  assert.equal(markiert("Teile vor Wasser schützen", [v("s", "das Schütz")]), "Teile vor Wasser schützen");
+  assert.equal(markiert("Mit Schützen schalten", [v("s", "das Schütz")]), "Mit [Schützen] schalten");
+  assert.equal(markiert("Wendeschütz und Schütz", [v("s", "das Schütz")]), "Wendeschütz und [Schütz]");
+});
