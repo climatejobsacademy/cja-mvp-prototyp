@@ -240,7 +240,7 @@ function LektionAblauf({
 
   return (
     <VokabelKontext.Provider value={vokabelKontext}>
-    <VokabelFenster vokabel={vokabeln.find((v) => v.id === offeneVokabel) ?? null} onSchliessen={() => setOffeneVokabel(null)} />
+    <VokabelFenster vokabel={vokabeln.find((v) => v.id === offeneVokabel) ?? null} ort="lektion" onSchliessen={() => setOffeneVokabel(null)} />
     <div ref={oben} className="flex scroll-mt-24 flex-col gap-5">
       {/* Fortschritt: Kapitel-Leiste (erledigt Dunkelgrün, aktuell Lime) + Prozent */}
       <div className="flex flex-col gap-3">

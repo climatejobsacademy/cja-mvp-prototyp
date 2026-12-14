@@ -5,7 +5,8 @@
 // (Entscheidung Produkt-Lead 02.12.2026). Regeln ohne Next und ohne Supabase,
 // die Datenquelle kommt von außen (src/lib/queries/fachsprache.ts, Client der
 // angemeldeten Person, RLS). Getestet in src/lib/vokabelklick-quelle.test.ts.
-// Nur Lesen; es wird nicht erfasst, wer welches Wort antippt.
+// Nur Lesen. Wer welches Wort öffnet, meldet das Fenster als Lernereignis
+// ohne Text (SR-24 Ergänzung A, 0092).
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 import { BILD_GUELTIGKEIT_SEKUNDEN } from "./fachsprache-laden.ts";

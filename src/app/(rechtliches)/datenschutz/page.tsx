@@ -32,6 +32,8 @@ export default function DatenschutzPage() {
   // rechtlich geprüft): geöffnete Lernmaterialien und Videos je Lektion.
   // 2026-12-10 (Evaluation Modul IV, 0090, Entwurf Produkt-Lead mit Claude,
   // nicht rechtlich geprüft): Sprachtrainer geöffnet, Empfehlung geklickt.
+  // 2026-12-14 (Vokabelklick B2, 0092, Entwurf Produkt-Lead mit Claude, nicht
+  // rechtlich geprüft): Fachwort geöffnet (welches Wort und wo).
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -460,10 +462,13 @@ export default function DatenschutzPage() {
         Vorgaben dieser Anbieter. Eigene Zugriffsprotokolle führen wir nicht;
         im Praxisablauf speichern wir die oben unter „Praxisaufträge“
         beschriebenen Nutzungsereignisse ohne Inhalte. Außerdem speichern wir
-        zwei Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
+        drei Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
         auszuwerten: wann Sie den Sprachtrainer eines Moduls öffnen (mit dem
-        gewählten Reiter) und wann Sie nach einem nicht bestandenen
-        Abschlusstest auf eine Empfehlung klicken (zum Beispiel „Video 2“).
+        gewählten Reiter), wann Sie nach einem nicht bestandenen
+        Abschlusstest auf eine Empfehlung klicken (zum Beispiel „Video 2“) und
+        wann Sie die Erklärung zu einem Fachwort öffnen (welches Wort und wo,
+        zum Beispiel in einer Übung). Was Sie schreiben oder antworten,
+        speichern wir dabei nicht.
         Diese Ereignisse sehen weder Sie noch Ihre Trainerinnen und Trainer,
         nur berechtigtes Personal der Akademie, und wir werten sie nur
         zusammengefasst aus, nicht für einzelne Personen.
@@ -520,7 +525,7 @@ export default function DatenschutzPage() {
       </p>
       <p>
         Die Nutzungsereignisse aus dem Praxisablauf und die Ereignisse zu
-        Sprachtrainer und Empfehlungen (ohne Inhalte) löschen wir
+        Sprachtrainer, Empfehlungen und Fachwörtern (ohne Inhalte) löschen wir
         nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate nach
         dem Ende Ihrer Qualifizierung. Ihre Eingaben und Dateien in
         Praxisaufträgen gehören zu Ihren Nachweisen und werden wie diese

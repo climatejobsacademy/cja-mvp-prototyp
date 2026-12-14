@@ -825,6 +825,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/content/weg-liste.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/content/mit-wem-du-lernst.tsx`, `src/lib/programm.ts` (Test `src/lib/programm.test.ts`); SR-111 in Notion und `requirements.md`
 
+### 2026-12-14 – Ereignis „Vokabel geöffnet“ (0092, SR-24 Ergänzung A)
+
+- **Entscheidung:** (Produkt-Lead und Geschäftsführung, Vokabelklick Variante B2) Öffnet eine eingeschriebene Person die Erklärung zu einem Fachwort, speichert die Plattform ein Lernereignis. Mit Wort-Kennung (Produkt-Lead 14.12.2026), damit sichtbar wird, welche Wörter nachgeschlagen werden.
+- **Umsetzung:** `lern_ereignis.art = 'vokabel_geoeffnet'` mit `vokabel_id` (FK auf `vokabel`, `cascade`) und Ort als Ziel (lektion, uebung, wissens_check, hilfe, chat). Eigene Funktion `fn_lern_ereignis_vokabel`, Einschreibung über das Programm des Worts, ohne Einschreibung nichts, gleiches Wort und Ort höchstens alle 3 Sekunden. Kein Text, kein Satz, keine Antwort.
+- **Folgen:** Datenschutzerklärung (drittes Ereignis, Speicherdauer), Verzeichnis 3d, Löschweg, Auswertungsskript. Kosten vernachlässigbar. Daten gibt es in Modul IV erst mit der Markierung in Übungen und Wissens-Check (SR-24 Ergänzung B).
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0092_lern_ereignis_vokabel.sql`, `supabase/tests/database/057_lern_ereignis_vokabel.test.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/fachsprache/vokabel-fenster.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

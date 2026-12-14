@@ -1,18 +1,27 @@
 "use client";
 
+import { useEffect } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 
 import { VorlesenKnopf } from "@/components/fachsprache/vorlesen";
+import { vokabelGeoeffnetMelden } from "@/components/lern-ereignis/lern-ereignis";
+import type { VokabelOrt } from "@/lib/lern-ereignis";
 import type { Vokabel } from "@/lib/vokabeln";
 
 // Vokabelklick (SR-24): Fenster über der Lektion mit Wort, Erklärung in
 // einfacher Sprache, Beispielsatz, Bild (falls vorhanden) und Vorlesen. Die
 // Lektion bleibt darunter stehen. Schließen per X, Klick daneben oder Esc;
 // base-ui setzt den Fokus ins Fenster und danach zurück auf das Wort.
-// Es wird nicht erfasst, welches Wort geöffnet wurde.
+// Beim Öffnen meldet das Fenster „Vokabel geöffnet“ mit Wort-Kennung und Ort,
+// ohne Text (SR-24 Ergänzung A, 0092; Evaluation Modul IV).
 
-export function VokabelFenster({ vokabel, onSchliessen }: { vokabel: Vokabel | null; onSchliessen: () => void }) {
+export function VokabelFenster({ vokabel, ort, onSchliessen }: { vokabel: Vokabel | null; ort: VokabelOrt; onSchliessen: () => void }) {
+  const vokabelId = vokabel?.id ?? null;
+  useEffect(() => {
+    if (vokabelId) vokabelGeoeffnetMelden(vokabelId, ort);
+  }, [vokabelId, ort]);
+
   return (
     <Dialog.Root open={vokabel !== null} onOpenChange={(offen) => !offen && onSchliessen()}>
       <Dialog.Portal>
