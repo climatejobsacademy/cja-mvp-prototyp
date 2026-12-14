@@ -152,8 +152,7 @@ async function einheitenEinstiege(
  * Regeln: src/lib/vokabelklick-quelle.ts.
  */
 export async function getVokabelnFuerLektion(lessonId: string): Promise<Vokabel[]> {
-  const schalterAn = fachspracheEinheitAn();
-  if (!schalterAn) return [];
+  if (!fachspracheEinheitAn()) return [];
   const supabase = await createClient();
 
   const { data: lektion } = await supabase.from("lesson").select("course_id").eq("id", lessonId).maybeSingle();
@@ -165,7 +164,14 @@ export async function getVokabelnFuerLektion(lessonId: string): Promise<Vokabel[
     const { data: woche } = await supabase.from("module").select("programme_id").eq("id", kurs.module_id).maybeSingle();
     programmeId = woche?.programme_id ?? null;
   }
+  return getVokabelnFuerProgramm(programmeId);
+}
 
+/** Wie getVokabelnFuerLektion, aber für Seiten ohne Lektion (z. B. Kompetenzen, SR-24 Ergänzung F). */
+export async function getVokabelnFuerProgramm(programmeId: string | null): Promise<Vokabel[]> {
+  const schalterAn = fachspracheEinheitAn();
+  if (!schalterAn) return [];
+  const supabase = await createClient();
   return vokabelnFuerProgramm(
     { schalterAn, programmeId },
     {
