@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import {
   auswahlAus,
+  vokabelEinstieg,
   datumParam,
   druckListe,
   filterAus,
@@ -195,3 +196,13 @@ test("SR-109 Wörter von heute: heutige Warm-ups führen auf den Reiter Heute, a
   assert.equal(woerterVonHeute([e("einheit", "/e")]).warmup, null);
 });
 
+
+test("vokabelEinstieg: frühester Tag des Worts, sonst das ganze Modul (SR-24 Ergänzung E)", () => {
+  const v = [
+    { id: "a", wort: "A", erklaerung: "", beispiel: "", bild: null, tage: ["2027-01-05", "2027-01-07"] },
+    { id: "b", wort: "B", erklaerung: "", beispiel: "", bild: null, tage: [] },
+  ];
+  assert.deepEqual(vokabelEinstieg(v, "a"), { reiter: null, filter: { art: "tag", datum: "2027-01-05" } });
+  assert.deepEqual(vokabelEinstieg(v, "b"), { reiter: "modul", filter: { art: "alle" } });
+  assert.deepEqual(vokabelEinstieg(v, "unbekannt"), { reiter: "modul", filter: { art: "alle" } });
+});

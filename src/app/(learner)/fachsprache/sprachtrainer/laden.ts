@@ -4,7 +4,7 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { getModulIdFuerWarmup, getSprachtrainerWoerter } from "@/lib/queries/sprachtrainer";
 import { getStundenplanDerPerson } from "@/lib/queries/stundenplan";
 import { fachspracheEinheitAn } from "@/lib/schalter";
-import { auswahlAus, filterOptionen, gefiltert, type Reiter, type TrainerFilter, type TrainerVokabel } from "@/lib/sprachtrainer";
+import { auswahlAus, filterOptionen, gefiltert, type Reiter, type TrainerFilter, type TrainerVokabel, vokabelEinstieg } from "@/lib/sprachtrainer";
 import { parseNowParameter, zeitraumText } from "@/lib/stundenplan";
 
 // Gemeinsames Laden für Sprachtrainer und Druckliste (SR-101, Reiter SR-110):
@@ -17,6 +17,8 @@ export type SprachtrainerParameter = {
   modul?: string;
   warmup?: string;
   reiter?: string | string[];
+  /** Wort-Kennung aus dem Erklärfenster (SR-24 Ergänzung E): Tag des Warm-ups bzw. ganzes Modul */
+  vokabel?: string | string[];
   woche?: string | string[];
   tag?: string | string[];
   /** Simuliertes „jetzt“ zum Testen wie auf Home (?now=2027-01-04T08:00), nie auf Production */
@@ -38,6 +40,8 @@ export type SprachtrainerDaten = {
   heuteWarmups: string[];
   /** "&now=…", wenn ein simuliertes Datum aktiv ist; sonst "" (für Reiter- und Listen-Links) */
   nowZusatz: string;
+  /** Einstieg aus dem Erklärfenster eines Worts; die Messung meldet dann das Ziel `vokabel` */
+  vonVokabel: boolean;
 };
 
 /** null = 404 (Schalter aus, kein Modul). */
@@ -58,7 +62,8 @@ export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: b
 
   const plan = modul.von && modul.bis ? await getStundenplanDerPerson(modul.von, modul.bis) : [];
   const { vokabeln: alle, heuteWarmups, heuteErledigt } = await getSprachtrainerWoerter(plan, heute, mitBildern);
-  const { reiter, filter } = auswahlAus(p, alle, heute, heuteErledigt);
+  const vokabelId = typeof p.vokabel === "string" ? p.vokabel : null;
+  const { reiter, filter } = vokabelId ? vokabelEinstieg(alle, vokabelId) : auswahlAus(p, alle, heute, heuteErledigt);
   const optionen = filterOptionen(alle);
 
   const wocheLabel = (montag: string) => {
@@ -75,5 +80,6 @@ export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: b
     filterText: filter.art === "woche" ? wocheLabel(filter.montag) : filter.art === "tag" ? datumKurz(filter.datum) : null,
     heuteWarmups: reiter === "heute" ? heuteWarmups : [],
     nowZusatz,
+    vonVokabel: vokabelId !== null,
   };
 }

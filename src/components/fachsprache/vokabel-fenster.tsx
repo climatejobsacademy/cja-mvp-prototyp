@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import { Repeat2, X } from "lucide-react";
 
 import { VorlesenKnopf } from "@/components/fachsprache/vorlesen";
 import { vokabelGeoeffnetMelden } from "@/components/lern-ereignis/lern-ereignis";
@@ -52,6 +53,13 @@ export function VokabelFenster({ vokabel, ort, onSchliessen }: { vokabel: Vokabe
                 <p className="min-w-0 flex-1 text-[15px] text-ink-muted italic">„{vokabel.beispiel}“</p>
                 <VorlesenKnopf text={vokabel.beispiel} label="Beispielsatz vorlesen" />
               </div>
+              {/* SR-24 Ergänzung E: Wort mit den Wörtern des Tages wiederholen; Ziel `vokabel` in der Messung. */}
+              <Link
+                href={`/fachsprache/sprachtrainer?vokabel=${encodeURIComponent(vokabel.id)}`}
+                className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-subtle px-4 text-sm font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <Repeat2 className="size-4" aria-hidden="true" /> Im Sprachtrainer wiederholen
+              </Link>
             </>
           )}
         </Dialog.Popup>

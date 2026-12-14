@@ -220,6 +220,16 @@ export function auswahlAus(
   return { reiter: start, filter: reiterFilter(start, heute) };
 }
 
+/**
+ * Einstieg aus dem Erklärfenster eines Fachworts (SR-24 Ergänzung E): der
+ * früheste Tag, an dem das Wort im Stundenplan des Moduls liegt (ohne Reiter,
+ * wie ein Tag-Lesezeichen); ohne Tag oder unbekannt das ganze Modul.
+ */
+export function vokabelEinstieg(vokabeln: TrainerVokabel[], vokabelId: string): { reiter: Reiter | null; filter: TrainerFilter } {
+  const tag = vokabeln.find((v) => v.id === vokabelId)?.tage[0];
+  return tag ? { reiter: null, filter: { art: "tag", datum: tag } } : { reiter: "modul", filter: { art: "alle" } };
+}
+
 /** Adresse eines Reiters (`ansicht: "liste"` = Druckliste). */
 /** `zusatz`: weitere Query-Parameter, z. B. "&now=…" zum Testen (nicht auf Production). */
 export function reiterHref(modulId: string, reiter: Reiter, ansicht?: "liste", zusatz = ""): string {
