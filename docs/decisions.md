@@ -796,7 +796,15 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Umsetzung:** Jede Selbstlern-Lektion erbt die Zuordnungen ihrer Live-Lektion (`lesson.live_lektion_id`). `competency_fulfilment` (0052) verlangt schon jetzt alle zugeordneten Lektionen, also bleibt die Sicht unverändert. Bestand: `scripts/sql/kompetenz_selbstlern_zuordnen.sql`; neue Importe: `scripts/import-plan/import.sql`.
 - **Folgen:** Ringe sinken, bis die Selbstlern-Lektion erledigt ist; im Pilot ausdrücklich in Kauf genommen. Die Lektionsseite zeigt den Kompetenz-Kreis jetzt auch in der Selbstlern-Lektion.
 - **Status:** gültig
-- **Belegt:** Staging mit Probelauf und Freigabe der Produkt-Lead; Production offen
+- **Belegt:** Staging mit Probelauf und Freigabe der Produkt-Lead; Production: siehe nächster Eintrag
+
+### 2026-12-14 – Kompetenzschritt-Regel auf Production nur ab Modul IV
+
+- **Entscheidung:** (Produkt-Lead) Auf Production gilt „Live-Teilnahme und Selbstlern-Lektion“ nur für Modul IV, nicht rückwirkend für Modul I und II. Der Import von Modul IV hat die Zuordnungen schon selbst gesetzt; `kompetenz_selbstlern_zuordnen.sql` wird auf Production nicht ausgeführt.
+- **Begründung:** Der Probelauf auf Production zeigte: Rückwirkend wären bei den Lernenden von 91 erreichten Teilschritten nur 18 übrig geblieben (38 neue Zuordnungen für Selbstlern-Lektionen aus Modul I/II, deren SCORM-Abschluss auf der Plattform nicht als erledigt zählt). Die Teilnahme im Live-Unterricht war aber bestätigt.
+- **Folge:** Wird die Regel später auch für Modul I/II gewünscht, braucht es vorher eine Entscheidung, ob SCORM-Abschlüsse als erledigt zählen.
+- **Status:** gültig
+- **Belegt:** Probelauf auf Production am 14.12.2026 (nichts gespeichert)
 
 ### 2026-12-10 – Lernhilfen als zwei schwebende Knöpfe, Home „Richtung Jetzt-Karte“
 
