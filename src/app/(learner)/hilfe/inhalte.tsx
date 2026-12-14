@@ -140,8 +140,8 @@ export const HILFE: HilfeGruppe[] = [
                 <Nr>2</Nr> Ein Klick auf einen Termin öffnet die Lektion.
               </li>
               <li>
-                <Nr>3</Nr> Unter <b>Flexibel</b> stehen Aufgaben ohne feste Uhrzeit: <b>Wissen festigen</b> und{" "}
-                <b>Fachsprache</b>. Die machst du, wann es dir passt.
+                <Nr>3</Nr> Oben unter <b>Flexibel</b> stehen Aufgaben ohne feste Uhrzeit: die <b>Wörter des Tages</b> und{" "}
+                <b>Wissen festigen</b>. Die machst du, wann es dir passt.
               </li>
             </ul>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -177,23 +177,73 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Zu jedem Live-Unterricht gehört eine Selbstlern-Lektion <b>Wissen festigen</b>. Darin wiederholst du das
-              Wichtigste, lernst die Begriffe und prüfst dich mit einem kurzen Quiz.
+              Zu jedem Live-Unterricht gehört eine Selbstlern-Lektion <b>Wissen festigen</b>. Du findest sie im
+              Stundenplan unter <b>Flexibel</b> und auf der Seite zum Live-Unterricht in der Karte <b>Wissen festigen</b>.
             </p>
+            <p>Die Lektion hat bis zu drei Bereiche. Du wählst selbst, womit du anfängst:</p>
             <ul>
               <li>
-                Du findest sie im Stundenplan unter <b>Flexibel</b> und auf der Seite zum Live-Unterricht über den Knopf{" "}
-                <b>Wissen festigen</b>.
+                <b>Lesen:</b> das Skript zum Thema als PDF, zum Ansehen, Herunterladen und Ausdrucken.
               </li>
               <li>
-                Oben siehst du, in welchem Kapitel du bist und wie weit <Nr>1</Nr>. Mit <b>Weiter</b> geht es zum
-                nächsten Schritt.
+                <b>Ansehen:</b> kurze Videos zum Thema.
               </li>
-              <li>Du kannst jederzeit aufhören und später weitermachen.</li>
+              <li>
+                <b>Üben:</b> Übungen und der Wissens-Check.
+              </li>
+            </ul>
+            <p>
+              Am Ende steht der <b>Abschlusstest</b>. Wenn du ihn bestehst, ist die Lektion geschafft. Bis dahin steht im
+              Stundenplan <b>Weiterlernen</b>, sobald du die Lektion einmal geöffnet hast.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "abschlusstest",
+        titel: "Wie funktioniert der Abschlusstest?",
+        antwort: (
+          <>
+            <p>
+              Der Abschlusstest hat meist 10 Fragen zum Thema der Lektion. Du bestehst ihn, wenn du mindestens 7 von 10
+              Fragen richtig beantwortest.
+            </p>
+            <ul>
+              <li>Du hast 3 Versuche. Bei jedem Versuch werden die Fragen neu gemischt.</li>
+              <li>
+                Hat es nicht geklappt, zeigt dir die Lektion unter <b>Hier gezielt weiterüben</b>, welche Themen du schon
+                kannst und wo du noch üben kannst, mit passenden Videos und Übungen.
+              </li>
+              <li>Mit dem bestandenen Test und deiner Teilnahme am Live-Unterricht wächst deine Kompetenz.</li>
+              <li>
+                Nach 3 Versuchen ohne Bestehen zählt die Lektion nicht für deine Kompetenz. Du kannst dann die richtigen
+                Antworten mit Erklärung ansehen und mit den Videos und Übungen weiterüben.
+              </li>
             </ul>
           </>
         ),
-        bild: { datei: "frage-07.jpg", breite: 471, hoehe: 412 },
+      },
+      {
+        id: "ueben",
+        titel: "Was sind Übungen und der Wissens-Check?",
+        antwort: (
+          <>
+            <p>
+              Unter <b>Üben</b> findest du Übungen zum Thema, zum Beispiel Teile in einem Bild beschriften, Fehler in
+              einem Schaltplan finden, Schritte in die richtige Reihenfolge bringen oder Lücken füllen.
+            </p>
+            <ul>
+              <li>
+                Nach jeder Antwort siehst du sofort, ob sie stimmt. Ab dem zweiten Fehlversuch kannst du dir die Lösung
+                zeigen lassen.
+              </li>
+              <li>
+                Der <b>Wissens-Check</b> hat 5 Fragen wie im Abschlusstest, mit Erklärung nach jeder Antwort. Er ist
+                eine gute Probe vor dem Test und zählt nicht für das Ergebnis.
+              </li>
+            </ul>
+          </>
+        ),
       },
       {
         id: "fachsprache",
@@ -209,6 +259,10 @@ export const HILFE: HilfeGruppe[] = [
                 Mit dem Lautsprecher-Symbol <Nr>1</Nr> hörst du, wie man das Wort ausspricht.
               </li>
               <li>Danach folgen ein kurzes Quiz und Übungen mit Sätzen.</li>
+              <li>
+                Mit dem runden grünen Knopf unten rechts öffnest du den <b>Sprachtrainer</b> mit allen Wörtern deines
+                Moduls. Die Zahl am Knopf zeigt, wie viele Wörter von heute noch offen sind.
+              </li>
             </ul>
           </>
         ),
@@ -216,14 +270,22 @@ export const HILFE: HilfeGruppe[] = [
       },
       {
         id: "unterlagen",
-        titel: "Wo finde ich die Unterlagen zur Lektion?",
+        titel: "Wo finde ich die Unterlagen?",
         antwort: (
-          <p>
-            Öffne die Lektion, zum Beispiel aus dem Stundenplan. Unter <b>Zum Nachlesen</b> <Nr>1</Nr> findest du die
-            Unterlagen zum Unterricht. Ein Tipp öffnet sie, du kannst sie ansehen und herunterladen.
-          </p>
+          <>
+            <ul>
+              <li>
+                <b>Zur Selbstlern-Lektion:</b> Öffne die Lektion, zum Beispiel aus dem Stundenplan. Unter <b>Lesen</b>{" "}
+                findest du das Skript. Du kannst es ansehen, herunterladen und ausdrucken.
+              </li>
+              <li>
+                <b>Zum Live-Unterricht:</b> Unterlagen aus dem Unterricht, zum Beispiel Tafelbilder, stellt deine
+                Trainer:in nach der Sitzung bereit. Du findest sie auf der Startseite über den Knopf <b>Unterlagen</b> und
+                auf der Seite zum Live-Unterricht.
+              </li>
+            </ul>
+          </>
         ),
-        bild: { datei: "frage-09.jpg", breite: 547, hoehe: 141 },
       },
     ],
   },
@@ -243,8 +305,10 @@ export const HILFE: HilfeGruppe[] = [
               Der Ring <Nr>1</Nr> zeigt, wie viele Kompetenzschritte du schon erreicht hast. Ein Kompetenzschritt zählt, wenn
             </p>
             <ul>
-              <li>du eine Selbstlern-Lektion abgeschlossen hast,</li>
-              <li>deine Teilnahme am Live-Unterricht bestätigt ist oder</li>
+              <li>
+                deine Teilnahme am Live-Unterricht bestätigt ist <b>und</b> du die Selbstlern-Lektion dazu geschafft hast
+                (mit Abschlusstest: Test bestanden) oder
+              </li>
               <li>deine Trainer:in eine Praxisaufgabe bestätigt hat.</li>
             </ul>
             <p>
@@ -268,7 +332,7 @@ export const HILFE: HilfeGruppe[] = [
                 <Nr>1</Nr> <b>Hier bist du</b> zeigt dein aktuelles Modul.
               </li>
               <li>
-                <Nr>2</Nr> Darunter: wie viele Kompetenzschritte und Lerntage du im Modul schon geschafft hast.
+                <Nr>2</Nr> Darunter: wie viele Kompetenzschritte und Lerntage du im Modul schon erledigt hast.
               </li>
               <li>Ein Klick auf ein Modul öffnet seine Inhalte, Woche für Woche mit allen Lektionen.</li>
             </ul>
@@ -310,6 +374,11 @@ export const HILFE: HilfeGruppe[] = [
               </li>
             </ul>
             <p>
+              Unter jeder Nachricht kannst du mit <b>👍</b>, <b>Danke</b> oder <b>Ich auch</b> reagieren. Alle sehen nur, wie
+              oft reagiert wurde, nicht von wem. Im Treffpunkt kannst du auf eine Nachricht <b>antworten</b>. Wichtiges heften
+              deine Trainer:innen oben im Kanal an.
+            </p>
+            <p>
               Bitte beachte die <b>Chat-Regeln</b> (Link unten im Chat-Fenster).
             </p>
           </>
@@ -340,8 +409,7 @@ export const HILFE: HilfeGruppe[] = [
               </a>
             </p>
             <p>
-              Bei Fragen zum Inhalt einer Lektion hilft dir <b>Fragen zur Lektion</b>. Bei allem anderen kannst du auch
-              im <b>Chat</b> fragen.
+              Fragen zum Inhalt einer Lektion stellst du am besten im <b>Live-Unterricht</b> oder im <b>Chat</b>.
             </p>
             <p>
               <b>Seite leer oder etwas fehlt?</b> Lade die Seite einmal neu. Hilft das nicht, melde dich ab und wieder an.

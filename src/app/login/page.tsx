@@ -76,7 +76,7 @@ export default async function LoginPage({
       <main className="flex items-center justify-center px-4 py-8 md:px-8 md:py-16">
         <div className="flex w-full max-w-[380px] flex-col gap-8">
           <div className="flex flex-col gap-2 text-center">
-            <h1 className="font-heading text-[32px] leading-tight text-eco-deep-green md:text-[40px]">
+            <h1 className="font-heading text-[32px] leading-tight text-ink md:text-[40px]">
               The Academy for Climate Jobs
             </h1>
             <p className="text-[15px] text-muted-foreground">
@@ -86,7 +86,7 @@ export default async function LoginPage({
 
           {hinweis && (
             <p
-              className="flex items-start gap-2 rounded-lg border-2 border-coral p-3 text-sm text-eco-deep-green"
+              className="flex items-start gap-2 rounded-zeile border-2 border-coral p-3 text-sm text-ink"
               role="alert"
             >
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-coral" aria-hidden="true" />

@@ -72,7 +72,7 @@ export function zaehlText(r: Wochenrueckblick | null): string | null {
   if (!r) return null;
   const lektionen = lektionenAbgeschlossen(r);
   const teile = [
-    lektionen > 0 ? `${lektionen} ${lektionen === 1 ? "Lektion" : "Lektionen"} abgeschlossen` : null,
+    lektionen > 0 ? `${lektionen} ${lektionen === 1 ? "Lektion" : "Lektionen"} erledigt` : null,
     r.liveErledigt > 0 ? `${r.liveErledigt}× Live-Unterricht erledigt` : null,
   ].filter(Boolean);
   return teile.length > 0 ? `Diese Woche: ${teile.join(" · ")}` : null;

@@ -30,15 +30,17 @@ export type ModulZeitraum = { von: string | null; bis: string | null };
  * - aktuell ist das erste geplante Modul, das noch nicht vorbei ist ("Hier
  *   bist du", auch in einer Pause davor);
  * - geplante Module davor sind abgeschlossen, alle danach kommend;
- * - ungeplante Module (ohne Termine) sind nie abgeschlossen oder aktuell,
- *   sondern kommend -- die Seite zeigt "noch nicht geplant".
+ * - ungeplante Module (ohne Termine) sind nie aktuell; abgeschlossen sind sie,
+ *   sobald ein späteres Modul begonnen hat (manche Module übernehmen andere
+ *   Anbieter, SR-111, Produkt-Lead 11.12.2026), sonst kommend.
  * Sind alle geplanten Module vorbei, gibt es kein aktuelles.
  */
 export function modulStatus(module: ModulZeitraum[], heute: string): ModulStatus[] {
   const aktuell = aktuellerModulIndex(module, heute);
+  const begonnen = module.map((m) => m.von !== null && m.von <= heute);
   return module.map((m, i) => {
     if (i === aktuell) return "aktuell";
-    if (!m.bis) return "kommend";
+    if (!m.bis) return begonnen.slice(i + 1).some(Boolean) ? "abgeschlossen" : "kommend";
     return aktuell === -1 || i < aktuell ? "abgeschlossen" : "kommend";
   });
 }
@@ -46,6 +48,16 @@ export function modulStatus(module: ModulZeitraum[], heute: string): ModulStatus
 /** Index des aktuellen Moduls, -1 = keins (nichts geplant oder alles vorbei). */
 export function aktuellerModulIndex(module: ModulZeitraum[], heute: string): number {
   return module.findIndex((m) => m.bis !== null && m.bis >= heute);
+}
+
+/**
+ * Lernhilfen-Leiste (SR-107/108): Modul für „Wörter üben“ -- das aktuelle,
+ * nach dem Ende aller Module das letzte geplante, damit der Einstieg nicht
+ * wegfällt; -1 ohne geplantes Modul.
+ */
+export function uebungsModulIndex(module: ModulZeitraum[], heute: string): number {
+  const aktuell = aktuellerModulIndex(module, heute);
+  return aktuell !== -1 ? aktuell : module.findLastIndex((m) => m.bis !== null);
 }
 
 /**

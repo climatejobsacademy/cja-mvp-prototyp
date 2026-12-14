@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Download, FlaskConical, Play, Video, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarOff, ClipboardCheck, FlaskConical, Hourglass, PartyPopper, Play, Video, Wrench } from "lucide-react";
 
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 
 import { spuren, stunden, type Tagestyp } from "@/lib/stundenplan";
 import { TrainerZeile } from "@/components/trainer-zeile";
 import { fortschrittKurz, fortschrittText } from "@/lib/praxistag-kachel";
-import { terminZiel } from "@/lib/materialien";
+import type { SonderEintrag } from "@/lib/queries/schedule";
+import type { SonderterminArt } from "@/lib/database.types";
 import { cn } from "@/lib/utils";
 
 import { JetztLinie } from "./jetzt-linie";
@@ -93,9 +94,9 @@ export function FlexChip({ chip }: { chip: Chip }) {
   const status = chip.erledigt ? "erledigt" : chip.begonnen ? "weiterlernen" : "offen";
   return (
     <Link
-      href={terminZiel(chip.href, chip.unterlagen, false) ?? chip.href}
+      href={chip.href}
       title={chip.volltitel}
-      aria-label={`Selbstlernen, flexibel, ${chip.festigen ? "Wissen festigen: " : ""}${chip.volltitel}${chip.unterlagen ? ", mit Unterlagen" : ""}, ${status}`}
+      aria-label={`Selbstlernen, flexibel, ${chip.festigen ? "Wissen festigen: " : ""}${chip.volltitel}, ${status}`}
       className={cn(
         "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-[13px] leading-snug font-semibold outline-none transition-[box-shadow] duration-150 hover:shadow-card focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
         chip.erledigt ? "text-ink-muted" : "text-ink"
@@ -104,7 +105,6 @@ export function FlexChip({ chip }: { chip: Chip }) {
       <BookOpen className="size-4 shrink-0 text-self" aria-hidden="true" />
       {/* Thema als Titel bzw. "Wissen festigen" (Geschäftsführung 2026-10-16, wie demo). */}
       <span className="min-w-0 flex-1 truncate">{chip.titel}</span>
-      {chip.unterlagen && <Download className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />}
       {chip.erledigt ? (
         <GeschafftZeichen klein />
       ) : chip.begonnen ? (
@@ -150,20 +150,10 @@ export function FlexLeiste({ chip, gross }: { chip: Chip; gross: boolean }) {
       )}
     </Link>
   );
-  // Unterlagen (SR-68, ergänzt 26.11.2026): eigener Knopf neben der Leiste.
+  // Kein Unterlagen-Knopf mehr: Unterlagen-Hinweise im Stundenplan entfallen (Produkt-Lead 09.12.2026).
   return (
     <div style={{ marginLeft: rand.links, marginRight: rand.rechts }} className="flex min-w-0 items-stretch gap-2">
       {leiste}
-      {chip.unterlagen && (
-        <Link
-          href={chip.unterlagen}
-          aria-label={`Unterlagen: ${chip.volltitel}`}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[13px] font-semibold text-ink outline-none hover:text-brand hover:shadow-card focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          <Download className="size-3.5" aria-hidden="true" />
-          <span className={gross ? undefined : "sr-only"}>Unterlagen</span>
-        </Link>
-      )}
     </div>
   );
 }
@@ -217,6 +207,103 @@ export function GanztagsLeiste({ tag: g, gross }: { tag: Ganztag; gross: boolean
 }
 
 /**
+ * Sondertermine (SR-116, 0087): Prüfung, Feiertag, Puffertag, Veranstaltung. Kein
+ * Link, nichts zu erledigen. Prüfung und Veranstaltung hervorgehoben (Lila),
+ * Feier- und Puffertag ruhig (grau). Immer Icon und Text, nie nur Farbe.
+ */
+export const SONDER: Record<SonderterminArt, { text: string; Icon: typeof Video; ruhig: boolean }> = {
+  pruefung: { text: "Prüfung", Icon: ClipboardCheck, ruhig: false },
+  veranstaltung: { text: "Veranstaltung", Icon: PartyPopper, ruhig: false },
+  feiertag: { text: "Feiertag", Icon: CalendarOff, ruhig: true },
+  puffertag: { text: "Puffertag", Icon: Hourglass, ruhig: true },
+};
+
+/**
+ * Feier- und Puffertag liegen als ruhige Fläche im Raster statt in der Zeile
+ * „Ganztägig“ (Produkt-Lead 09.12.2026): Sie passen so zu den anderen Tagen.
+ */
+export const imRaster = (e: SonderEintrag) => SONDER[e.art].ruhig;
+
+/**
+ * Ruhige Fläche für Feier- und Puffertag in der Tagesspalte: feine graue
+ * Streifen, mittig Symbol, Art und Name. Mit Uhrzeit nur über diese Zeit,
+ * sonst über das ganze Raster.
+ */
+function FreiFlaeche({ eintrag: e, von, bis, gross }: { eintrag: SonderEintrag; von: number; bis: number; gross: boolean }) {
+  const { text, Icon } = SONDER[e.art];
+  const titelIstArt = e.titel.trim().toLowerCase() === text.toLowerCase();
+  const start = e.start && e.ende ? Math.max(stunden(e.start), von) : von;
+  const ende = e.start && e.ende ? Math.min(stunden(e.ende), bis) : bis;
+  const { links, rechts } = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
+  return (
+    <div
+      role="group"
+      aria-label={`${text}${titelIstArt ? "" : `: ${e.titel}`}${e.thema ? `, ${e.thema}` : ""}${e.start && e.ende ? `, ${sonderZeit(e)}` : ""}`}
+      className="absolute flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-center text-ink-muted"
+      style={{
+        top: `calc(${prozent(start, von, bis)} + 2px)`,
+        height: `calc(${((ende - start) / (bis - von)) * 100}% - 4px)`,
+        left: links,
+        right: rechts,
+        backgroundImage: "repeating-linear-gradient(135deg, transparent 0 9px, var(--line) 9px 10px)",
+      }}
+    >
+      <span className="flex size-9 items-center justify-center rounded-full bg-card shadow-card">
+        <Icon className="size-[18px]" aria-hidden="true" />
+      </span>
+      <span className={cn("rounded-md bg-card/90 px-1.5 leading-snug font-semibold", gross ? "text-sm" : "text-xs")}>
+        <span className="block text-ink">{text}</span>
+        {!titelIstArt && <span className="block font-normal hyphens-auto break-words">{e.titel}</span>}
+      </span>
+    </div>
+  );
+}
+
+/** "Ganztägig" bzw. "08:00 – 17:00", mit Ort */
+export function sonderZeit(e: SonderEintrag): string {
+  const zeit = e.start && e.ende ? `${e.start.slice(0, 5)} – ${e.ende.slice(0, 5)}` : "Ganztägig";
+  return e.ort ? `${zeit} · ${e.ort}` : zeit;
+}
+
+/** "Feiertag: Heilige Drei Könige …" bzw. nur "Puffertag", wenn der Titel nur die Art nennt */
+export function sonderTitel(e: SonderEintrag): string {
+  const art = SONDER[e.art].text;
+  return e.titel.trim().toLowerCase() === art.toLowerCase() ? art : `${art}: ${e.titel}`;
+}
+
+/** Kurztext für Monat und mobile Liste: "Prüfung" bzw. "08:00 Prüfung" */
+export function sonderKurz(e: SonderEintrag): string {
+  return e.start ? `${e.start.slice(0, 5)} ${SONDER[e.art].text}` : SONDER[e.art].text;
+}
+
+export function SonderLeiste({ eintrag: e, gross, vorbei }: { eintrag: SonderEintrag; gross: boolean; vorbei: boolean }) {
+  const { text, Icon, ruhig } = SONDER[e.art];
+  // Titel wie „Feiertag“ oder „Puffertag“ nicht doppelt nennen
+  const titelIstArt = e.titel.trim().toLowerCase() === text.toLowerCase();
+  return (
+    <div
+      role="group"
+      aria-label={`${text}${titelIstArt ? "" : `: ${e.titel}`}${e.thema ? `, ${e.thema}` : ""}, ${sonderZeit(e)}`}
+      className={cn(
+        "flex min-w-0 items-start gap-2 rounded-xl px-3 py-2 font-semibold",
+        gross ? "text-sm" : "text-[13px] leading-snug",
+        vorbei || ruhig ? "border border-line bg-card text-ink-muted" : "border-l-[3px] border-l-brand bg-brand-tint text-ink"
+      )}
+    >
+      <Icon className={cn("mt-px size-4 shrink-0", vorbei || ruhig ? "text-ink-muted" : "text-brand")} aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="hyphens-auto break-words">{titelIstArt ? text : e.titel}</span>
+        {e.thema && <span className="text-xs font-normal">{e.thema}</span>}
+        <span className="text-xs font-normal text-ink-muted">
+          {titelIstArt ? "" : `${text} · `}
+          {sonderZeit(e)}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/**
  * Positionen im Raster in Prozent der Rasterhöhe -- so passt das Raster sich
  * der verfügbaren Höhe an (Entscheidung Geschäftsführung 2026-10-10: die ganze Woche auf
  * einen Blick, ohne Scrollen). Die Höhe gibt die Ansicht vor.
@@ -255,7 +342,6 @@ export function TagSpalte({
   jetzt,
   simuliert,
   heuteToenen = false,
-  tagesansicht = false,
 }: {
   tag: TagModell;
   von: number;
@@ -267,8 +353,6 @@ export function TagSpalte({
   simuliert: boolean;
   /** Wochenansicht: heutige Spalte leicht tönen */
   heuteToenen?: boolean;
-  /** Tagesansicht: Knopf „Unterlagen“ statt Hinweis-Symbol (SR-68) */
-  tagesansicht?: boolean;
 }) {
   const lanes = spuren(tag.bloecke);
   const { links, rechts } = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
@@ -281,6 +365,9 @@ export function TagSpalte({
         backgroundSize: `100% calc(100% / ${bis - von})`,
       }}
     >
+      {tag.sonder.filter(imRaster).map((e) => (
+        <FreiFlaeche key={e.id} eintrag={e} von={von} bis={bis} gross={gross} />
+      ))}
       {tag.bloecke.map((b) => {
         const { spalte, spalten } = lanes.get(b.id) ?? { spalte: 0, spalten: 1 };
         const anteil = (stunden(b.ende) - stunden(b.start)) / (bis - von);
@@ -289,7 +376,6 @@ export function TagSpalte({
             key={b.id}
             block={b}
             gross={gross}
-            tagesansicht={tagesansicht}
             style={{
               top: `calc(${prozent(stunden(b.start), von, bis)} + 2px)`,
               height: `max(calc(${anteil * 100}% - 4px), 28px)`,
@@ -311,6 +397,14 @@ export function TagSpalte({
  */
 export function MonatsTags({ tag }: { tag: TagModell }) {
   const tags = [
+    ...tag.sonder.map((e) => ({
+      id: e.id,
+      text: sonderKurz(e),
+      lang: `${sonderTitel(e)}, ${sonderZeit(e)}`,
+      erledigt: false,
+      vorbei: SONDER[e.art].ruhig,
+      punkt: SONDER[e.art].ruhig ? "bg-ink-subtle" : "bg-brand",
+    })),
     ...tag.bloecke.map((b) => ({
       id: b.id,
       text: b.art === "live" ? `${b.start.slice(0, 5)} Live` : b.labor ? "Labor" : b.sammel ? `Praxis ${fortschrittKurz(b.sammel)}` : "Praxis",

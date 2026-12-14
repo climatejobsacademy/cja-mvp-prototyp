@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   aktuellerModulIndex,
   datumPunkt,
+  uebungsModulIndex,
   modulStatus,
   waehleModul,
   zeitraumPunkt,
@@ -49,9 +50,16 @@ test("modulStatus: ungeplante Module sind kommend, nie aktuell oder abgeschlosse
   assert.equal(aktuellerModulIndex(m, "2026-10-20"), -1);
 });
 
-test("modulStatus: Lücke in der Planung -- ungeplantes Modul vor dem aktuellen bleibt kommend", () => {
+test("modulStatus (SR-111): ungeplantes Modul ist erledigt, sobald ein späteres begonnen hat", () => {
   const m = [geplant[0], { von: null, bis: null }, geplant[2]];
+  // Pause vor Modul III: es hat noch nicht begonnen, das ungeplante Modul bleibt kommend.
   assert.deepEqual(modulStatus(m, "2026-11-10"), ["abgeschlossen", "kommend", "aktuell"]);
+  // Modul III läuft: das ungeplante Modul davor ist erledigt.
+  assert.deepEqual(modulStatus(m, "2026-12-01"), ["abgeschlossen", "abgeschlossen", "aktuell"]);
+  // Programm vorbei: ebenfalls erledigt.
+  assert.deepEqual(modulStatus(m, "2027-01-10"), ["abgeschlossen", "abgeschlossen", "abgeschlossen"]);
+  // Ungeplant nach dem letzten begonnenen Modul (z. B. Abschluss): kommend.
+  assert.deepEqual(modulStatus([...m, { von: null, bis: null }], "2026-12-01"), ["abgeschlossen", "abgeschlossen", "aktuell", "kommend"]);
 });
 
 test("aktuellerModulIndex: ohne Module oder ohne Planung -1", () => {
@@ -72,4 +80,17 @@ test("waehleModul: Adresse, dann Kompetenz (aktuelles Modul bevorzugt), dann akt
   assert.equal(waehleModul(m, "m2", "unbekannt", undefined)?.id, "m2");
   assert.equal(waehleModul(m, null, undefined, "k9")?.id, "m1");
   assert.equal(waehleModul([], null, undefined, undefined), null);
+});
+
+test("SR-108 uebungsModulIndex: aktuelles Modul, nach Programmende das letzte geplante", () => {
+  const m = [
+    { von: "2026-10-01", bis: "2026-10-10" },
+    { von: "2026-10-11", bis: "2026-10-20" },
+    { von: null, bis: null },
+  ];
+  assert.equal(uebungsModulIndex(m, "2026-09-01"), 0);
+  assert.equal(uebungsModulIndex(m, "2026-10-15"), 1);
+  assert.equal(uebungsModulIndex(m, "2026-11-01"), 1);
+  assert.equal(uebungsModulIndex([], "2026-11-01"), -1);
+  assert.equal(uebungsModulIndex([{ von: null, bis: null }], "2026-11-01"), -1);
 });

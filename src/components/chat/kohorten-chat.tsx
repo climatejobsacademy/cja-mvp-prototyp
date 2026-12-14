@@ -1,16 +1,39 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { ArrowLeft, Coffee, Flag, Megaphone, MessageCircle, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, Coffee, Flag, Megaphone, MessageCircle, Pin, PinOff, Reply, Send, Trash2, X } from "lucide-react";
 
-import { nachrichtLoeschen, nachrichtMelden, nachrichtSenden } from "@/app/(learner)/chat-actions";
-import { meldungenErledigt, nachrichtLoeschenTrainer, nachrichtSendenTrainer } from "@/app/(trainer)/trainer/chat-actions";
+import { anheften, nachrichtLoeschen, nachrichtMelden, nachrichtSenden, reagieren } from "@/app/(learner)/chat-actions";
+import {
+  anheftenTrainer,
+  meldungenErledigt,
+  nachrichtLoeschenTrainer,
+  nachrichtSendenTrainer,
+  reagierenTrainer,
+} from "@/app/(trainer)/trainer/chat-actions";
+import { vokabelnFuerChat } from "@/app/(learner)/vokabeln-actions";
 import { ChatRegelnLink } from "@/components/chat/chat-regeln";
+import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { HilfeLink } from "@/components/hilfe-link";
-import type { ChatKanal } from "@/lib/database.types";
+import { useChatStandMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
+import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
 import { zeitpunktKurzInBerlin } from "@/lib/date";
-import { ABFRAGE_OFFEN_MS, ABFRAGE_ZU_MS, kuerzel, NACHRICHT_MAX, vorschau } from "@/lib/kohorten-chat";
-import type { ChatStand } from "@/lib/queries/kohorten-chat";
+import type { Vokabel } from "@/lib/vokabeln";
+import {
+  ABFRAGE_OFFEN_MS,
+  ABFRAGE_ZU_MS,
+  anfang,
+  CHAT_OEFFNEN_EREIGNIS,
+  istKanal,
+  type ChatOeffnenWunsch,
+  kuerzel,
+  NACHRICHT_MAX,
+  REAKTIONEN,
+  reaktionUmschalten,
+  vorschau,
+} from "@/lib/kohorten-chat";
+import { chatHinweis, ungelesenGesamt as summeUngelesen } from "@/lib/lernhilfen";
+import type { ChatNachricht, ChatStand } from "@/lib/queries/kohorten-chat";
 import { cn } from "@/lib/utils";
 
 // Kohorten-Chat (SR-83): schwebender Knopf unten rechts, öffnet ein
@@ -22,9 +45,17 @@ import { cn } from "@/lib/utils";
 // Trainer:innen (PR 3, modus "trainer"): Auswahl der eigenen Kohorten,
 // Schreiben in beiden Kanälen, Löschen aller Nachrichten, Meldungen sehen und
 // erledigen -- was erlaubt ist, entscheidet die Datenbank (stand.moderation).
+// SR-106 (0078): unter jeder Nachricht drei Reaktionen mit Anzahl, die eigene
+// lila hinterlegt (Entscheidung Produkt-Lead 2026-12-03: immer alle drei);
+// im Treffpunkt "Antworten" mit Zitat über der Antwort; Moderierende heften
+// je Kanal eine Nachricht an, die als Streifen oben im Kanal steht. Home
+// öffnet das Fenster über das Ereignis CHAT_OEFFNEN_EREIGNIS.
 
 const KANAL_ICON = { ankuendigungen: Megaphone, treffpunkt: Coffee } as const;
 const KANAL_FARBE = { ankuendigungen: "bg-brand-tint text-brand", treffpunkt: "bg-praxis-tint text-praxis-text" } as const;
+const AKTION = "inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand";
+
+type Vorlage = NonNullable<ChatNachricht["antwortAuf"]>;
 
 function Kreis({ name, eigene }: { name: string | null; eigene: boolean }) {
   return (
@@ -32,10 +63,81 @@ function Kreis({ name, eigene }: { name: string | null; eigene: boolean }) {
       aria-hidden="true"
       className={cn(
         "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-        eigene ? "bg-lime text-ink" : "bg-subtle text-ink-muted"
+        eigene ? "bg-brand-tint text-brand" : "bg-subtle text-ink-muted"
       )}
     >
       {eigene ? "Du" : kuerzel(name)}
+    </span>
+  );
+}
+
+/** Zitat über einer Antwort: Name und Anfang der Vorlage oder "Nachricht gelöscht". */
+function Zitat({ vorlage, onClick }: { vorlage: Vorlage; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex max-w-full flex-col rounded-lg border-l-[3px] border-brand/50 bg-subtle/70 px-2.5 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-brand"
+    >
+      {vorlage.text === null ? (
+        <span className="text-muted-foreground italic">Nachricht gelöscht</span>
+      ) : (
+        <>
+          <span className="font-semibold text-ink">{vorlage.eigene ? "Du" : (vorlage.name ?? "Gelöschtes Konto")}</span>
+          <span className="line-clamp-2 text-muted-foreground">{anfang(vorlage.text, 120)}</span>
+        </>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Drei feste Reaktionen mit Anzahl (SR-106). Wer reagieren darf, schaltet per
+ * Antippen um; sonst nur die Anzahlen, die es gibt. Wer reagiert hat, zeigt die App nicht.
+ */
+function Reaktionen({
+  summen,
+  aktiv,
+  onReagieren,
+}: {
+  summen: ChatNachricht["reaktionen"];
+  aktiv: boolean;
+  onReagieren: (art: ChatReaktionArt) => void;
+}) {
+  const sichtbar = aktiv ? summen : summen.filter((s) => s.anzahl > 0);
+  if (sichtbar.length === 0) return null;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {sichtbar.map((s) => {
+        const info = REAKTIONEN.find((r) => r.art === s.art)!;
+        const inhalt = (
+          <>
+            <span aria-hidden="true">{info.text}</span>
+            {s.anzahl > 0 && <span aria-hidden="true">{s.anzahl}</span>}
+          </>
+        );
+        const klasse = cn(
+          "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs",
+          s.eigene ? "border-brand/40 bg-brand-tint font-semibold text-brand" : "border-border bg-white text-ink-muted"
+        );
+        const label = `${info.name}: ${s.anzahl}${s.eigene ? ", auch von dir" : ""}`;
+        return aktiv ? (
+          <button
+            key={s.art}
+            type="button"
+            aria-pressed={s.eigene}
+            aria-label={label}
+            onClick={() => onReagieren(s.art)}
+            className={cn(klasse, "outline-none hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand")}
+          >
+            {inhalt}
+          </button>
+        ) : (
+          <span key={s.art} className={klasse} aria-label={label} role="img">
+            {inhalt}
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -53,17 +155,56 @@ export function KohortenChat({
   const trainer = modus === "trainer";
   const [kohorteId, setKohorteId] = useState<string | null>(kohorten[0]?.id ?? null);
   const [offen, setOffen] = useState(false);
+  // Vokabelklick (SR-24 Ergänzung C): Fachwörter erst beim ersten Öffnen laden; Trainer:innen haben kein Programm.
+  const [vokabeln, setVokabeln] = useState<Vokabel[] | null>(null);
+  useEffect(() => {
+    if (!offen || trainer || vokabeln !== null) return;
+    vokabelnFuerChat().then(setVokabeln, () => setVokabeln([]));
+  }, [offen, trainer, vokabeln]);
   const [kanal, setKanal] = useState<ChatKanal | null>(null);
   const [stand, setStand] = useState<ChatStand | null>(null);
   const [entwurf, setEntwurf] = useState("");
   const [fehler, setFehler] = useState<string | null>(null);
   const [gemeldet, setGemeldet] = useState<Set<string>>(new Set());
+  // Rückfrage vor Löschen oder Melden direkt an der Nachricht statt Browser-Dialog (07.12.2026).
+  const [rueckfrage, setRueckfrage] = useState<{ id: string; art: "loeschen" | "melden" } | null>(null);
+  // Stabile Ref: fokussiert den Bestätigen-Knopf nur beim Erscheinen, nicht bei jedem Abruf.
+  const rueckfrageFokus = useCallback((el: HTMLButtonElement | null) => el?.focus(), []);
+  // Nach Abbrechen zurück auf „Löschen“/„Melden“ der Nachricht, sonst (Nachricht weg,
+  // Knopf ersetzt) ins Schreibfeld -- der Fokus fällt nie auf die Seite zurück.
+  function rueckfrageSchliessen(id: string, abgebrochen: boolean) {
+    setRueckfrage(null);
+    requestAnimationFrame(() => {
+      const knopf = abgebrochen ? document.querySelector<HTMLElement>(`[data-rueckfrage-knopf="${id}"]`) : null;
+      (knopf ?? eingabeRef.current)?.focus();
+    });
+  }
   const [neuLaden, setNeuLaden] = useState(0);
+  const [antwortAuf, setAntwortAuf] = useState<Vorlage | null>(null);
   const [senden, startSenden] = useTransition();
   const listeRef = useRef<HTMLDivElement>(null);
   const knopfRef = useRef<HTMLButtonElement>(null);
+  const eingabeRef = useRef<HTMLTextAreaElement>(null);
 
   const aktualisieren = useCallback(() => setNeuLaden((n) => n + 1), []);
+
+  // Lernhilfen (SR-107, seit 10.12.2026): Für Lernende öffnet der Chat-Knopf
+  // der Lernhilfen das Fenster; der eigene runde Knopf bleibt nur für
+  // Trainer:innen. Den Stand (ungelesen je Kanal) meldet das Fenster an die
+  // Lernhilfen, damit sie keine eigene Abfrage brauchen.
+  const mitLernhilfen = !trainer;
+  const standMelden = useChatStandMelden();
+  useEffect(() => {
+    if (trainer || !stand || !standMelden) return;
+    const kanaele = stand.kanaele.map((k) => ({ kanal: k.kanal, ungelesen: k.ungelesen, letzteName: k.letzte?.name ?? null }));
+    standMelden({ hinweis: chatHinweis(kanaele), gesamt: summeUngelesen(kanaele) });
+  }, [stand, trainer, standMelden]);
+
+  /** Fokus nach dem Schließen zurück auf den Knopf, der das Fenster geöffnet hat. */
+  function fokusZurueck() {
+    if (knopfRef.current) knopfRef.current.focus();
+    else document.querySelector<HTMLElement>("[data-lernhilfen-chat]")?.focus();
+  }
 
   // Stand holen: sofort, dann regelmäßig; bei Kanalwechsel, Öffnen und nach
   // eigenen Aktionen neu. Jede Abfrage wird beim Aufräumen abgebrochen.
@@ -103,21 +244,66 @@ export function KohortenChat({
     };
   }, [offen, kanal, neuLaden, trainer, kohorteId]);
 
+  // Leiste und Programmseite (SR-107, SR-113) öffnen das Fenster, auf Wunsch
+  // gleich in einem Kanal, bei einer Nachricht (als Antwort-Bezug) oder mit
+  // offenem Schreibfeld. Ausgeführt wird das, sobald die Nachrichten da sind.
+  const zielRef = useRef<ChatOeffnenWunsch | null>(null);
+  useEffect(() => {
+    const oeffnen = (e: Event) => {
+      const wunsch = (e as CustomEvent<ChatOeffnenWunsch | undefined>).detail;
+      const ziel = istKanal(wunsch?.kanal) ? wunsch!.kanal! : null;
+      zielRef.current = ziel && (wunsch?.nachrichtId || wunsch?.schreiben || wunsch?.antworten) ? wunsch! : null;
+      if (zielRef.current) {
+        // Alten Stand verwerfen und sofort neu laden: so gehört der nächste
+        // Stand sicher zum Zielkanal, auch wenn das Fenster schon offen war.
+        setStand((alt) => (alt ? { ...alt, nachrichten: null, angeheftet: null } : alt));
+        aktualisieren();
+      }
+      setFehler(null);
+      setAntwortAuf(null);
+      setKanal(ziel);
+      setRueckfrage(null);
+      setOffen(true);
+    };
+    window.addEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
+    return () => window.removeEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
+  }, [aktualisieren]);
+
   // Ans Ende scrollen, wenn Nachrichten dazukommen.
   const anzahl = stand?.nachrichten?.length ?? 0;
   useEffect(() => {
     listeRef.current?.scrollTo({ top: listeRef.current.scrollHeight });
   }, [kanal, anzahl]);
 
+  // SR-113: gewünschte Nachricht zeigen bzw. als Antwort-Bezug setzen und das
+  // Schreibfeld fokussieren -- mit dem ersten frischen Stand nach dem Öffnen.
+  // Fehlt die Nachricht dort (gelöscht, zu alt), bleibt nur das Schreibfeld.
+  useEffect(() => {
+    const ziel = zielRef.current;
+    const nachrichten = stand?.nachrichten;
+    if (!ziel || !offen || !kanal || !nachrichten) return;
+    const n = ziel.nachrichtId ? nachrichten.find((x) => x.id === ziel.nachrichtId) : undefined;
+    zielRef.current = null;
+    requestAnimationFrame(() => {
+      if (n) document.getElementById(`chat-nachricht-${n.id}`)?.scrollIntoView({ block: "center" });
+      if (n && ziel.antworten && n.text !== null) setAntwortAuf({ id: n.id, name: n.name, text: n.text, eigene: n.eigene });
+      if (ziel.antworten || ziel.schreiben) eingabeRef.current?.focus();
+    });
+  }, [stand, offen, kanal]);
+
   // Esc schließt das Fenster (bzw. führt aus einem Kanal zurück zur Liste).
   useEffect(() => {
     if (!offen) return;
     const taste = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (kanal) setKanal(null);
-      else {
+      if (kanal) {
+        setKanal(null);
+        setRueckfrage(null);
+        setAntwortAuf(null);
+      } else {
         setOffen(false);
-        knopfRef.current?.focus();
+        // Nach dem Rendern: der runde Knopf erscheint erst, wenn das Fenster zu ist.
+        requestAnimationFrame(fokusZurueck);
       }
     };
     window.addEventListener("keydown", taste);
@@ -127,20 +313,30 @@ export function KohortenChat({
   const ungelesenGesamt = stand?.kanaele.reduce((s, k) => s + k.ungelesen, 0) ?? 0;
   const aktiv = stand?.kanaele.find((k) => k.kanal === kanal) ?? null;
   const nachrichten = kanal ? (stand?.nachrichten ?? []) : [];
+  // Reagieren darf, wer im Treffpunkt schreiben darf -- auch in "Ankündigungen" (0078).
+  const darfReagieren = stand?.kanaele.find((k) => k.kanal === "treffpunkt")?.darfSchreiben ?? false;
+  const darfAntworten = kanal === "treffpunkt" && darfReagieren;
 
   function kanalWaehlen(k: ChatKanal) {
     setFehler(null);
+    setAntwortAuf(null);
     setStand((s) => (s ? { ...s, nachrichten: null } : s));
     setKanal(k);
+    setRueckfrage(null);
   }
 
   function absenden() {
     const text = entwurf.trim();
     if (!kanal || !text || senden) return;
     startSenden(async () => {
-      const ergebnis = trainer && kohorteId ? await nachrichtSendenTrainer(kohorteId, kanal, text) : await nachrichtSenden(kanal, text);
+      const vorlage = kanal === "treffpunkt" ? (antwortAuf?.id ?? null) : null;
+      const ergebnis =
+        trainer && kohorteId
+          ? await nachrichtSendenTrainer(kohorteId, kanal, text, vorlage)
+          : await nachrichtSenden(kanal, text, vorlage);
       if (ergebnis.ok) {
         setEntwurf("");
+        setAntwortAuf(null);
         setFehler(null);
       } else setFehler(ergebnis.fehler);
       aktualisieren();
@@ -148,7 +344,7 @@ export function KohortenChat({
   }
 
   function loeschen(id: string) {
-    if (!window.confirm("Diese Nachricht löschen?")) return;
+    rueckfrageSchliessen(id, false);
     startSenden(async () => {
       const ergebnis = trainer ? await nachrichtLoeschenTrainer(id) : await nachrichtLoeschen(id);
       setFehler(ergebnis.ok ? null : ergebnis.fehler);
@@ -164,14 +360,48 @@ export function KohortenChat({
     });
   }
 
+  function reaktion(id: string, art: ChatReaktionArt) {
+    // Sofort umschalten; der nächste Abruf bringt den echten Stand.
+    setStand((s) =>
+      s?.nachrichten
+        ? { ...s, nachrichten: s.nachrichten.map((n) => (n.id === id ? { ...n, reaktionen: reaktionUmschalten(n.reaktionen, art) } : n)) }
+        : s
+    );
+    startSenden(async () => {
+      const ergebnis = trainer ? await reagierenTrainer(id, art) : await reagieren(id, art);
+      setFehler(ergebnis.ok ? null : ergebnis.fehler);
+      aktualisieren();
+    });
+  }
+
+  function anheftenUmschalten(id: string, an: boolean) {
+    startSenden(async () => {
+      const ergebnis = trainer ? await anheftenTrainer(id, an) : await anheften(id, an);
+      setFehler(ergebnis.ok ? null : ergebnis.fehler);
+      aktualisieren();
+    });
+  }
+
+  function antworten(n: ChatNachricht) {
+    if (n.text === null) return;
+    setAntwortAuf({ id: n.id, name: n.name, text: n.text, eigene: n.eigene });
+    eingabeRef.current?.focus();
+  }
+
+  function zurNachricht(id: string) {
+    document.getElementById(`chat-nachricht-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
   function kohorteWaehlen(id: string) {
     setKohorteId(id);
     setKanal(null);
+    setRueckfrage(null);
+    setAntwortAuf(null);
     setStand(null);
   }
 
   function melden(id: string) {
-    if (!window.confirm("Diese Nachricht dem Team melden?")) return;
+    rueckfrageSchliessen(id, false);
     startSenden(async () => {
       const ergebnis = await nachrichtMelden(id);
       if (ergebnis.ok) setGemeldet((alt) => new Set(alt).add(id));
@@ -180,8 +410,8 @@ export function KohortenChat({
   }
 
   return (
-    <>
-      {!offen && (
+    <VokabelBereich vokabeln={vokabeln ?? []} ort="chat">
+      {!offen && !mitLernhilfen && (
         <button
           ref={knopfRef}
           type="button"
@@ -193,7 +423,7 @@ export function KohortenChat({
           {ungelesenGesamt > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full border-2 border-white bg-lime text-xs font-bold text-ink"
+              className="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full border-2 border-brand bg-white text-xs font-bold text-brand"
             >
               {ungelesenGesamt > 99 ? "99+" : ungelesenGesamt}
             </span>
@@ -212,14 +442,18 @@ export function KohortenChat({
             {kanal ? (
               <button
                 type="button"
-                onClick={() => setKanal(null)}
+                onClick={() => {
+                  setKanal(null);
+                  setRueckfrage(null);
+                  setAntwortAuf(null);
+                }}
                 aria-label="Zurück zu den Kanälen"
-                className="flex size-9 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
               >
                 <ArrowLeft className="size-[18px]" aria-hidden="true" />
               </button>
             ) : (
-              <span className="flex size-9 items-center justify-center">
+              <span className="flex size-11 items-center justify-center">
                 <MessageCircle className="size-5" aria-hidden="true" />
               </span>
             )}
@@ -241,9 +475,12 @@ export function KohortenChat({
               onClick={() => {
                 setOffen(false);
                 setKanal(null);
+                setRueckfrage(null);
+                setAntwortAuf(null);
+                requestAnimationFrame(fokusZurueck);
               }}
               aria-label="Chat schließen"
-              className="flex size-9 items-center justify-center rounded-lg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+              className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
             >
               <X className="size-[18px]" aria-hidden="true" />
             </button>
@@ -313,6 +550,32 @@ export function KohortenChat({
           {/* Unterhaltung */}
           {kanal && (
             <>
+              {stand?.angeheftet && (
+                <div className="flex items-center gap-2 border-b border-border bg-brand-tint px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => zurNachricht(stand.angeheftet!.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <Pin className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-[11px] font-semibold text-brand">Angeheftet</span>
+                      <span className="truncate text-xs text-ink">
+                        {stand.angeheftet.eigene ? "Du" : (stand.angeheftet.name ?? "Gelöschtes Konto")}: {anfang(stand.angeheftet.text)}
+                      </span>
+                    </span>
+                  </button>
+                  {stand.moderation && (
+                    <button
+                      type="button"
+                      onClick={() => anheftenUmschalten(stand.angeheftet!.id, false)}
+                      className={cn(AKTION, "shrink-0 px-1 text-xs text-muted-foreground")}
+                    >
+                      <PinOff className="size-3.5" aria-hidden="true" /> Lösen
+                    </button>
+                  )}
+                </div>
+              )}
               <div ref={listeRef} className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
                 {stand?.nachrichten == null ? (
                   <p className="mt-8 text-center text-sm text-muted-foreground">Nachrichten werden geladen …</p>
@@ -321,13 +584,19 @@ export function KohortenChat({
                 ) : (
                   <ul className="flex flex-col gap-3.5">
                     {nachrichten.map((n) => (
-                      <li key={n.id} className={cn("group flex gap-2.5", n.eigene && "flex-row-reverse")}>
+                      <li key={n.id} id={`chat-nachricht-${n.id}`} className={cn("group flex scroll-mt-4 gap-2.5", n.eigene && "flex-row-reverse")}>
                         <Kreis name={n.name} eigene={n.eigene} />
                         <span className={cn("flex max-w-[78%] flex-col gap-1", n.eigene && "items-end")}>
                           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <span className="font-semibold text-ink">{n.eigene ? "Du" : (n.name ?? "Gelöschtes Konto")}</span>
                             <span>{zeitpunktKurzInBerlin(n.zeit)}</span>
+                            {n.angeheftet && (
+                              <span className="inline-flex items-center gap-0.5 font-semibold text-brand">
+                                <Pin className="size-3" aria-hidden="true" /> Angeheftet
+                              </span>
+                            )}
                           </span>
+                          {n.antwortAuf && <Zitat vorlage={n.antwortAuf} onClick={() => zurNachricht(n.antwortAuf!.id)} />}
                           {n.text === null ? (
                             <span className="rounded-2xl bg-subtle px-3.5 py-2.5 text-sm text-muted-foreground italic">Nachricht gelöscht</span>
                           ) : (
@@ -337,11 +606,25 @@ export function KohortenChat({
                                 n.eigene ? "rounded-tr-md bg-brand text-white" : "rounded-tl-md bg-subtle"
                               )}
                             >
-                              {n.text}
+                              <MarkierterText text={n.text} hell={n.eigene} />
                             </span>
                           )}
                           {n.text !== null && (
-                            <span className="flex gap-2 text-xs text-muted-foreground opacity-70 group-focus-within:opacity-100 group-hover:opacity-100">
+                            <Reaktionen summen={n.reaktionen} aktiv={darfReagieren} onReagieren={(art) => reaktion(n.id, art)} />
+                          )}
+                          {n.text !== null && (
+                            <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground opacity-70 group-focus-within:opacity-100 group-hover:opacity-100">
+                              {darfAntworten && (
+                                <button type="button" onClick={() => antworten(n)} className={AKTION}>
+                                  <Reply className="size-3.5" aria-hidden="true" /> Antworten
+                                </button>
+                              )}
+                              {stand?.moderation && (
+                                <button type="button" onClick={() => anheftenUmschalten(n.id, !n.angeheftet)} className={AKTION}>
+                                  {n.angeheftet ? <PinOff className="size-3.5" aria-hidden="true" /> : <Pin className="size-3.5" aria-hidden="true" />}
+                                  {n.angeheftet ? "Lösen" : "Anheften"}
+                                </button>
+                              )}
                               {n.meldungIds.length > 0 && (
                                 <>
                                   <span className="rounded-full bg-praxis-tint px-1.5 font-semibold text-praxis-text">
@@ -352,14 +635,37 @@ export function KohortenChat({
                                   </button>
                                 </>
                               )}
-                              {n.eigene || stand?.moderation ? (
-                                <button type="button" onClick={() => loeschen(n.id)} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
+                              {rueckfrage?.id === n.id ? (
+                                <span role="group" aria-label={rueckfrage.art === "loeschen" ? "Nachricht löschen?" : "Nachricht melden?"} onKeyDown={(e) => {
+                                    if (e.key !== "Escape") return;
+                                    e.stopPropagation();
+                                    rueckfrageSchliessen(n.id, true);
+                                  }} className="inline-flex flex-wrap items-center gap-2 text-ink">
+                                  <span className="font-semibold">{rueckfrage.art === "loeschen" ? "Wirklich löschen?" : "Dem Team melden?"}</span>
+                                  <button
+                                    type="button"
+                                    ref={rueckfrageFokus}
+                                    onClick={() => (rueckfrage.art === "loeschen" ? loeschen(n.id) : melden(n.id))}
+                                    className="inline-flex min-h-11 items-center rounded-full bg-brand px-4 font-semibold text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1"
+                                  >
+                                    {rueckfrage.art === "loeschen" ? "Löschen" : "Melden"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => rueckfrageSchliessen(n.id, true)}
+                                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-white px-4 font-semibold text-ink outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                                  >
+                                    Abbrechen
+                                  </button>
+                                </span>
+                              ) : n.eigene || stand?.moderation ? (
+                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "loeschen" })} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
                                   <Trash2 className="size-3.5" aria-hidden="true" /> Löschen
                                 </button>
                               ) : gemeldet.has(n.id) ? (
                                 <span>Gemeldet</span>
                               ) : (
-                                <button type="button" onClick={() => melden(n.id)} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
+                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "melden" })} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
                                   <Flag className="size-3.5" aria-hidden="true" /> Melden
                                 </button>
                               )}
@@ -378,6 +684,23 @@ export function KohortenChat({
                 </p>
               )}
 
+              {aktiv?.darfSchreiben && antwortAuf && (
+                <div className="flex items-center gap-2 border-t border-border bg-subtle/60 px-3 py-2">
+                  <Reply className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-xs">
+                    <span className="font-semibold">Antwort an {antwortAuf.eigene ? "dich" : (antwortAuf.name ?? "Gelöschtes Konto")}</span>
+                    {antwortAuf.text ? `: ${anfang(antwortAuf.text)}` : ""}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAntwortAuf(null)}
+                    aria-label="Antwort abbrechen"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
               {aktiv?.darfSchreiben ? (
                 <form
                   onSubmit={(e) => {
@@ -390,6 +713,7 @@ export function KohortenChat({
                     Nachricht an {aktiv.titel}
                   </label>
                   <textarea
+                    ref={eingabeRef}
                     id="chat-eingabe"
                     value={entwurf}
                     onChange={(e) => setEntwurf(e.target.value)}
@@ -408,7 +732,7 @@ export function KohortenChat({
                     type="submit"
                     disabled={!entwurf.trim() || senden}
                     aria-label="Senden"
-                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
                   >
                     <Send className="size-[18px]" aria-hidden="true" />
                   </button>
@@ -436,6 +760,6 @@ export function KohortenChat({
           )}
         </section>
       )}
-    </>
+    </VokabelBereich>
   );
 }

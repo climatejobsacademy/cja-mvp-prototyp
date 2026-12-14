@@ -12,11 +12,15 @@ import { zurueckZu, type ZurueckZiel } from "@/lib/zurueck";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getLessonDetail } from "@/lib/queries/content";
+import { getFestigenUeberblick } from "@/lib/queries/festigen";
 import { getHeutigeKompetenzen } from "@/lib/queries/home";
 import { getLektionThread } from "@/lib/queries/lektion-thread";
+import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
+import { getPruefungStand } from "@/lib/queries/pruefung";
+import { getUebungen } from "@/lib/queries/uebung";
 import { getMeineTrainer } from "@/lib/queries/trainer";
 import { begonnenSetzen } from "@/lib/lektion-begonnen";
 import { lernkursLaden } from "@/lib/elephant-paket";
@@ -29,8 +33,13 @@ import { MarkCompleteButton } from "./mark-complete-button";
 import { MaterialienListe } from "./materialien-liste";
 import { VideoAbschnitt } from "./video-abschnitt";
 import { NativeLektion } from "./native-lektion";
+import { PruefungAbschnitt } from "./pruefung-abschnitt";
+import { UebungenAbschnitt } from "./uebungen-abschnitt";
 import { ScormPlayer } from "./scorm-player";
 import { TerminKarte } from "./termin-karte";
+import { FestigenKarte } from "./festigen-karte";
+import { baueLektionLayout, mitNeuemLayout } from "./lektion-daten";
+import { LektionUebersicht } from "./lektion-uebersicht";
 
 // Lektionsseite wie demo (Entscheidungen Geschäftsführung 2026-10-11/12): Typ als Pill
 // (Live ohne Pill -- das Kamera-Symbol steht in der Termin-Karte), groß das
@@ -72,6 +81,23 @@ export default async function LessonPage({
 
   if (!lesson) notFound();
 
+  // Neues Lektionslayout (Entscheidungen 08.12.2026): Selbstlern-Lektionen ohne
+  // SCORM-Paket (ab Modul IV). Ohne Fragen-Thread; den gibt es nur noch bei
+  // den alten Lektionen.
+  if (mitNeuemLayout(lesson)) {
+    const daten = await baueLektionLayout(lesson, materialien);
+    // Vokabelklick (SR-24 Ergänzung F): Fachwörter in Lektionstitel und Teilschritten.
+    const uebersichtVokabeln = await getVokabelnFuerLektion(lesson.id);
+    return (
+      <>
+        {begonnenSetzen(lesson.contentType, lesson.status) && <BegonnenMarker lessonId={lesson.id} />}
+        <VokabelBereich vokabeln={uebersichtVokabeln} ort="lektion">
+          <LektionUebersicht daten={daten} zurueck={zurueck} />
+        </VokabelBereich>
+      </>
+    );
+  }
+
   // Fragen-Thread (SR-74): null bei chat_aktiv aus oder
   // ohne Leserecht, dann wird nichts angezeigt.
   const thread = await getLektionThread(lesson.id, lesson.chatAktiv, learner);
@@ -79,6 +105,8 @@ export default async function LessonPage({
   // "Live mit …" (SR-78): Trainer:in des eigenen Termins, Name und Foto aus fn_meine_trainer().
   const trainerId = lesson.liveSession?.trainerId ?? null;
   const trainer = trainerId ? ((await getMeineTrainer()).get(trainerId) ?? null) : null;
+  // Karte „Wissen festigen“ (Produkt-Lead 09.12.2026): Inhalt und eigener Stand der Selbstlern-Lektion.
+  const festigen = lesson.contentType === "live" && lesson.festigen ? await getFestigenUeberblick(lesson.festigen.id, learner.personId) : null;
 
   // "Stärkt"-Pills wie auf Home (Geschäftsführung 2026-10-20): Kompetenzen über
   // content_competency_mapping, in Lehrplan-Reihenfolge. Ohne Zuordnung leer.
@@ -95,6 +123,11 @@ export default async function LessonPage({
       : [];
 
   const done = lesson.status === "abgeschlossen";
+  // Prüfungsfragen (SR-105): Selbstlern-Lektionen mit Fragenpool schließen nur
+  // über die Prüfung ab, ohne Knopf „Als abgeschlossen markieren“.
+  const pruefung = lesson.contentType === "live" ? null : await getPruefungStand(lesson.id, learner.personId);
+  // Übungen (SR-114/115): nur in Selbstlern-Lektionen; zählen nicht für den Abschluss.
+  const uebungen = lesson.contentType === "live" ? [] : await getUebungen(lesson.id);
   // Herkunft (Stundenplan/Home) an die verknüpfte Lektion weitergeben.
   const herkunft = new URLSearchParams({ ...(von ? { von } : {}), ...(datum ? { datum } : {}) }).toString();
   const lektionHref = (id: string) => `/content/${id}${herkunft ? `?${herkunft}` : ""}`;
@@ -108,7 +141,8 @@ export default async function LessonPage({
       ? await lernkursLaden(lesson.scorm.speicherPfad, lesson.scorm.zipSignedUrl)
       : null;
   // Vokabelklick (SR-24): Fachwörter des Moduls, nur für die native Ansicht.
-  const vokabeln = nativKurs ? await getVokabelnFuerLektion(lesson.id) : [];
+  // Auch für Live- und Material-Lektionen: der Lektionstitel zeigt Fachwörter (SR-24 Ergänzung F).
+  const vokabeln = await getVokabelnFuerLektion(lesson.id);
   if (nativKurs) {
     // Der Browser fragt die ersten Bilder schon aus dem Seitenkopf an.
     const ersteBilder = nativKurs.kapitel.flatMap((k) => k.schritte).slice(0, 2).flatMap(schrittBilder).slice(0, 4);
@@ -136,7 +170,11 @@ export default async function LessonPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {/* Groß das Thema (lesson.thema, 0029), sonst der Titel. */}
-          <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">{lesson.thema ?? lesson.name}</h1>
+          <VokabelBereich vokabeln={vokabeln} ort="lektion">
+            <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">
+              <MarkierterText text={lesson.thema ?? lesson.name} />
+            </h1>
+          </VokabelBereich>
           <UnitProgressBadge status={lesson.status} />
         </div>
         {/* Selbstlern-Lektion: zugehöriger Live-Unterricht (SR-15, 0029). */}
@@ -162,10 +200,10 @@ export default async function LessonPage({
       {lesson.contentType === "scorm" && nativKurs && (
         // Kein Umschalt-Link für Lernende (Geschäftsführung 2026-10-17); das Team erreicht
         // den SCORM-Player zum Vergleich über ?ansicht=scorm.
-        <NativeLektion lessonId={lesson.id} kurs={nativKurs} done={done} gespeichert={lesson.lernStand} vokabeln={vokabeln} />
+        <NativeLektion lessonId={lesson.id} kurs={nativKurs} done={done} gespeichert={lesson.lernStand} vokabeln={vokabeln} mitPruefung={!!pruefung} />
       )}
 
-      {lesson.contentType === "scorm" && !nativKurs && (
+      {lesson.contentType === "scorm" && !nativKurs && (lesson.scorm || !pruefung) && (
         <Card>
           <CardContent className="flex flex-col gap-3">
             {lesson.scorm ? (
@@ -185,30 +223,33 @@ export default async function LessonPage({
       )}
 
       {lesson.contentType === "live" && (
-        // Anker der Seite wie die Fokus-Karte auf Home (Geschäftsführung 2026-10-12),
-        // "Beitreten" und "Wissen festigen" in derselben Karte.
-        <TerminKarte
-          termin={lesson.liveSession}
-          heute={heuteInBerlin()}
-          jetzt={jetztInBerlin()}
-          festigenHref={lesson.festigen ? lektionHref(lesson.festigen.id) : null}
-          festigenTitel={lesson.festigen?.titel}
-          trainer={trainer}
-          staerkt={staerkt}
-        />
+        // Anker der Seite wie die Fokus-Karte auf Home (Geschäftsführung 2026-10-12) mit
+        // „Beitreten“; darunter die Selbstlern-Lektion als eigene Karte (Produkt-Lead 09.12.2026).
+        <>
+          <TerminKarte termin={lesson.liveSession} heute={heuteInBerlin()} jetzt={jetztInBerlin()} trainer={trainer} staerkt={staerkt} />
+          {lesson.festigen && festigen && (
+            <FestigenKarte href={lektionHref(lesson.festigen.id)} titel={lesson.festigen.titel} ueberblick={festigen} />
+          )}
+        </>
       )}
 
       {lesson.contentType === "repository" && (
         <div className="flex flex-col gap-4">
-          {unterlagen.length === 0 && videos.length === 0 && (
+          {unterlagen.length === 0 && videos.length === 0 && !pruefung && (
             <p className="text-sm text-muted-foreground">Für diese Lektion sind noch keine Unterlagen hinterlegt.</p>
           )}
-          <MarkCompleteButton lessonId={lesson.id} done={done} />
+          {!pruefung && <MarkCompleteButton lessonId={lesson.id} done={done} />}
         </div>
       )}
 
       {/* YouTube-Videos der Lektion (SR-102): unter dem Inhalt, Zwei-Klick. */}
       <VideoAbschnitt videos={videos} />
+
+      {/* Übungen (SR-114/115): nach Inhalt und Videos, vor den Prüfungsfragen. */}
+      <UebungenAbschnitt uebungen={uebungen} />
+
+      {/* Prüfungsfragen (SR-105): nach Inhalt und Videos, als Abschluss der Lektion. */}
+      {pruefung && <PruefungAbschnitt lessonId={lesson.id} stand={pruefung} />}
 
       {thread && <LektionThread lessonId={lesson.id} thread={thread} />}
     </div>

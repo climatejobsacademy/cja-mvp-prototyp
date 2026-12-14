@@ -3,8 +3,8 @@
 // "Flexibel", Tagestyp. Reine Funktionen, keine Datenbank.
 
 import type { EinstiegEintrag } from "@/lib/fachsprache-einstiege";
-import { unterlagenHref } from "@/lib/materialien";
 import { praxisaufgabeHref, praxistagHref } from "@/lib/schalter";
+import type { SonderEintrag } from "@/lib/queries/schedule";
 import type { Plantag } from "@/lib/queries/stundenplan";
 import type { TrainerAnzeige } from "@/lib/queries/trainer";
 import { praxistagFortschritt, praxistagTitel, type PraxistagFortschritt } from "@/lib/praxistag-kachel";
@@ -39,8 +39,6 @@ export type Block = {
   liveRaum: string | null;
   /** Lektionsseite (Unterlagen) bzw. Praxisaufgabe; null = keine */
   inhalt: string | null;
-  /** Live: Sprung zu den Unterlagen der Lektion (SR-68, ergänzt 26.11.2026); fehlt/null = keine Unterlagen */
-  unterlagen?: string | null;
   lessonId: string | null;
   fieldJobId: string | null;
   /** "Live mit …" / "Praxis mit …" (SR-78), null = niemand eingetragen */
@@ -67,8 +65,6 @@ export type Chip = {
   erledigt: boolean;
   /** Schon begonnen ("in Bearbeitung"): dann "Weiterlernen", sonst kein Zusatz (Geschäftsführung 2026-10-20) */
   begonnen: boolean;
-  /** Sprung zu den Unterlagen der Lektion (SR-68, ergänzt 26.11.2026); null = keine Unterlagen */
-  unterlagen: string | null;
 };
 
 /** Praxistag ohne Uhrzeit (field_job.start/ende leer): ganztägig, über dem Raster. */
@@ -98,6 +94,8 @@ export type TagModell = {
   bloecke: Block[];
   ganztags: Ganztag[];
   chips: Chip[];
+  /** Prüfung, Feiertag, Puffertag, Veranstaltung (0087): Hinweis über dem Raster, nichts zu erledigen */
+  sonder: SonderEintrag[];
   /** Fachsprache-Einheiten zu den Live-Lektionen des Tages (veröffentlicht, Schalter an), sonst leer */
   fachsprache: EinstiegEintrag[];
 };
@@ -150,7 +148,6 @@ export function planModell(
           extern: zumRaum,
           liveRaum: zumRaum ? s.joinLink : null,
           inhalt: e.lessonId ? lektionHref(e.lessonId) : null,
-          unterlagen: e.lessonId ? unterlagenHref(lektionHref(e.lessonId), e.hatUnterlagen) : null,
           lessonId: e.lessonId,
           fieldJobId: null,
           trainer: trainerVon(s.trainerId),
@@ -270,7 +267,6 @@ export function planModell(
           href: e.lessonId ? lektionHref(e.lessonId) : "/content",
           erledigt: e.unitProgressStatus === "abgeschlossen",
           begonnen: e.unitProgressStatus === "in Bearbeitung",
-          unterlagen: e.lessonId ? unterlagenHref(lektionHref(e.lessonId), e.hatUnterlagen) : null,
         },
       ];
     });
@@ -283,6 +279,7 @@ export function planModell(
       bloecke,
       ganztags,
       chips,
+      sonder: tag.sonder ?? [],
       fachsprache: einstiege?.get(tag.datum) ?? [],
     };
   });

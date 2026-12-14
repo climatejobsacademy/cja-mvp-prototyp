@@ -52,8 +52,10 @@ Die Vorlage prüft vorher, dass die Lektion existiert, ein Titel gesetzt ist, de
 
 ## YouTube-Videos (SR-102)
 
-- **Anlegen wie einen Link:** in der SQL-Vorlage `p_link` auf die YouTube-Adresse setzen, `p_pfad := null`, Titel wie das Video. Erkannt werden `youtube.com/watch?v=…`, `youtu.be/…`, `/embed/…`, `/shorts/…` und `/live/…`, nur mit `https://`. Eine Startzeit im Link (`t=90` oder `start=90`) wird übernommen.
+- **Anlegen wie einen Link:** in der SQL-Vorlage `p_link` auf die YouTube-Adresse setzen, `p_pfad := null`, Titel wie das Video. Erkannt werden `youtube.com/watch?v=…`, `youtu.be/…`, `/embed/…`, `/shorts/…` und `/live/…`, nur mit `https://`. Eine Startzeit im Link (`t=90` oder `start=90`) wird übernommen. Optional `p_teilschritt` auf die Teilschritt-Kennung setzen (Spalte „Teilschritt“ im Tab „Videos“ der Prüfungsfragen-Vorlage): Dann empfiehlt die Lektion das Video, wenn im Abschlusstest Fragen zu diesem Teilschritt falsch waren (Lektionslayout, 0086). Der Teilschritt muss theoretisch sein und zum Programm der Lektion gehören.
+- **Ausschnitt:** Mit einer Endzeit im Link (`end=…`) spielt das Video nur den Ausschnitt von Start bis Ende, z. B. `https://www.youtube.com/watch?v=…&start=73&end=167` für 1:13 bis 2:47. Zeiten in Sekunden. Unter dem Titel steht dann „Ausschnitt 1:13–2:47“. Der „Teilen“-Knopf von YouTube setzt nur die Startzeit; `&end=…` von Hand anhängen. Liegt das Ende nicht nach dem Start, wird es ignoriert und das Video läuft ganz. Wer das Video weiterspult, kommt über das Ende hinaus; „Auf YouTube öffnen“ zeigt immer das ganze Video.
 - **Anzeige:** unter dem Lektionsinhalt im Abschnitt „Video“ (bei mehreren „Videos“), nicht in „Unterlagen“. Im Stundenplan und auf Home zählt ein Video nicht als Unterlage.
+- **Shorts (hochkant):** als `https://www.youtube.com/shorts/<id>` anlegen, nicht als `watch?v=`. Die Lektion zeigt sie dann im Hochformat, schmal und mittig. Ob ein Video ein Short ist, verrät oEmbed mit der Shorts-Adresse (`https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/shorts/<id>`): Höhe größer als Breite.
 - **Zwei-Klick:** Bis „Video laden“ wird nichts von YouTube geladen, auch kein Vorschaubild. Danach läuft das Video über youtube-nocookie.com, Untertitel an (Deutsch bevorzugt), ohne fremde Vorschläge am Ende. „Auf YouTube öffnen“ ist immer da.
 - **Untertitel:** Deutsche Untertitel erscheinen nur, wenn das Video sie hat (eigene oder automatische). Vor dem Anlegen auf YouTube prüfen.
 - Andere Videoplattformen werden nicht eingebettet, sondern erscheinen als normaler Link in „Unterlagen“.
@@ -80,7 +82,7 @@ Voraussetzung: Materialien an der TEST Live-Session, der SCORM-Testlektion und d
    - „Vorschau“ bei PDF und Bild öffnet einen neuen Tab mit der Datei. Bei Word, PowerPoint, Excel gibt es nur „Download“.
    - „Download“ lädt die Datei mit ihrem Dateinamen herunter; die Zeile zeigt danach „heruntergeladen“. Neuer Tab oder neue Sitzung: Marker ist weg.
    - „Öffnen“ beim Link öffnet https://example.com in einem neuen Tab.
-   - SCORM-Testlektion: Materialien über dem Player. TEST Repository-Lektion: Liste als Hauptinhalt, darunter „Als abgeschlossen markieren“.
+   - SCORM-Testlektion: Materialien über dem Player. TEST Repository-Lektion: Liste als Hauptinhalt, darunter „Als erledigt markieren“.
    - Tastatur: mit Tab durch die Aktionen, Enter löst aus, Fokus-Ring sichtbar.
 2. **Testkonto 1** (Betrieb des Partners, ebenfalls EFK-EE): sieht dieselben Materialien, weil beide im selben Programm eingeschrieben sind. Der Fall „ohne Einschreibung“ ist auf Staging mit diesen Konten nicht nachstellbar und durch den pgTAP-Test 012 aus PR 1 abgedeckt.
 3. **Unveröffentlicht:** Lektion im Dashboard auf `unpublished` setzen → Seite nicht erreichbar bzw. ohne Materialien; ein vorher kopierter Link `/content/<lektion>/material/<material>` liefert 404. Danach wieder auf `published`.

@@ -347,7 +347,7 @@ export function PraxisflowAblauf({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 print:hidden">
-        <Link href={zurueck.href} className={cn("inline-flex w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
+        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
           <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
         </Link>
         {/* Titel zur Orientierung wie in der Tagesübersicht (22/26 px, Work Sans);
@@ -770,7 +770,7 @@ export function PraxisflowAblauf({
                           <div className="flex items-start gap-3">
                             <span
                               aria-hidden="true"
-                              className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", wert === true ? "bg-ink text-white" : "bg-subtle text-ink")}
+                              className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", wert === true ? "bg-brand text-white" : "bg-subtle text-ink")}
                             >
                               {wert === true ? <Check className="size-4" strokeWidth={3} /> : <Symbol className="size-[18px]" />}
                             </span>
@@ -809,7 +809,7 @@ export function PraxisflowAblauf({
                               onClick={() => setze(true)}
                               className={cn(
                                 "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-semibold",
-                                wert === true ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-subtle",
+                                wert === true ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:bg-subtle",
                                 FOKUS
                               )}
                             >
@@ -821,7 +821,7 @@ export function PraxisflowAblauf({
                               onClick={() => setze(false)}
                               className={cn(
                                 "inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] font-semibold",
-                                wert === false ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-subtle",
+                                wert === false ? "border-brand bg-brand text-white" : "border-line bg-white text-ink hover:bg-subtle",
                                 FOKUS
                               )}
                             >
@@ -921,7 +921,7 @@ export function PraxisflowAblauf({
                           disabled={laeuft}
                           aria-pressed={wert === p}
                           onClick={() => waehlen(p)}
-                          className={cn("flex min-h-14 w-full items-center gap-4 rounded-2xl px-4 py-2.5 text-left text-ink", wert === p ? "bg-ink text-white" : "bg-white hover:bg-subtle", FOKUS)}
+                          className={cn("flex min-h-14 w-full items-center gap-4 rounded-zeile px-4 py-2.5 text-left text-ink", wert === p ? "bg-brand text-white" : "bg-white hover:bg-subtle", FOKUS)}
                         >
                           <span className="w-10 shrink-0 text-center text-[22px] font-bold tabular-nums">{p}</span>
                           <span className={cn("text-[15px]", wert === p ? "text-white" : "text-ink")}>{beschreibung[p]}</span>
@@ -1136,17 +1136,17 @@ const VERLAUF_TEXT: Record<string, string> = {
   "phase:ausfuehren": "Ausführen begonnen",
   "phase:kontrollieren": "Aufbau, Messungen und Prüfprotokoll erledigt",
   "phase:bewerten": "Messwerte gedeutet",
-  rueckblick: "Rückblick abgeschlossen, vollständige Handlung geschafft",
+  rueckblick: "Rückblick und vollständige Handlung erledigt",
   "zurueck:planen": "Zurück zum Plan",
   "gate:plan": "Plan freigegeben (Codewort der Trainer:in)",
   "gate:zuschalten": "Inbetriebnahme freigegeben (Codewort der Trainer:in)",
   "einschaetzung:selbst": "Selbsteinschätzung abgegeben",
   "einschaetzung:peer": "Peer-Einschätzung abgegeben",
   "einschaetzung:trainer": "Einschätzung der Trainer:in mit Codewort bestätigt",
-  "abgeschlossen:angerechnet": "Auftrag abgeschlossen",
-  "abgeschlossen:ko": "Auftrag abgeschlossen, K.-o.-Kriterium nicht erfüllt",
+  "abgeschlossen:angerechnet": "Auftrag erledigt",
+  "abgeschlossen:ko": "Auftrag erledigt, K.-o.-Kriterium nicht erfüllt",
   "ko:informieren": "K.-o.-Kriterium nicht erfüllt, neuer Durchlauf ab Informieren",
-  "abgeschlossen:ohne_trainer": "Auftrag abgeschlossen",
+  "abgeschlossen:ohne_trainer": "Auftrag erledigt",
 };
 
 function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: string; label: string } }) {
@@ -1208,10 +1208,10 @@ function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: s
         abgabe={ZEIT(f.abgeschlossen_am)}
         status={
           f.ergebnis === "angerechnet"
-            ? "Abgeschlossen, zählt für deine Kompetenzen"
+            ? "Erledigt, zählt für deine Kompetenzen"
             : f.ergebnis === "ko"
-              ? "Abgeschlossen, zählt nicht (K.-o.-Kriterium)"
-              : "Abgeschlossen, Bestätigung durch die Academy for Climate Jobs folgt"
+              ? "Erledigt, zählt nicht (K.-o.-Kriterium)"
+              : "Erledigt, Bestätigung durch die Academy for Climate Jobs folgt"
         }
         naechstesMal={f.naechstes_mal ?? null}
         verlauf={(f.verlauf ?? []).map((v) => ({ zeit: jetztInBerlin(new Date(v.zeit)), text: VERLAUF_TEXT[v.ereignis] ?? v.ereignis }))}
@@ -1260,7 +1260,7 @@ function Karte({
           <button
             type="button"
             onClick={zurueck}
-            className={cn("inline-flex items-center gap-1 rounded-sm text-sm", ton === "brand" ? "text-white/85 hover:text-white" : "text-ink-muted hover:text-ink", FOKUS)}
+            className={cn("inline-flex min-h-11 items-center gap-1 rounded-sm text-sm", ton === "brand" ? "text-white/85 hover:text-white" : "text-ink-muted hover:text-ink", FOKUS)}
           >
             <ArrowLeft className="size-4" aria-hidden="true" /> Zurück
           </button>

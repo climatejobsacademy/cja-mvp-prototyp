@@ -1,5 +1,5 @@
 // Programmseite (docs/design_handoff_programm_v8, Brief 2.5; SR-14, SR-59):
-// Inhalt des Seitenpanels "Inhalte des Moduls" -- Woche → Thema (= Kurs) →
+// Inhalt des Seitenpanels der Programmseite ("Inhalte ansehen", SR-111) -- Woche → Thema (= Kurs) →
 // Lektion, mit Status je Lektion und welche Woche/welches Thema beim Öffnen
 // aufgeklappt ist. Die Wochen eines Moduls kommen über module.modul_id
 // (0028), der Wochentitel aus Nummer im Modul, Wochentyp und Lage -- nicht

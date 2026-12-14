@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, BookOpen, Video } from "lucide-react";
+import { ArrowRight, Check, Video } from "lucide-react";
 
 import { StaerktPills, type StaerktKompetenz } from "@/components/staerkt-pills";
 import { TrainerZeile } from "@/components/trainer-zeile";
@@ -12,10 +11,18 @@ import { cn } from "@/lib/utils";
 // eigenen Kohorte als Anker-Karte wie die Fokus-Karte auf Home -- links Pill
 // + große Uhrzeit, rechts Kamera-Symbol, Tag und Zeit, "Live mit …" mit
 // Foto (fn_meine_trainer), darunter "Beitreten" (bis zum Ende des Termins)
-// und "Wissen festigen" (live_lektion_id, 0029) in derselben Karte.
+// in derselben Karte. „Wissen festigen“ steht seit 09.12.2026 als eigene Karte
+// darunter (festigen-karte.tsx), deutlich sichtbarer als die frühere Pille.
 // "jetzt" und "heute" kommen aus den Berlin-Helfern (src/lib/date.ts).
 
-export type Termin = { datum: string; start: string; ende: string; joinLink: string | null };
+export type Termin = {
+  datum: string;
+  start: string;
+  ende: string;
+  joinLink: string | null;
+  /** Anwesenheit bestätigt (SR-63): nach dem Termin „Teilgenommen“ statt „Vorbei“ */
+  teilgenommen?: boolean;
+};
 
 const hhmm = (zeit: string) => zeit.slice(0, 5);
 
@@ -24,7 +31,7 @@ function Pill({ children, puls, grau }: { children: ReactNode; puls?: boolean; g
     <span
       className={cn(
         "inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        grau ? "bg-white/20 text-white" : "bg-lime text-on-lime"
+        grau ? "bg-white/90 text-ink" : "bg-lime text-on-lime"
       )}
     >
       {!grau && <span aria-hidden="true" className={cn("size-1.5 rounded-full bg-on-lime", puls && "motion-safe:animate-pulse")} />}
@@ -39,17 +46,12 @@ export function TerminKarte({
   termin,
   heute,
   jetzt,
-  festigenHref,
-  festigenTitel,
   trainer,
   staerkt,
 }: {
   termin: Termin | null;
   heute: string;
   jetzt: string;
-  festigenHref: string | null;
-  /** Titel der zugehörigen Selbstlern-Lektion, für Screenreader */
-  festigenTitel?: string;
   trainer: TrainerAnzeige | null;
   /** Kompetenzen, die die Lektion stärkt (wie auf Home, Geschäftsführung 2026-10-20) */
   staerkt?: StaerktKompetenz[];
@@ -70,12 +72,21 @@ export function TerminKarte({
   const beitretbar = !vorbei && !!termin.joinLink;
   const wann = tagRelativ(termin.datum, heute);
 
-  const pill = vorbei ? (
+  // SR-63: bestätigte Anwesenheit = erledigt, wie im Stundenplan (Häkchen). Ohne
+  // Bestätigung bleibt es bei „Vorbei“ -- auch wenn der Termin schon um ist.
+  const pill = vorbei && termin.teilgenommen ? (
+    <Pill grau>
+      <Check className="size-3.5 text-progress" strokeWidth={3} aria-hidden="true" />
+      Teilgenommen
+    </Pill>
+  ) : vorbei ? (
     <Pill grau>Vorbei</Pill>
   ) : laeuft ? (
     <Pill puls>Läuft gerade</Pill>
   ) : (
-    <Pill>{wann.charAt(0).toUpperCase() + wann.slice(1)}</Pill>
+    // Lime steht plattformweit nur für „jetzt“: heute und läuft gerade.
+    // Spätere Tage („Morgen“, Datum) bekommen die ruhige Pill.
+    <Pill grau={termin.datum !== heute}>{wann.charAt(0).toUpperCase() + wann.slice(1)}</Pill>
   );
   return (
     <article className="flex flex-wrap items-start gap-x-7 gap-y-4 rounded-karte bg-anchor-brand p-6 text-white shadow-anchor-brand md:px-7 md:py-7">
@@ -96,9 +107,9 @@ export function TerminKarte({
         {/* Wer unterrichtet (SR-78); ohne eingetragene Person nichts. */}
         {trainer && <TrainerZeile art="live" trainer={trainer} className="text-[15px] text-white/85" />}
         <StaerktPills kompetenzen={staerkt} />
-        {(beitretbar || festigenHref) && (
+        {beitretbar && (
           <div className="mt-2 flex flex-wrap gap-2">
-            {beitretbar && termin.joinLink && (
+            {termin.joinLink && (
               <a
                 href={termin.joinLink}
                 target="_blank"
@@ -109,14 +120,6 @@ export function TerminKarte({
                 <ArrowRight className="size-[17px]" aria-hidden="true" />
                 <span className="sr-only">(öffnet in neuem Tab)</span>
               </a>
-            )}
-            {festigenHref && (
-              <Link href={festigenHref} className={cn(KNOPF, "bg-white/15 text-white hover:bg-white/25")}>
-                {/* Selbstlernen-Zeichen wie überall: Buch. */}
-                <BookOpen className="size-[18px]" aria-hidden="true" />
-                Wissen festigen
-                {festigenTitel && <span className="sr-only">: {festigenTitel}</span>}
-              </Link>
             )}
           </div>
         )}

@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
 // Level-Karte auf der Coral-Anker-Karte (die Produktleitung, Praxis
 // spielerischer): sechs Stationen mit Symbol, verbunden durch eine Linie wie
 // "Dein Weg" -- geschafft Dunkelgrün mit Häkchen, aktuell Lime, kommend hell
-// mit Schloss; rechts ein kleiner Ring "2 von 6". Schrift dunkel auf Coral.
+// mit Schloss; rechts "2 von 6" als Text. Kein Ring: Kreise stehen nur für
+// Kompetenzen, die Stationen selbst sind schon die Ablauf-Anzeige
+// (Regel in fortschritts-ring.tsx, Produkt-Lead 09.12.2026). Schrift dunkel auf Coral.
 
 /** Symbol je Phase, auch für den Rückblick in Bewerten (SR-64). */
 export const PHASEN_SYMBOL: Record<string, LucideIcon> = {
@@ -16,31 +18,6 @@ export const PHASEN_SYMBOL: Record<string, LucideIcon> = {
   kontrollieren: ClipboardCheck,
   bewerten: Star,
 };
-
-function Ring({ geschafft, gesamt, hell }: { geschafft: number; gesamt: number; hell?: boolean }) {
-  const r = 20;
-  const umfang = 2 * Math.PI * r;
-  return (
-    <span className="relative -mt-1 flex size-12 flex-none items-center justify-center" aria-hidden="true">
-      <svg viewBox="0 0 48 48" className="absolute inset-0 size-12 -rotate-90">
-        <circle cx="24" cy="24" r={r} strokeWidth="5" className={cn("fill-transparent", hell ? "stroke-progress-track" : "stroke-white/55")} />
-        <circle
-          cx="24"
-          cy="24"
-          r={r}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeDasharray={umfang}
-          strokeDashoffset={umfang * (1 - geschafft / gesamt)}
-          className="fill-transparent stroke-ink transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
-        />
-      </svg>
-      <span className="text-[11px] font-bold tabular-nums">
-        {geschafft}/{gesamt}
-      </span>
-    </span>
-  );
-}
 
 /**
  * `hell`: Variante auf weißer Karte,
@@ -61,8 +38,8 @@ export function PhasenAnzeige({
   // aktuell = phasen.length: alle Phasen geschafft (nach dem Rückblick, SR-64).
   const label =
     aktuell >= phasen.length
-      ? `Alle ${phasen.length} Phasen geschafft`
-      : `Phase ${aktuell + 1} von ${phasen.length}: ${phasen[aktuell]?.name ?? ""}, ${aktuell} geschafft`;
+      ? `Alle ${phasen.length} Phasen erledigt`
+      : `Phase ${aktuell + 1} von ${phasen.length}: ${phasen[aktuell]?.name ?? ""}, ${aktuell} erledigt`;
   return (
     <div className="flex items-start gap-4">
       <ol aria-label={label} className="grid min-w-0 flex-1 grid-cols-6 items-start">
@@ -77,7 +54,7 @@ export function PhasenAnzeige({
                 <StationKnopf
                   aktiv={!!onPhase && (geschafft || jetzt)}
                   onClick={() => onPhase?.(p.id)}
-                  label={`${p.name}${geschafft ? ", geschafft" : jetzt ? ", jetzt" : ""}`}
+                  label={`${p.name}${geschafft ? ", erledigt" : jetzt ? ", jetzt" : ""}`}
                   className={cn(
                     // Alle Stationen gleich groß; die aktuelle nur über Farbe + Glow.
                     "relative flex size-10 flex-none items-center justify-center rounded-full",
@@ -111,13 +88,15 @@ export function PhasenAnzeige({
               </div>
               <span className={cn("hidden truncate text-xs sm:block", jetzt ? "font-bold" : "font-medium")}>
                 {p.name}
-                <span className="sr-only">{geschafft ? " (geschafft)" : jetzt ? " (jetzt)" : " (kommt noch)"}</span>
+                <span className="sr-only">{geschafft ? " (erledigt)" : jetzt ? " (jetzt)" : " (kommt noch)"}</span>
               </span>
             </li>
           );
         })}
       </ol>
-      <Ring geschafft={aktuell} gesamt={phasen.length} hell={hell} />
+      <span className="flex h-10 flex-none items-center text-[13px] font-bold whitespace-nowrap tabular-nums" aria-hidden="true">
+        {Math.min(aktuell, phasen.length)} von {phasen.length}
+      </span>
     </div>
   );
 }

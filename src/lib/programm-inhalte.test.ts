@@ -1,4 +1,4 @@
-// Tests für das Seitenpanel "Inhalte des Moduls" (Programmseite, SR-14). Ausführen mit `npm test`.
+// Tests für das Seitenpanel der Programmseite (SR-14; geöffnet über "Inhalte ansehen", SR-111). Ausführen mit `npm test`.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

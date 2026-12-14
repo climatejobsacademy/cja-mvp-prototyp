@@ -40,7 +40,7 @@ Gilt für die Lernplattform learn.climatejobsacademy.com (Production, Supabase F
 
 - **Zweck:** Durchführung und Nachweis der Qualifizierung (Live-Lektionen, Selbstlernen, Praxistage, Kompetenzprofil).
 - **Betroffene:** Lernende; Trainer:innen (als Leitende von Terminen und bei bestätigter Anwesenheit oder Prüfung).
-- **Daten:** Einschreibung in Kohorte, persönliche Termine und Praxistage, abgeschlossene Lerneinheiten und SCORM-Pakete, Anwesenheit bei Live-Lektionen, Praxisberichte (Datum, Standort, Status, Freitext), Prüfentscheidungen mit Kommentar, daraus abgeleitete Kompetenznachweise.
+- **Daten:** Einschreibung in Kohorte, persönliche Termine und Praxistage, abgeschlossene Lerneinheiten und SCORM-Pakete, geöffnete oder heruntergeladene Lernmaterialien (alle Lektionen) und geladene Videos (neues Lektionslayout) mit Zeitpunkt des ersten Mals (`material_geoeffnet`, 0085; sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen), Anwesenheit bei Live-Lektionen, Praxisberichte (Datum, Standort, Status, Freitext), Prüfentscheidungen mit Kommentar, daraus abgeleitete Kompetenznachweise.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; ggf. Art. 6 Abs. 1 lit. c DSGVO bei förderrechtlichen Nachweispflichten (AZAV, offen).
 - **Empfänger:** die lernende Person selbst; Trainer:innen der Kohorte (Name, Termine, Anwesenheit, Praxisberichte, kein Foto, keine E-Mail); Team der Akademie. **Partnerorganisation (Bildungsträger):** erhält Anwesenheit und Lernfortschritt außerhalb der Plattform (Begleitung, Nachweis gegenüber Fördergebern), hat auf der Plattform keinen Zugriff darauf; Rechtsgrundlage Art. 6 Abs. 1 lit. b, soweit förderrechtlich vorgeschrieben lit. c DSGVO.
 - **Löschfrist:** wie Tätigkeit 1. Anwesenheit und Prüfungen werden als unveränderlich behandelt; bei einer Löschanfrage Fall für Fall (Aufbewahrungspflicht klären, `docs/loeschweg.md`, E1).
@@ -67,6 +67,46 @@ Seit Migration 0058–0068 (SR-64, SR-65, SR-88 bis SR-92, SR-03). Technischer S
 - **Löschfrist:** wie Tätigkeit 3. Dateien kann die lernende Person bis zum Abschluss des Praxisauftrags selbst löschen. Beim Löschen des Kontos werden Fortschritt, Dateizeilen, Ereignisse und Codewort-Versuche mitgelöscht; die Dateien im Speicher werden von Hand entfernt (`loeschweg.md`, Schritt 6).
 - **Entschieden 09.11.2026 (Produkt-Lead):** Ereignisse werden nach Abschluss der Pilotauswertung gelöscht, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist technisch noch nicht eingerichtet (von Hand, `loeschweg.md`). Lernende werden gebeten, auf Fotos keine Personen abzubilden. Das technische Leserecht der Trainer:innen der Kohorte auf den Fortschritt bleibt und wird in der Datenschutzerklärung genannt.
 
+### 3b. Prüfungsfragen in Selbstlern-Lektionen
+
+Seit Migration 0077 (SR-100, SR-105). Technischer Stand, rechtlich nicht geprüft.
+
+- **Zweck:** Abschluss einer Selbstlern-Lektion über Prüfungsfragen; Rückmeldung an die lernende Person; Unterstützung durch Trainer:innen; Verbesserung der Fragen in aggregierter Form.
+- **Betroffene:** Lernende.
+- **Daten:** je Durchgang (`pruefung_durchgang`): Nummer, Fragenzahl, Zeitpunkte, Zahl richtiger Antworten, bestanden, gewertet; gezogene Fragen mit Reihenfolge der Optionen (`pruefung_durchgang_frage`); je Antwort (`pruefung_antwort`, unveränderlich): Frage, Durchgang, gewählte Option, richtig oder falsch, Zeitpunkt. Daraus folgt der Lektionsabschluss in `unit_progress`.
+- **Automatische Wertung:** bestanden ab 70 %, gewertet höchstens drei Durchgänge; Folge ist nur der Lektionsabschluss, Weiterüben bleibt möglich. Bewertung nach Art. 22 DSGVO nicht rechtlich geprüft.
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** Art. 6 Abs. 1 lit. b DSGVO; für die aggregierte Auswertung Art. 6 Abs. 1 lit. f DSGVO.
+- **Empfänger und Sichtbarkeit:** die lernende Person (eigene Durchgänge und Rückmeldungen); Trainer:innen mit Termin in der Kohorte technisch je Person für das Programm der Prüfung (`fn_trainer_sieht_pruefung`), die Oberfläche zeigt es derzeit nicht; Team der Akademie (AfCJ admin). Auswertung nur aggregiert (`scripts/sql/pruefung_auswertung.sql`), Ergebnisse als Häufigkeiten.
+- **Speicherort:** Supabase, Frankfurt (wie oben).
+- **Löschfrist:** Antworten und Durchgänge nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht. Der Lektionsabschluss bleibt Nachweis wie Tätigkeit 3.
+- **Entschieden 03.12.2026 (Produkt-Lead):** Löschfrist wie oben und Text der Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatische Wertung); rechtliche Prüfung steht aus.
+
+### 3c. Übungen in Selbstlern-Lektionen
+
+Seit Migration 0083 (SR-114, SR-115), Empfehlung seit 0086. Technischer Stand, rechtlich nicht geprüft.
+
+- **Zweck:** Üben in der Lektion mit Rückmeldung; Anzeige, was gelöst ist; Empfehlung passender Videos und Übungen nach nicht bestandenem Test; Unterstützung durch Trainer:innen; Verbesserung der Übungen in aggregierter Form.
+- **Betroffene:** Lernende.
+- **Daten:** je Versuch (`uebung_versuch`, unveränderlich): Station, Teilschritt zum Zeitpunkt des Versuchs, Nummer, Antwort (Auswahl, Reihenfolge oder angetippte Stelle im Bild in Prozent), richtig oder falsch, ob die Lösung vorher gezeigt wurde, Zeitpunkt; je Anzeigen der Lösung (`uebung_loesung_gezeigt`): Station, Zeitpunkt. Die Empfehlung (`fn_lektion_empfehlung`) wird bei jedem Aufruf aus den eigenen Prüfungsantworten (Tätigkeit 3b) berechnet und nicht gespeichert.
+- **Automatische Wertung:** richtig oder falsch je Versuch nach festen Regeln; keine Folgen für Fortschritt oder Nachweise. Die Empfehlung ist nur ein Hinweis.
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** Art. 6 Abs. 1 lit. b DSGVO; für die aggregierte Auswertung Art. 6 Abs. 1 lit. f DSGVO.
+- **Empfänger und Sichtbarkeit:** die lernende Person; Trainer:innen mit Termin in der Kohorte technisch je Person (`fn_trainer_sieht_uebung`), die Oberfläche zeigt es derzeit nicht; Team der Akademie (AfCJ admin). Empfehlung nur für die Person selbst. Aggregierte Auswertung geplant, noch kein Skript.
+- **Speicherort:** Supabase, Frankfurt (wie oben).
+- **Löschfrist:** Versuche und gezeigte Lösungen nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; eine automatische Löschung ist nicht eingerichtet (von Hand, `loeschweg.md`). Beim Löschen des Kontos werden sie mitgelöscht.
+- **Entschieden 08.12.2026 (Produkt-Lead):** Löschfrist wie Tätigkeit 3b und Text der Datenschutzerklärung (Abschnitt „Übungen in Lektionen“, Empfehlung im Abschnitt „Prüfungsfragen“); rechtliche Prüfung steht aus.
+
+### 3d. Lern-Ereignisse für die Pilot-Auswertung
+
+Seit Migration 0090 (Evaluation Modul IV, Entscheidung Produkt-Lead 10.12.2026). Technischer Stand, rechtlich nicht geprüft.
+
+- **Zweck:** Auswertung des Pilots in aggregierter Form: Wird der Sprachtrainer genutzt, und werden Empfehlungen nach nicht bestandenem Abschlusstest angeklickt? Kein Nachweis, keine Leistungsbewertung einzelner Personen.
+- **Betroffene:** Lernende mit Einschreibung (ohne Einschreibung, z. B. AfCJ admin oder Trainer:innen, wird nichts gespeichert).
+- **Daten** (`lern_ereignis`): Zeitpunkt, Person, Organisation, Art (`sprachtrainer_geoeffnet` mit Modul und Reiter; `empfehlung_geklickt` mit Lektion und Ziel-Kennung, z. B. „teilschritt:ansehen:2“, „gezielt_ueben“, „kachel:ueben“; seit 0092 `vokabel_geoeffnet` mit Wort-Kennung aus der Vokabelquelle und Ort: lektion, uebung, wissens_check, hilfe, chat). Keine Inhalte, keine Titel, kein Freitext. Gleiches Ereignis innerhalb von 3 Sekunden nur einmal.
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Verbesserung der Qualifizierung).
+- **Empfänger und Sichtbarkeit:** nur Team der Akademie (AfCJ admin); weder die Person selbst noch Trainer:innen. Auswertung nur aggregiert (`scripts/sql/lern_ereignis_auswertung.sql`), ohne Team- und Trainer-Konten.
+- **Speicherort:** Supabase, Frankfurt (wie oben).
+- **Löschfrist:** wie die Ereignisse im Praxisflow (3a): nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; von Hand (`loeschweg.md`). Beim Löschen des Kontos, der Lektion oder des Moduls werden die Zeilen mitgelöscht.
+
 ### 4. Profilfoto und Kohortenansicht
 
 - **Zweck:** Gruppe kennt sich, gemeinsames Lernen.
@@ -82,16 +122,16 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 
 - **Zweck:** Austausch in der Kohorte, Ankündigungen.
 - **Betroffene:** Lernende, Trainer:innen, Team der Akademie.
-- **Daten:** Text der Nachricht, Zeitpunkt, Kanal, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Löschvermerk ohne Text.
+- **Daten:** Text der Nachricht, Zeitpunkt, Kanal, Kohorte, Partnerorganisation (nicht angezeigt), Anzeigename; bei Antworten der Verweis auf die ursprüngliche Nachricht; Gelesen-Stand; Meldungen (wer welche Nachricht gemeldet hat); Reaktionen (wer auf welche Nachricht wie reagiert hat, `chat_reaktion`, SR-106; angezeigt nur als Anzahl, ausgewertet nur zusammengefasst); Zeitpunkt des Anheftens; Löschvermerk ohne Text.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 - **Empfänger:** alle Lernenden der Kohorte (über Partnerorganisationen hinweg), Trainer:innen der Kohorte bzw. Moderierende, Team der Akademie; Löschvermerke nur das Team.
-- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Beim Löschen eines Kontos werden Text **und** Name der Nachrichten entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
+- **Löschfrist:** solange die Kohorte besteht; keine automatische Löschung nach Kohortenende. Reaktionen werden mit der Nachricht (beim Löschen) und mit dem Konto der Person gelöscht. Beim Löschen eines Kontos werden Text **und** Name der Nachrichten entfernt; es bleibt nur ein Platzhalter „gelöscht“, der Personenbezug ist damit aufgehoben.
 
 ### 6. Fachsprache-Übungen (nur wenn eingeschaltet)
 
 - **Zweck:** Lernen der Fachsprache.
 - **Betroffene:** Lernende.
-- **Daten:** gespeichert wird nur, dass eine Person eine Einheit bis zum Ende durchgearbeitet hat, mit Zeitpunkt (`fachsprache_erledigt`, SR-84, 0074); sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen. Quizantworten werden nicht gespeichert. Beim Vorlesen kann der Browser den Übungstext und Verbindungsdaten an den Browser-Anbieter senden (nicht durch die Akademie veranlasst).
+- **Daten:** gespeichert wird nur, dass eine Person eine Einheit bis zum Ende durchgearbeitet hat, mit Zeitpunkt (`fachsprache_erledigt`, SR-84, 0074); ebenso, dass eine Person ein Warm-up bis zur letzten Karte durchgeblättert hat (`warmup_erledigt`, SR-84, 0076); sichtbar nur für die Person selbst und AfCJ admin, nicht für Trainer:innen. Quizantworten werden nicht gespeichert. Beim Vorlesen kann der Browser den Übungstext und Verbindungsdaten an den Browser-Anbieter senden (nicht durch die Akademie veranlasst).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
 - **Löschfrist:** mit dem Konto der Person (`on delete cascade`, `loeschweg.md`).
 
@@ -99,10 +139,10 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 
 - **Zweck:** Erklärvideos direkt in der Lektion zeigen.
 - **Betroffene:** Lernende, die ein Video laden.
-- **Daten:** Die Plattform speichert nichts dazu, auch nicht, wer ein Video lädt. Erst nach dem Klick auf „Video laden“ überträgt der Browser IP-Adresse, aufgerufene Seite und technische Angaben zu Browser und Gerät an YouTube (erweiterter Datenschutzmodus, youtube-nocookie.com); vorher wird nichts von YouTube geladen.
+- **Daten:** Die Plattform speichert nur, dass eine Person ein Video auf der Fokus-Seite des neuen Lektionslayouts geladen hat (erstes Laden, `material_geoeffnet`, 0085, siehe Tätigkeit 3); keine Position, Dauer oder Wiedergabe. Erst nach dem Klick auf „Video laden“ überträgt der Browser IP-Adresse, aufgerufene Seite und technische Angaben zu Browser und Gerät an YouTube (erweiterter Datenschutzmodus, youtube-nocookie.com); vorher wird nichts von YouTube geladen.
 - **Rechtsgrundlage:** Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
 - **Empfänger:** Google Ireland Limited (eigene Verantwortung von YouTube, kein Auftragsverarbeiter); Übermittlung in die USA möglich (Google ist nach dem EU-US Data Privacy Framework zertifiziert).
-- **Löschfrist:** bei der Plattform nichts gespeichert; bei YouTube nach dessen Vorgaben.
+- **Löschfrist:** „geöffnet“ wie Tätigkeit 3 (mit dem Konto gelöscht); bei YouTube nach dessen Vorgaben.
 
 ### 7. Betrieb, Sicherheit und Backups
 

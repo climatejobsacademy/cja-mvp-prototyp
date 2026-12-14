@@ -13,6 +13,10 @@ import {
   FlexChip,
   FlexLeiste,
   GanztagsLeiste,
+  imRaster,
+  SONDER,
+  SonderLeiste,
+  sonderTitel,
   MonatsTags,
   StundenSpalte,
   TagSpalte,
@@ -30,7 +34,7 @@ export type Ansicht = "tag" | "woche" | "monat";
 
 // Punkt 5: Pfeile ohne Rahmen.
 const PFEIL =
-  "inline-flex size-9 items-center justify-center rounded-full text-ink outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none";
+  "inline-flex size-11 items-center justify-center rounded-full text-ink outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none";
 // Punkt 5: "Heute" als Textlink (seit dem visuellen Update ohne Unterstreichung).
 const HEUTE_LINK =
   "rounded-sm text-sm font-semibold text-ink outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand";
@@ -151,7 +155,7 @@ function DatumsKreis({ datum, heute, klein = false }: { datum: string; heute: bo
   );
 }
 
-/** Brief 2.4: Tageskopf, Zeitraster und darunter die Zeile "Flexibel" über Mo–Fr -- ohne Rahmen (Punkt 2). */
+/** Brief 2.4: Tageskopf, darunter „Flexibel“ (seit 11.12.2026 oben), dann das Zeitraster über Mo–Fr -- ohne Rahmen (Punkt 2). */
 export function WochenAnsicht({
   tage,
   haupt,
@@ -168,9 +172,7 @@ export function WochenAnsicht({
   const bloecke = tage.flatMap((t) => t.bloecke);
   const bereich = stundenBereich(bloecke);
   const { von } = bereich;
-  // Wunsch Geschäftsführung 2026-10-11: unter dem letzten Termin nur eine halbe Stunde
-  // Luft, damit "Flexibel" näher am Kalender steht.
-  const bis = bloecke.length > 0 ? bereich.bis - 0.5 : bereich.bis;
+  const { bis } = bereich;
   const raster = "grid grid-cols-[64px_repeat(5,minmax(0,1fr))]";
   const heute = (t: TagModell) => t.heute && "bg-heute-flaeche";
   const kuerzester = Math.min(bis - von, ...bloecke.map((b) => stunden(b.ende) - stunden(b.start)).filter((d) => d > 0));
@@ -183,7 +185,7 @@ export function WochenAnsicht({
           <div key={t.datum} className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-t-xl px-2 pt-2 pb-1.5", heute(t))}>
             <Link
               href={tagHref(t.datum)}
-              aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles geschafft" : ""}, Tagesansicht öffnen`}
+              aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles erledigt" : ""}, Tagesansicht öffnen`}
               className="flex items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <DatumsKreis datum={t.datum} heute={t.heute} />
@@ -199,30 +201,37 @@ export function WochenAnsicht({
         ))}
       </div>
 
-      {/* Warm-up (SR-84, ergänzt 27.11.2026): Fachsprache zu Beginn des Tages, über dem Raster. */}
-      {tage.some((t) => t.fachsprache.length > 0) && (
+      {/* Flexibel oben (Produkt-Lead 11.12.2026, wie Home): zuerst die Wörter des Tages,
+          darunter das Selbstlernen; die eigene Zeile „Start“ entfällt. Leer: ausgeblendet. */}
+      {tage.some((t) => t.fachsprache.length > 0 || t.chips.length > 0) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            Start
+            Flexibel
           </div>
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
               {t.fachsprache.map((e) => (
                 <FachspracheChip key={e.einheitId} eintrag={e} mitTitel={t.fachsprache.length > 1} />
               ))}
+              {t.chips.map((c) => (
+                <FlexChip key={c.id} chip={c} />
+              ))}
             </div>
           ))}
         </div>
       )}
 
-      {/* Praxistage ohne Uhrzeit (SR-13): ganztägig über dem Raster */}
-      {tage.some((t) => t.ganztags.length > 0) && (
+      {/* Praxistage ohne Uhrzeit (SR-13) und Sondertermine (0087): über dem Raster */}
+      {tage.some((t) => t.ganztags.length > 0 || t.sonder.some((e) => !imRaster(e))) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
             Ganztägig
           </div>
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
+              {t.sonder.filter((e) => !imRaster(e)).map((e) => (
+                <SonderLeiste key={e.id} eintrag={e} gross={false} vorbei={t.datum < jetzt.slice(0, 10)} />
+              ))}
               {t.ganztags.map((g) => (
                 <GanztagsLeiste key={g.id} tag={g} gross={false} />
               ))}
@@ -235,19 +244,6 @@ export function WochenAnsicht({
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
         {tage.map((t) => (
           <TagSpalte key={t.datum} tag={t} von={von} bis={bis} hoehe={hoehe} gross={false} jetzt={jetzt} simuliert={simuliert} heuteToenen />
-        ))}
-      </div>
-      {/* Geschäftsführung 2026-10-11: Selbstlernen unter dem Kalender -- der Unterricht steht im Vordergrund. */}
-      <div className={raster}>
-        <div className="pt-4 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-          Flexibel
-        </div>
-        {tage.map((t) => (
-          <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-2 pb-1.5", heute(t))}>
-            {t.chips.map((c) => (
-              <FlexChip key={c.id} chip={c} />
-            ))}
-          </div>
         ))}
       </div>
 
@@ -314,7 +310,7 @@ export function TagesListe({
   );
 }
 
-/** Ein Tag: Zeitraster, darunter die Flexibel-Leisten (Punkt 9; unten seit 2026-10-11), ohne Rahmen. */
+/** Ein Tag: oben die Flexibel-Leisten (Wörter des Tages, dann Selbstlernen; seit 11.12.2026), dann das Zeitraster, ohne Rahmen. */
 export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; jetzt: string; simuliert: boolean; mobil: boolean }) {
   const bereich = stundenBereich(tag.bloecke);
   const { von, bis } = mobil ? bereich : { von: Math.min(7, bereich.von), bis: Math.max(19, bereich.bis) };
@@ -322,25 +318,30 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
   const hoehe = mobil ? mobilHoehe(von, bis) : tagesHoehe(von, bis);
   return (
     <div className="flex flex-col gap-3 text-ink">
-      {/* Warm-up (SR-84, ergänzt 27.11.2026): erste Zeile des Tages. */}
-      {tag.fachsprache.length > 0 && (
+      {(tag.fachsprache.length > 0 || tag.chips.length > 0) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            Start
+            {mobil ? "Flex" : "Flexibel"}
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             {tag.fachsprache.map((e) => (
               <FachspracheLeiste key={e.einheitId} eintrag={e} gross={!mobil} mitTitel={tag.fachsprache.length > 1} />
             ))}
+            {tag.chips.map((c) => (
+              <FlexLeiste key={c.id} chip={c} gross={!mobil} />
+            ))}
           </div>
         </div>
       )}
-      {tag.ganztags.length > 0 && (
+      {(tag.ganztags.length > 0 || tag.sonder.some((e) => !imRaster(e))) && (
         <div className={raster}>
           <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
             {mobil ? "" : "Ganztägig"}
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
+            {tag.sonder.filter((e) => !imRaster(e)).map((e) => (
+              <SonderLeiste key={e.id} eintrag={e} gross={!mobil} vorbei={tag.datum < jetzt.slice(0, 10)} />
+            ))}
             {tag.ganztags.map((g) => (
               <GanztagsLeiste key={g.id} tag={g} gross={!mobil} />
             ))}
@@ -349,21 +350,9 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
       )}
       <div className={raster}>
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
-        <TagSpalte tag={tag} von={von} bis={bis} hoehe={hoehe} gross={!mobil} jetzt={jetzt} simuliert={simuliert} tagesansicht />
+        <TagSpalte tag={tag} von={von} bis={bis} hoehe={hoehe} gross={!mobil} jetzt={jetzt} simuliert={simuliert} />
       </div>
-      {tag.chips.length > 0 && (
-        <div className={raster}>
-          <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            {mobil ? "Flex" : "Flexibel"}
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            {tag.chips.map((c) => (
-              <FlexLeiste key={c.id} chip={c} gross={!mobil} />
-            ))}
-          </div>
-        </div>
-      )}
-      {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && (
+      {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && tag.sonder.length === 0 && (
         <p className="text-center text-sm text-ink-muted">An diesem Tag ist nichts geplant.</p>
       )}
     </div>
@@ -443,7 +432,7 @@ export function MonatsAnsicht({
                 <Link
                   key={t.datum}
                   href={tagHref(t.datum)}
-                  aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles geschafft" : ""}, Tagesansicht öffnen`}
+                  aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles erledigt" : ""}, Tagesansicht öffnen`}
                   className={cn(
                     "flex min-h-[104px] min-w-0 flex-col gap-1.5 rounded-lg p-1.5 outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
                     t.heute && "bg-heute-flaeche",
@@ -534,12 +523,19 @@ export function inWochen(tage: TagModell[], montage: string[]): TagModell[][] {
 // Raster vom Laptop nicht. Woche als Liste der Tage untereinander, Monat als
 // kleiner Kalender mit farbigen Punkten; Antippen öffnet den Tag.
 
-const PUNKT = { live: "bg-brand", praxis: "bg-praxis", selbst: "bg-self" } as const;
+const PUNKT = { live: "bg-brand", praxis: "bg-praxis", selbst: "bg-self", ruhig: "bg-ink-subtle" } as const;
 
 type Zeile = { id: string; zeit: string | null; text: string; art: keyof typeof PUNKT; erledigt: boolean };
 
 function zeilenDes(t: TagModell): Zeile[] {
   return [
+    ...t.sonder.map((e) => ({
+      id: e.id,
+      zeit: e.start ? e.start.slice(0, 5) : "ganztägig",
+      text: sonderTitel(e),
+      art: SONDER[e.art].ruhig ? ("ruhig" as const) : ("live" as const),
+      erledigt: false,
+    })),
     ...t.ganztags.map((g) => ({ id: g.id, zeit: "ganztägig", text: g.titel, art: "praxis" as const, erledigt: g.status === "erledigt" })),
     ...[...t.bloecke]
       .sort((a, b) => a.start.localeCompare(b.start))

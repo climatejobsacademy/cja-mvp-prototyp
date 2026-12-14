@@ -7,7 +7,7 @@
 -- zurückgerollt (ROLLBACK) und die Meldung zeigt, was angelegt worden wäre.
 -- Erst wenn das passt, probelauf auf false setzen und erneut ausführen.
 --
--- Nur die vier Werte im Block "EINGABEN" ändern. Keine echten Lektions-IDs,
+-- Nur die Werte im Block "EINGABEN" ändern. Keine echten Lektions-IDs,
 -- Titel oder Dateinamen ins Repo committen.
 
 do $$
@@ -17,6 +17,7 @@ declare
   p_titel      text    := 'TITEL ERSETZEN';                         -- Anzeigename für Lernende
   p_pfad       text    := 'ordner/beispiel-datei.pdf';              -- Objektname im Bucket lesson-resources (bei Link: null)
   p_link       text    := null;                                     -- nur für Videos: https://…, dann p_pfad := null
+  p_teilschritt text   := null;                                     -- optional, Videos: Teilschritt-Kennung (z. B. M04-K02-T03) für Empfehlungen
   p_probelauf  boolean := true;                                     -- true = ROLLBACK, false = speichern
   -- ====================================================
 
@@ -26,6 +27,7 @@ declare
   v_file_asset_id uuid;
   v_reihenfolge   int;
   v_typ           text;
+  v_teilschritt   uuid;
 begin
   -- Lektion
   select name into v_lektion from lesson where id = p_lesson_id;
@@ -88,18 +90,28 @@ begin
     end if;
   end if;
 
+  -- Teilschritt (Lektionslayout, 0086): Kennung muss es geben; ob er
+  -- theoretisch ist und zum Programm der Lektion gehört, prüft die Datenbank.
+  if p_teilschritt is not null then
+    select id into v_teilschritt from competency_step where kennung = btrim(p_teilschritt);
+    if v_teilschritt is null then
+      raise exception 'Abbruch: Teilschritt "%" gibt es nicht.', p_teilschritt;
+    end if;
+  end if;
+
   select coalesce(max(reihenfolge), 0) + 1 into v_reihenfolge
     from lesson_resource where lesson_id = p_lesson_id;
 
-  insert into lesson_resource (lesson_id, reihenfolge, typ, file_asset_id, external_url, titel)
+  insert into lesson_resource (lesson_id, reihenfolge, typ, file_asset_id, external_url, titel, teilschritt_id)
   values (p_lesson_id, v_reihenfolge, v_typ,
           case when v_typ = 'datei' then v_file_asset_id end,
           case when v_typ = 'link' then p_link end,
-          btrim(p_titel));
+          btrim(p_titel),
+          v_teilschritt);
 
   if p_probelauf then
-    raise exception 'PROBELAUF ok, nichts gespeichert: Lektion "%", Titel "%", Typ %, Position %, Format %, Größe % Byte. Zum Speichern p_probelauf := false setzen.',
-      v_lektion, btrim(p_titel), v_typ, v_reihenfolge, coalesce(v_mimetype, '-'), coalesce(v_groesse::text, '-');
+    raise exception 'PROBELAUF ok, nichts gespeichert: Lektion "%", Titel "%", Typ %, Position %, Format %, Größe % Byte, Teilschritt %. Zum Speichern p_probelauf := false setzen.',
+      v_lektion, btrim(p_titel), v_typ, v_reihenfolge, coalesce(v_mimetype, '-'), coalesce(v_groesse::text, '-'), coalesce(btrim(p_teilschritt), '-');
   end if;
 
   raise notice 'Gespeichert: Lektion "%", Titel "%", Typ %, Position %.', v_lektion, btrim(p_titel), v_typ, v_reihenfolge;

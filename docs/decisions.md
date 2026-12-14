@@ -545,7 +545,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Fachwörter werden einmal gepflegt, in den Wortkarten der Fachsprache-Einheiten, und dreifach genutzt: Einheit, Vokabelklick (SR-24) und Glossar der Woche (SR-101). Der Vokabelklick markiert in nativen Selbstlern-Lektionen die Wörter aller veröffentlichten Einheiten des Moduls; weitere Schreibweisen kommen aus der neuen optionalen Excel-Spalte „Formen“. Das Glossar druckt die Wörter einer Stundenplan-Woche alphabetisch, ohne Bilder.
 - **Begründung:** Lernende wünschen Worterklärungen (3 von 8 finden die Wörter zu schwer, 7 von 8 übersetzen selbst) und lernen auf Papier (UN-66). Keine doppelte Pflege für die Learning Designer.
 - **Folgen:** Keine Migration (zusätzliches Feld `formen` im JSON ist erlaubt). Markiert wird nur, was genau so im Lektionstext steht; SCORM-Pakete im Player (auch H5P) bekommen keine Markierung. Kein Tracking von Klicks oder Drucken.
-- **Status:** gültig
+- **Status:** ersetzt durch „2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche“
 - **Belegt:** SR-24, SR-101
 
 ### 2026-11-27 – YouTube-Videos in Lektionen mit Zwei-Klick
@@ -595,6 +595,312 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Ablauf in `lernende-anlegen.md`; Hinweis im Runbook, Abschnitt 7.
 - **Status:** gültig
 - **Belegt:** `src/app/auth/callback/route.ts`; `lernende-anlegen.md`
+
+### 2026-12-02 – Flashcard-Warm-up: Kartenzahl statt Dauer, Vorrang vor der Einheit alter Form
+
+- **Entscheidung:** (Produkt-Lead) Stundenplan und Home zeigen beim Flashcard-Warm-up die Zahl der Karten („Zum Start: Fachsprache · 8 Karten“) statt Minuten. Hat ein Tag ein veröffentlichtes Warm-up, erscheint dort keine Fachsprache-Einheit alter Form (SR-84, ergänzt 02.12.2026). Das Warm-up nutzt denselben Schalter `FACHSPRACHE_EINHEIT`.
+- **Begründung:** Ein Warm-up hat keine eigene Dauer (`warmup` in 0076 hat kein solches Feld); die Kartenzahl ergibt sich aus der Liste und legt das Learning Design fest.
+- **Folgen:** Kein neues Feld und kein neuer Schalter. Den Knopf „Glossar der Woche“ ersetzt der Knopf „Sprachtrainer“ (Eintrag „2026-12-02 – Sprachtrainer je Modul“).
+- **Status:** gültig; Beschriftung ersetzt durch „2026-12-07 – Home: Wörter von heute in Dein Tag“
+- **Belegt:** `src/lib/fachsprache-einstiege.ts` (`einstiegeZusammen`), `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/components/fachsprache/einstieg-kaestchen.tsx`; `fachsprache.md`
+
+### 2026-12-02 – Vokabelklick nur aus der Vokabelquelle, Sprachtrainer statt Glossar der Woche
+
+- **Entscheidung:** (Produkt-Lead) Der Vokabelklick (SR-24) liest nur die Vokabelquelle (0076), nicht zusätzlich die Fachsprache-Einheiten alter Form. SR-101 wird zum Sprachtrainer je Modul auf der Programmseite umgeschrieben (Flashcards aller veröffentlichten Warm-ups, zufällige Reihenfolge, Filter nach Woche und Tag, Üben ohne Speichern, Druckliste); der Knopf „Glossar der Woche“ entfällt dann.
+- **Begründung:** Neue Inhalte entstehen ab Modul IV nur noch in der Vokabelquelle; die Kohorte in Modul II ist durch. Das tägliche Warm-up mit „erledigt“ bleibt im Stundenplan, der Sprachtrainer ist freies Üben.
+- **Folgen:** In Modul II gibt es keine Markierung mehr. Das Glossar der Woche ist entfernt; an seiner Stelle steht der Sprachtrainer (Eintrag „2026-12-02 – Sprachtrainer je Modul“).
+- **Status:** gültig
+- **Belegt:** `src/lib/vokabelklick-quelle.ts`; SR-101 in Notion und `requirements.md`
+
+### 2026-12-02 – Sprachtrainer je Modul: Platz und Einstiege
+
+- **Entscheidung:** (Produkt-Lead) Der Sprachtrainer (SR-101) steht als eigene Karte direkt auf der Programmseite unter der Karte des gewählten Moduls, gut erkennbar beim Öffnen und nicht erst im Seitenpanel. (Platz ersetzt durch „2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte“; die Einstiege gelten weiter.) Weitere Einstiege: ein Knopf am Ende des Warm-ups und ein Knopf „Sprachtrainer“ in der Wochenansicht des Stundenplans statt „Glossar der Woche“, gefiltert auf die Woche. Keine Einstiege auf Home und in der Hauptnavigation.
+- **Begründung:** Wer gerade das Warm-up beendet hat, ist im Thema; der Stundenplan-Knopf hält den gewohnten Platz des Glossars und die Druckliste der Woche einen Klick entfernt.
+- **Folgen:** Keine Migration. Das Glossar der Woche (Seite, Abfrage, Regeln) ist entfernt; die Druckliste lebt im Sprachtrainer. Berührt eine Woche zwei Module, öffnet der Stundenplan-Knopf das Modul des ersten Warm-up-Tags (mit dem Bauplan vorgelegt und von der Produkt-Lead freigegeben, 02.12.2026).
+- **Status:** ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“ (außer dem Knopf am Warm-up-Ende)
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`, `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/schedule/page.tsx`; `fachsprache.md`
+
+### 2026-12-02 – Sprachtrainer als Streifen in der Modul-Karte
+
+- **Entscheidung:** (Produkt-Lead) Der Einstieg in den Sprachtrainer sitzt nicht als eigene Karte unter der Modul-Karte, sondern als farbiger Streifen unten in der Modul-Karte (Kacheln und Links darüber bleiben unverändert). Verworfen: vierte Kachel „Wörter“ (zu unauffällig, mobil zu eng) und eigene Karte zwischen Modulpfad und Modul-Karte.
+- **Begründung:** Der Sprachtrainer gehört sichtbar zum gewählten Modul; als eigene Karte weiter unten wirkte er abgesetzt.
+- **Folgen:** Keine Migration, kein neues Token. Die Modul-Karte wird um den Streifen länger, nur wenn das Modul Wörter hat.
+- **Status:** ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“
+- **Belegt:** `src/app/(learner)/content/sprachtrainer-streifen.tsx`, `src/app/(learner)/content/tracking-karte.tsx` (mit SR-111 entfernt); `fachsprache.md`
+
+### 2026-12-03 – Prüfungsfragen: Pool an der Selbstlern-Lektion, Lösung nur über Funktionen
+
+- **Entscheidung:** (Produkt-Lead, Vorschläge vom 02.12. auf der Notion-Seite „Prüfungsfragen Modul 4“) Der Fragenpool hängt an der Selbstlern-Lektion des Tages, nicht an der Live-Lektion. Der erste bestandene gewertete Durchgang schließt sie ab (`unit_progress`); gewertet werden höchstens drei Durchgänge, bis einschließlich des ersten bestandenen; ein Durchgang zählt erst vollständig und wird bis dahin mit denselben Fragen fortgesetzt. Technisch (SR-105): Lernende lesen `pruefungsfrage` nicht direkt, Fragen ohne Lösung und die Rückmeldung kommen nur über `fn_pruefung_durchgang_fragen` und `fn_pruefung_antworten`; Ziehung, Bewertung und Abschluss rechnet die Datenbank. Lernende dürfen `unit_progress` einer Lektion mit Prüfung nicht mehr selbst auf `abgeschlossen` setzen.
+- **Begründung:** Die Live-Lektion zählt schon über die Anwesenheit; an der Selbstlern-Lektion liegt der asynchrone Teil. Läge die richtige Option in einer lesbaren Tabelle oder entschiede der Browser über das Bestehen, ließe sich die Prüfung über die API umgehen.
+- **Folgen:** Migration `0077`, Policies `unit_progress_learner_write/_update` ersetzt. Beantwortete Fragen sind inhaltlich gesperrt (neue Fragen-ID nötig), Erklärungen bleiben korrigierbar. Der Plan-Import legt die Selbstlern-Lektion je Theorietag schon an; der Fragen-Import veröffentlicht sie.
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0077_pruefung.sql`, `supabase/tests/database/048_pruefung.test.sql`, `src/lib/pruefung.ts`
+
+### 2026-12-03 – Prüfungsfragen: Auswertung nur aggregiert, Lernziel-ID Pflicht, Trainer-Sicht ohne Ansicht, Löschfrist
+
+- **Entscheidung:** (Produkt-Lead) Das Team wertet Prüfungsfragen nur zusammengefasst aus (je Prüfung, Frage, Lernziel und Tag; ohne Personen und ohne Antworttexte), mit `scripts/sql/pruefung_auswertung.sql`; Teamkonten, Trainer:innen und Admins zählen nicht mit. Im Import ist die Lernziel-ID je Frage Pflicht und muss aus demselben Kurs stammen (Wunsch des Learning Designs, damit die Auswertung je Lernziel vollständig ist). Trainer:innen dürfen Durchgänge der Lernenden ihrer Kohorten technisch lesen (0077); eine Ansicht dafür gehört zur Trainer-Ansicht und ist nicht Teil der Prüfungsfragen. Einzelantworten und Durchgänge werden nach der Auswertung des Pilots gelöscht, spätestens zwölf Monate nach Ende der Qualifizierung; der Lektionsabschluss bleibt als Nachweis.
+- **Begründung:** Die Evaluation braucht Häufigkeiten, keine Einzelpersonen. Ohne Lernziel ließe sich eine schwache Frage keinem Lernziel zuordnen. Wer als Trainer:in zugeordnet ist, wird für die Trainer-Ansicht erst geklärt.
+- **Folgen:** Keine Migration. Datenschutzerklärung (Abschnitt „Prüfungsfragen“, automatisierte Entscheidungen) und `verarbeitungsverzeichnis.md` Abschnitt 3b beschreiben das; rechtliche Prüfung des Texts: siehe Asana.
+- **Status:** teilweise ersetzt durch „2026-12-07 – Teilschritte statt Lernziele“ (Lernziel-ID entfällt, Auswertung je Teilschritt); der Rest gilt
+- **Belegt:** `scripts/sql/pruefung_auswertung.sql`, `scripts/import-plan/pruefungen.mjs` (Test `pruefungen.test.mjs`), `src/app/(rechtliches)/datenschutz/page.tsx`, `verarbeitungsverzeichnis.md`
+
+### 2026-12-03 – Flashcard: Hinweis statt Bild
+
+- **Entscheidung:** (Produkt-Lead, SR-84 und SR-101 in Notion ergänzt) Hat ein Wort kein Bild oder lädt das Bild nicht, zeigt die Vorderseite der Flashcard eine weiße Fläche mit Symbol im Kreis und „Zu diesem Wort gibt es kein Bild.“. Verworfen: eine kleine Zeile unter dem Wort.
+- **Begründung:** Karten mit und ohne Bild sehen gleich aufgebaut aus; ein kaputtes Bild zeigt kein Browser-Symbol mehr.
+- **Folgen:** Keine Migration, kein neues Token. Gilt im Warm-up und im Sprachtrainer; die Fachsprache-Einheit alter Form und der Vokabelklick bleiben unverändert.
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/flashcard.tsx`, `src/components/fachsprache/karten-bild.tsx`; `design-specifications.md`, `fachsprache.md`
+
+### 2026-12-03 – Vokabel-Bilder: Bildquelle als Text unter dem Bild
+
+- **Entscheidung:** (Produkt-Lead, SR-104, SR-84, SR-101, SR-24) Zu einem Vokabel-Bild kann eine Bildquelle als Text gepflegt werden (Spalte „Bildquelle“ im Tab Vokabeln der Import-Vorlage), etwa für Fotos mit Lizenz CC BY-SA. Sie steht klein unter dem Bild in Warm-up, Sprachtrainer und Vokabelklick. Verworfen: Bildquellen nur im Tab „Bildquellen“ der Vorlage (wird nicht importiert, also nicht sichtbar), eine eigene Seite mit Bildnachweisen.
+- **Begründung:** Die Learning Designer nutzen für Modul IV Fotos, deren Lizenz eine Quellenangabe verlangt.
+- **Folgen:** Migration `0079` (Spalte `vokabel.bild_quelle`, nur mit Bild, höchstens 300 Zeichen); eine geänderte Bildquelle setzt Warm-ups wie jede sichtbare Änderung auf Entwurf. Die Zieldatenbank des Vokabel-Imports braucht 0079.
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0079_vokabel_bildquelle.sql`, `supabase/tests/database/050_vokabel_bildquelle.test.sql`, `scripts/import-plan/vokabeln.mjs`, `src/components/fachsprache/karten-bild.tsx`; SR-104, SR-84, SR-101, SR-24 in Notion und `requirements.md`
+
+### 2026-12-03 – Prüfungsfragen: fünf Optionen und Bilder in Frage und Optionen
+
+- **Entscheidung:** (Produkt-Lead, SR-105) Eine Prüfungsfrage hat 3 bis 5 Antwortoptionen. Zur Frage und (am selben Tag ergänzt) zu jeder Antwortoption kann ein Bild oder eine Grafik gehören, mit Pflicht-Bildbeschreibung und optional Bildquelle (wie Vokabel-Bilder). Das Bild der Frage steht über dem Fragetext; eine Option hat Text, Bild oder beides, ohne Text ist die Bildbeschreibung ihr Name. Vergrößern bei Optionen über einen eigenen Knopf, damit Antippen zum Ansehen nicht die Option wählt. Bildquelle je Option in eigener Spalte. Bilder einer beantworteten Frage bleiben fest wie Fragetext und Optionen. Verworfen: Text bei Bild-Optionen als Pflicht (reine Bild-Optionen wären unmöglich), eine gemeinsame Bildquelle für alle Optionen, Bild als Link oder eingebettete Datei in der Excel.
+- **Begründung:** Die Learning Designer brauchen für Modul IV Fragen zu Schaltplänen und Grafiken und an einzelnen Stellen fünf Optionen.
+- **Folgen:** Migrationen `0080` (Frage) und `0081` (Optionen); Bilder liegen im Bucket `fachsprache-bilder` unter `pruefungen/<programme_id>/` und werden von AfCJ admin hochgeladen, der Import prüft nur, ob sie da sind. Lernende bekommen einen signierten Link (zwei Stunden gültig, weil alle Fragen eines Durchgangs beim Start geladen werden) nur für Bilder aktiver Fragen lesbarer Lektionen. Die Zieldatenbank des Prüfungs-Imports braucht 0080 und 0081.
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0080_pruefung_optionen_bild.sql`, `supabase/tests/database/051_pruefung_optionen_bild.test.sql`, `supabase/migrations/0081_pruefung_optionen_bilder.sql`, `supabase/tests/database/052_pruefung_optionen_bilder.test.sql`, `scripts/import-plan/pruefungen.mjs`, `src/app/(learner)/content/[lessonId]/pruefung-abschnitt.tsx`; SR-105 in Notion und `requirements.md`
+
+### 2026-12-03 – Kohorten-Chat: Reaktionen nur als Summe, Antworten, eine angeheftete Nachricht je Kanal
+
+- **Entscheidung:** (Produkt-Lead, SR-106) Drei feste Reaktionen (👍, „Danke“, „Ich auch“) an Nachrichten beider Kanäle; angezeigt wird nur die Anzahl je Reaktion, die eigene hervorgehoben, nicht wer reagiert hat. Reagieren darf, wer im Treffpunkt schreiben darf, auch auf Ankündigungen. Antworten auf eine Nachricht nur im Treffpunkt, eine Ebene. Trainer:innen der Kohorte und das Team heften je Kanal höchstens eine Nachricht an. Home zeigt die angeheftete bzw. neueste Ankündigung und die Zahl neuer Nachrichten im Treffpunkt. In der App stehen immer alle drei Reaktionen unter einer Nachricht (nicht nur gesetzte hinter einem „+“), die Home-Karte steht unter „Dein Tag“, auch am freien Tag. Verworfen: Reaktionen mit Namen, mehrere angeheftete Nachrichten, nur eine Zahl auf Home.
+- **Begründung:** Im Pilot Modul II haben 6 von 8 Lernenden nie im Chat geschrieben; Reaktionen sind ein kleiner erster Schritt, angeheftete Impulse geben dem Chat einen Anlass, Home macht ihn sichtbar. Nur Summen halten den Personenbezug klein.
+- **Folgen:** Migration `0078` (neue Tabelle `chat_reaktion`, zwei Spalten an `chat_nachricht`, Funktionen). Reaktionen gelöschter Nachrichten und gelöschter Personen werden entfernt (`loeschweg.md`). Die Datenschutzerklärung nennt Reaktionen, bevor sie auf Production sichtbar sind.
+- **Status:** gültig; Home-Karte ersetzt durch „2026-12-07 – Alte Einstiege aufgeräumt“
+- **Belegt:** `supabase/migrations/0078_chat_reaktion_antwort_anheften.sql`, `supabase/tests/database/049_chat_reaktion_antwort_anheften.test.sql`, `src/components/chat/kohorten-chat.tsx`, `src/app/(learner)/home/chat-karte.tsx`; SR-106 in Notion und `requirements.md`
+
+### 2026-12-07 – Alte Einstiege aufgeräumt (Sprachtrainer und Chat über die Lernhilfen-Leiste)
+
+- **Entscheidung:** (Produkt-Lead, SR-108) Der Sprachtrainer hat keinen eigenen Einstieg mehr im Stundenplan und auf der Programmseite, Home zeigt keine Chat-Karte mehr; beides erreichen Lernende über die Lernhilfen-Leiste (SR-107). Der Knopf am Warm-up-Ende bleibt. Die Kachel „Kompetenzen“ der Modul-Karte bleibt die Kennzahl an der Stelle des Streifens. Nach dem Ende aller Module öffnet „Wörter üben“ das letzte geplante Modul, damit der Einstieg nicht wegfällt.
+- **Begründung:** Ein fester Ort für Lernhilfen statt verstreuter Einstiege; Home wird ruhiger (Vorschlag Design, als SR-107 bis SR-110 geschnitten am 04.12.2026).
+- **Folgen:** Keine Migration. Home spart die Abfragen der Chat-Karte (vier je Aufruf), die Programmseite die Wortzählung. Alte Adressen des Sprachtrainers funktionieren weiter.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/schedule/page.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/home/page.tsx`, `src/lib/programm.ts`, `src/lib/queries/modul.ts`, `src/app/(learner)/layout.tsx`; SR-108 in Notion und `requirements.md`
+
+### 2026-12-07 – Sprachtrainer mit Reitern, Startlogik und Erledigt im Reiter „Heute“
+
+- **Entscheidung:** (Produkt-Lead, SR-110) Statt der Filter-Chips für Wochen und Tage hat der Sprachtrainer drei Reiter: „Heute“, „Diese Woche“, „Modul“, jeweils nur mit Wörtern des geöffneten Moduls. Ohne Reiter in der Adresse wählt die Seite selbst (Heute, wenn nicht erledigt; sonst Woche; sonst Modul). Wer im Reiter „Heute“ bis zur letzten Karte kommt, hat die Warm-ups des Tages erledigt. Die Druckliste ist eine dreispaltige Tabelle. Alte Adressen mit `woche`/`tag` zeigen weiter ihre Auswahl ohne gewählten Reiter. Der Knopf am Warm-up-Ende öffnet fest „Diese Woche“. SR-110 vor SR-109 gebaut, damit Home direkt auf den Reiter „Heute“ verlinken kann (Produkt-Lead, 07.12.2026).
+- **Begründung:** Drei feste Reiter sind einfacher als Chips je Woche und Tag; Startlogik führt zu dem, was gerade dran ist. Klassische Vokabellisten sind Tabellen.
+- **Folgen:** Keine Migration; die Startlogik liest den Erledigt-Stand der heutigen Warm-ups (eine kleine Leseabfrage je Aufruf der Seite), geschrieben wird über `fn_warmup_erledigt_setzen` (0076). Der Sprachtrainer ist damit nicht mehr ganz ohne Speichern; die Schreibschutz-Prüfung kennt die neue Server Action.
+- **Status:** gültig; ersetzt in „2026-12-02 – Sprachtrainer je Modul: Platz und Einstiege“ den Teil „Üben speichert nichts“
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/lib/queries/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/`; SR-110 in Notion und `requirements.md`
+
+### 2026-12-07 – Home: „Wörter von heute“ in „Dein Tag“, Einladung am freien Tag
+
+- **Entscheidung:** (Produkt-Lead, SR-109) Home: Begrüßung → „Dein Tag“ → Modul-Fortschritt. Das Warm-up heißt „Wörter von heute“ („Warm-up · n Wörter“), steht als erste Karte in „Dein Tag“ in der Optik des Sprachtrainers und öffnet ihn auf dem Reiter „Heute“. Im Stundenplan dasselbe am Tagesanfang, in schmalen Spalten kurz „Wörter“. Am freien Tag lädt Home ein, die Wörter dieser Woche zu wiederholen (Reiter „Diese Woche“, „Liste drucken“), nur wenn die Woche Wörter hat. Warm-ups anderer Tage im Stundenplan öffnen weiter das Warm-up selbst, weil der Reiter „Heute“ dort andere Wörter zeigen würde. Einheiten alter Form behalten ihre Beschriftung.
+- **Begründung:** Sprachtraining stärker auf Home, ohne eigenen Kasten über dem Tag (Vorschlag Design, geschnitten am 04.12.2026).
+- **Folgen:** Keine Migration. Am freien Tag lädt Home den Stundenplan der ganzen Woche und zählt die Wörter (einige kleine Leseabfragen nur an freien Tagen).
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/einstieg-kaestchen.tsx`, `src/app/(learner)/home/page.tsx`, `src/app/(learner)/home/dein-tag.tsx`, `src/app/(learner)/schedule/fachsprache-chip.tsx`, `src/app/(learner)/schedule/page.tsx`, `src/lib/sprachtrainer.ts`; SR-109 in Notion und `requirements.md`
+
+### 2026-12-07 – Programmseite: „Dein Weg“ senkrecht, ein Modul aufgeklappt
+
+- **Entscheidung:** (Produkt-Lead, SR-111, Entwurf Design) „Dein Weg“ steht als senkrechte Liste mit Markern und Linie; erledigte Module sind zu einer Zeile zusammengefasst. Genau ein Modul ist aufgeklappt (beim Öffnen das aktuelle) und trägt die Kennzahlen und die Knöpfe „Kompetenzen im Modul“ (Hauptknopf) und „Inhalte ansehen“ (Seitenpanel). Die eigene Modul-Karte unter dem Weg, der Chip „Als Nächstes“, „Details“ und der Lime-Hut am Ende entfallen; einziger Chip ist „Hier bist du“. Variante A: Kennzahlen und Inhalte aller Module kommen beim Laden mit, ein anderes Modul klappt ohne Neuladen auf. Abweichung vom Entwurf: die zugeklappten Module haben den Zeilen-Radius (18 px) statt des Karten-Radius, weil 26 px auf einer 60 px hohen Box wie eine Pille wirken. Der Abschluss trägt immer das Abschluss-Icon, die Farbe des Markers folgt dem Status. Nach Programmende ist das letzte Modul aufgeklappt (wie beim Sprachtrainer, SR-108).
+- **Begründung:** Die Seite wird ruhiger und klarer; das Modul-Tracking steht dort, wo man das Modul wählt.
+- **Folgen:** Keine Migration. Die Seite lädt den Stundenplan einmal über alle geplanten Module statt über ein Modul (eine größere Leseabfrage je Aufruf) und schickt die Inhalte aller Module an den Browser. Kohorte und Ansprechpersonen folgen mit SR-112/113 (Eintrag „Mit wem du lernst“).
+- **Status:** gültig, außer der Sammelzeile für erledigte Module und „Kompetenzen im Modul“ als Hauptknopf (ersetzt durch den Eintrag „Programmseite ruhiger“ vom 2026-12-11)
+- **Belegt:** `src/app/(learner)/content/weg-liste.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/content/inhalte-panel.tsx`, `src/lib/programm.ts`; SR-111 in Notion und `requirements.md`
+
+### 2026-12-07 – Programmseite: „Mit wem du lernst“ mit Einstiegen in den Chat
+
+- **Entscheidung:** (Produkt-Lead, SR-112, SR-113, Entwurf Design) Die Karten „Deine Kohorte“ und „Deine Ansprechpersonen“ werden zu einer Karte „Mit wem du lernst“: Gruppe (Avatare, „n Lernende · Kohorte“, „Alle Namen anzeigen“) und Trainer:innen nur mit Vorname. Ist der Kohorten-Chat an, zeigt die Gruppe genau einen Einstieg: die neueste ungelesene Nachricht im Treffpunkt von jemand anderem, höchstens 24 Stunden alt (Antworten zählen mit), mit „Antworten“; sonst das Feld „Schreib deiner Gruppe …“. Bei den Trainer:innen steht eine ungelesene Ankündigung (höchstens 7 Tage alt) mit „Lesen“. Keine Kanalnamen und keine Zahlen auf der Karte. Abweichungen vom Entwurf: Die Einstiege sind Knöpfe statt Links, weil sie das Chat-Fenster öffnen und keine Seite; Lernende stehen mit Vorname und Initial (wie SR-30), damit gleiche Vornamen unterscheidbar bleiben.
+- **Begründung:** Kohorte und Trainer:innen waren prominent, ohne dass man etwas damit tun konnte; der Chat soll häufiger genutzt werden.
+- **Folgen:** Keine Migration. Fünf kleine Abfragen je Aufruf der Programmseite (Lese- und Schreibrecht, Lesestand, je Kanal eine Nachricht). Ohne Schreibrecht im Treffpunkt keine Einstiege zum Schreiben. Die Karte wird beim Laden der Seite berechnet; wer im Chat liest, sieht die Karte erst beim nächsten Aufruf ohne den Hinweis. Das Chat-Fenster nimmt beim Öffnen einen Wunsch an (Kanal, Nachricht, Antwort-Bezug, Schreibfeld).
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/mit-wem-du-lernst.tsx`, `src/app/(learner)/content/chat-oeffnen-knopf.tsx`, `src/lib/queries/kohorten-chat.ts`, `src/lib/kohorten-chat.ts`, `src/components/chat/kohorten-chat.tsx`; SR-112 und SR-113 in Notion und `requirements.md`
+
+### 2026-12-07 – Seitenpanel „Inhalte ansehen“ im Stil der neuen Programmseite
+
+- **Entscheidung:** (Produkt-Lead) Das Seitenpanel bekommt den lila Kopf des aufgeklappten Moduls (Modulnummer, Zeitraum, Titel, „Hier bist du“, „Erledigt“ oder „Kommt noch“) und darunter einen Fortschrittsbalken „x von y Lektionen erledigt“. Die Woche von heute hat einen lila Rand, jede Woche einen kleinen Balken in Eco Deep Green. Offene Lektionen stehen in der hellen Fläche ihrer Art wie im Stundenplan (Live Lila, Selbstlernen Mint, Praxis Coral, Material neutral), heute in Lime, erledigte weiß mit Rand und Haken; die Lektionsknöpfe sind jetzt 44 px hoch. Struktur und Verhalten bleiben gleich. Abweichung vom Vorschlag: der Balken im lila Kopf ist weiß statt Eco Deep Green, weil dunkles Grün auf Lila kaum zu sehen ist.
+- **Begründung:** Das Panel wirkte neben der neu gestalteten Seite überholt und farblos; die Farben folgen den vorhandenen Regeln (Lila = Plattform, Aktivitätsfarben, Lime = jetzt, Fortschritt neutral).
+- **Folgen:** Reine Gestaltung, keine neuen Daten, keine Migration, keine neue SR.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/inhalte-panel.tsx`
+
+### 2026-12-07 – Einheitlichkeit Paket 1: Knöpfe, Tippflächen, Lime, Statuswort
+
+**Kontext:** Nach dem Bau der Programmseite zeigte ein Durchgang über alle Lernenden-Seiten Abweichungen: Login und ältere Bausteine (Erledigt-Knopf, Profil-Dialog) im alten Stil, Tippflächen unter 44 px, Lime auch für Dinge, die nicht „jetzt“ sind, Auswahl im Praxis-Ablauf in Schwarz, drei Wörter für denselben Status.
+
+**Entscheidung:**
+- Ein Knopfstil: Lila (`bg-brand`), rund, mindestens 44 px, Fokus-Ring Lila. Gilt jetzt auch für Login, „Als erledigt markieren“ und den Profil-Dialog; der gemeinsame Dialog-Baustein hat `rounded-karte` und einen 44-px-Schließen-Knopf mit deutschem Label.
+- Tippflächen mindestens 44 px (Stundenplan-Pfeile, Chat-Kopf und Senden, Filter-Chips, Zurück-Links im Praxisbereich, Lektions-Knöpfe). Der Avatar-Knopf im Kopf bleibt sichtbar 36 px, die Tippfläche ist per unsichtbarem Rand 44 px.
+- Lime nur für „jetzt“ (heute, läuft gerade, aktueller Schritt). Download auf Hilfe in Lila; Termin-Pill für spätere Tage ruhig; Wochen-Haken weiß mit grünem Haken; eigener Chat-Avatar Lila-hell; Ungelesen-Zähler Lila bzw. auf Lila weiß; Kompetenz-Balken im Kopf weiß.
+- Auswahl im Praxis-Ablauf (Ja/Nein, Optionen, Dateien) in Lila statt Schwarz.
+- Ein Statuswort: „Erledigt“ (Gegenteil „Offen“). „Geschafft!“ bleibt nur das Lob auf Abschluss-Bildschirmen und im Wochenrückblick. `abgeschlossen` bleibt Datenbankwert.
+
+**Folge:** SR-13 ist in Notion auf „Erledigt“ angeglichen (07.12.2026). Der Unterlagen-Chip im Stundenplan-Block bleibt 36 px hoch, weil der Block bei kurzen Terminen sonst abschneidet; der ganze Block ist zusätzlich Tippfläche. Nicht geändert, weil bewusst so: Radien im Quiz, H1-Größen, Hilfe-Nummernkreise, Praxis-H1, Abschlusstitel im Sprachtrainer.
+
+### 2026-12-07 – Einheitlichkeit Paket 2: ein Hauptknopf je Ort, Rückfrage im Chat, Kompetenz-Panel
+
+**Kontext:** Nach Paket 1 blieben Stellen, an denen mehrere Knöpfe gleich laut waren, ein Browser-Dialog im Chat und ein Panel im alten Look.
+
+**Entscheidung:**
+- Home: Lime nur für den Knopf der Fokus-Karte (der nächste Schritt). „Üben“ bei „Wörter von heute“ und „Wörter dieser Woche“ ist lila; „Wörter üben“ in der Lernhilfen-Leiste ist überall ein weißer Knopf mit Rand (Nebenweg).
+- Lektion: „Weiter“, „Kapitel weiter“ und die Knöpfe der Prüfungsfragen sind lila (Hauptknopf); „Herunterladen“ in den Unterlagen ist weiß mit Rand.
+- Lektionsende (SR-85, ergänzt): „Geschafft!“ mit genau einem Knopf, „Weiter zu den Prüfungsfragen“ (springt zum Abschnitt und setzt den Fokus auf dessen Überschrift) oder „Zurück zum Programm“.
+- Chat: Löschen und Melden fragen direkt an der Nachricht nach („Wirklich löschen?“ / „Dem Team melden?“ mit Bestätigen und Abbrechen, Esc bricht ab) statt mit `window.confirm`.
+- Kompetenz-Panel im Look des Inhalte-Panels: lila Kopf mit Überzeile, Name, weißem Balken und „x von y Kompetenzschritten erreicht“; der Fortschrittsring im Panel entfällt und mit ihm der Glow „heute dran“; „heute“ steht weiter an den Kompetenzschritten. Der Knopf auf der Modulkarte führt weiter direkt zur Kompetenzseite.
+
+**Folge:** Die Lernhilfen-Leiste als Ganzes wird mit Design noch einmal angeschaut; die Farbe ist jetzt schon angeglichen.
+
+### 2026-12-07 – Teilschritte statt Lernziele (SR-105, SR-114, SR-115)
+
+**Status:** gültig
+
+**Kontext:** Learning Design mappt alle Inhalte (Lektion, Übung, Prüfungsfragen, Video) auf die vorhandenen Kompetenzen und Teilschritte, nicht auf eigene Lernziele.
+
+**Entscheidung:**
+- Teilschritte bekommen eine feste Kennung (`competency_step.kennung`, Spalte Kennung im Tab Teilschritte, z. B. M04-K02-T03); der Plan-Import setzt sie und findet Teilschritte zuerst darüber, sonst wie bisher über den Namen.
+- Prüfungsfragen und Übungsstationen tragen einen theoretischen Teilschritt aus ihrem Programm statt einer Lernziel-ID. Das Mapping dient der Auswertung und späteren Empfehlungen; der Kompetenzfortschritt läuft weiter über den Lektionsabschluss.
+- Die Tabelle `lernziel` (0077) und der Tab Lernziele entfallen (Staging: nur Testdaten; Production: 0077 noch nicht angewendet). Video und Tabellenbuch je Lernziel entfallen mit; Videos werden Abschnitte der Lektion (SR-114).
+
+**Folge:** Migration 0082; die Auswertung `scripts/sql/pruefung_auswertung.sql` gruppiert je Teilschritt. Learning Design braucht die Teilschritt-Kennungen aus der Plan-Excel; vor dem ersten Prüfungs- oder Übungsimport muss der Plan einmal mit Migration 0082 laufen. Antworten auf Prüfungsfragen speichern den Teilschritt nicht selbst (anders als Übungsversuche); bei Umhängen einer Frage zählt sie rückwirkend zum neuen Teilschritt.
+
+### 2026-12-07 – Interaktive Übungen: Datenmodell und Import (SR-114, SR-115, Teil 1)
+
+**Status:** gültig
+
+**Kontext:** Learning Design will Übungen (Beschriften, Fehler finden, Reihenfolge, Zuordnen, Lückentext, Schaltplan) in Selbstlern-Lektionen, ohne neue SCORM-Pakete und über denselben Import wie die Prüfungsfragen. Spätere Empfehlungen brauchen verlässliche Daten je Teilschritt.
+
+**Entscheidung:**
+- Eine Übung ist ein Abschnitt der Selbstlern-Lektion (`uebung.position`); sie hat Stationen, jede mit eigenem theoretischem Teilschritt und fester Kennung.
+- Lösungen bleiben auf dem Server: Lernende lesen Stationen nur ohne Lösung (`fn_uebungen_lektion`), geprüft wird in der Datenbank (`fn_uebung_antworten`).
+- Rückmeldung: Nach jeder Antwort, richtig oder falsch, die Erklärung, wenn Learning Design eine geliefert hat (Erklärung ist ein wichtiger Lerneffekt); ohne Erklärung ein Standardtext („Richtig!“ bzw. „Noch nicht richtig. Versuch es nochmal oder lass dir die Lösung zeigen.“).
+- Wiederholen: beliebig oft. „Lösung zeigen“ ab dem zweiten Fehlversuch an einer Station (in der Datenbank geprüft); das Anzeigen wird protokolliert und markiert spätere Versuche (`loesung_vorher_gesehen`). „Übung neu starten“ setzt nur die Anzeige zurück. Empfehlungen werten später den ersten Versuch.
+- Jeder Versuch ist eine unveränderliche Zeile mit Versuchsnummer und dem Teilschritt der Station zum Zeitpunkt des Versuchs (eine spätere Umhängung ändert alte Auswertungen nicht); Admin-Vorschau wird ausgewertet, aber nicht gespeichert.
+- Hat eine Station Versuche, sind Aufgabe und Lösung fest; eine inhaltliche Änderung braucht eine neue Stations-ID (wie bei Prüfungsfragen). Entfernte Übungen und Stationen werden inaktiv, nicht gelöscht.
+- Import: Tabs „Übungen“ und „Stationen“ in der Prüfungs-Excel; Koordinaten in Prozent der Bildgröße, Radius beim Fehlerbild Standard 8 %. Angegebene Positionen bleiben (Lücken für andere Abschnitte), leere füllen die kleinste freie Nummer. Die Reihenfolge-Schritte mischt der Import fest (nie die richtige Reihenfolge). Der Import veröffentlicht keine Lektion.
+- Bilder im privaten Bucket `uebung-bilder` (2 MB, PNG/JPG/WebP), Ordner je Lektion; lesbar nur, wenn eine aktive Übung der lesbaren Lektion die Datei nutzt.
+- Bestehende SCORM-Übungen bleiben unverändert.
+
+**Folge:** Migration 0083. Ansicht der Formate folgt in eigenen PRs (Reihenfolge + Fehler im Bild, Beschriften + Schaltplan, Lückentext + Zuordnen). Supabase-Kosten: eine Zeile je Versuch (klein), Bilder zählen gegen Speicher und Egress; bei 2 MB je Bild und wenigen Bildern je Lektion vernachlässigbar.
+
+### 2026-12-09 – Fragen-Thread auch auf Staging aus
+
+- **Entscheidung:** (Produkt-Lead) Der Fragen-Thread in Lektionen (SR-74) verschwindet auch auf Staging: `FRAGEN_THREAD=aus` in Vercel auch für Staging (Preview, Branch `dev`), gesetzt von der Produkt-Lead. Der Code bleibt unverändert.
+- **Begründung:** Der Thread wird nicht genutzt (Modul II: 5 von 8 haben nie eine Frage gestellt) und passt nicht zum neuen Lektionslayout. So zeigen Production und Staging dasselbe.
+- **Folgen:** Production und Staging sind aus, lokal ohne Variable bleibt er an. Code und Daten bleiben; die Änderung wirkt erst nach einem neuen Deployment. Wird der Thread wieder gebraucht, die Variable entfernen (auf Production vorher Datenschutzerklärung ergänzen, Eintrag 2026-11-30).
+- **Status:** gültig
+- **Belegt:** `umgebungen.md` (Schalter je Umgebung); Wert in Vercel (nicht im Repo)
+
+### 2026-12-09 – Kompetenzschritt verlangt Live-Teilnahme und Selbstlern-Lektion
+
+- **Entscheidung:** (Produkt-Lead) Ein theoretischer Teilschritt ist erst erreicht, wenn die Anwesenheit im Live-Unterricht bestätigt **und** die zugehörige Selbstlern-Lektion erledigt ist (mit Prüfung: erster bestandener Abschlusstest, 0077). Gilt für alle Module; bisher reichte die Live-Lektion.
+- **Umsetzung:** Jede Selbstlern-Lektion erbt die Zuordnungen ihrer Live-Lektion (`lesson.live_lektion_id`). `competency_fulfilment` (0052) verlangt schon jetzt alle zugeordneten Lektionen, also bleibt die Sicht unverändert. Bestand: `scripts/sql/kompetenz_selbstlern_zuordnen.sql`; neue Importe: `scripts/import-plan/import.sql`.
+- **Folgen:** Ringe sinken, bis die Selbstlern-Lektion erledigt ist; im Pilot ausdrücklich in Kauf genommen. Die Lektionsseite zeigt den Kompetenz-Kreis jetzt auch in der Selbstlern-Lektion.
+- **Status:** gültig
+- **Belegt:** Staging mit Probelauf und Freigabe der Produkt-Lead; Production offen
+
+### 2026-12-10 – Lernhilfen als zwei schwebende Knöpfe, Home „Richtung Jetzt-Karte“
+
+- **Entscheidung:** (Produkt-Lead, Entwurf „Richtung Jetzt-Karte“) Sprachtrainer und Kohorten-Chat sind auf allen Lernenden-Seiten zwei runde Knöpfe unten rechts (grün und lila, rote Zahl). Sie ersetzen die Pill-Leiste (SR-107) und für Lernende den runden Chat-Knopf. Auf den Fokus-Seiten der Lektion (Test, Übungen) erscheinen sie nicht.
+- **Zahlen:** Chat = alle ungelesenen Nachrichten, Ankündigungen mitgezählt. Sprachtrainer = Wörter im heutigen Warm-up, solange es nicht erledigt ist; der Knopf führt trotzdem zu allen Wörtern des Moduls, das aria-label nennt beides.
+- **Home:** Links die unveränderte Jetzt-Karte und darunter „Heute noch“ (restliche feste Termine von heute: Uhrzeit, Titel, mit wem), rechts „Ohne feste Zeit“ mit „Wörter von heute“ und der Selbstlern-Karte. Die Zeile „Als Nächstes · …“ und die Einladung „Wörter dieser Woche“ am freien Tag entfallen; was die Jetzt-Karte selbst über den nächsten Tag sagt, bleibt.
+- **Weitere Einstiege:** nur noch „Wörter von heute“ (Home, Stundenplan) und „Mit wem du lernst“ (Programm, öffnet den Chat).
+- **Folgen:** Keine Migration. Das Layout lädt für die Zahl die Wörter von heute (zwei kleine Abfragen je Seitenaufruf, auf Home über React `cache` geteilt); kein messbarer Einfluss auf die Supabase-Kosten. Die Zahl am Sprachtrainer folgt dem Layout und aktualisiert sich bei Navigation innerhalb der App erst nach einem Neuladen.
+- **Status:** gültig
+- **Belegt:** `src/components/lernhilfen/lernhilfen-knoepfe.tsx`, `src/lib/lernhilfen.ts` (Test), `src/lib/home-tag.ts` (`heuteNoch`, Test), `src/app/(learner)/home/dein-tag.tsx`, `src/lib/queries/heute.ts`
+
+### 2026-12-10 – Klickmessung für die Evaluation Modul IV (0090)
+
+- **Entscheidung:** (Produkt-Lead, Evaluationsdesign Modul IV) Die Plattform speichert zwei Klicks, die sonst nirgends sichtbar sind: Sprachtrainer geöffnet (mit Reiter) und Empfehlung nach nicht bestandenem Abschlusstest geklickt (Teilschritt-Box, „Gezielt üben“, Hauptempfehlung, Kachel mit Empfehlung).
+- **Umsetzung:** Eigene Tabelle `lern_ereignis` statt `praxis_ereignis`, damit Zweck und Löschung getrennt bleiben. Nur Ziel-Kennungen, keine Inhalte oder Titel. Ohne Einschreibung nichts; gleiches Ereignis innerhalb von 3 Sekunden nur einmal. Nur AfCJ admin liest, Auswertung nur aggregiert.
+- **Folgen:** Kein Analyse-Tool, keine Cookies, daher kein Banner. Absatz in der Datenschutzerklärung (Technische Protokolle, Speicherdauer), Verzeichnis 3d, Löschweg. Löschfrist wie die Praxisflow-Ereignisse. Kosten vernachlässigbar. Rechtlich nicht geprüft.
+- **Status:** gültig
+- **Korrektur 11.12.2026 (0091):** „Sprachtrainer geöffnet“ wurde nicht gespeichert, weil 0090 eine Woche (`module`) statt eines Moduls (`modul`) erwartete. Die Spalte heißt jetzt `modul_id` und verweist auf `modul`; die Funktion sucht die Einschreibung über das Programm des Moduls. Es gingen keine Daten verloren (noch nicht auf Production).
+- **Belegt:** `supabase/migrations/0090_lern_ereignis.sql`, `supabase/migrations/0091_lern_ereignis_modul.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/lern-ereignis/lern-ereignis.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
+
+### 2026-12-11 – Programmseite ruhiger: alle Module einzeln, Fortschritt oben, Inhalte als Hauptknopf
+
+- **Entscheidung:** (Produkt-Lead, SR-111 angepasst, Entwurf Design „Variante A · Ruhige Liste“) Über „Dein Weg“ steht „x von y Modulen erledigt“ mit einem Balken in Abschnitten (ein Abschnitt je Modul ohne Abschluss, das aktuelle anteilig nach erledigten Lerntagen). Erledigte Module werden nicht mehr zu einer Zeile zusammengefasst; jedes steht einzeln mit „Erledigt“ und zeigt aufgeklappt seine Kennzahlen. Das aufgeklappte Modul ist eine weiße Karte mit lila Rand statt mit lila Kopf; Kompetenzschritte und Lerntage tragen einen Balken in Eco Deep Green. „Inhalte ansehen“ ist der Hauptknopf, „Kompetenzen im Modul“ der zweite. Ein Modul ohne eigene Termine gilt als erledigt, sobald ein späteres Modul begonnen hat. „Mit wem du lernst“ bekommt einen frischeren Look (Gruppe auf hellem Lila, Symbol wie der Chat-Knopf der Lernhilfen-Leiste); Verhalten nach SR-112/113 unverändert. Die beiden Farben der Lernhilfen-Knöpfe sind jetzt Tokens (`--lernhilfe-woerter`, `--lernhilfe-chat` in `globals.css`) statt fester Werte.
+- **Begründung:** Die Seite hatte zu viele Zustände; das Zusammenfassen erledigter Module nahm das Gefühl, voranzukommen, und die Programme haben nur wenige Module. Manche Module übernehmen andere Anbieter und haben keine Termine im Stundenplan, bekamen aber nie einen Haken. Die Inhalte sind der häufigste Weg von hier aus.
+- **Folgen:** Keine Migration, keine neuen Abfragen (Kennzahlen aller Module kamen schon beim Laden mit). Andere Seiten (Stundenplan, Kompetenzen, Sprachtrainer, Home, Lernhilfen-Leiste) lesen aus `modulStatus` nur das aktuelle Modul; das bleibt unverändert. Löst im Eintrag „Programmseite: ‚Dein Weg‘ senkrecht“ (07.12.2026) die Sammelzeile und „Kompetenzen im Modul“ als Hauptknopf ab.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/weg-liste.tsx`, `src/app/(learner)/content/page.tsx`, `src/app/(learner)/content/mit-wem-du-lernst.tsx`, `src/lib/programm.ts` (Test `src/lib/programm.test.ts`); SR-111 in Notion und `requirements.md`
+
+### 2026-12-14 – Ereignis „Vokabel geöffnet“ (0092, SR-24 Ergänzung A)
+
+- **Entscheidung:** (Produkt-Lead und Geschäftsführung, Vokabelklick Variante B2) Öffnet eine eingeschriebene Person die Erklärung zu einem Fachwort, speichert die Plattform ein Lernereignis. Mit Wort-Kennung (Produkt-Lead 14.12.2026), damit sichtbar wird, welche Wörter nachgeschlagen werden.
+- **Umsetzung:** `lern_ereignis.art = 'vokabel_geoeffnet'` mit `vokabel_id` (FK auf `vokabel`, `cascade`) und Ort als Ziel (lektion, uebung, wissens_check, hilfe, chat). Eigene Funktion `fn_lern_ereignis_vokabel`, Einschreibung über das Programm des Worts, ohne Einschreibung nichts, gleiches Wort und Ort höchstens alle 3 Sekunden. Kein Text, kein Satz, keine Antwort.
+- **Folgen:** Datenschutzerklärung (drittes Ereignis, Speicherdauer), Verzeichnis 3d, Löschweg, Auswertungsskript. Kosten vernachlässigbar. Daten gibt es in Modul IV erst mit der Markierung in Übungen und Wissens-Check (SR-24 Ergänzung B).
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0092_lern_ereignis_vokabel.sql`, `supabase/tests/database/057_lern_ereignis_vokabel.test.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/fachsprache/vokabel-fenster.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
+
+### 2026-12-14 – Vokabelklick in Übungen und Wissens-Check (SR-24 Ergänzung B)
+
+- **Entscheidung:** (Produkt-Lead und Geschäftsführung, Variante B2) Fachwörter sind auch in den Fokus-Seiten „Üben“ antippbar, weil Modul IV keine nativen Lektionen nutzt und der Vokabelklick dort sonst nirgends greift.
+- **Umsetzung:** `VokabelBereich` und `MarkierterText` (`src/components/fachsprache/vokabel-bereich.tsx`). Markiert werden Aufgabentext, Frage des Wissens-Checks und die Erklärungen nach der Antwort; je Textstück nur das erste Vorkommen. Nicht markiert: Antwortoptionen, Felder, Knöpfe, Texte mit Formeln und der Abschlusstest (ohne Bereich bleibt der Text unverändert). Das Fenster meldet „Vokabel geöffnet“ mit Ort `uebung` bzw. `wissens_check` (0092).
+- **Folgen:** Keine Migration, kein Einfluss auf die Supabase-Kosten (eine Abfrage der Wörter je Seitenaufruf, wie in der Lektion).
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `src/app/(learner)/content/[lessonId]/ueben/[nr]/page.tsx`, `uebungen-abschnitt.tsx`, `wissens-check.tsx`
+
+### 2026-12-14 – Vokabelklick B2: Übungskarten und Antworten nach dem Beantworten
+
+- **Entscheidung:** (Produkt-Lead, Entwurf SR-24 Ergänzung B2) Titel, Anleitung und Zuordnen-Karte sind markiert. Textantworten sind erst nach dem Beantworten markiert, damit Antippen vor der Antwort immer auswählt.
+- **Nicht markiert:** Abschlusstest, Symbolkacheln, Lückentext, Reihenfolge, Bildbeschriftungen.
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/app/(learner)/content/[lessonId]/uebungen-abschnitt.tsx` (`Auswahl`, `ZuordnenKarte`)
+
+### 2026-12-14 – Vokabelklick E: aus der Erklärung in den Sprachtrainer
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung E) Das Erklärfenster hat den Link „Im Sprachtrainer wiederholen“. Er öffnet den Sprachtrainer am frühesten Tag, an dem das Wort im Stundenplan liegt, sonst mit dem ganzen Modul. Die Messung zählt ihn als „Sprachtrainer geöffnet“ mit Ziel `vokabel`.
+- **Umsetzung:** Adresse `/fachsprache/sprachtrainer?vokabel=<Wort-Kennung>`; `vokabelEinstieg` in `src/lib/sprachtrainer.ts`. Das Modul ist wie ohne Angabe das aktuelle der Kohorte. Keine Migration (das Ziel ist ein freier Text).
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `src/components/fachsprache/vokabel-fenster.tsx`
+
+### 2026-12-14 – Vokabelklick F: Titel von Videos, Lektionen und Teilschritten
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung F) Fachwörter sind in Videotiteln (Ansehen-Seite), Lektionstitel und Teilschritt-Namen der Lektionsübersicht antippbar. Nicht markiert: Kacheln und Listen, die selbst antippbar sind (Kompetenzliste, Programm, Stundenplan).
+- **Umsetzung:** `MarkierterText` mit Ort je Textstück; neue Orte `video` und `teilschritt` in `VOKABEL_ORTE`. Keine Migration (die Datenbank erlaubt freie Orte). Eine Abfrage der Wörter mehr je Aufruf der Ansehen-Seite und der Lektionsübersicht.
+- **Zurückgestellt:** Titel im Kompetenz-Fenster (Fenster über Fenster, Wörter des Programms ohne Lektion, nur Namen ohne Beschreibung); Entscheidung nach den ersten Messdaten.
+- **Status:** gültig
+- **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `src/lib/lern-ereignis.ts`, `video-abschnitt.tsx`, `lektion-uebersicht.tsx`, `ansehen/[nr]/page.tsx`
+### 2026-12-14 – Sprachtrainer: Zurück dorthin, wo man herkam
+
+- **Entscheidung:** (Produkt-Lead) Kommt man aus dem Erklärfenster in den Sprachtrainer, führt „Zurück“ zur Übung bzw. Lektion statt zur Startseite.
+- **Umsetzung:** Parameter `zurueck` (nur Adressen `/content/<id>…`, geprüft in `zurueckZiel`, nie fremde Adressen); bleibt beim Umschalten von Reitern und in der Druckliste erhalten. Ohne Parameter wie bisher die Startseite.
+- **Folge:** Eine begonnene Übung setzt an der gespeicherten Stelle fort; der Wissens-Check beginnt neu (gemischt).
+- **Status:** gültig
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `page.tsx`, `src/components/fachsprache/vokabel-fenster.tsx`
+
+### 2026-12-14 – Vokabelklick F: Teilschritt-Box und Kompetenz-Panel
+
+- **Entscheidung:** (Produkt-Lead) Fachwörter sind auch in der Teilschritt-Box nach einem nicht bestandenen Test und im Seitenpanel der Kompetenzen antippbar: Titel (Kompetenzname) und Teilschritt-Namen. Das ersetzt die Zurückstellung des Kompetenz-Fensters vom selben Tag. Kompetenzliste, Programm und Stundenplan bleiben unmarkiert (antippbare Kacheln).
+- **Umsetzung:** Ort `kompetenz` (Titel) und `teilschritt`. Das Erklärfenster liegt im Panel, damit es darüber steht; Esc schließt zuerst das Erklärfenster. Die Wörter des Programms werden nur bei geöffnetem Panel geladen (`getVokabelnFuerProgramm`, eine Abfrage). Ein Wort in einer aufklappbaren Zeile öffnet das Erklärfenster, ohne die Zeile umzuschalten. Keine Migration.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/kompetenzen/kompetenz-panel.tsx`, `kompetenz-detail.tsx`, `page.tsx`, `src/lib/queries/fachsprache.ts`, `teilschritt-auswertung.tsx`
+
+### 2026-12-14 – Vokabelklick C: Hilfe und Kohorten-Chat
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung C; vor dem 04.01. statt danach) Fachwörter sind in den Antworten der Hilfe und im Text von Chat-Nachrichten (auch eigenen) antippbar. Nicht markiert: Links, Knöpfe, Überschriften der Fragen, Namen, Zitate und Vorschauen, Eingabefelder.
+- **Umsetzung:** Hilfe: `hilfeMarkiert` geht die Antworten durch (Ort `hilfe`). Chat: Ort `chat`; die Wörter des Programms werden erst beim ersten Öffnen des Chats per Server-Aktion geladen (`vokabelnFuerChat`), nicht für Trainer:innen. Die Markierung läuft nur im Browser; kein Chat-Text geht dafür an den Server oder irgendwohin. Je Textstück (Absatz, Listenpunkt, Nachricht) wird jedes Wort beim ersten Vorkommen markiert. Keine Migration.
+- **Kosten:** eine Abfrage der Wörter mit signierten Bild-Links je Aufruf der Hilfe und je erstem Öffnen des Chats in einer Sitzung.
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/app/(learner)/hilfe/markiert.tsx`, `page.tsx`, `src/components/chat/kohorten-chat.tsx`, `src/app/(learner)/vokabeln-actions.ts`
+### 2026-12-14 – Vokabelklick D: gebeugte Formen und zusammengesetzte Wörter
+
+- **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung D) Fachwörter werden auch über übliche Endungen (-s, -es, -n, -en, -e, -er, -ern) und in zusammengesetzten Wörtern erkannt (Fachwort ab 5 Buchstaben am Ende oder am Anfang, Rest mindestens 3 Buchstaben, am Anfang mit Fugen-s). Das Fenster zeigt die Grundform.
+- **Regeln:** genauer Treffer vor Endung vor Zusammensetzung (je Wort und Text zählt der beste Treffer); Grundwort am Ende vor Bestimmungswort am Anfang; längere Begriffe vor kürzeren. Nomen treffen nur großgeschriebene Wörter („schützen“ ist nicht „das Schütz“).
+- **Abweichung vom SR-Entwurf:** Die Ausschlussliste liegt vorerst im Code (`AUSSCHLUSS` in `src/lib/vokabeln.ts`), nicht im Import; die Stichprobe auf Staging (535 Texte, 29 neue Treffer) zeigte keinen Fehltreffer. Import-Spalte erst, wenn das LD Fälle meldet.
+- **Folgen:** Keine Migration, keine Kosten; gilt überall, wo markiert wird (Lektion, Übungen, Wissens-Check, Titel, Teilschritte, Kompetenz-Panel).
+- **Status:** gültig, SR in Notion noch freizugeben
+- **Belegt:** `src/lib/vokabeln.ts` (`formTreffer`, `markieren`), `src/lib/vokabeln.test.ts`
+
+### 2026-12-14 – Vokabelklick F: Titel der Live- und Material-Lektionen
+
+- **Entscheidung:** (Produkt-Lead) Der Lektionstitel zeigt Fachwörter auch bei Live-, Material- und SCORM-Lektionen (bisher nur im neuen Layout). Die Wörter werden dafür bei jedem Lektionsaufruf geladen (eine Abfrage, wie in der nativen Lektion).
+- **Nicht markiert:** „Gehört zum Live-Unterricht: …“ (Link), Karten in Programm, Stundenplan und Home (antippbar).
+- **Zurückgenommen:** Teilschritte in der Kompetenz-Karte der Lektionsübersicht sind wieder nicht markiert (das Layout in der schmalen Spalte stimmt mit Markierungen nicht); im Kompetenz-Panel bleiben sie markiert.
+- **Bild-Links:** Wortbilder gelten jetzt 60 Minuten statt 10 (`BILD_GUELTIGKEIT_SEKUNDEN`). Bei länger offener Seite waren die Bilder im Erklärfenster nicht mehr ladbar. Kosten: keine, nur längere Gültigkeit der signierten Links.
+- **Status:** gültig
+- **Belegt:** `src/app/(learner)/content/[lessonId]/page.tsx`
 
 ## Offene technische Schulden
 

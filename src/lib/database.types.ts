@@ -153,6 +153,80 @@ type FachspracheErledigtRow = Flatten<
   }
 >;
 
+// SR-104/SR-84 (0076): Vokabelquelle und Warm-ups. Die App liest nur; geschrieben
+// wird über den Import (scripts/import-plan) und fn_warmup_erledigt_setzen.
+type VokabelRow = Flatten<
+  Timestamps & {
+    id: string;
+    programme_id: string;
+    kennung: string;
+    wort: string;
+    erklaerung: string;
+    beispiel: string;
+    formen: string[];
+    bild: string | null; // Dateiname im Bucket fachsprache-bilder unter vokabeln/<programme_id>/
+    bild_alt: string | null;
+    // Bildquelle als Text, nur mit Bild (0079, SR-104)
+    bild_quelle: string | null;
+  }
+>;
+
+type WarmupRow = Flatten<
+  Timestamps & {
+    id: string;
+    lesson_id: string;
+    status: FachspracheEinheitStatus;
+    inhalt_version: number;
+  }
+>;
+
+type WarmupVokabelRow = Flatten<
+  Timestamps & {
+    id: string;
+    warmup_id: string;
+    vokabel_id: string;
+    reihenfolge: number;
+  }
+>;
+
+// Prüfungsfragen (0077, SR-105, SR-100). Lernende lesen pruefung (ob eine
+// Lektion einen Pool hat) und eigene Durchgänge; Fragen, Lösungen und
+// Antworten nur über die Funktionen unten.
+export type Fragetyp = "wissen_begriffe" | "rechnen" | "verstaendnis_ablauf" | "anwendung";
+
+type PruefungRow = Flatten<
+  Timestamps & {
+    id: string;
+    lesson_id: string;
+    ziehgroesse: number;
+  }
+>;
+
+type PruefungDurchgangRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    learner_id: string;
+    pruefung_id: string;
+    nummer: number;
+    anzahl_fragen: number;
+    abgeschlossen_am: string | null;
+    richtig: number | null;
+    gewertet: boolean | null;
+    bestanden: boolean | null;
+  }
+>;
+
+type WarmupErledigtRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    learner_id: string;
+    warmup_id: string;
+    erledigt_am: string;
+  }
+>;
+
 type PersonRow = Flatten<
   Timestamps & {
     id: string;
@@ -303,7 +377,34 @@ type ChatNachrichtRow = {
   autor_anzeigename: string | null;
   text: string | null;
   geloescht_am: string | null;
+  // SR-106 (0078): Antwort auf eine Nachricht (nur Treffpunkt), angeheftet seit.
+  antwort_auf_id: string | null;
+  angeheftet_am: string | null;
 };
+
+// Lesestand je Person, Kohorte und Kanal (0050, SR-83): lesen nur die eigene
+// Zeile (chat_gelesen_eigene), schreiben nur über fn_chat_gelesen_setzen.
+type ChatGelesenRow = Flatten<
+  Timestamps & {
+    id: string;
+    person_id: string;
+    cohort_id: string;
+    kanal: ChatKanal;
+    gelesen_bis: string;
+  }
+>;
+
+// Reaktionen (0078, SR-106): Lernende lesen nur die eigenen Zeilen, Summen über
+// fn_chat_reaktionen; schreiben nur über fn_chat_reagieren.
+export type ChatReaktionArt = "daumen" | "danke" | "ich_auch";
+type ChatReaktionRow = Flatten<
+  Timestamps & {
+    id: string;
+    nachricht_id: string;
+    person_id: string;
+    art: ChatReaktionArt;
+  }
+>;
 
 // Meldungen (0050): lesen nur Moderierende der Kohorte, schreiben nur über Funktionen.
 type ChatMeldungRow = Flatten<
@@ -345,6 +446,8 @@ type LessonResourceRow = Flatten<
     file_asset_id: string | null;
     external_url: string | null;
     titel: string;
+    /** Lektionslayout (0086): theoretischer Teilschritt (Videos) für Empfehlungen */
+    teilschritt_id: string | null;
   }
 >;
 
@@ -580,6 +683,25 @@ type ScheduleEntryRow = Flatten<
   }
 >;
 
+/** Art eines Sondertermins im Stundenplan (0087) */
+export type SonderterminArt = "pruefung" | "feiertag" | "puffertag" | "veranstaltung";
+
+type SonderterminRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    cohort_id: string;
+    kennung: string;
+    datum: string;
+    art: SonderterminArt;
+    titel: string;
+    thema: string | null;
+    start: string | null;
+    ende: string | null;
+    ort: string | null;
+  }
+>;
+
 type UnitProgressRow = Flatten<
   Timestamps & {
     id: string;
@@ -709,6 +831,12 @@ export type Database = {
         Partial<FachspracheEinheitRow>
       >;
       fachsprache_erledigt: Table<FachspracheErledigtRow, never, never>;
+      vokabel: Table<VokabelRow, never, never>;
+      warmup: Table<WarmupRow, never, never>;
+      warmup_vokabel: Table<WarmupVokabelRow, never, never>;
+      warmup_erledigt: Table<WarmupErledigtRow, never, never>;
+      pruefung: Table<PruefungRow, never, never>;
+      pruefung_durchgang: Table<PruefungDurchgangRow, never, never>;
       person: Table<
         PersonRow,
         Flatten<
@@ -849,9 +977,11 @@ export type Database = {
       chat_meldung: Table<ChatMeldungRow, Record<string, never>, Record<string, never>>;
       chat_nachricht: Table<
         ChatNachrichtRow,
-        { id?: string; cohort_id: string; kanal: ChatKanal; text: string },
+        { id?: string; cohort_id: string; kanal: ChatKanal; text: string; antwort_auf_id?: string | null },
         Record<string, never>
       >;
+      chat_reaktion: Table<ChatReaktionRow, Record<string, never>, Record<string, never>>;
+      chat_gelesen: Table<ChatGelesenRow, Record<string, never>, Record<string, never>>;
       lesson_resource: Table<
         LessonResourceRow,
         Flatten<
@@ -863,9 +993,33 @@ export type Database = {
             file_asset_id?: string | null;
             external_url?: string | null;
             titel: string;
+            teilschritt_id?: string | null;
           }
         >,
         Partial<LessonResourceRow>
+      >;
+      // Evaluation Modul IV (0090–0092): Sprachtrainer geöffnet, Empfehlung geklickt, Vokabel geöffnet; Schreiben nur über fn_lern_ereignis_melden bzw. fn_lern_ereignis_vokabel.
+      lern_ereignis: Table<
+        {
+          id: string;
+          created_at: string;
+          updated_at: string;
+          organisation_id: string;
+          learner_id: string;
+          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt" | "vokabel_geoeffnet";
+          lesson_id: string | null;
+          modul_id: string | null;
+          vokabel_id: string | null;
+          ziel: string;
+        },
+        Record<string, never>,
+        Record<string, never>
+      >;
+      // Lektionslayout (0085): „geöffnet“ je Person und Eintrag; Schreiben nur über fn_material_geoeffnet.
+      material_geoeffnet: Table<
+        { id: string; created_at: string; updated_at: string; organisation_id: string; learner_id: string; resource_id: string },
+        Record<string, never>,
+        Record<string, never>
       >;
       competency: Table<
         CompetencyRow,
@@ -1052,6 +1206,7 @@ export type Database = {
         >,
         Partial<ScheduleEntryRow>
       >;
+      sondertermin: Table<SonderterminRow, Record<string, never>, Record<string, never>>;
       unit_progress: Table<
         UnitProgressRow,
         Flatten<
@@ -1197,6 +1352,13 @@ export type Database = {
       fn_chat_meldung_erledigt: { Args: { p_meldung_id: string }; Returns: undefined };
       fn_chat_gelesen_setzen: { Args: { p_cohort_id: string; p_kanal: ChatKanal }; Returns: undefined };
       fn_chat_ungelesen: { Args: { p_cohort_id: string }; Returns: { kanal: ChatKanal; anzahl: number }[] };
+      // SR-106 (0078): Reaktion umschalten (true = danach gesetzt), Summen ohne Personen, Anheften.
+      fn_chat_reagieren: { Args: { p_nachricht_id: string; p_art: ChatReaktionArt }; Returns: boolean };
+      fn_chat_reaktionen: {
+        Args: { p_nachricht_ids: string[] };
+        Returns: { nachricht_id: string; art: ChatReaktionArt; anzahl: number; eigene: boolean }[];
+      };
+      fn_chat_anheften: { Args: { p_nachricht_id: string; p_anheften: boolean }; Returns: undefined };
       // Darf die eingeloggte Person die Fotos im Ordner sehen? (0030, SR-77)
       fn_darf_foto_sehen: { Args: { p_ordner: string }; Returns: boolean };
       // Praxisflow (0058, SR-64): nur eigener Praxistag im geführten Ablauf.
@@ -1220,6 +1382,97 @@ export type Database = {
       // 0061 (SR-89, SR-03): Einschätzung speichern, Abschluss mit automatischer Verifizierung.
       fn_praxis_ereignis_melden: { Args: { p_job: string; p_ereignisse: unknown }; Returns: number };
       fn_fachsprache_erledigt_setzen: { Args: { p_einheit: string }; Returns: boolean };
+      fn_warmup_erledigt_setzen: { Args: { p_warmup: string }; Returns: boolean };
+      // Prüfungsfragen (0077, SR-105): offenen Durchgang fortsetzen oder neuen ziehen.
+      // Übungen (0083, SR-114/115): Inhalte ohne Lösung mit eigenem Stand; Form in src/lib/uebung.ts (UebungZeile).
+      fn_uebungen_lektion: { Args: { p_lesson: string }; Returns: Json };
+      // Auswertung in der Datenbank; gespeichert nur mit Einschreibung.
+      fn_uebung_antworten: {
+        Args: { p_station: string; p_antwort: Json };
+        Returns: { richtig: boolean; erklaerung: string | null; versuch: number | null; gespeichert: boolean };
+      };
+      // Lektionslayout (0085): „geöffnet“ merken; ohne Einschreibung nichts, nicht lesbar 42501.
+      fn_material_geoeffnet: { Args: { p_resource: string }; Returns: undefined };
+      // Evaluation Modul IV (0090): Ereignis ohne Inhalte; ohne Einschreibung nichts.
+      fn_lern_ereignis_melden: { Args: { p_art: string; p_lesson: string | null; p_modul: string | null; p_ziel: string }; Returns: undefined };
+      // SR-24 Ergänzung A (0092): „Vokabel geöffnet“ mit Wort und Ort, ohne Inhalte.
+      fn_lern_ereignis_vokabel: { Args: { p_vokabel: string; p_ort: string }; Returns: undefined };
+      // Lektionslayout (0086): Videos und Übungen zu den Teilschritten falscher Fragen im letzten eigenen Durchgang.
+      fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
+      // Empfehlungen nach Prüfungsfragen (0089): je Teilschritt gefragte und falsche Fragen des letzten eigenen Durchgangs.
+      fn_lektion_teilschritt_auswertung: {
+        Args: { p_lesson: string };
+        Returns: { teilschritt_id: string; kennung: string | null; titel: string; gefragt: number; falsche: number; videos: string[]; uebungen: string[] }[];
+      };
+      // Lösung ab dem zweiten Fehlversuch (sonst P0001).
+      fn_uebung_loesung_zeigen: { Args: { p_station: string }; Returns: { loesung: Json; erklaerung: string | null } };
+      // Wissens-Check (0088): feste Auswahl von fünf Prüfungsfragen ohne Lösung, mit eigenem Stand je Frage.
+      fn_wissens_check_fragen: {
+        Args: { p_lesson: string };
+        Returns: {
+          position: number;
+          frage_id: string;
+          fragetyp: Fragetyp;
+          fragetext: string;
+          optionen: { nr: number; text: string; bild?: string | null; bild_alt?: string | null; bild_quelle?: string | null }[];
+          programme_id: string;
+          bild: string | null;
+          bild_alt: string | null;
+          bild_quelle: string | null;
+          versuche: number;
+          zuletzt_richtig: boolean | null;
+        }[];
+      };
+      fn_wissens_check_antworten: {
+        Args: { p_lesson: string; p_frage: string; p_option: number };
+        Returns: {
+          richtig: boolean;
+          richtige_option: number;
+          erklaerung_richtig: string;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+          gespeichert: boolean;
+        };
+      };
+      fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };
+      // Fragen eines eigenen Durchgangs in Anzeigereihenfolge; Lösung erst nach der Antwort.
+      fn_pruefung_durchgang_fragen: {
+        Args: { p_durchgang: string };
+        Returns: {
+          position: number;
+          frage_id: string;
+          fragetyp: Fragetyp;
+          fragetext: string;
+          // ab 0081 je Option auch bild, bild_alt, bild_quelle (null ohne Bild); text kann dann leer sein
+          optionen: { nr: number; text: string; bild?: string | null; bild_alt?: string | null; bild_quelle?: string | null }[];
+          gewaehlte_option: number | null;
+          richtig: boolean | null;
+          richtige_option: number | null;
+          erklaerung_richtig: string | null;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+          // ab 0080: Bild zur Frage (Dateiname unter pruefungen/<programme_id>/ im Bucket fachsprache-bilder)
+          programme_id: string;
+          bild: string | null;
+          bild_alt: string | null;
+          bild_quelle: string | null;
+        }[];
+      };
+      // Antwort speichern (unveränderlich), Rückmeldung, nach der letzten Frage Wertung und Abschluss.
+      fn_pruefung_antworten: {
+        Args: { p_durchgang: string; p_frage: string; p_option: number };
+        Returns: {
+          richtig: boolean;
+          richtige_option: number;
+          erklaerung_richtig: string;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+          durchgang_abgeschlossen: boolean;
+        };
+      };
       fn_praxis_einschaetzen: {
         Args: { p_job: string; p_rolle: "selbst" | "peer"; p_werte: Record<string, number> };
         Returns: PraxisFortschritt;

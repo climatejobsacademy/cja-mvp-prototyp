@@ -18,12 +18,36 @@ export type Vokabel = {
   beispiel: string;
   bildUrl: string | null;
   bildAlt: string | null;
+  /** Bildquelle (SR-24, ergänzt 03.12.2026); fehlt bei Wörtern ohne Quelle */
+  bildQuelle?: string | null;
   formen: string[];
 };
 
 export type Abschnitt = { text: string } | { text: string; vokabelId: string };
 
-export type Suche = { muster: RegExp | null; jeBegriff: Map<string, string> };
+export type Suche = {
+  muster: RegExp | null;
+  jeBegriff: Map<string, string>;
+  /** SR-24 Ergänzung D: einzelne Wörter (klein) für Treffer über die Endung */
+  einzeln?: Map<string, string>;
+  /** SR-24 Ergänzung D: Begriffe ab 5 Buchstaben (klein, längste zuerst) für zusammengesetzte Wörter */
+  teile?: [string, string][];
+  /** SR-24 Ergänzung D: Vokabeln, die Nomen sind (großgeschrieben); sie treffen nur großgeschriebene Wörter */
+  nomen?: Set<string>;
+};
+
+/** Übliche Endungen (SR-24 Ergänzung D), längste zuerst. */
+const ENDUNGEN = ["ern", "en", "er", "es", "e", "n", "s"];
+/** Mindestlänge eines Fachworts, das in einem zusammengesetzten Wort erkannt wird. */
+const TEIL_MIN = 5;
+/** Mindestens so viele Buchstaben muss der Rest eines zusammengesetzten Worts haben. */
+const REST_MIN = 3;
+/**
+ * Bekannte Fehltreffer in zusammengesetzten Wörtern (klein); diese Wörter
+ * werden nie über Endung oder Zusammensetzung markiert. Pflege bis zur
+ * Import-Spalte hier (Entscheidung 14.12.2026).
+ */
+export const AUSSCHLUSS = new Set<string>([]);
 
 const ARTIKEL = /^(der|die|das)\s+/i;
 const FORMEL = /\$\$|\\\(|\\\[/;
@@ -52,7 +76,10 @@ export function sucheAus(vokabeln: Vokabel[]): Suche {
   const sortiert = [...jeBegriff.keys()].sort((a, b) => b.length - a.length);
   if (sortiert.length === 0) return { muster: null, jeBegriff };
   const muster = new RegExp(`(?<![\\p{L}\\p{N}])(${sortiert.map(regexText).join("|")})(?![\\p{L}\\p{N}])`, "giu");
-  return { muster, jeBegriff };
+  const einzeln = new Map([...jeBegriff].filter(([b]) => /^[\p{L}\p{N}]+$/u.test(b)));
+  const teile = [...einzeln].filter(([b]) => [...b].length >= TEIL_MIN).sort((a, b) => b[0].length - a[0].length);
+  const nomen = new Set(vokabeln.filter((v) => /^\p{Lu}/u.test(v.wort.trim().replace(ARTIKEL, ""))).map((v) => v.id));
+  return { muster, jeBegriff, einzeln, teile, nomen };
 }
 
 /**
@@ -60,18 +87,76 @@ export function sucheAus(vokabeln: Vokabel[]): Suche {
  * markiert sind, werden eigene Abschnitte mit `vokabelId`; `gesehen` wird
  * dabei ergänzt. Texte mit Formeln bleiben unverändert.
  */
+/**
+ * SR-24 Ergänzung D: Fachwort zu einem einzelnen Wort über die Endung
+ * („Läufers“ → „Läufer“) oder als Teil eines zusammengesetzten Worts
+ * („Strangspannung“ → „Spannung“, „Spannungsquelle“ → „Spannung“). Das
+ * Grundwort am Ende geht vor dem Bestimmungswort am Anfang, längere Begriffe
+ * vor kürzeren. Wörter auf der Ausschlussliste: null.
+ */
+export function formTreffer(wort: string, suche: Suche): string | null {
+  return formTrefferMitRang(wort, suche)?.id ?? null;
+}
+
+/** Rang 1 = über die Endung, 2 = im zusammengesetzten Wort (genaue Treffer haben Rang 0). */
+function formTrefferMitRang(wort: string, suche: Suche): { id: string; rang: 1 | 2 } | null {
+  const t = formTrefferRoh(wort, suche);
+  // Nomen nur bei großgeschriebenem Wort: „schützen“ (Verb) ist nicht „das Schütz“.
+  return t && suche.nomen?.has(t.id) && !/^\p{Lu}/u.test(wort) ? null : t;
+}
+
+function formTrefferRoh(wort: string, suche: Suche): { id: string; rang: 1 | 2 } | null {
+  const w = klein(wort);
+  if (!suche.einzeln || AUSSCHLUSS.has(w)) return null;
+  const ohneEndung = [w, ...ENDUNGEN.filter((e) => w.length > e.length + 1 && w.endsWith(e)).map((e) => w.slice(0, -e.length))];
+  for (const stamm of ohneEndung.slice(1)) {
+    const id = suche.einzeln.get(stamm);
+    if (id) return { id, rang: 1 };
+  }
+  for (const [teil, id] of suche.teile ?? []) {
+    if (ohneEndung.some((stamm) => stamm.length - teil.length >= REST_MIN && stamm.endsWith(teil))) return { id, rang: 2 };
+  }
+  for (const [teil, id] of suche.teile ?? []) {
+    if (!w.startsWith(teil)) continue;
+    const rest = w.slice(teil.length).replace(/^s(?=\p{L})/u, "");
+    if (rest.length >= REST_MIN) return { id, rang: 2 };
+  }
+  return null;
+}
+
+type Treffer = { start: number; ende: number; id: string; rang: number };
+
 export function markieren(text: string, suche: Suche, gesehen: Set<string>): Abschnitt[] {
   if (!suche.muster || text === "" || FORMEL.test(text)) return [{ text }];
+  // 1. genaue Treffer (Wort und Formen); 2. übrige einzelne Wörter über Endung oder Zusammensetzung.
+  const treffer: Treffer[] = [];
+  for (const t of text.matchAll(suche.muster)) {
+    const id = suche.jeBegriff.get(klein(t[0]).replace(/\s+/g, " "));
+    if (id) treffer.push({ start: t.index ?? 0, ende: (t.index ?? 0) + t[0].length, id, rang: 0 });
+  }
+  if (suche.einzeln) {
+    for (const t of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+      const start = t.index ?? 0;
+      const ende = start + t[0].length;
+      if (treffer.some((x) => start < x.ende && ende > x.start)) continue;
+      const f = formTrefferMitRang(t[0], suche);
+      if (f) treffer.push({ start, ende, ...f });
+    }
+  }
+  // Je Wort zählt im Text der beste Treffer (genau vor Endung vor Zusammensetzung, sonst der erste).
+  const beste = new Map<string, Treffer>();
+  for (const t of treffer) {
+    const b = beste.get(t.id);
+    if (!b || t.rang < b.rang || (t.rang === b.rang && t.start < b.start)) beste.set(t.id, t);
+  }
   const abschnitte: Abschnitt[] = [];
   let rest = 0;
-  for (const treffer of text.matchAll(suche.muster)) {
-    const id = suche.jeBegriff.get(klein(treffer[0]).replace(/\s+/g, " "));
-    if (!id || gesehen.has(id)) continue;
-    gesehen.add(id);
-    const start = treffer.index ?? 0;
-    if (start > rest) abschnitte.push({ text: text.slice(rest, start) });
-    abschnitte.push({ text: treffer[0], vokabelId: id });
-    rest = start + treffer[0].length;
+  for (const t of [...beste.values()].sort((a, b) => a.start - b.start)) {
+    if (gesehen.has(t.id)) continue;
+    gesehen.add(t.id);
+    if (t.start > rest) abschnitte.push({ text: text.slice(rest, t.start) });
+    abschnitte.push({ text: text.slice(t.start, t.ende), vokabelId: t.id });
+    rest = t.ende;
   }
   if (abschnitte.length === 0) return [{ text }];
   if (rest < text.length) abschnitte.push({ text: text.slice(rest) });

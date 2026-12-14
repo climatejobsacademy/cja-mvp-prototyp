@@ -179,3 +179,36 @@ export function istWochenende(datum: string): boolean {
   const tag = new Date(`${datum}T12:00:00Z`).getUTCDay();
   return tag === 0 || tag === 6;
 }
+
+/** Ein noch kommender fester Termin von heute (Karte „Heute noch“, 10.12.2026). */
+export type HeuteNochEintrag = {
+  id: string;
+  art: "live" | "praxis";
+  titel: string;
+  /** "HH:MM:SS" */
+  start: string;
+  ende: string;
+  trainerId: string | null;
+};
+
+/**
+ * Karte „Heute noch“ auf Home (Produkt-Lead 10.12.2026): die festen Termine
+ * von heute, die noch nicht begonnen haben, ohne den Termin der Jetzt-Karte
+ * (`fokusId`), nach Uhrzeit. Praxistage ohne Uhrzeit sind keine festen
+ * Termine; Selbstlernen erscheint unter „Ohne feste Zeit“.
+ */
+export function heuteNoch(jetzt: string, tag: TagesAktivitaeten, fokusId: string | null): HeuteNochEintrag[] {
+  const beginnt = (hhmmss: string) => `${tag.datum}T${hhmmss}` > jetzt;
+  const live = tag.live
+    .filter((l) => l.id !== fokusId && beginnt(l.start))
+    .map((l) => ({ id: l.id, art: "live" as const, titel: l.titel, start: l.start, ende: l.ende, trainerId: l.trainerId }));
+  const praxis = tag.praxis
+    .filter((p): p is PraxisAktivitaet & { start: string; ende: string } => !!p.start && !!p.ende && p.id !== fokusId && beginnt(p.start))
+    .map((p) => ({ id: p.id, art: "praxis" as const, titel: p.titel, start: p.start, ende: p.ende, trainerId: p.trainerId }));
+  return [...live, ...praxis].sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** "13:00:00", "14:30:00" -> "13:00 – 14:30" */
+export function zeitspanne(start: string, ende: string): string {
+  return `${start.slice(0, 5)} – ${ende.slice(0, 5)}`;
+}

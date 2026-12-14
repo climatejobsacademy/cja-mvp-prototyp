@@ -1,21 +1,22 @@
 import { heuteInBerlin, jetztInBerlin, montagDerWoche, plusTage, tageZwischen } from "@/lib/date";
-import { FachspracheKaestchen } from "@/components/fachsprache/einstieg-kaestchen";
 import { freiText, wochenrueckblick, zaehlText } from "@/lib/home-frei";
-import { begruessungText, getDayState, istAbend, istWochenende } from "@/lib/home-tag";
+import { begruessungText, getDayState, heuteNoch, istAbend, istWochenende, type Tageszustand } from "@/lib/home-tag";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
-import { getEinstiegeJeTag } from "@/lib/queries/fachsprache";
 import { getHeutigeKompetenzen, getNachholLektion } from "@/lib/queries/home";
 import { getAktuellesModul, getModulKompetenzen } from "@/lib/queries/modul";
-import { getNaechsterTermin, getTagesAgenda } from "@/lib/queries/schedule";
+import { getEinstiegeHeute, getTagesAgendaHeute } from "@/lib/queries/heute";
+import { getNaechsterTermin } from "@/lib/queries/schedule";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { getKohortenStart, getStundenplan } from "@/lib/queries/stundenplan";
 import { getMeineTrainer } from "@/lib/queries/trainer";
+import { mitReiterHeute } from "@/lib/sprachtrainer";
 import { parseNowParameter } from "@/lib/stundenplan";
 import { cn } from "@/lib/utils";
 
 import { Begruessung, TestzeitHinweis } from "./begruessung";
 import { DeinTag, type StaerktFn } from "./dein-tag";
-import { AlleKompetenzen, FreiKarte, FreiZeilen } from "./freier-tag";
+import { AlleKompetenzen, FreiKarte, FreiZeilen, SonderKarte } from "./freier-tag";
+import { SONDER, SonderLeiste } from "../schedule/plan-bausteine";
 import { aktivitaeten } from "./home-hilfen";
 import { ModulFortschritt, type RingKompetenz } from "./kompetenz-bereich";
 import { FokusFlex, type GestaerkteKompetenz } from "./tages-karten";
@@ -38,9 +39,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
   const jetzt = simuliert ?? jetztInBerlin();
   const heute = simuliert ? simuliert.slice(0, 10) : heuteInBerlin();
+  const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
 
   const [tag, naechster, modul, alleKompetenzen, nachholen, trainer] = await Promise.all([
-    getTagesAgenda(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
+    getTagesAgendaHeute(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
     getNaechsterTermin(learner.organisationId, learner.cohortId, learner.enrolmentId, heute),
     getAktuellesModul(learner.programmeId, learner.cohortId, heute),
     getKompetenzFortschritt(learner.personId, learner.programmeId),
@@ -56,7 +58,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       heuteAktiv.praxis.map((p) => p.fieldJobId)
     ),
     // Fachsprache (SR-84): Einheiten zu den Live-Lektionen des Tages, nur Veröffentlichtes bei Schalter an.
-    getEinstiegeJeTag([tag], "home"),
+    getEinstiegeHeute(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
   ]);
   // Alle Kompetenzen, die eine heutige Aktivität stärkt (Glow, Brief 2.4).
   const heuteIds = new Set([...heutige.proLektion.values(), ...heutige.proFieldJob.values()].flat());
@@ -112,18 +114,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (zustand.zustand === "F") {
     const montag = montagDerWoche(heute);
     const [plan, kohortenStart, aeltesteOffene] = await Promise.all([
-      montag < heute
-        ? getStundenplan(
-            {
-              organisationId: learner.organisationId,
-              cohortId: learner.cohortId,
-              enrolmentId: learner.enrolmentId,
-              learnerId: learner.personId,
-            },
-            montag,
-            plusTage(heute, -1)
-          )
-        : Promise.resolve([]),
+      // Ganze Woche (Mo–So): der Rückblick nimmt nur die Tage vor heute, die
+      // Einladung „Wörter dieser Woche“ (SR-109) braucht alle.
+      getStundenplan(
+        {
+          organisationId: learner.organisationId,
+          cohortId: learner.cohortId,
+          enrolmentId: learner.enrolmentId,
+          learnerId: learner.personId,
+        },
+        montag,
+        plusTage(montag, 6)
+      ),
       getKohortenStart(learner.cohortId),
       getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute, true),
     ]);
@@ -133,13 +135,24 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     const offenAusDerWoche =
       wochenende && zustand.nachholen && tageZwischen(zustand.nachholen.datum, heute) <= 7 ? zustand.nachholen : null;
     const text = freiText(rueckblick, vorname, heute, naechster?.datum ?? null, !!kohortenStart && kohortenStart < heute);
+    // Sondertermine (0087): Prüfung oder Veranstaltung statt „Heute frei“; an
+    // Feier- und Puffertagen bleibt die Karte, mit dem Anlass als Etikett.
+    const hervor = tag.sonder.find((e) => !SONDER[e.art].ruhig) ?? null;
+    const ruhig = tag.sonder.find((e) => SONDER[e.art].ruhig) ?? null;
+    const anlass = ruhig
+      ? ruhig.titel.trim().toLowerCase() === SONDER[ruhig.art].text.toLowerCase()
+        ? SONDER[ruhig.art].text
+        : ruhig.titel
+      : null;
     return (
       <div data-breit className="flex flex-col gap-9">
         {simuliert && <TestzeitHinweis heute={heute} jetzt={jetzt} />}
         {begruessung}
         <div className={cn("grid items-start gap-12", modul && ringe.length > 0 && "min-[960px]:grid-cols-[2fr_1fr]")}>
           <section aria-label="Dein Tag" className="flex min-w-0 flex-col gap-4">
-            {offenAusDerWoche ? (
+            {hervor ? (
+              <SonderKarte eintrag={hervor} vorname={vorname} />
+            ) : offenAusDerWoche ? (
               <FokusFlex
                 lektion={{ ...offenAusDerWoche, thema: null, festigt: false }}
                 etikett="Noch offen aus der Woche"
@@ -150,10 +163,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 text={text}
                 zaehlung={zaehlText(rueckblick)}
                 tage={rueckblick?.tage ?? []}
-                etikett={wochenende ? "Wochenende" : "Heute frei"}
+                etikett={anlass ?? (wochenende ? "Wochenende" : "Heute frei")}
               />
             )}
-            <FreiZeilen naechster={naechster} offen={aeltesteOffene} heute={heute} />
+            {/* Lernhilfen 10.12.2026: Wörter der Woche über den Sprachtrainer-Knopf, nichts von morgen auf Home. */}
+            <FreiZeilen naechster={null} offen={aeltesteOffene} heute={heute} />
           </section>
           {modul && ringe.length > 0 && <AlleKompetenzen modul={modul} kompetenzen={ringe} />}
         </div>
@@ -165,8 +179,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <div data-breit className="flex flex-col gap-10">
       {simuliert && <TestzeitHinweis heute={heute} jetzt={jetzt} />}
       {begruessung}
-      {/* Warm-up (SR-84, ergänzt 27.11.2026): Fachsprache vor dem Live-Termin. */}
-      <FachspracheKaestchen einheiten={fachsprache.get(tag.datum) ?? []} />
+      {/* Sondertermine (0087) an Tagen mit weiteren Terminen: Hinweis über „Dein Tag“ */}
+      {tag.sonder.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {tag.sonder.map((e) => (
+            <SonderLeiste key={e.id} eintrag={e} gross vorbei={false} />
+          ))}
+        </div>
+      )}
       <DeinTag
         zustand={zustand}
         heute={heute}
@@ -178,8 +198,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         trainer={trainer}
         stil={stil}
         abends={abends}
+        heuteNoch={heuteNoch(jetzt, heuteAktiv, fokusId(zustand))}
+        // SR-109: „Wörter von heute“ unter „Ohne feste Zeit“; „Üben“ öffnet den Reiter „Heute“.
+        woerter={mitReiterHeute(fachsprache, tag.datum, modul?.id ?? null, nowZusatz).get(tag.datum) ?? []}
       />
       {modul && <ModulFortschritt modul={modul} kompetenzen={ringe} />}
     </div>
   );
+}
+
+/** Termin der Jetzt-Karte (Live in A/B, Praxis in E), damit „Heute noch“ ihn nicht wiederholt. */
+function fokusId(z: Tageszustand): string | null {
+  if (z.zustand === "A" || z.zustand === "B") return z.live.id;
+  if (z.zustand === "E") return z.praxis.id;
+  return null;
 }

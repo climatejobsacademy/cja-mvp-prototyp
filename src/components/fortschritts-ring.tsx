@@ -2,6 +2,14 @@ import { cn } from "@/lib/utils";
 
 // Fortschrittsring: erreichte Teilschritte / alle Teilschritte einer
 // Kompetenz (competency_fulfilment, SR-63) -- nie "Lektion angesehen".
+//
+// Regel Fortschrittsanzeigen (Produkt-Lead 09.12.2026):
+// - Kreis = Kompetenz: was du kannst (erreichte Teilschritte einer Kompetenz).
+// - Balken = Inhalt und Ablauf: wie weit du in etwas bist (Lektionen, Wochen,
+//   Fragen, Karten, Schritte). Auch die Summe über mehrere Kompetenzen
+//   (Kopf der Kompetenzen-Seite) ist ein Balken, damit sie nicht mit den
+//   Kreisen der Liste darunter konkurriert.
+// Stationen (Praxisflow-Phasen) zeigen den Ablauf selbst, ohne Kreis.
 // Farben (visuelles Update 2026-10-11): Fortschritt neutral in --progress auf
 // --progress-track; auf Anker-Flächen weiß.
 
@@ -21,17 +29,20 @@ const RING: Record<RingGroesse, { klasse: string; strich: number; text: string }
  * Kompetenzseite v1: 112 px (Kompetenz-Detail), 84/64 px
  * ("Heute stärkst du"), 80 px (Zustand D, dunkle Karte), 56 px
  * (Kompetenzliste), 48 px (Modul-Übersicht), 44 px (Home, freier Tag).
- * `glow` = heute gestärkt.
+ * `glow` = heute gestärkt. `dazu` (Lektionsseite): Prozentpunkte, die mit
+ * der Lektion dazukommen, hell-lila hinter dem erreichten Teil.
  */
 export function Ring({
   prozent,
   glow,
   dunkel,
+  dazu = 0,
   groesse = 80,
 }: {
   prozent: number;
   glow?: boolean;
   dunkel?: boolean;
+  dazu?: number;
   groesse?: RingGroesse;
 }) {
   const { klasse, strich, text } = RING[groesse];
@@ -55,6 +66,19 @@ export function Ring({
           strokeWidth={strich}
           className={dunkel ? "stroke-white/25" : "stroke-progress-track"}
         />
+        {dazu > 0 && (
+          <circle
+            cx={mitte}
+            cy={mitte}
+            r={r}
+            fill="none"
+            strokeWidth={strich}
+            strokeLinecap="round"
+            strokeDasharray={umfang}
+            strokeDashoffset={umfang * (1 - Math.min(100, prozent + dazu) / 100)}
+            className="stroke-brand/35"
+          />
+        )}
         {prozent > 0 && (
           <circle
             cx={mitte}

@@ -21,6 +21,19 @@ export default function DatenschutzPage() {
   // 2026-11-30 (Produkt-Lead): Abschnitt „Fragen und Antworten zu Lektionen“
   // entfernt; der Fragen-Thread ist auf Production aus (FRAGEN_THREAD, SR-74),
   // gespeicherte Beiträge auf Production gelöscht.
+  // 2026-12-02 (SR-84, ergänzt 02.12.2026): Fachsprache-Übungen auch als
+  // Wortkarten (Warm-up, 0076); „erledigt“ wie bisher, einzelne Karten nicht.
+  // 2026-12-03 (SR-100, SR-105, Entwurf Produkt-Lead mit Claude, nicht
+  // rechtlich geprüft): Abschnitt „Prüfungsfragen“, automatische Wertung im
+  // Abschnitt zur automatisierten Entscheidung, Speicherdauer der Antworten.
+  // 2026-12-03 (SR-106, Entwurf Produkt-Lead mit Claude, nicht rechtlich
+  // geprüft): Kohorten-Chat um Reaktionen, Antworten und Anheften ergänzt.
+  // 2026-12-08 (Lektionslayout, 0085, Entwurf Produkt-Lead mit Claude, nicht
+  // rechtlich geprüft): geöffnete Lernmaterialien und Videos je Lektion.
+  // 2026-12-10 (Evaluation Modul IV, 0090, Entwurf Produkt-Lead mit Claude,
+  // nicht rechtlich geprüft): Sprachtrainer geöffnet, Empfehlung geklickt.
+  // 2026-12-14 (Vokabelklick B2, 0092, Entwurf Produkt-Lead mit Claude, nicht
+  // rechtlich geprüft): Fachwort geöffnet (welches Wort und wo).
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -80,7 +93,12 @@ export default function DatenschutzPage() {
         SCORM-Lernpakete, bestätigte Teilnahmen und Anwesenheit bei
         Live-Sessions, Praxiseinsätze (Datum, Standort, Status, Ergebnis und
         Ihre Freitextangaben), die zugehörige Dokumentation, Prüfentscheidungen
-        mit Kommentar sowie daraus abgeleitete Kompetenznachweise. Bestätigt
+        mit Kommentar sowie daraus abgeleitete Kompetenznachweise. Außerdem
+        speichern wir, welche Lernmaterialien einer Lektion Sie geöffnet oder
+        heruntergeladen und welche Videos Sie geladen haben (erstes Mal, mit
+        Datum), damit die Lektion
+        Ihnen zeigt, was noch offen ist; das sehen nur Sie und berechtigtes
+        Personal der Akademie, nicht Ihre Trainerinnen und Trainer. Bestätigt
         Ihre Trainerin oder Ihr Trainer Ihre Anwesenheit bei einer
         Live-Lektion, gilt diese Lektion für Ihren Kompetenzfortschritt als
         erledigt; wird die Anwesenheit später berichtigt, passt sich der
@@ -92,6 +110,67 @@ export default function DatenschutzPage() {
         sie nicht. Sie tragen dort die Anwesenheit ein und
         können Praxisberichte prüfen, also bestätigen oder mit Kommentar
         zurückgeben. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
+
+      <h2>Prüfungsfragen</h2>
+      <p>
+        Manche Selbstlern-Lektionen schließen Sie mit Prüfungsfragen ab. Wir
+        speichern jede Ihrer Antworten mit Frage, Durchgang, gewählter Antwort,
+        Ergebnis (richtig oder falsch) und Zeitpunkt, außerdem je Durchgang die
+        Zahl der richtigen Antworten und ob er bestanden ist und gewertet wird.
+        Eine abgegebene Antwort lässt sich nicht mehr ändern. So können Sie
+        einen Durchgang später oder auf einem anderen Gerät fortsetzen, und mit
+        dem ersten bestandenen gewerteten Durchgang gilt die Lektion als
+        abgeschlossen.
+      </p>
+      <p>
+        Ihre Antworten und Ergebnisse sehen Sie selbst und berechtigtes
+        Personal der Akademie für Klimajobs. Trainerinnen und Trainer, die in
+        Ihrer Kohorte mindestens einen Termin leiten, können Ihre Ergebnisse je
+        Person technisch abrufen, damit sie Sie gezielt unterstützen können;
+        die Plattform zeigt sie ihnen derzeit nicht an. Andere Lernende sehen
+        Ihre Antworten und Ergebnisse nicht. Um die Fragen zu verbessern, werten wir die Antworten
+        außerdem zusammengefasst für alle Lernenden aus (zum Beispiel: wie
+        viele eine Frage beim ersten Versuch richtig beantworten), nicht für
+        einzelne Personen. Die Antworten selbst sind kein Kompetenznachweis;
+        für Ihren Fortschritt zählt nur der Abschluss der Lektion.
+      </p>
+      <p>
+        Haben Sie einen Durchgang nicht bestanden, empfiehlt Ihnen die Lektion
+        Videos und Übungen zu den Themen der Fragen, die Sie falsch beantwortet
+        haben. Die Empfehlung wird bei jedem Aufruf aus Ihren gespeicherten
+        Antworten neu berechnet und nicht gesondert gespeichert. Nur Sie sehen
+        sie, und sie hat keine Folgen für Ihren Fortschritt.
+      </p>
+      <p>
+        Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
+        Auswertung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der
+        Verbesserung der Qualifizierung).
+      </p>
+
+      <h2>Übungen in Lektionen</h2>
+      <p>
+        Manche Selbstlern-Lektionen enthalten Übungen, zum Beispiel ein Bild
+        beschriften, einen Fehler im Bild finden, Schritte ordnen oder Lücken
+        füllen. Wir speichern jeden Ihrer Versuche mit Ihrer Antwort, dem
+        Ergebnis (richtig oder falsch) und dem Zeitpunkt. Beim Fehlerfinden ist
+        die Antwort die Stelle, die Sie im Bild angetippt haben. Außerdem
+        speichern wir, wann Sie sich die Lösung haben zeigen lassen, und bei
+        späteren Versuchen, ob Sie die Lösung vorher gesehen hatten. Einen
+        Versuch können Sie nicht mehr ändern, aber Sie können jede Übung
+        beliebig oft wiederholen. So zeigt Ihnen die Lektion, was Sie schon
+        gelöst haben. Die Übungen sind kein Kompetenznachweis.
+      </p>
+      <p>
+        Ihre Versuche sehen Sie selbst und berechtigtes Personal der Akademie
+        für Klimajobs. Trainerinnen und Trainer, die in Ihrer Kohorte
+        mindestens einen Termin leiten, können Ihre Versuche je Person
+        technisch abrufen, damit sie Sie gezielt unterstützen können. Die
+        Plattform zeigt sie ihnen derzeit nicht an. Andere Lernende sehen Ihre
+        Versuche nicht. Um die Übungen zu verbessern, werten wir die Versuche
+        zusammengefasst für alle Lernenden aus, nicht für einzelne Personen.
+        Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
+        Auswertung Art. 6 Abs. 1 lit. f DSGVO.
       </p>
 
       <h2>Praxisaufträge</h2>
@@ -176,6 +255,23 @@ export default function DatenschutzPage() {
         melden, erfährt nicht, wer gemeldet hat. Rechtsgrundlage: Art. 6 Abs. 1
         lit. b DSGVO.
       </p>
+      <p>
+        Auf Nachrichten können Sie mit einer von drei festen Reaktionen
+        („👍“, „Danke“, „Ich auch“) reagieren, im Kanal „Treffpunkt“ können
+        Sie außerdem auf eine Nachricht antworten. Gespeichert wird dabei, wer
+        auf welche Nachricht wie reagiert hat, und bei einer Antwort, auf
+        welche Nachricht sie sich bezieht; über der Antwort erscheinen Name und
+        Anfang der ursprünglichen Nachricht. Angezeigt wird nur die Anzahl je
+        Reaktion und, ob Sie selbst reagiert haben; wer reagiert hat, sieht in
+        der Plattform niemand. Eine Reaktion wird gelöscht, wenn Sie sie
+        zurücknehmen, wenn die Nachricht gelöscht wird oder wenn Ihr
+        Nutzerkonto gelöscht wird. Ausgewertet werden Reaktionen nur
+        zusammengefasst, nicht je Person. Die Trainerinnen und Trainer Ihrer
+        Kohorte, die Moderierenden und das Personal der Akademie für Klimajobs
+        können je Kanal eine Nachricht oben anheften, auch eine Nachricht von
+        Teilnehmenden; gespeichert wird dabei nur, seit wann sie angeheftet
+        ist. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+      </p>
 
       <h2>Lernmaterialien und externe Links</h2>
       <p>
@@ -202,8 +298,10 @@ export default function DatenschutzPage() {
         (youtube-nocookie.com). Nach dem Klick überträgt Ihr Browser unter
         anderem Ihre IP-Adresse, die aufgerufene Seite und technische Angaben
         zu Browser und Gerät an YouTube; YouTube kann beim Abspielen Daten auf
-        Ihrem Gerät speichern und Daten auch in die USA übermitteln. Ob und
-        welches Video Sie laden, erfassen wir nicht. Rechtsgrundlage ist Ihre
+        Ihrem Gerät speichern und Daten auch in die USA übermitteln. Wir
+        speichern nur, dass Sie ein Video geladen haben (siehe
+        Lernfortschritt), keine Angaben dazu, wie lange oder wie weit Sie es
+        ansehen. Rechtsgrundlage für das Laden ist Ihre
         Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1
         TDDDG); Sie können das Video stattdessen auch über den Link „Auf
         YouTube öffnen“ ansehen. Weitere Informationen finden Sie in der
@@ -213,10 +311,11 @@ export default function DatenschutzPage() {
       <h2>Fachsprache-Übungen</h2>
       <p>
         Wenn diese Funktion freigeschaltet ist, bieten wir zu einzelnen
-        Lektionen Übungen zur Fachsprache an (Wörter, Quiz, Beispielsätze).
-        Ihre Antworten im Quiz werden nicht gespeichert und nicht ausgewertet;
-        sie zählen nicht für Ihren Lernfortschritt. Wenn Sie eine Übung bis
-        zum Ende durchgearbeitet haben, speichern wir dies mit Datum, damit
+        Lektionen Übungen zur Fachsprache an (Wörter, Quiz, Beispielsätze oder
+        Wortkarten zum Umdrehen). Ihre Antworten im Quiz werden nicht
+        gespeichert und nicht ausgewertet; welche Karten Sie ansehen, erfassen
+        wir nicht. Beides zählt nicht für Ihren Lernfortschritt. Wenn Sie eine
+        Übung bis zum Ende durchgearbeitet haben, speichern wir dies mit Datum, damit
         Stundenplan und Startseite sie als erledigt anzeigen. Diese Angabe
         sehen nur Sie selbst und die Administration der Akademie, nicht Ihre
         Trainer:innen; sie wird mit Ihrem Konto gelöscht. Bilder zu den Übungen rufen
@@ -362,18 +461,35 @@ export default function DatenschutzPage() {
         Sicherheit zu gewährleisten. Die Speicherdauer richtet sich nach den
         Vorgaben dieser Anbieter. Eigene Zugriffsprotokolle führen wir nicht;
         im Praxisablauf speichern wir die oben unter „Praxisaufträge“
-        beschriebenen Nutzungsereignisse ohne Inhalte.
+        beschriebenen Nutzungsereignisse ohne Inhalte. Außerdem speichern wir
+        drei Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
+        auszuwerten: wann Sie den Sprachtrainer eines Moduls öffnen (mit dem
+        gewählten Reiter), wann Sie nach einem nicht bestandenen
+        Abschlusstest auf eine Empfehlung klicken (zum Beispiel „Video 2“) und
+        wann Sie die Erklärung zu einem Fachwort öffnen (welches Wort und wo,
+        zum Beispiel in einer Übung). Was Sie schreiben oder antworten,
+        speichern wir dabei nicht.
+        Diese Ereignisse sehen weder Sie noch Ihre Trainerinnen und Trainer,
+        nur berechtigtes Personal der Akademie, und wir werten sie nur
+        zusammengefasst aus, nicht für einzelne Personen.
         Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.
       </p>
 
       <h2>Keine automatisierte Entscheidung, keine KI-Dienste</h2>
       <p>
-        Es findet derzeit keine automatisierte Entscheidungsfindung statt, und
-        wir setzen auf der Plattform keine KI-Dienste ein. Wenn ein
+        Es findet derzeit keine automatisierte Entscheidung statt, die Ihnen
+        gegenüber rechtliche Wirkung entfaltet oder Sie ähnlich erheblich
+        beeinträchtigt (Art. 22 DSGVO), und wir setzen auf der Plattform keine
+        KI-Dienste ein. Wenn ein
         Praxisauftrag auf Ihre Kompetenzen angerechnet wird, legt die Plattform
         den Nachweis zwar selbst an; die Entscheidung trifft aber Ihre
         Trainerin oder Ihr Trainer mit der Einschätzung, die Plattform setzt
-        sie nur um. Ändert sich das,
+        sie nur um. Prüfungsfragen wertet die Plattform nach festen Regeln
+        selbst aus (bestanden ab 70 Prozent richtiger Antworten); daraus folgt
+        nur, ob die Lektion abgeschlossen ist. Sie können jederzeit weiter
+        üben, und nichts wird gesperrt. Empfiehlt Ihnen die Lektion nach einem
+        nicht bestandenen Durchgang Videos oder Übungen, ist das nur ein
+        Hinweis; Sie können frei wählen, was Sie als Nächstes tun. Ändert sich das,
         aktualisieren wir diese Erklärung vorab.
       </p>
 
@@ -408,11 +524,20 @@ export default function DatenschutzPage() {
         Datenbankdienstes enthalten sein.
       </p>
       <p>
-        Die Nutzungsereignisse aus dem Praxisablauf (ohne Inhalte) löschen wir
+        Die Nutzungsereignisse aus dem Praxisablauf und die Ereignisse zu
+        Sprachtrainer, Empfehlungen und Fachwörtern (ohne Inhalte) löschen wir
         nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate nach
         dem Ende Ihrer Qualifizierung. Ihre Eingaben und Dateien in
         Praxisaufträgen gehören zu Ihren Nachweisen und werden wie diese
         aufbewahrt.
+      </p>
+      <p>
+        Ihre einzelnen Antworten auf Prüfungsfragen und die Durchgänge löschen
+        wir nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate
+        nach dem Ende Ihrer Qualifizierung. Der Abschluss der Lektion gehört zu
+        Ihren Nachweisen und wird wie diese aufbewahrt. Ihre Versuche in
+        Übungen löschen wir ebenso nach Abschluss der Auswertung des Pilots,
+        spätestens zwölf Monate nach dem Ende Ihrer Qualifizierung.
       </p>
 
       <h2>Weitergabe an Dritte</h2>
@@ -455,7 +580,7 @@ export default function DatenschutzPage() {
         <a href="https://learn.climatejobsacademy.com/">
           https://learn.climatejobsacademy.com/
         </a>{" "}
-        und wurde zuletzt am 30.11.2026 aktualisiert.
+        und wurde zuletzt am 14.12.2026 aktualisiert.
       </p>
     </main>
   );

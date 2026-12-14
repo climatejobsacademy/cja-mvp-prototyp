@@ -29,14 +29,6 @@ function wannText(datum: string, heute: string): string {
 }
 
 /**
- * Home v13: dezente Zeile "Morgen: Praxistag" bzw. "Dienstag: Theorietag ab
- * 13:00", wenn unter der Fokus-Karte sonst nichts steht.
- */
-export function naechsterTagZeile(t: NaechsterTermin, heute: string): { wann: string; was: string } {
-  return { wann: `Als Nächstes · ${wannText(t.datum, heute)}`, was: terminArt(t) };
-}
-
-/**
  * Kopf für Offenes von früher (Brief 3, Zustand E): "Noch offen von Freitag"
  * innerhalb der letzten Woche, sonst mit Datum "Noch offen vom Mi, 30.09.".
  */

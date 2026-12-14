@@ -34,9 +34,9 @@ test("wochenrueckblick: nur die laufende Woche -- am freien Montag null, ohne Pl
   assert.deepEqual(wochenrueckblick(woche(true, true) as never, "2026-10-07")?.tage.map((t) => t.kurz), ["Mo", "Di"]);
 });
 
-test("zaehlText: abgeschlossene Lektionen und besuchte Live-Termine, ohne Aktivität null", () => {
-  assert.equal(zaehlText(wochenrueckblick(woche(true, true) as never, "2026-10-11")), "Diese Woche: 2 Lektionen abgeschlossen · 4× Live-Unterricht erledigt");
-  assert.equal(zaehlText(wochenrueckblick(woche(false, false) as never, "2026-10-11")), "Diese Woche: 1 Lektion abgeschlossen · 3× Live-Unterricht erledigt");
+test("zaehlText: erledigte Lektionen und besuchte Live-Termine, ohne Aktivität null", () => {
+  assert.equal(zaehlText(wochenrueckblick(woche(true, true) as never, "2026-10-11")), "Diese Woche: 2 Lektionen erledigt · 4× Live-Unterricht erledigt");
+  assert.equal(zaehlText(wochenrueckblick(woche(false, false) as never, "2026-10-11")), "Diese Woche: 1 Lektion erledigt · 3× Live-Unterricht erledigt");
   const nichts = [tag("2026-10-05", [live("a"), selbst(false)])];
   assert.equal(zaehlText(wochenrueckblick(nichts as never, "2026-10-11")), null);
   assert.equal(zaehlText(null), null);

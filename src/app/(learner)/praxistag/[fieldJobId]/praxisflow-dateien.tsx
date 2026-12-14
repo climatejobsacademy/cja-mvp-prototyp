@@ -348,7 +348,7 @@ function UnterlagenFenster({ art, dateien, onGeoeffnet }: { art: Art; dateien: P
                   onClick={() => setGewaehlt(i)}
                   className={cn(
                     "max-w-[16rem] shrink-0 truncate rounded-full px-3 py-1.5 text-[13px] font-semibold",
-                    i === gewaehlt ? "bg-ink text-white" : "bg-subtle text-ink hover:bg-line",
+                    i === gewaehlt ? "bg-brand text-white" : "bg-subtle text-ink hover:bg-line",
                     FOKUS
                   )}
                 >

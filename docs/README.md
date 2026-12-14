@@ -40,7 +40,7 @@ Statusdokumente („Stand vom …“, „offen“, „erledigt“) gehören nich
 | Datei | Zweck |
 |---|---|
 | `praxisflow.md` | Ablauf eines Praxisauftrags: Phasen, Codewort, Einschätzungen, Anrechnung, Labortag. |
-| `fachsprache.md` | Fachsprache-Einheiten, Warm-up, Vokabelklick und Glossar: Sichtbarkeit, Pflege, Fehlersuche. |
+| `fachsprache.md` | Fachsprache-Einheiten, Warm-up, Vokabelklick und Sprachtrainer: Sichtbarkeit, Pflege, Fehlersuche. |
 | `fragen-thread.md` | Fragen-Thread je Lektion: Regeln und wie man ihn je Lektion einschaltet. |
 | `organisations-logo.md` | Logo der Organisation im Seitenkopf. |
 
@@ -65,7 +65,7 @@ Statusdokumente („Stand vom …“, „offen“, „erledigt“) gehören nich
 
 | Datei | Zweck |
 |---|---|
-| `import-plan.md` | Excel-Import für Stundenplan, Kompetenzen, Aufträge und Fachsprache-Einheiten. |
+| `import-plan.md` | Excel-Import für Stundenplan, Kompetenzen, Aufträge, Fachsprache-Einheiten, Vokabelquelle mit Warm-ups, Prüfungsfragen und Übungen. |
 | `lernende-anlegen.md` | Konten, Profile und Einschreibungen anlegen. |
 | `scorm-einspielen.md` | Selbstlern-Pakete einspielen und Lektionen veröffentlichen. |
 | `live-links.md` | Teams-Links in Live-Termine schreiben. |

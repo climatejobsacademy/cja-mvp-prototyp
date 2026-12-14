@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import type { RefObject } from "react";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Check, ChevronDown, X } from "lucide-react";
@@ -10,54 +10,61 @@ import type { LektionsStatus, LektionsTyp, PanelLektion, PanelThema, PanelWoche 
 import type { ModulStatus } from "@/lib/programm";
 import { cn } from "@/lib/utils";
 
-// Programmseite (docs/design_handoff_programm_v8, Brief 2.5 + 3; SR-14, SR-59):
-// Knopf "Inhalte des Moduls" und das Seitenpanel dazu -- fährt von rechts
-// herein (mobil volle Breite), Hintergrund abgedunkelt; schließen per X,
-// Klick daneben oder Esc (base-ui Dialog: Fokus ins Panel, beim Schließen
-// zurück zum Knopf). &inhalte=1 in der Adresse öffnet es -- so öffnet ein
-// Klick auf eine Modulkarte im Pfad direkt die Inhalte dieses Moduls
-// (Wunsch Geschäftsführung 2026-10-11) und man kann es verlinken. Darin je Woche (aufklappbar)
-// eine Zeile je Thema (= Kurs) mit den Lektionen als Knöpfe (Geschäftsführung 2026-10-27).
+import { HierChip } from "./hier-chip";
 
-const STATUS: Record<ModulStatus, { text: string; klasse: string }> = {
-  abgeschlossen: { text: "Abgeschlossen", klasse: "bg-subtle text-progress" },
-  aktuell: { text: "Aktuell", klasse: "bg-lime text-on-lime" },
-  kommend: { text: "Kommt noch", klasse: "bg-subtle text-ink-muted" },
-};
+// Programmseite (docs/design_handoff_programm_v8, Brief 2.5 + 3; SR-14, SR-59, SR-111):
+// Seitenpanel mit den Inhalten eines Moduls -- fährt von rechts herein (mobil
+// volle Breite), Hintergrund abgedunkelt; schließen per X, Klick daneben oder
+// Esc (base-ui Dialog: Fokus ins Panel, beim Schließen zurück zu "Inhalte
+// ansehen"). Geöffnet über "Inhalte ansehen" im aufgeklappten Modul (SR-111);
+// die Adresse (&inhalte=1) pflegt weg-liste.tsx. Darin je Woche (aufklappbar) eine Zeile je Thema (= Kurs)
+// mit den Lektionen als Knöpfe (Geschäftsführung 2026-10-27).
 
-const LEKTION_STATUS: Record<LektionsStatus, { text: string; klasse: string }> = {
-  offen: { text: "Offen", klasse: "border-line bg-white text-ink" },
-  erledigt: { text: "Erledigt", klasse: "border-subtle bg-subtle text-progress" },
-  heute: { text: "Heute", klasse: "border-lime bg-lime text-on-lime" },
-};
+const LEKTION_STATUS: Record<LektionsStatus, string> = { offen: "Offen", erledigt: "Erledigt", heute: "Heute" };
 
 const TYP: Record<LektionsTyp, Typ> = { live: "live", selbstlern: "selbstlern", dokument: "dokument", praxis: "praxis" };
 
-/** &inhalte=1 in der Adresse setzen bzw. entfernen, ohne die Seite neu zu laden. */
-function adresseMerken(offen: boolean) {
-  const url = new URL(window.location.href);
-  if (offen) url.searchParams.set("inhalte", "1");
-  else url.searchParams.delete("inhalte");
-  window.history.replaceState(window.history.state, "", url);
-}
+// Gestaltung 2026-12-07 (Produkt-Lead, an die neue Programmseite angepasst):
+// offene Lektionen in der hellen Fläche ihrer Art wie im Stundenplan (Live
+// Lila, Selbstlernen Mint, Praxis Coral, Material neutral), heute in Lime,
+// erledigte weiß mit Rand und Haken.
+const TYP_FLAECHE: Record<LektionsTyp, string> = {
+  live: "bg-brand-tint",
+  selbstlern: "bg-self-tint",
+  praxis: "bg-praxis-tint",
+  dokument: "bg-subtle",
+};
 
 const AUFKLAPP =
-  "flex w-full cursor-pointer list-none items-center gap-3 text-left outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand motion-reduce:transition-none [&::-webkit-details-marker]:hidden";
+  "flex w-full cursor-pointer list-none items-center gap-3 text-left outline-none transition-[background-color] duration-150 hover:bg-subtle/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink motion-reduce:transition-none [&::-webkit-details-marker]:hidden";
 
 const KURZ: Record<LektionsTyp, string> = { live: "Live", selbstlern: "Selbstlernen", dokument: "Material", praxis: "Praxis" };
+
+/** Schmaler Fortschrittsbalken; rein optisch, die Zahl steht daneben als Text. */
+function Balken({ wert, von, hell = false }: { wert: number; von: number; hell?: boolean }) {
+  const anteil = von > 0 ? Math.round((wert / von) * 100) : 0;
+  return (
+    <span aria-hidden="true" className={cn("block h-1.5 w-full overflow-hidden rounded-full", hell ? "bg-white/25" : "bg-progress-track")}>
+      <span className={cn("block h-full rounded-full", hell ? "bg-white" : "bg-progress")} style={{ width: `${anteil}%` }} />
+    </span>
+  );
+}
 
 /**
  * Entscheidung Geschäftsführung 2026-10-27 (zu viel Aufklappen): Woche aufklappbar, je
  * Thema eine Zeile mit Datum, die Lektionen als kleine Knöpfe rechts --
- * keine dritte Ebene mehr. Erledigt mit Häkchen, heute in Lime.
+ * keine dritte Ebene mehr.
  */
 function LektionKnopf({ l }: { l: PanelLektion }) {
   const klasse = cn(
-    "inline-flex min-h-9 items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand",
-    l.status === "heute" ? "border-lime bg-lime text-on-lime" : "border-line bg-white text-ink",
-    l.href && "hover:bg-subtle"
+    "inline-flex min-h-11 items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1",
+    l.status === "heute"
+      ? "border-lime bg-lime text-on-lime"
+      : l.status === "erledigt"
+        ? "border-line bg-white text-ink-muted"
+        : cn("border-transparent text-ink", TYP_FLAECHE[l.typ]),
+    l.href && "transition-[filter] duration-150 hover:brightness-95 motion-reduce:transition-none"
   );
-  const status = LEKTION_STATUS[l.status].text;
   const inhalt = (
     <>
       <TypIcon typ={TYP[l.typ]} groesse="klein" />
@@ -65,7 +72,7 @@ function LektionKnopf({ l }: { l: PanelLektion }) {
       {l.status === "erledigt" && <Check className="size-3.5 text-progress" strokeWidth={3} aria-hidden="true" />}
     </>
   );
-  const name = `${l.label}, ${status}`;
+  const name = `${l.label}, ${LEKTION_STATUS[l.status]}`;
   if (!l.href) return <span className={klasse} aria-label={name}>{inhalt}</span>;
   return l.extern ? (
     <a href={l.href} target="_blank" rel="noopener noreferrer" className={klasse} aria-label={`${name}, Live-Raum (öffnet in neuem Tab)`}>
@@ -84,7 +91,7 @@ function ThemaZeile({ t }: { t: PanelThema }) {
   return (
     <li className="flex flex-col gap-2.5 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-4">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-2 text-[15px] leading-snug font-medium">
+        <span className={cn("flex items-center gap-2 text-[15px] leading-snug font-medium", fertig && "text-ink-muted")}>
           {t.titel}
           {fertig && <Check className="size-4 shrink-0 text-progress" strokeWidth={3} aria-label="erledigt" />}
         </span>
@@ -121,16 +128,23 @@ function zeilenThemen(themen: PanelThema[]): PanelThema[] {
 function WochenKopf({ w }: { w: PanelWoche }) {
   const fertig = w.lektionen > 0 && w.erledigt === w.lektionen;
   return (
-    <>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-base font-bold">{w.titel}</span>
-        <span className="text-[13px] text-ink-muted tabular-nums">
-          {w.erledigt}/{w.lektionen} Lektionen
-        </span>
+    <span className="flex min-w-0 flex-1 flex-col gap-2">
+      <span className="flex flex-wrap items-center gap-2">
+        <span className={cn("text-base font-bold", fertig && "text-ink-muted")}>{w.titel}</span>
+        {w.aktuell && <span className="rounded-full bg-lime px-[9px] py-[2px] text-xs font-bold text-on-lime">Diese Woche</span>}
+        {fertig && <Check className="size-[18px] shrink-0 text-progress" strokeWidth={3} aria-label="Woche erledigt" />}
       </span>
-      {w.aktuell && <span className="shrink-0 rounded-full bg-lime px-[9px] py-[3px] text-xs font-bold text-on-lime">Diese Woche</span>}
-      {fertig && <Check className="size-[18px] shrink-0 text-progress" strokeWidth={3} aria-label="Woche erledigt" />}
-    </>
+      {w.lektionen > 0 && (
+        <span className="flex items-center gap-3">
+          <span className="w-full max-w-[160px]">
+            <Balken wert={w.erledigt} von={w.lektionen} />
+          </span>
+          <span className="shrink-0 text-[13px] text-ink-muted tabular-nums">
+            {w.erledigt}/{w.lektionen} Lektionen
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -140,72 +154,82 @@ export function InhaltePanel({
   name,
   status,
   wochen,
-  oeffnen,
+  offen,
+  onOffenChange,
+  fokusZurueck,
 }: {
   ueberzeile: string;
   zeitraum: string | null;
   name: string;
   status: ModulStatus;
   wochen: PanelWoche[];
-  /**
-   * Bei jedem Seitenaufruf mit &inhalte=1 eine neue Kennung vom Server
-   * (sonst null): so öffnet jeder Klick auf eine Modulkarte das Panel, auch
-   * dieselbe Karte nach dem Schließen noch einmal.
-   */
-  oeffnen: string | null;
+  /** SR-111: geöffnet über "Inhalte ansehen" im aufgeklappten Modul */
+  offen: boolean;
+  onOffenChange: (offen: boolean) => void;
+  /** Knopf, der das Panel geöffnet hat: bekommt beim Schließen den Fokus zurück */
+  fokusZurueck: RefObject<HTMLElement | null>;
 }) {
-  // Knopf, X, Esc und Klick daneben steuern den Zustand direkt; eine neue
-  // Kennung öffnet ihn. Abgleich während des Renderns statt im Effekt
-  // (React-Muster "Zustand bei geänderten Props anpassen").
-  const [offen, setOffen] = useState(oeffnen !== null);
-  const [letzteKennung, setLetzteKennung] = useState(oeffnen);
-  if (oeffnen !== letzteKennung) {
-    setLetzteKennung(oeffnen);
-    if (oeffnen) setOffen(true);
-  }
-
+  const gesamt = wochen.reduce((n, w) => n + w.lektionen, 0);
+  const erledigt = wochen.reduce((n, w) => n + w.erledigt, 0);
   return (
-    <Dialog.Root
-      open={offen}
-      onOpenChange={(neu) => {
-        setOffen(neu);
-        adresseMerken(neu);
-      }}
-    >
-      {/* Kein eigener Knopf mehr (Entscheidung Geschäftsführung 2026-10-12): das Panel
-          öffnet nur der Klick auf eine Modulkarte im Pfad. */}
+    <Dialog.Root open={offen} onOpenChange={onOffenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-ink/30 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none" />
-        <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[680px] flex-col gap-6 overflow-y-auto bg-page px-4 pt-5 pb-12 text-ink shadow-card outline-none data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:animate-none md:px-8 md:pt-8">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-xs font-semibold tracking-[0.12em] text-ink-muted uppercase">
-                  {ueberzeile}
-                  {zeitraum && ` · ${zeitraum}`}
+        <Dialog.Popup
+          finalFocus={fokusZurueck}
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[680px] flex-col overflow-y-auto bg-page text-ink shadow-card outline-none data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:animate-none"
+        >
+          {/* Kopf wie das aufgeklappte Modul auf der Programmseite (SR-111): lila Fläche. */}
+          <div className="flex flex-col gap-4 bg-anchor-brand px-5 pt-5 pb-6 text-white md:px-8 md:pt-7 md:pb-7">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.08em] text-white/85 uppercase">
+                  <span>
+                    {ueberzeile}
+                    {zeitraum && <span className="tracking-normal normal-case tabular-nums"> · {zeitraum}</span>}
+                  </span>
+                  {status === "aktuell" && <HierChip />}
+                  {status === "kommend" && <span className="tracking-normal normal-case">· Kommt noch</span>}
+                  {status === "abgeschlossen" && (
+                    <span className="inline-flex items-center gap-1 tracking-normal normal-case">
+                      <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+                      Erledigt
+                    </span>
+                  )}
                 </span>
-                <span className={cn("rounded-full px-[9px] py-[3px] text-xs font-semibold", STATUS[status].klasse)}>{STATUS[status].text}</span>
+                <Dialog.Title className="text-[22px] leading-tight font-bold hyphens-auto break-words md:text-[26px]">{name}</Dialog.Title>
               </div>
-              <Dialog.Title className="text-[24px] leading-tight font-bold md:text-[26px]">{name}</Dialog.Title>
+              <Dialog.Close
+                aria-label="Schließen"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/15 outline-none hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </Dialog.Close>
             </div>
-            <Dialog.Close
-              aria-label="Schließen"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-card outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <X className="size-[18px]" aria-hidden="true" />
-            </Dialog.Close>
+            {gesamt > 0 && (
+              <div className="flex flex-col gap-2">
+                <Balken wert={erledigt} von={gesamt} hell />
+                <span className="text-[13px] text-white tabular-nums">
+                  {erledigt} von {gesamt} Lektionen erledigt
+                </span>
+              </div>
+            )}
           </div>
 
-          {wochen.length === 0 ? (
-            <p className="text-sm text-ink-muted">Für dieses Modul sind noch keine Inhalte freigeschaltet.</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {wochen.map((w) => (
-                <details key={w.id} open={w.offen} className="group/woche overflow-hidden rounded-zeile bg-card shadow-card">
-                  <summary className={cn(AUFKLAPP, "px-5 py-[18px]")}>
+          <div className="flex flex-col gap-3 px-4 pt-6 pb-12 md:px-8">
+            {wochen.length === 0 ? (
+              <p className="text-sm text-ink-muted">Für dieses Modul sind noch keine Inhalte freigeschaltet.</p>
+            ) : (
+              wochen.map((w) => (
+                <details
+                  key={w.id}
+                  open={w.offen}
+                  className={cn("group/woche overflow-hidden rounded-zeile bg-card shadow-card", w.aktuell && "ring-2 ring-brand")}
+                >
+                  <summary className={cn(AUFKLAPP, "px-5 py-4")}>
                     <WochenKopf w={w} />
                     <ChevronDown
-                      className="size-[18px] shrink-0 transition-transform group-open/woche:rotate-180 motion-reduce:transition-none"
+                      className="size-[18px] shrink-0 text-ink-muted transition-transform group-open/woche:rotate-180 motion-reduce:transition-none"
                       aria-hidden="true"
                     />
                   </summary>
@@ -215,9 +239,9 @@ export function InhaltePanel({
                     ))}
                   </ul>
                 </details>
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

@@ -1,15 +1,23 @@
 "use client";
 
+import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { useState } from "react";
 import { ExternalLink, Play, Video } from "lucide-react";
 
-import { einbettAdresse, startSekunden, youtubeId } from "@/lib/youtube";
+import { cn } from "@/lib/utils";
+import { ausschnittText, einbettAdresse, endSekunden, istShort, startSekunden, youtubeId } from "@/lib/youtube";
+
+import { materialGeoeffnet } from "./geoeffnet-actions";
 
 // YouTube-Videos einer Lektion (SR-102): Link-Einträge mit YouTube-Adresse
 // erscheinen hier als Player statt in „Unterlagen“. Zwei-Klick-Lösung: bis
 // zum Klick auf „Video laden“ wird nichts von YouTube geladen (kein
 // Vorschaubild, kein Skript); danach nur über youtube-nocookie.com, mit
-// Untertiteln (deutsch bevorzugt). Es wird nicht erfasst, wer ein Video lädt.
+// Untertiteln (deutsch bevorzugt). Mit Endzeit im Link (`end`) spielt nur
+// der Ausschnitt, mit Hinweis „Ausschnitt m:ss–m:ss“ (ergänzt 02.12.2026).
+// In der alten Lektionsansicht wird nicht erfasst, wer ein Video lädt. Auf der
+// Fokus-Seite des neuen Lektionslayouts merkt „Video laden“ „geöffnet“
+// (0085, nur mit Einschreibung), damit Kachel und Panel den Stand zeigen.
 
 export type LektionsVideo = { id: string; titel: string; url: string };
 
@@ -28,17 +36,39 @@ export function VideoAbschnitt({ videos }: { videos: LektionsVideo[] }) {
   );
 }
 
-function VideoKarte({ video }: { video: LektionsVideo }) {
+/**
+ * `alsSeite`: Fokus-Seite (Lektionslayout 08.12.2026), Titel als H1, ohne
+ * Kartenrahmen. `merkeIn`: Lektion, in der „Video laden“ „geöffnet“ merkt.
+ */
+export function VideoKarte({ video, alsSeite = false, merkeIn }: { video: LektionsVideo; alsSeite?: boolean; merkeIn?: string }) {
   const [geladen, setGeladen] = useState(false);
   const id = youtubeId(video.url);
   if (!id) return null;
+  const ausschnitt = ausschnittText(video.url);
   return (
-    <figure className="flex flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5">
-      <figcaption className="text-[15px] font-semibold text-ink">{video.titel}</figcaption>
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-subtle">
+    <figure className={alsSeite ? "flex flex-col gap-3" : "flex flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5"}>
+      <figcaption className="flex flex-col gap-0.5">
+        {alsSeite ? (
+          <h1 className="text-[22px] leading-snug font-semibold text-ink md:text-[26px]">
+            <MarkierterText text={video.titel} />
+          </h1>
+        ) : (
+          <span className="text-[15px] font-semibold text-ink">
+            <MarkierterText text={video.titel} />
+          </span>
+        )}
+        {ausschnitt && <span className="text-[13px] text-ink-muted">{ausschnitt}</span>}
+      </figcaption>
+      {/* Shorts hochkant, schmal und mittig (sonst große schwarze Ränder im 16:9-Player) */}
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-xl bg-subtle",
+          istShort(video.url) ? "mx-auto aspect-[9/16] max-w-[340px]" : "aspect-video"
+        )}
+      >
         {geladen ? (
           <iframe
-            src={einbettAdresse(id, startSekunden(video.url))}
+            src={einbettAdresse(id, startSekunden(video.url), endSekunden(video.url))}
             title={`Video: ${video.titel}`}
             className="absolute inset-0 size-full"
             allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
@@ -49,7 +79,10 @@ function VideoKarte({ video }: { video: LektionsVideo }) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
             <button
               type="button"
-              onClick={() => setGeladen(true)}
+              onClick={() => {
+                setGeladen(true);
+                if (merkeIn) void materialGeoeffnet(merkeIn, video.id);
+              }}
               className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white outline-none hover:bg-brand-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <Play className="size-4 fill-current" aria-hidden="true" />
