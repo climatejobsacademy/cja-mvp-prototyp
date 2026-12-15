@@ -72,7 +72,7 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000033003', 'role', 'authenticated')::text, true);
 select lives_ok(
-  $$select fn_praxis_codewort_setzen('00000000-0000-0000-0000-000000033051', 'Probewort')$$,
+  $$select privat.fn_praxis_codewort_setzen('00000000-0000-0000-0000-000000033051', 'Probewort')$$,
   'AfCJ admin setzt das Codewort der Kohorte'
 );
 select is(
@@ -94,7 +94,7 @@ select throws_ok(
   'Lernende schreiben kein Codewort direkt'
 );
 select throws_ok(
-  $$select fn_praxis_codewort_setzen('00000000-0000-0000-0000-000000033051', 'anderes')$$,
+  $$select privat.fn_praxis_codewort_setzen('00000000-0000-0000-0000-000000033051', 'anderes')$$,
   '42501', null,
   'Lernende setzen kein Codewort über die Funktion'
 );
@@ -124,7 +124,7 @@ select is(
 );
 select is_empty($$select id from praxis_codewort_versuch$$, 'Lernende lesen das Protokoll der Versuche nicht');
 select throws_ok(
-  $$select fn_praxis_codewort_entsperren('00000000-0000-0000-0000-000000033081', 'zuschalten')$$,
+  $$select privat.fn_praxis_codewort_entsperren('00000000-0000-0000-0000-000000033081', 'zuschalten')$$,
   '42501', null,
   'Lernende heben keine Sperre auf'
 );
@@ -153,7 +153,7 @@ select is(
   'AfCJ admin sieht alle Fehlversuche im Protokoll'
 );
 select lives_ok(
-  $$select fn_praxis_codewort_entsperren('00000000-0000-0000-0000-000000033081', 'zuschalten')$$,
+  $$select privat.fn_praxis_codewort_entsperren('00000000-0000-0000-0000-000000033081', 'zuschalten')$$,
   'AfCJ admin hebt die Sperre auf'
 );
 

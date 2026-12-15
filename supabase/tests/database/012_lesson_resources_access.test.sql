@@ -138,12 +138,12 @@ select throws_ok(
   'lesson_resource mit leerem titel wird abgelehnt'
 );
 select is(
-  has_function_privilege('anon', 'fn_kann_lektion_lesen(uuid)', 'execute'),
+  has_function_privilege('anon', 'privat.fn_kann_lektion_lesen(uuid)', 'execute'),
   false,
   'anon darf fn_kann_lektion_lesen nicht ausführen'
 );
 select is(
-  has_function_privilege('authenticated', 'fn_kann_lektion_lesen(uuid)', 'execute'),
+  has_function_privilege('authenticated', 'privat.fn_kann_lektion_lesen(uuid)', 'execute'),
   true,
   'authenticated darf fn_kann_lektion_lesen ausführen'
 );
