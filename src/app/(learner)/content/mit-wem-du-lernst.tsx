@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { ChatOeffnenKnopf } from "./chat-oeffnen-knopf";
 
 // Programmseite (SR-112, SR-113; löst "Deine Kohorte" und "Deine
-// Ansprechpersonen" ab): eine Karte "Mit wem du lernst" mit der eigenen
+// Ansprechpersonen" ab): eine Karte "Deine Gruppe" (bis 15.12.2026 "Mit wem du lernst") mit der eigenen
 // Gruppe und den Trainer:innen. Mitglieder kommen aus fn_meine_kohorte()
 // (SR-30, 0034: gleiche Kohorte und Organisation, aktive Einschreibungen),
 // Trainer:innen aus fn_meine_trainer() (0030), nur mit Vorname. Fotos nur,
@@ -112,12 +112,12 @@ export function MitWemDuLernst({
             <MessageCircle className="size-[22px]" />
           </span>
           <h2 id="mit-wem-titel" className="text-xl font-bold">
-            Mit wem du lernst
+            Deine Gruppe
           </h2>
         </div>
-        <h3 className={cn(KLEIN, "text-ink-muted")}>Deine Gruppe</h3>
+        <h3 className="sr-only">Mitglieder der Gruppe</h3>
         {mitglieder.length === 0 ? (
-          <p className="text-[15px]">Du bist als Erste:r in {kohortenName}. Die anderen siehst du hier, sobald sie dabei sind.</p>
+          <p className="text-[15px]">Du bist die erste Person hier. Die anderen folgen.</p>
         ) : (
           <>
             {chat && neu && (
@@ -153,7 +153,6 @@ export function MitWemDuLernst({
             )}
             {schreiben && !neu && (
               <div className="flex flex-col gap-2.5">
-                <p className="text-[15px]">Etwas unklar? Starte ein Gespräch mit deiner Gruppe.</p>
                 <ChatOeffnenKnopf
                   wunsch={{ kanal: "treffpunkt", schreiben: true }}
                   label="Gespräch starten. Öffnet den Chat."
@@ -162,7 +161,7 @@ export function MitWemDuLernst({
                     FOKUS
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate text-[15px] text-ink-muted">Schreib deiner Gruppe …</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] text-ink-muted">Etwas unklar? Frag deine Gruppe …</span>
                   <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-white">
                     <MessageCircle className="size-5" />
                   </span>

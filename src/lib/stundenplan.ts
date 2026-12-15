@@ -32,6 +32,9 @@ export function hatUhrzeit<T extends { start: string | null; ende: string | null
 }
 
 /** Raster ohne Termine: 08:00-17:00. */
+/** Minuten vor Beginn, ab denen der Live-Raum erreichbar ist (Stundenplan, Hilfe-Seite). */
+export const LIVE_VORLAUF_MIN = 15;
+
 const RASTER_VON = 8;
 const RASTER_BIS = 17;
 
@@ -42,14 +45,16 @@ export function stunden(zeit: string): number {
 }
 
 /**
- * Änderungsliste Geschäftsführung 2026-10-10, Punkt 4: Raster von 1 h vor dem ersten
- * bis 1 h nach dem letzten Termin (volle Stunden). Ohne Termine 08-17 Uhr.
+ * Raster immer mindestens von 08 bis 17 Uhr (15.12.2026: vereinheitlicht, auch ohne Termine
+ * und bei kürzeren Tagen), bei früheren oder späteren Terminen auf volle Stunden erweitert.
+ * Keine zusätzliche Randstunde mehr (vorher 1 h davor und danach, Änderungsliste
+ * Geschäftsführung 2026-10-10, Punkt 4): Start und Flexibel liegen direkt am Raster.
  */
 export function stundenBereich(termine: { start: string; ende: string }[]): { von: number; bis: number } {
   if (termine.length === 0) return { von: RASTER_VON, bis: RASTER_BIS };
   const erster = Math.min(...termine.map((t) => stunden(t.start)));
   const letzter = Math.max(...termine.map((t) => stunden(t.ende)));
-  return { von: Math.max(0, Math.floor(erster) - 1), bis: Math.min(24, Math.ceil(letzter) + 1) };
+  return { von: Math.max(0, Math.min(RASTER_VON, Math.floor(erster))), bis: Math.min(24, Math.max(RASTER_BIS, Math.ceil(letzter))) };
 }
 
 /**

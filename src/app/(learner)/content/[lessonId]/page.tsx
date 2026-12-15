@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LeerHinweis } from "@/components/leer-hinweis";
 import { notFound } from "next/navigation";
 import { preload } from "react-dom";
 import { ArrowLeft, Video } from "lucide-react";
@@ -214,9 +215,7 @@ export default async function LessonPage({
                 done={done}
               />
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Für diese Lektion ist noch kein Inhalt hinterlegt.
-              </p>
+              <LeerHinweis>Noch kein Inhalt</LeerHinweis>
             )}
           </CardContent>
         </Card>
@@ -236,7 +235,7 @@ export default async function LessonPage({
       {lesson.contentType === "repository" && (
         <div className="flex flex-col gap-4">
           {unterlagen.length === 0 && videos.length === 0 && !pruefung && (
-            <p className="text-sm text-muted-foreground">Für diese Lektion sind noch keine Unterlagen hinterlegt.</p>
+            <LeerHinweis>Noch keine Unterlagen</LeerHinweis>
           )}
           {!pruefung && <MarkCompleteButton lessonId={lesson.id} done={done} />}
         </div>

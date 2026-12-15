@@ -796,7 +796,15 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Umsetzung:** Jede Selbstlern-Lektion erbt die Zuordnungen ihrer Live-Lektion (`lesson.live_lektion_id`). `competency_fulfilment` (0052) verlangt schon jetzt alle zugeordneten Lektionen, also bleibt die Sicht unverändert. Bestand: `scripts/sql/kompetenz_selbstlern_zuordnen.sql`; neue Importe: `scripts/import-plan/import.sql`.
 - **Folgen:** Ringe sinken, bis die Selbstlern-Lektion erledigt ist; im Pilot ausdrücklich in Kauf genommen. Die Lektionsseite zeigt den Kompetenz-Kreis jetzt auch in der Selbstlern-Lektion.
 - **Status:** gültig
-- **Belegt:** Staging mit Probelauf und Freigabe der Produkt-Lead; Production offen
+- **Belegt:** Staging mit Probelauf und Freigabe der Produkt-Lead; Production: siehe nächster Eintrag
+
+### 2026-12-14 – Kompetenzschritt-Regel auf Production nur ab Modul IV
+
+- **Entscheidung:** (Produkt-Lead) Auf Production gilt „Live-Teilnahme und Selbstlern-Lektion“ nur für Modul IV, nicht rückwirkend für Modul I und II. Der Import von Modul IV hat die Zuordnungen schon selbst gesetzt; `kompetenz_selbstlern_zuordnen.sql` wird auf Production nicht ausgeführt.
+- **Begründung:** Der Probelauf auf Production zeigte: Rückwirkend wären bei den Lernenden von 91 erreichten Teilschritten nur 18 übrig geblieben (38 neue Zuordnungen für Selbstlern-Lektionen aus Modul I/II, deren SCORM-Abschluss auf der Plattform nicht als erledigt zählt). Die Teilnahme im Live-Unterricht war aber bestätigt.
+- **Folge:** Wird die Regel später auch für Modul I/II gewünscht, braucht es vorher eine Entscheidung, ob SCORM-Abschlüsse als erledigt zählen.
+- **Status:** gültig
+- **Belegt:** Probelauf auf Production am 14.12.2026 (nichts gespeichert)
 
 ### 2026-12-10 – Lernhilfen als zwei schwebende Knöpfe, Home „Richtung Jetzt-Karte“
 
@@ -901,6 +909,38 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Bild-Links:** Wortbilder gelten jetzt 60 Minuten statt 10 (`BILD_GUELTIGKEIT_SEKUNDEN`). Bei länger offener Seite waren die Bilder im Erklärfenster nicht mehr ladbar. Kosten: keine, nur längere Gültigkeit der signierten Links.
 - **Status:** gültig
 - **Belegt:** `src/app/(learner)/content/[lessonId]/page.tsx`
+
+### 2026-12-14 – Praxisflow: Phasenzuschnitt nach der vollständigen Handlung (Version 2)
+
+- **Entscheidung:** (Produkt-Lead, nach der Rückmeldung des Trainers aus der ersten Praxiswoche) Informieren mit Notizen; Planen mit Materialplan (Bezeichnung und Stückzahl Pflicht) und Arbeitsplan (Arbeitsschritt, gemeinsame Spalte Werkzeug/Hilfsmittel/Vorschrift) als Tabellen; Entscheiden mit bearbeitbarem Plan bis zur Freigabe; Durchführen zeigt den ganzen Plan nur zum Lesen, ohne Abhaken; Kontrollieren mit Messen, Prüfprotokoll und Rückblick; Bewerten mit den Freitexten zur Deutung; die Reflexion (Selbst-, Peer- und Fremdbewertung) ist eine eigene Phase außerhalb der vollständigen Handlung, mit Codewort und Auswahl der Trainer:in vor den Punkten. „Was machst du beim nächsten Mal anders?“ entfällt. „Ausführen“ heißt in der Oberfläche „Durchführen“ (Kennung bleibt `ausfuehren`).
+- **Umsetzung:** Neue Regeln nur für Aufträge mit `praxisflow.version = 2`, gesetzt über `fn_praxis_version2_starten` bei einem unberührten Auftrag; alle anderen laufen unverändert. Freigaben bleiben vorerst beim Codewort; `fn_praxis_trainer_freischalten` kapselt die Fremdbewertung für ein späteres Trainer-Backend. Nach altem Ablauf begonnene Aufträge (Modul II) werden in der Oberfläche nur noch lesbar; Teilschritte und Anrechnung bleiben.
+- **Warum:** Messen gehört zu Kontrollieren, Deuten zu Bewerten, Plan und Werkzeuge gehören zusammen; laufende Aufträge dürfen nicht brechen.
+- **Nachtrag 14.12.2026 (Test auf Staging):** Material- und Arbeitsplan sind echte Tabellen (Spalten, eine Zeile je Eintrag, auch in Entscheiden, Durchführen und der Zusammenfassung). Menge und Preis sind Freitext (höchstens 30 Zeichen, „5 m“, „3 Stück“), nicht nur Zahlen (Migration `0095`). Die Reflexion ist ein eigener Screen ohne Phasenleiste, Unterlagen und Auftragskopf, damit man optisch nicht mehr in der Handlung steckt; die Datenbankphase `reflexion` bleibt.
+- **Nachtrag 15.12.2026:** Die Auftragsakte zeigt Version 2 mit Notizen und den beiden Plantabellen und benennt die Abschnitte nach den Phasen (Kontrollieren, Bewerten, Reflexion). Verlauf und Rückblick-Fragen sagen „Durchführen“; der Verlauf alter Aufträge behält seinen Wortlaut.
+- **Status:** gültig
+- **Belegt:** `supabase/migrations/0094_praxisflow_zuschnitt.sql`, `supabase/migrations/0095_praxisflow_tabelle_freitext.sql`, `supabase/tests/database/059_praxisflow_zuschnitt.test.sql`, `src/components/praxisflow/plan-tabellen.tsx`
+
+## 2026-12-15 – Kleinigkeiten vor dem Launch (Anzeige)
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, Rückmeldung der Geschäftsführung nach dem Release vom 14.12.) Ein Modul ohne Plattform-Termine zwischen zwei geplanten Modulen gilt als erledigt, sobald das davor vorbei ist (Anzeige „Ohne Plattform-Termine“ statt „Termine folgen“). Das ändert die Regel aus SR-111 vom 11.12.: Dort blieb ein solches Modul in der Pause vor dem nächsten Modul „kommend“. Nur Anzeige, keine Wirkung auf Lektionsstatus, Kompetenzen oder Auswertungen.
+- **Entscheidung:** Lernhilfen-Knöpfe (SR-107) mit 56 px statt 60/72 px; der Chat-Knopf wieder dunkler (Markenfarbe) wie vor dem 10.12., der Sprachtrainer-Knopf in Dunkelgrün angepasst.
+- **Entscheidung:** Stundenplan Woche und Tag: Warm-up oben, Selbstlern-Lektion unten als Tagesabschluss, beide ohne Uhrzeit. (Der Zusatz „wann du willst“ an den Zeilenköpfen entfiel am selben Tag, sah nicht gut aus.) Ob die Lernenden dem Rhythmus folgen, prüft die Evaluation von Modul IV.
+
+## 2026-12-15 – Hilfe-Seite robust gegen Änderungen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Die Hilfe-Seite arbeitet mit Text und den echten Symbolen der Plattform statt mit Screenshots mit Markierungen. Screenshots bei sechs Fragen (Anmelden, Home, Stundenplan, Praxistag, Kompetenzen, Programm; Stand 15.12.2026, bei Änderungen am Aussehen neu aufnehmen), ohne Markierungen, Dateien in `public/hilfe`. Namen, E-Mail-Adressen und Fotos von Personen sind im Bild verwischt oder abgeschnitten (das Repo ist öffentlich); am besten mit einem Test-Konto aufnehmen. Die PDF-Kurzanleitung entfällt, sie veraltete mit jeder Änderung.
+- **Entscheidung:** Namen von Knöpfen, Reitern und Bereichen stehen in `inhalte.tsx` in `<Ui>…</Ui>`. Der Test `src/lib/hilfe-inhalt.test.ts` prüft, dass jeder Name noch im Code vorkommt und dass „Kohorte“ nicht im Text steht (für Lernende heißt es „Gruppe“).
+- **Entscheidung:** Öffentliche Seite `/anmeldehilfe` (ohne Login) mit der Antwort auf „Wie melde ich mich an?“ aus demselben Text wie die Hilfe (ohne die Kontaktfrage, Produkt-Lead 15.12.); Link „Probleme beim Anmelden?“ auf der Login-Seite.
+- **Entscheidung:** Was im Code als fester Wert steht, liest die Hilfe von dort und ändert sich automatisch mit: die vier Bereiche der Navigation (`lib/nav-bereiche.ts`, auch von der Kopfleiste genutzt), die sechs Praxisschritte (`PHASEN`), die Chat-Reaktionen (`REAKTIONEN`), „Lösung zeigen“ ab dem n-ten Fehlversuch (`FEHLVERSUCHE_BIS_LOESUNG`) und der Vorlauf zum Live-Raum (`LIVE_VORLAUF_MIN`, vorher eine nackte 15 im Stundenplan).
+- **Bekannte Lücke:** Was nur in der Datenbank steht, steht in der Hilfe als Text und ist von Hand zu pflegen: Bestehensgrenze (7 von 10, Migration 0077), Anzahl Versuche und Fragen im Abschlusstest, 5 Fragen im Wissens-Check (Migration 0088). Ändern sich diese Regeln, die Hilfe mit ändern.
+- **Pflegeregel:** Wer eine Funktion für Lernende ändert oder umbenennt, prüft die Hilfe (`src/app/(learner)/hilfe/inhalte.tsx`) und die fünf Screenshots. Die PR-Vorlage fragt dazu.
+
+## 2026-12-15 – Begriffe einheitlich
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Der Tagesstart heißt überall „Sprachtrainer“ (nicht mehr „Warm-up“ oder „Wörter von heute“), die Zeile ohne Uhrzeit „Flexibel“ (auf Home vorher „Ohne feste Zeit“), die Selbstlern-Lektion zum Live-Unterricht „Wissen festigen“, auch in der Monatsansicht. „Selbstlernen“ bleibt die Farbe und Gruppe (grün) und der Name für Selbstlern-Lektionen ohne Live-Bezug.
 
 ## Offene technische Schulden
 

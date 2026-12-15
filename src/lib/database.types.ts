@@ -53,8 +53,12 @@ export type PraxisPhase =
   | "ausfuehren"
   | "kontrollieren"
   | "bewerten"
+  // 0094: eigene Phase außerhalb der vollständigen Handlung (nur Version 2)
+  | "reflexion"
   | "abgeschlossen";
 export type PraxisEintrag = { id: string; text: string };
+export type PraxisMaterialZeile = { id: string; pos: number; bezeichnung: string; stueck: number | string; masse?: string; preis?: number | string };
+export type PraxisArbeitsZeile = { id: string; schritt: string; hilfsmittel?: string };
 // 0059 (SR-88): Art einer hochgeladenen Datei im Praxisflow.
 export type PraxisDateiArt = "auftrag" | "hilfe" | "plan" | "protokoll";
 // Inhalt von field_job.praxisflow; geschrieben nur über fn_praxis_* (0058).
@@ -79,6 +83,14 @@ export type PraxisFortschritt = {
   // 0063 (SR-89, SR-64): abgelegte Durchläufe nach einem K.-o.
   durchlaeufe?: { nr: number; ergebnis: "ko"; einschaetzung?: Partial<Record<PraxisRolle, Record<string, number>>>; naechstes_mal?: string | null; am: string }[];
   naechstes_mal?: string | null;
+  // 0094 (SR-64, 14.12.2026): Version 2 des Ablaufs, Notizen, Material- und Arbeitsplan als Tabellen.
+  version?: 2;
+  notizen?: string;
+  materialplan?: PraxisMaterialZeile[];
+  arbeitsplan?: PraxisArbeitsZeile[];
+  /** Fremdbewertung freigeschaltet (Codewort), mit der gewählten Trainer:in */
+  bewertung_freigeschaltet?: { am: string; von: string };
+  bewertet_von?: string;
   abgeschlossen_am?: string;
   ergebnis?: PraxisErgebnis;
 };
@@ -1482,6 +1494,15 @@ export type Database = {
         Args: { p_job: string; p_werte: Record<string, number>; p_codewort: string };
         Returns: boolean;
       };
+      // 0094 (SR-64, Version 2)
+      fn_praxis_version2_starten: { Args: { p_job: string }; Returns: PraxisFortschritt };
+      fn_praxis_notizen_speichern: { Args: { p_job: string; p_text: string }; Returns: PraxisFortschritt };
+      fn_praxis_plan2_speichern: {
+        Args: { p_job: string; p_materialplan: Record<string, string>[]; p_arbeitsplan: Record<string, string>[] };
+        Returns: PraxisFortschritt;
+      };
+      fn_praxis_trainer_freischalten: { Args: { p_job: string; p_codewort: string; p_trainer: string }; Returns: boolean };
+      fn_praxis_trainer_punkte: { Args: { p_job: string; p_werte: Record<string, number> }; Returns: PraxisFortschritt };
       fn_praxis_abschliessen: { Args: { p_job: string; p_naechstes_mal: string | null }; Returns: PraxisErgebnis };
     };
   };

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ChevronDown, Download } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { getVokabelnFuerProgramm } from "@/lib/queries/fachsprache";
@@ -9,8 +9,8 @@ import { HILFE } from "./inhalte";
 import { hilfeMarkiert } from "./markiert";
 
 // Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01): Fragen und Antworten zur Plattform,
-// aufklappbar in vier Gruppen. Erreichbar über das Account-Menü. Inhalt wie
-// die Kurzanleitung (PDF zum Herunterladen, Quelle docs/ux/hilfe/ im Branch demo).
+// aufklappbar in vier Gruppen. Erreichbar über das Account-Menü. Texte und Pflege: siehe inhalte.tsx
+// (15.12.2026: Kurzanleitung als PDF entfällt, sie veraltete mit jeder Änderung).
 
 export const metadata = { title: "Hilfe" };
 
@@ -28,14 +28,6 @@ export default async function HilfePage() {
         <p className="text-[15px] text-ink-muted">
           Die wichtigsten Fragen und Antworten zur Lernplattform. Tippe auf eine Frage, um sie zu öffnen.
         </p>
-        <a
-          href="/hilfe/kurzanleitung.pdf"
-          download="Kurzanleitung Lernplattform.pdf"
-          className="mt-1 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-brand px-5 text-sm font-bold text-white outline-none transition-[background-color] duration-150 hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transition-none"
-        >
-          <Download className="size-[18px]" aria-hidden="true" />
-          Kurzanleitung herunterladen
-        </a>
       </section>
 
       {HILFE.map((gruppe, gi) => (
@@ -61,7 +53,7 @@ export default async function HilfePage() {
                     {f.bild && (
                       <Image
                         src={`/hilfe/${f.bild.datei}`}
-                        alt=""
+                        alt={f.bild.alt}
                         width={f.bild.breite}
                         height={f.bild.hoehe}
                         className="h-auto max-w-full rounded-xl border border-line"

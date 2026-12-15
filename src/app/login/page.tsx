@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { CircleAlert } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -95,6 +96,13 @@ export default async function LoginPage({
           )}
 
           <LoginForm />
+
+          <Link
+            href="/anmeldehilfe"
+            className="self-center text-sm font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          >
+            Probleme beim Anmelden?
+          </Link>
         </div>
       </main>
     </div>

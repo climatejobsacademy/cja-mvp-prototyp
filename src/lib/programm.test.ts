@@ -52,8 +52,10 @@ test("modulStatus: ungeplante Module sind kommend, nie aktuell oder abgeschlosse
 
 test("modulStatus (SR-111): ungeplantes Modul ist erledigt, sobald ein späteres begonnen hat", () => {
   const m = [geplant[0], { von: null, bis: null }, geplant[2]];
-  // Pause vor Modul III: es hat noch nicht begonnen, das ungeplante Modul bleibt kommend.
-  assert.deepEqual(modulStatus(m, "2026-11-10"), ["abgeschlossen", "kommend", "aktuell"]);
+  // Pause vor Modul III (Änderung 15.12.2026): Modul I ist vorbei, das ungeplante Modul liegt dazwischen, gilt als erledigt.
+  assert.deepEqual(modulStatus(m, "2026-11-10"), ["abgeschlossen", "abgeschlossen", "aktuell"]);
+  // Solange Modul I noch läuft, bleibt es kommend.
+  assert.deepEqual(modulStatus(m, "2026-10-09"), ["aktuell", "kommend", "kommend"]);
   // Modul III läuft: das ungeplante Modul davor ist erledigt.
   assert.deepEqual(modulStatus(m, "2026-12-01"), ["abgeschlossen", "abgeschlossen", "aktuell"]);
   // Programm vorbei: ebenfalls erledigt.
@@ -93,4 +95,15 @@ test("SR-108 uebungsModulIndex: aktuelles Modul, nach Programmende das letzte ge
   assert.equal(uebungsModulIndex(m, "2026-11-01"), 1);
   assert.equal(uebungsModulIndex([], "2026-11-01"), -1);
   assert.equal(uebungsModulIndex([{ von: null, bis: null }], "2026-11-01"), -1);
+});
+
+test("modulStatus: Modul ohne Termine zwischen zwei geplanten Modulen gilt als erledigt, sobald das davor vorbei ist", () => {
+  const mitLuecke = [
+    { von: "2026-09-28", bis: "2026-11-27" },
+    { von: null, bis: null },
+    { von: "2027-01-04", bis: "2027-01-29" },
+    { von: null, bis: null },
+  ];
+  assert.deepEqual(modulStatus(mitLuecke, "2026-12-15"), ["abgeschlossen", "abgeschlossen", "aktuell", "kommend"]);
+  assert.deepEqual(modulStatus(mitLuecke, "2026-11-01"), ["aktuell", "kommend", "kommend", "kommend"]);
 });

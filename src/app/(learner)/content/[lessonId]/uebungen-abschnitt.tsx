@@ -13,6 +13,7 @@
 import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
 import { ArrowDown, ArrowRight, ArrowUp, Check, CircleCheck, CircleDashed, Eye, GripVertical, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
@@ -71,10 +72,7 @@ export function UebungenAbschnitt({ uebungen }: { uebungen: Uebung[] }) {
         <Puzzle className="size-5 text-self" aria-hidden="true" />
         {uebungen.length === 1 ? "Übung" : "Übungen"}
       </h2>
-      <p className="text-sm text-ink-muted">
-        Zum Üben, so oft du willst. Übungen zählen nicht für den Abschluss der
-        Lektion.
-      </p>
+      <ZaehltNichtEtikett>Zählt nicht für den Abschluss</ZaehltNichtEtikett>
       {uebungen.map((u) => (
         <UebungKarte key={u.id} uebung={u} />
       ))}

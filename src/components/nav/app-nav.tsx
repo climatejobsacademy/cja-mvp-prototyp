@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Calendar, House, Target } from "lucide-react";
 
 import { AccountMenu } from "@/components/nav/account-menu";
+import { NAV_BEREICHE } from "@/lib/nav-bereiche";
 import type { HeaderLogo } from "@/lib/org-logo";
 import { cn } from "@/lib/utils";
 
@@ -15,12 +15,7 @@ import { cn } from "@/lib/utils";
 // rechts (SR-77: "Profil bearbeiten"). Der Programmname steht nicht mehr im
 // Kopf (Entscheidung Geschäftsführung 2026-10-10), sondern im Konto-Menü. Keine Glocke,
 // kein Chat-Knopf.
-const ITEMS = [
-  { href: "/home", label: "Home", icon: House },
-  { href: "/schedule", label: "Stundenplan", icon: Calendar },
-  { href: "/kompetenzen", label: "Kompetenzen", icon: Target },
-  { href: "/content", label: "Programm", icon: BookOpen },
-];
+const ITEMS = NAV_BEREICHE;
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 

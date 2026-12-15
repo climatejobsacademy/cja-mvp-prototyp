@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { LeerHinweis } from "@/components/leer-hinweis";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Check, ChevronDown, X } from "lucide-react";
@@ -218,7 +219,7 @@ export function InhaltePanel({
 
           <div className="flex flex-col gap-3 px-4 pt-6 pb-12 md:px-8">
             {wochen.length === 0 ? (
-              <p className="text-sm text-ink-muted">Für dieses Modul sind noch keine Inhalte freigeschaltet.</p>
+              <LeerHinweis>Noch keine Inhalte</LeerHinweis>
             ) : (
               wochen.map((w) => (
                 <details

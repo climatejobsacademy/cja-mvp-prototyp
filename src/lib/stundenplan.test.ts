@@ -21,17 +21,18 @@ import {
   // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 } from "./stundenplan.ts";
 
-test("stundenBereich: 1 h vor dem ersten bis 1 h nach dem letzten Termin", () => {
+test("stundenBereich: immer mindestens 08-17, erweitert auf volle Stunden, keine Randstunde", () => {
   assert.deepEqual(stundenBereich([]), { von: 8, bis: 17 });
-  assert.deepEqual(stundenBereich([{ start: "13:00:00", ende: "16:00:00" }]), { von: 12, bis: 17 });
+  assert.deepEqual(stundenBereich([{ start: "13:00:00", ende: "16:00:00" }]), { von: 8, bis: 17 });
   assert.deepEqual(
     stundenBereich([
       { start: "09:00:00", ende: "12:00:00" },
       { start: "13:00:00", ende: "16:30:00" },
     ]),
-    { von: 8, bis: 18 }
+    { von: 8, bis: 17 }
   );
-  assert.deepEqual(stundenBereich([{ start: "08:30:00", ende: "16:30:00" }]), { von: 7, bis: 18 });
+  assert.deepEqual(stundenBereich([{ start: "08:30:00", ende: "17:30:00" }]), { von: 8, bis: 18 });
+  assert.deepEqual(stundenBereich([{ start: "07:15:00", ende: "16:30:00" }]), { von: 7, bis: 17 });
   assert.deepEqual(stundenBereich([{ start: "00:30:00", ende: "23:30:00" }]), { von: 0, bis: 24 });
 });
 

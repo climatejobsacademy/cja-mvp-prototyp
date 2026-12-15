@@ -310,9 +310,9 @@ export function SonderLeiste({ eintrag: e, gross, vorbei }: { eintrag: SonderEin
  */
 const prozent = (h: number, von: number, bis: number) => `${((h - von) / (bis - von)) * 100}%`;
 
-/** Stundenbeschriftung links (ausgenommen Anfang und Ende). */
+/** Stundenbeschriftung links, jede Linie des Rasters (auch erste und letzte). */
 export function StundenSpalte({ von, bis, hoehe }: { von: number; bis: number; hoehe: string }) {
-  const stundenListe = Array.from({ length: bis - von - 1 }, (_, i) => von + i + 1);
+  const stundenListe = Array.from({ length: bis - von + 1 }, (_, i) => von + i);
   return (
     <div aria-hidden="true" className="relative" style={{ height: hoehe }}>
       {stundenListe.map((h) => (
@@ -361,8 +361,11 @@ export function TagSpalte({
       className={cn("relative", tag.heute && heuteToenen && "bg-heute-flaeche")}
       style={{
         height: hoehe,
-        backgroundImage: "linear-gradient(var(--line) 1px, transparent 1px)",
-        backgroundSize: `100% calc(100% / ${bis - von})`,
+        // Stundenlinien oben in jeder Stunde plus eine abschließende Linie unten (15.12.2026).
+        backgroundImage: "linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(var(--line), var(--line))",
+        backgroundSize: `100% calc(100% / ${bis - von}), 100% 1px`,
+        backgroundPosition: "0 0, 0 100%",
+        backgroundRepeat: "repeat, no-repeat",
       }}
     >
       {tag.sonder.filter(imRaster).map((e) => (
@@ -391,12 +394,21 @@ export function TagSpalte({
 }
 
 /**
- * Monatsansicht (Punkt 11): kurze Tags je Tag -- "13:00 Live", "Praxis",
+ * Monatsansicht (Punkt 11): kurze Tags je Tag -- "Sprachtrainer", "13:00 Live", "Praxis",
  * "Selbstlernen"; erledigt grau mit Häkchen. Der volle Titel steht im
  * Tooltip und im Screenreader-Text.
  */
 export function MonatsTags({ tag }: { tag: TagModell }) {
   const tags = [
+    // Start des Tages: Sprachtrainer (Warm-up) bzw. Fachsprache-Einheit, wie im Stundenplan (15.12.2026).
+    ...tag.fachsprache.map((e) => ({
+      id: `fs-${e.einheitId}`,
+      text: e.art === "warmup" ? "Sprachtrainer" : "Fachsprache",
+      lang: e.art === "warmup" ? "Sprachtrainer: Wörter von heute" : `Fachsprache: ${e.titel}`,
+      erledigt: e.erledigt,
+      vorbei: e.erledigt,
+      punkt: "bg-self",
+    })),
     ...tag.sonder.map((e) => ({
       id: e.id,
       text: sonderKurz(e),
@@ -423,8 +435,9 @@ export function MonatsTags({ tag }: { tag: TagModell }) {
     })),
     ...tag.chips.map((c) => ({
       id: c.id,
-      text: "Selbstlernen",
-      lang: `Selbstlernen: ${c.titel}`,
+      // Wie im Stundenplan: „Wissen festigen“ beim Festigen, sonst „Selbstlernen“ (15.12.2026).
+      text: c.festigen ? "Wissen festigen" : "Selbstlernen",
+      lang: `${c.festigen ? "Wissen festigen" : "Selbstlernen"}: ${c.titel}`,
       erledigt: c.erledigt,
       vorbei: c.erledigt,
       punkt: "bg-self",
