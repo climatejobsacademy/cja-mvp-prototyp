@@ -226,7 +226,7 @@ export function WegListe({
   function modulZeile(m: WegModul, letzte: boolean) {
     const offen = m.id === offenId;
     const aktuell = m.status === "aktuell";
-    const zeitraum = m.zeitraum ?? "Termine folgen";
+    const zeitraum = m.zeitraum ?? (m.status === "abgeschlossen" ? "Ohne Plattform-Termine" : "Termine folgen");
     const inhaltId = `weg-inhalt-${m.id}`;
     const statusText = <span className="sr-only">, {STATUS_TEXT[m.status]}</span>;
     return (
