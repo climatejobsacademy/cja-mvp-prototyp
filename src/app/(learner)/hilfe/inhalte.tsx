@@ -344,6 +344,32 @@ export const HILFE: HilfeGruppe[] = [
         ),
       },
       {
+        id: "fachwoerter",
+        titel: "Was bedeuten die gepunkteten Wörter?",
+        antwort: (
+          <>
+            <p>
+              Manche Wörter sind <b>grün gepunktet unterstrichen</b>, zum Beispiel in Lektionen, Übungen, im Wissens-Check, bei
+              den Kompetenzen, im Chat und hier in der Hilfe. Das sind Fachwörter aus dem Sprachtrainer.
+            </p>
+            <ul>
+              <li>
+                <b>Tippe oder klicke</b> auf so ein Wort. Es öffnet sich ein Fenster mit der Erklärung, einem Beispielsatz und,
+                wenn es eines gibt, einem Bild.
+              </li>
+              <li>
+                Mit <Ui>Im Sprachtrainer wiederholen</Ui> springst du direkt zu den Wörtern zum Üben.
+              </li>
+              <li>Schließen kannst du das Fenster mit dem X, mit einem Klick daneben oder mit der Esc-Taste.</li>
+            </ul>
+            <p>
+              In einem Text ist jedes Wort nur beim ersten Mal unterstrichen. Im Abschlusstest ist nichts unterstrichen. Das
+              Nachschlagen ändert nichts an deinem Ergebnis.
+            </p>
+          </>
+        ),
+      },
+      {
         id: "unterlagen",
         titel: "Wo finde ich die Unterlagen?",
         antwort: (
