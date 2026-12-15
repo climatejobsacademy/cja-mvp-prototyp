@@ -1,14 +1,51 @@
 import type { ReactNode } from "react";
+import { BookOpen, Calendar, Dumbbell, EllipsisVertical, House, MessageCircle, Share, Target, Volume2 } from "lucide-react";
 
-// Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01): dieselben Fragen und Antworten wie
-// die Kurzanleitung (Quelle docs/ux/hilfe/ im Branch demo). Die Frage zum
-// Fragen-Thread ist entfallen (Thread auf Production aus, 30.11.2026). Bilder in public/hilfe, mit den
-// Markierungen aus der Anleitung; die Zahl im Text zeigt auf die Markierung.
+import { cn } from "@/lib/utils";
 
-/** Nummer im Text, passend zur Markierung im Bild. */
-function Nr({ children }: { children: ReactNode }) {
+// Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01), überarbeitet 15.12.2026: robust gegen
+// Änderungen. Statt Bildern mit Markierungen stehen im Text die echten Symbole der
+// Plattform; Screenshots nur bei fünf Fragen (anmelden, home, stundenplan, praxistag,
+// kompetenzen), ohne Markierungen, Dateien in public/hilfe.
+//
+// Pflege: Namen von Knöpfen, Reitern und Bereichen, so wie sie auf der Plattform
+// stehen, kommen in <Ui>…</Ui>. Der Test src/lib/hilfe-inhalt.test.ts prüft, dass jeder
+// dieser Namen noch irgendwo im Code vorkommt, und dass „Kohorte“ nicht im Text steht
+// (für Lernende heißt es „Gruppe“). Beim Umbenennen eines Knopfes schlägt er an.
+
+/** Name aus der Oberfläche (Knopf, Reiter, Bereich); wird vom Test gegen den Code geprüft. */
+function Ui({ children }: { children: string }) {
+  return <b>{children}</b>;
+}
+
+type Icon = typeof House;
+
+/** Kleines Symbol im Text, so wie auf der Plattform. */
+function Sym({ icon: Icon, name }: { icon: Icon; name: string }) {
   return (
-    <span className="mx-0.5 inline-flex size-[18px] items-center justify-center rounded-full bg-lime align-[1px] text-[11px] font-bold text-on-lime">
+    <span className="mx-0.5 inline-flex items-center align-[-3px]" role="img" aria-label={name}>
+      <Icon className="size-[18px] text-ink" aria-hidden="true" />
+    </span>
+  );
+}
+
+/** Runder Knopf wie unten rechts auf der Plattform (Farbe wie im echten Knopf). */
+function Knopf({ icon: Icon, name, klasse }: { icon: Icon; name: string; klasse: string }) {
+  return (
+    <span
+      className={cn("mx-0.5 inline-flex size-6 items-center justify-center rounded-full align-[-6px] text-white", klasse)}
+      role="img"
+      aria-label={name}
+    >
+      <Icon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+    </span>
+  );
+}
+
+function Farbe({ klasse, children }: { klasse: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <i aria-hidden="true" className={`inline-block size-3 rounded-[4px] ${klasse}`} />
       {children}
     </span>
   );
@@ -18,7 +55,7 @@ export type HilfeFrage = {
   id: string;
   titel: string;
   antwort: ReactNode;
-  /** Bild in public/hilfe; breite = Anzeigebreite in px */
+  /** Screenshot in public/hilfe (ohne Markierungen); breite = Anzeigebreite in px */
   bild?: { datei: string; breite: number; hoehe: number };
 };
 
@@ -38,7 +75,7 @@ export const HILFE: HilfeGruppe[] = [
                 Öffne <b>learn.climatejobsacademy.com</b>.
               </li>
               <li>
-                Gib deine E-Mail-Adresse ein und tippe auf <b>Anmeldelink anfordern</b> <Nr>1</Nr>.
+                Gib deine E-Mail-Adresse ein und tippe auf <Ui>Anmeldelink anfordern</Ui>.
               </li>
               <li>Öffne die E-Mail und tippe auf den Link. Fertig, du bist angemeldet.</li>
             </ol>
@@ -48,7 +85,6 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
-        bild: { datei: "frage-01.jpg", breite: 418, hoehe: 279 },
       },
       {
         id: "home",
@@ -56,48 +92,40 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Home zeigt dir, <b>was heute dran ist</b>.
+              Home zeigt dir, <b>was heute dran ist</b>: oben die große Karte mit deinem nächsten Termin oder deiner
+              Aufgabe für heute und dem passenden Knopf. Ist heute frei, steht dort, wann es weitergeht. Darunter siehst du
+              deine Kompetenzen im aktuellen Modul.
             </p>
-            <ul>
-              <li>
-                <Nr>1</Nr> Die große Karte: dein nächster Termin oder deine Aufgabe für heute, mit dem passenden Knopf,
-                z. B. <b>Zum Live-Unterricht</b>. Ist heute frei, steht hier, wann es weitergeht.
-              </li>
-              <li>
-                <Nr>2</Nr> Deine Kompetenzen im aktuellen Modul und wie weit du bist.
-              </li>
-            </ul>
             <p>
-              Oben findest du die vier Bereiche <b>Home, Stundenplan, Kompetenzen, Programm</b>. Am Handy stehen sie
-              unten am Bildschirmrand.
+              Die vier Bereiche findest du oben, am Handy unten am Bildschirmrand: <Sym icon={House} name="Home" />
+              <Ui>Home</Ui>, <Sym icon={Calendar} name="Stundenplan" />
+              <Ui>Stundenplan</Ui>, <Sym icon={Target} name="Kompetenzen" />
+              <Ui>Kompetenzen</Ui> und <Sym icon={BookOpen} name="Programm" />
+              <Ui>Programm</Ui>.
             </p>
           </>
         ),
-        bild: { datei: "frage-02.jpg", breite: 608, hoehe: 532 },
       },
       {
         id: "handy",
         titel: "Kann ich die Plattform am Handy nutzen?",
         antwort: (
           <>
-            <p>
-              Ja. Öffne die Adresse einfach im Browser deines Handys. Die vier Bereiche findest du dort <b>unten</b>{" "}
-              <Nr>1</Nr>.
-            </p>
+            <p>Ja. Öffne die Adresse einfach im Browser deines Handys. Die vier Bereiche findest du dort unten.</p>
             <p>
               <b>Tipp:</b> Leg dir die Plattform auf den Startbildschirm.
             </p>
             <ul>
               <li>
-                <b>iPhone (Safari):</b> Teilen-Symbol → „Zum Home-Bildschirm“
+                <b>iPhone (Safari):</b> Teilen-Symbol <Sym icon={Share} name="Teilen" /> → „Zum Home-Bildschirm“
               </li>
               <li>
-                <b>Android (Chrome):</b> Menü ⋮ → „Zum Startbildschirm hinzufügen“
+                <b>Android (Chrome):</b> Menü <Sym icon={EllipsisVertical} name="Menü" /> → „Zum Startbildschirm
+                hinzufügen“
               </li>
             </ul>
           </>
         ),
-        bild: { datei: "frage-03.jpg", breite: 258, hoehe: 560 },
       },
     ],
   },
@@ -112,20 +140,19 @@ export const HILFE: HilfeGruppe[] = [
             <p>Der Live-Unterricht findet online statt. So kommst du hinein:</p>
             <ul>
               <li>
-                <b>Auf Home:</b> Am Tag des Unterrichts zeigt die große Karte <b>Zum Live-Unterricht</b>.
+                <b>Auf Home:</b> Am Tag des Unterrichts zeigt die große Karte <Ui>Zum Live-Unterricht</Ui>.
               </li>
               <li>
                 <b>Im Stundenplan:</b> Ab 15 Minuten vor Beginn führt dich ein Klick auf den Termin direkt in den
                 Live-Raum.
               </li>
               <li>
-                <b>In der Lektion:</b> Tippe auf <b>Beitreten</b> <Nr>1</Nr>.
+                <b>In der Lektion:</b> Tippe auf <Ui>Beitreten</Ui>.
               </li>
             </ul>
             <p>Der Live-Raum öffnet sich in einem neuen Fenster. Am besten mit Kopfhörern und einige Minuten vor Beginn.</p>
           </>
         ),
-        bild: { datei: "frage-04.jpg", breite: 547, hoehe: 173 },
       },
       {
         id: "stundenplan",
@@ -134,14 +161,12 @@ export const HILFE: HilfeGruppe[] = [
           <>
             <ul>
               <li>
-                <Nr>1</Nr> Wechsle zwischen <b>Tag, Woche und Monat</b>. Mit den Pfeilen blätterst du vor und zurück.
+                Wechsle zwischen <b>Tag, Woche und Monat</b>. Mit den Pfeilen blätterst du vor und zurück.
               </li>
+              <li>Ein Klick auf einen Termin öffnet die Lektion.</li>
               <li>
-                <Nr>2</Nr> Ein Klick auf einen Termin öffnet die Lektion.
-              </li>
-              <li>
-                <Nr>3</Nr> Oben unter <b>Flexibel</b> stehen Aufgaben ohne feste Uhrzeit: die <b>Wörter des Tages</b> und{" "}
-                <b>Wissen festigen</b>. Die machst du, wann es dir passt.
+                Aufgaben <b>ohne feste Uhrzeit</b> stehen ohne Zeitangabe: oben die <Ui>Wörter des Tages</Ui>, unten
+                als Abschluss des Tages <Ui>Wissen festigen</Ui>. Die machst du, wann es dir passt.
               </li>
             </ul>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -151,7 +176,6 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
-        bild: { datei: "frage-05.jpg", breite: 608, hoehe: 425 },
       },
       {
         id: "praxistag",
@@ -159,17 +183,36 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              An Praxistagen arbeitest du <b>vor Ort in der Werkstatt</b>. Sie sind im Stundenplan{" "}
-              <b>orange</b>.
+              An Praxistagen arbeitest du <b>vor Ort in der Werkstatt</b>. Sie sind im Stundenplan <b>orange</b>. Im Termin
+              stehen Uhrzeit, Ort und die Aufgabe.
             </p>
+            <p>Dein Auftrag führt dich durch sechs Schritte, in dieser Reihenfolge:</p>
+            <ol>
+              <li>
+                <b>Informieren:</b> Du liest den Auftrag und klärst, was gefragt ist.
+              </li>
+              <li>
+                <b>Planen:</b> Du schreibst auf, was du brauchst und in welchen Schritten du arbeitest.
+              </li>
+              <li>
+                <b>Entscheiden:</b> Deine Trainer:in schaut deinen Plan an und gibt ihn mit dem <Ui>Codewort</Ui> frei.
+              </li>
+              <li>
+                <b>Durchführen:</b> Du führst den Auftrag aus.
+              </li>
+              <li>
+                <b>Kontrollieren:</b> Du prüfst dein Ergebnis mit dem Prüfprotokoll.
+              </li>
+              <li>
+                <b>Bewerten:</b> Du siehst dein Ergebnis an und bewertest die Arbeit.
+              </li>
+            </ol>
             <p>
-              Im Termin <Nr>1</Nr> stehen Uhrzeit, Ort, die Aufgabe und wer dich begleitet. Tippe auf den Tag, dann
-              siehst du alles in der Tagesansicht. Was du in der Praxis gezeigt hast, bestätigt deine Trainer:in. Dann
-              zählt es zu deinen Kompetenzen.
+              Danach folgt die <Ui>Reflexion</Ui>: erst für dich, dann mit deiner Gruppe, dann mit deiner Trainer:in. Was
+              du in der Praxis gezeigt hast, bestätigt deine Trainer:in. Dann zählt es zu deinen Kompetenzen.
             </p>
           </>
         ),
-        bild: { datei: "frage-06.jpg", breite: 547, hoehe: 326 },
       },
       {
         id: "wissen-festigen",
@@ -177,24 +220,24 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Zu jedem Live-Unterricht gehört eine Selbstlern-Lektion <b>Wissen festigen</b>. Du findest sie im
-              Stundenplan unter <b>Flexibel</b> und auf der Seite zum Live-Unterricht in der Karte <b>Wissen festigen</b>.
+              Zu jedem Live-Unterricht gehört eine Selbstlern-Lektion <Ui>Wissen festigen</Ui>. Du findest sie im
+              Stundenplan unten am Tag und auf der Seite zum Live-Unterricht.
             </p>
             <p>Die Lektion hat bis zu drei Bereiche. Du wählst selbst, womit du anfängst:</p>
             <ul>
               <li>
-                <b>Lesen:</b> das Skript zum Thema als PDF, zum Ansehen, Herunterladen und Ausdrucken.
+                <Ui>Lesen</Ui>: das Skript zum Thema als PDF, zum Ansehen, Herunterladen und Ausdrucken.
               </li>
               <li>
-                <b>Ansehen:</b> kurze Videos zum Thema.
+                <Ui>Ansehen</Ui>: kurze Videos zum Thema.
               </li>
               <li>
-                <b>Üben:</b> Übungen und der Wissens-Check.
+                <Ui>Üben</Ui>: Übungen und der Wissens-Check.
               </li>
             </ul>
             <p>
-              Am Ende steht der <b>Abschlusstest</b>. Wenn du ihn bestehst, ist die Lektion geschafft. Bis dahin steht im
-              Stundenplan <b>Weiterlernen</b>, sobald du die Lektion einmal geöffnet hast.
+              Am Ende steht der <Ui>Abschlusstest</Ui>. Wenn du ihn bestehst, ist die Lektion geschafft. Bis dahin steht im
+              Stundenplan <Ui>Weiterlernen</Ui>, sobald du die Lektion einmal geöffnet hast.
             </p>
           </>
         ),
@@ -211,8 +254,8 @@ export const HILFE: HilfeGruppe[] = [
             <ul>
               <li>Du hast 3 Versuche. Bei jedem Versuch werden die Fragen neu gemischt.</li>
               <li>
-                Hat es nicht geklappt, zeigt dir die Lektion unter <b>Hier gezielt weiterüben</b>, welche Themen du schon
-                kannst und wo du noch üben kannst, mit passenden Videos und Übungen.
+                Hat es nicht geklappt, zeigt dir die Lektion unter <Ui>Hier gezielt weiterüben</Ui>, welche Themen du
+                schon kannst und wo du noch üben kannst, mit passenden Videos und Übungen.
               </li>
               <li>Mit dem bestandenen Test und deiner Teilnahme am Live-Unterricht wächst deine Kompetenz.</li>
               <li>
@@ -229,7 +272,7 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Unter <b>Üben</b> findest du Übungen zum Thema, zum Beispiel Teile in einem Bild beschriften, Fehler in
+              Unter <Ui>Üben</Ui> findest du Übungen zum Thema, zum Beispiel Teile in einem Bild beschriften, Fehler in
               einem Schaltplan finden, Schritte in die richtige Reihenfolge bringen oder Lücken füllen.
             </p>
             <ul>
@@ -238,7 +281,7 @@ export const HILFE: HilfeGruppe[] = [
                 zeigen lassen.
               </li>
               <li>
-                Der <b>Wissens-Check</b> hat 5 Fragen wie im Abschlusstest, mit Erklärung nach jeder Antwort. Er ist
+                Der <Ui>Wissens-Check</Ui> hat 5 Fragen wie im Abschlusstest, mit Erklärung nach jeder Antwort. Er ist
                 eine gute Probe vor dem Test und zählt nicht für das Ergebnis.
               </li>
             </ul>
@@ -251,40 +294,39 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              In <b>Fachsprache</b> lernst du in etwa 15 Minuten die wichtigsten Fachwörter zum Thema des Tages: mit
-              Bild, Erklärung und Beispielsatz.
+              In <b>Fachsprache</b> lernst du in etwa 15 Minuten die wichtigsten Fachwörter zum Thema des Tages: mit Bild,
+              Erklärung und Beispielsatz.
             </p>
             <ul>
               <li>
-                Mit dem Lautsprecher-Symbol <Nr>1</Nr> hörst du, wie man das Wort ausspricht.
+                Mit dem Lautsprecher-Symbol <Sym icon={Volume2} name="Vorlesen" /> hörst du, wie man das Wort ausspricht.
               </li>
               <li>Danach folgen ein kurzes Quiz und Übungen mit Sätzen.</li>
               <li>
-                Mit dem runden grünen Knopf unten rechts öffnest du den <b>Sprachtrainer</b> mit allen Wörtern deines
-                Moduls. Die Zahl am Knopf zeigt, wie viele Wörter von heute noch offen sind.
+                Mit dem runden dunkelgrünen Knopf <Knopf icon={Dumbbell} name="Sprachtrainer" klasse="bg-progress" /> unten
+                rechts öffnest du den <Ui>Sprachtrainer</Ui> mit allen Wörtern deines Moduls, sortiert nach{" "}
+                <Ui>Heute</Ui>, <Ui>Diese Woche</Ui> und <Ui>Modul</Ui>. Die Zahl am Knopf zeigt, wie viele Wörter von
+                heute noch offen sind.
               </li>
             </ul>
           </>
         ),
-        bild: { datei: "frage-08.jpg", breite: 471, hoehe: 412 },
       },
       {
         id: "unterlagen",
         titel: "Wo finde ich die Unterlagen?",
         antwort: (
-          <>
-            <ul>
-              <li>
-                <b>Zur Selbstlern-Lektion:</b> Öffne die Lektion, zum Beispiel aus dem Stundenplan. Unter <b>Lesen</b>{" "}
-                findest du das Skript. Du kannst es ansehen, herunterladen und ausdrucken.
-              </li>
-              <li>
-                <b>Zum Live-Unterricht:</b> Unterlagen aus dem Unterricht, zum Beispiel Tafelbilder, stellt deine
-                Trainer:in nach der Sitzung bereit. Du findest sie auf der Startseite über den Knopf <b>Unterlagen</b> und
-                auf der Seite zum Live-Unterricht.
-              </li>
-            </ul>
-          </>
+          <ul>
+            <li>
+              <b>Zur Selbstlern-Lektion:</b> Öffne die Lektion, zum Beispiel aus dem Stundenplan. Unter <Ui>Lesen</Ui>{" "}
+              findest du das Skript. Du kannst es ansehen, herunterladen und ausdrucken.
+            </li>
+            <li>
+              <b>Zum Live-Unterricht:</b> Unterlagen aus dem Unterricht, zum Beispiel Tafelbilder, stellt deine Trainer:in
+              nach der Sitzung bereit. Du findest sie auf der Startseite über den Knopf <Ui>Unterlagen</Ui> und auf der
+              Seite zum Live-Unterricht.
+            </li>
+          </ul>
         ),
       },
     ],
@@ -298,12 +340,10 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Eine <b>Kompetenz</b> ist etwas, das du am Ende sicher kannst, z. B. „Fünf Sicherheitsregeln anwenden“.
-              Jede Kompetenz besteht aus mehreren <b>Kompetenzschritten</b>.
+              Eine <b>Kompetenz</b> ist etwas, das du am Ende sicher kannst, z. B. „Fünf Sicherheitsregeln anwenden“. Jede
+              Kompetenz besteht aus mehreren <b>Kompetenzschritten</b>.
             </p>
-            <p>
-              Der Ring <Nr>1</Nr> zeigt, wie viele Kompetenzschritte du schon erreicht hast. Ein Kompetenzschritt zählt, wenn
-            </p>
+            <p>Der Ring zeigt, wie viele Kompetenzschritte du schon erreicht hast. Ein Kompetenzschritt zählt, wenn</p>
             <ul>
               <li>
                 deine Teilnahme am Live-Unterricht bestätigt ist <b>und</b> du die Selbstlern-Lektion dazu geschafft hast
@@ -312,12 +352,11 @@ export const HILFE: HilfeGruppe[] = [
               <li>deine Trainer:in eine Praxisaufgabe bestätigt hat.</li>
             </ul>
             <p>
-              Tippe auf eine Kompetenz: Unter <b>Hier lernst du das</b> <Nr>2</Nr> siehst du, in welchen Lektionen und
+              Tippe auf eine Kompetenz: Unter <Ui>Hier lernst du das</Ui> siehst du, in welchen Lektionen und
               Praxisaufgaben du sie übst.
             </p>
           </>
         ),
-        bild: { datei: "frage-11.jpg", breite: 471, hoehe: 371 },
       },
       {
         id: "programm",
@@ -325,31 +364,30 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Unter <b>Programm</b> siehst du deinen ganzen Weg durch die Ausbildung.
+              Unter <Ui>Programm</Ui> siehst du deinen ganzen Weg durch die Ausbildung.
             </p>
             <ul>
               <li>
-                <Nr>1</Nr> <b>Hier bist du</b> zeigt dein aktuelles Modul.
-              </li>
-              <li>
-                <Nr>2</Nr> Darunter: wie viele Kompetenzschritte und Lerntage du im Modul schon erledigt hast.
+                <Ui>Hier bist du</Ui> zeigt dein aktuelles Modul, darunter wie viele Kompetenzschritte und Lerntage du
+                im Modul schon erledigt hast.
               </li>
               <li>Ein Klick auf ein Modul öffnet seine Inhalte, Woche für Woche mit allen Lektionen.</li>
+              <li>
+                Module ohne Termine auf der Plattform, die schon vorbei sind, stehen als <Ui>Ohne Plattform-Termine</Ui>.
+              </li>
             </ul>
           </>
         ),
-        bild: { datei: "frage-12.jpg", breite: 608, hoehe: 324 },
       },
       {
-        id: "kohorte",
-        titel: "Wer ist in meiner Kohorte und wer sind meine Ansprechpersonen?",
+        id: "gruppe",
+        titel: "Wer ist in meiner Gruppe und wer sind meine Ansprechpersonen?",
         antwort: (
           <p>
-            Ganz unten auf der Seite <b>Programm</b> siehst du deine <b>Kohorte</b>, also die Gruppe, mit der du lernst{" "}
-            <Nr>1</Nr>, und deine <b>Ansprechpersonen</b> <Nr>2</Nr>, zum Beispiel deine Trainer:innen.
+            Ganz unten auf der Seite <Ui>Programm</Ui> siehst du in der Karte <Ui>Deine Gruppe</Ui>, mit wem du lernst, und
+            deine Trainer:innen als Ansprechpersonen.
           </p>
         ),
-        bild: { datei: "frage-13.jpg", breite: 608, hoehe: 152 },
       },
     ],
   },
@@ -362,40 +400,37 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Über den runden lila Knopf unten rechts öffnest du den <b>Chat deiner Kohorte</b>. Eine Zahl am Knopf zeigt
-              neue Nachrichten.
+              Über den runden lila Knopf <Knopf icon={MessageCircle} name="Chat" klasse="bg-brand" /> unten rechts öffnest
+              du den <b>Chat deiner Gruppe</b>. Eine Zahl am Knopf zeigt neue Nachrichten.
             </p>
             <ul>
               <li>
-                <b>Ankündigungen:</b> Hier schreiben deine Trainer:innen und die Academy for Climate Jobs. Du liest mit.
+                <Ui>Ankündigungen</Ui>: Hier schreiben deine Trainer:innen und die Academy for Climate Jobs. Du liest mit.
               </li>
               <li>
-                <b>Treffpunkt:</b> Hier tauschst du dich mit deiner Kohorte aus.
+                <Ui>Treffpunkt</Ui>: Hier tauschst du dich mit deiner Gruppe aus.
               </li>
             </ul>
             <p>
-              Unter jeder Nachricht kannst du mit <b>👍</b>, <b>Danke</b> oder <b>Ich auch</b> reagieren. Alle sehen nur, wie
-              oft reagiert wurde, nicht von wem. Im Treffpunkt kannst du auf eine Nachricht <b>antworten</b>. Wichtiges heften
-              deine Trainer:innen oben im Kanal an.
+              Unter jeder Nachricht kannst du mit <b>👍</b>, <Ui>Danke</Ui> oder <Ui>Ich auch</Ui> reagieren. Alle sehen
+              nur, wie oft reagiert wurde, nicht von wem. Im Treffpunkt kannst du auf eine Nachricht <b>antworten</b>.
+              Wichtiges heften deine Trainer:innen oben im Kanal an.
             </p>
             <p>
-              Bitte beachte die <b>Chat-Regeln</b> (Link unten im Chat-Fenster).
+              Bitte beachte die <Ui>Chat-Regeln</Ui> (Link unten im Chat-Fenster).
             </p>
           </>
         ),
-        bild: { datei: "frage-14.jpg", breite: 350, hoehe: 242 },
       },
       {
         id: "profil",
         titel: "Wo ändere ich mein Profil oder melde mich ab?",
         antwort: (
           <p>
-            Tippe oben rechts auf dein Bild oder deine Initialen. Dort siehst du dein Programm und deine Kohorte, kannst
-            dein <b>Profil bearbeiten</b> <Nr>1</Nr> (z. B. ein Foto hochladen) und dich <b>abmelden</b> <Nr>2</Nr>.
-            Hier findest du auch diese Hilfe.
+            Tippe oben rechts auf dein Bild oder deine Initialen. Dort siehst du dein Programm und deine Gruppe, kannst
+            dein Profil bearbeiten (z. B. ein Foto hochladen) und dich abmelden. Hier findest du auch diese Hilfe.
           </p>
         ),
-        bild: { datei: "frage-15.jpg", breite: 304, hoehe: 358 },
       },
       {
         id: "kontakt",
@@ -420,12 +455,3 @@ export const HILFE: HilfeGruppe[] = [
     ],
   },
 ];
-
-function Farbe({ klasse, children }: { klasse: string; children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <i aria-hidden="true" className={`inline-block size-3 rounded-[4px] ${klasse}`} />
-      {children}
-    </span>
-  );
-}

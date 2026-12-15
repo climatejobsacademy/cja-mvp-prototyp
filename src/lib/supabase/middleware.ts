@@ -8,6 +8,8 @@ const PUBLIC_PATHS = [
   "/impressum",
   "/datenschutz",
   "/barrierefreiheit",
+  // Hilfe beim Anmelden (15.12.2026): nur Text, für alle, die sich nicht anmelden können.
+  "/anmeldehilfe",
 ];
 
 /**

@@ -925,7 +925,15 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Entscheidung:** (Produkt-Lead, Rückmeldung der Geschäftsführung nach dem Release vom 14.12.) Ein Modul ohne Plattform-Termine zwischen zwei geplanten Modulen gilt als erledigt, sobald das davor vorbei ist (Anzeige „Ohne Plattform-Termine“ statt „Termine folgen“). Das ändert die Regel aus SR-111 vom 11.12.: Dort blieb ein solches Modul in der Pause vor dem nächsten Modul „kommend“. Nur Anzeige, keine Wirkung auf Lektionsstatus, Kompetenzen oder Auswertungen.
 - **Entscheidung:** Lernhilfen-Knöpfe (SR-107) mit 56 px statt 60/72 px; der Chat-Knopf wieder dunkler (Markenfarbe) wie vor dem 10.12., der Sprachtrainer-Knopf in Dunkelgrün angepasst.
-- **Entscheidung:** Stundenplan Woche und Tag: Warm-up oben, Selbstlern-Lektion unten als Tagesabschluss, beide ohne Uhrzeit mit „wann du willst“. Ob die Lernenden dem Rhythmus folgen, prüft die Evaluation von Modul IV.
+- **Entscheidung:** Stundenplan Woche und Tag: Warm-up oben, Selbstlern-Lektion unten als Tagesabschluss, beide ohne Uhrzeit. (Der Zusatz „wann du willst“ an den Zeilenköpfen entfiel am selben Tag, sah nicht gut aus.) Ob die Lernenden dem Rhythmus folgen, prüft die Evaluation von Modul IV.
+
+## 2026-12-15 – Hilfe-Seite robust gegen Änderungen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Die Hilfe-Seite arbeitet mit Text und den echten Symbolen der Plattform statt mit Screenshots mit Markierungen. Screenshots nur bei fünf Fragen (Anmelden, Home, Stundenplan, Praxistag, Kompetenzen), ohne Markierungen, Dateien in `public/hilfe`. Die PDF-Kurzanleitung entfällt, sie veraltete mit jeder Änderung.
+- **Entscheidung:** Namen von Knöpfen, Reitern und Bereichen stehen in `inhalte.tsx` in `<Ui>…</Ui>`. Der Test `src/lib/hilfe-inhalt.test.ts` prüft, dass jeder Name noch im Code vorkommt und dass „Kohorte“ nicht im Text steht (für Lernende heißt es „Gruppe“).
+- **Entscheidung:** Öffentliche Seite `/anmeldehilfe` (ohne Login) mit den Antworten zu „Wie melde ich mich an?“ und „Wer hilft mir?“, aus denselben Texten wie die Hilfe; Link „Probleme beim Anmelden?“ auf der Login-Seite.
+- **Pflegeregel:** Wer eine Funktion für Lernende ändert oder umbenennt, prüft die Hilfe (`src/app/(learner)/hilfe/inhalte.tsx`) und die fünf Screenshots. Die PR-Vorlage fragt dazu.
 
 ## Offene technische Schulden
 
