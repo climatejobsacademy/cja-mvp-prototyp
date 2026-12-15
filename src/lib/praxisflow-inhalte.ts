@@ -170,7 +170,7 @@ export const TEXTE = {
   analyse: {
     auftragTitel: "Auftrag erhalten",
     auftragText:
-      "Du hast den Arbeitsauftrag auf Papier bekommen und unterschrieben. Mach ein Foto davon oder lade den Scan hoch.",
+      "Foto oder Scan des unterschriebenen Arbeitsauftrags hochladen.",
     ausgabe: "Ausgegeben",
     frist: "Abgabe bis",
     auftragWeiter: "Auftrag angenommen",
@@ -226,9 +226,9 @@ export const TEXTE = {
   deuten: {
     startTitel: "Jetzt kontrollierst du deine Prüfpunkte",
     startText:
-      "Zu jedem Prüfpunkt schreibst du kurz, was er dir zeigt: bei einer Messung deinen Messwert und den Grenzwert, sonst, worauf es ankommt und warum. Dein Prüfprotokoll findest du links unter „Protokoll“.",
+      "Schreib zu jedem Prüfpunkt kurz, was er zeigt: Messwert und Grenzwert, sonst worauf es ankommt. Dein Prüfprotokoll findest du links unter „Protokoll“.",
     frage:
-      "Was zeigt dir dieser Prüfpunkt? Wenn du gemessen hast: Messwert, Grenzwert, eingehalten? Wenn nicht: Worauf kommt es hier an, und warum?",
+      "Messwert, Grenzwert, eingehalten? Sonst: Worauf kommt es an?",
     leer: "Schreib ein, zwei Sätze, dann geht es weiter.",
   },
   // Bewerten (SR-64, geändert 13.11.2026): Rückblick auf die vollständige Handlung.
@@ -249,7 +249,7 @@ export const TEXTE = {
     ansehen: "Du schaust dir diese Phase noch einmal an. Plan und Deutungen bleiben, wie sie freigegeben sind; Dateien kannst du noch hochladen.",
     zurueckZuBewerten: "Zurück zu Bewerten",
     momentTitel: "Vollständige Handlung geschafft!",
-    momentText: "Alle sechs Phasen sind geschafft. Jetzt kommt die Reflexion: Du, eine Person aus deiner Gruppe und deine Trainer:in schätzen deine Arbeit ein.",
+    momentText: "Alle sechs Phasen geschafft. Jetzt kommt die Reflexion.",
     momentButton: "Weiter zur Reflexion",
     reflexion: "Reflexion",
     reflexionHinweis: "Nach der vollständigen Handlung",
@@ -265,23 +265,23 @@ export const TEXTE = {
     selbstTitel: "Deine Einschätzung",
     selbstText: "Prüfe dein Ergebnis und wähle je Kriterium die Punkte.",
     peerTitel: "Einschätzung durch einen Peer",
-    peerText: "Gib das Gerät einer Person aus deiner Kohorte. Sie prüft dein Ergebnis und wählt je Kriterium die Punkte.",
+    peerText: "Gib das Gerät einer Person aus deiner Gruppe. Sie wählt je Kriterium die Punkte.",
     peerWeiter: "Weiter zur Trainer:in",
     fremdTitel: "Einschätzung durch die Trainer:in",
     fremdText: "Die Trainer:in prüft dein Ergebnis und wählt je Kriterium die Punkte.",
     ko: "K.-o.-Kriterium",
     nacharbeitTitel: "Noch einmal von vorn",
     nacharbeitText:
-      "Bei einem K.-o.-Kriterium hat deine Trainer:in 0 Punkte gegeben. Dann zählt der Auftrag noch nicht für deine Kompetenzen. Danach beginnt der Auftrag noch einmal bei Informieren. Dein Plan und deine Dateien bleiben, du kannst sie anpassen.",
+      "K.-o.-Kriterium: 0 Punkte. Der Auftrag zählt noch nicht für deine Kompetenzen. Du beginnst bei Informieren, Plan und Dateien bleiben.",
     nacharbeitButton: "Neu beginnen",
     status: "Wird von der Academy for Climate Jobs bestätigt",
   },
   // Hinweis direkt am jeweiligen Codewort-Feld
   gates: {
-    entscheiden: "Eine Trainer:in nimmt deinen Plan ab und gibt ihn mit dem Codewort frei.",
+    entscheiden: "Deine Trainer:in gibt den Plan mit dem Codewort frei.",
     durchfuehren: "Wenn alle Schritte abgehakt sind, gibt eine Trainer:in die Durchführung mit dem Codewort frei.",
     kontrolle: "Eine Trainer:in prüft die Anlage und gibt die Inbetriebnahme mit dem Codewort frei.",
-    bewerten: "Eine Trainer:in bestätigt ihre Einschätzung mit dem Codewort. Ohne Codewort wird nichts gespeichert.",
+    bewerten: "Die Trainer:in bestätigt mit dem Codewort.",
   },
   codewort: {
     label: "Codewort der Trainer:in",
