@@ -125,7 +125,7 @@ function StationKnopf({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={cn(className, "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2")}
+      className={cn(className, "cursor-pointer outline-none transition-transform hover:scale-110 hover:ring-2 hover:ring-ink/50 hover:ring-offset-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2")}
     >
       {children}
     </button>

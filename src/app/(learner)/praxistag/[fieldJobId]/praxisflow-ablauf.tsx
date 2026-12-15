@@ -573,11 +573,11 @@ export function PraxisflowAblauf({
 
   // Version 2: Die Reflexion ist ein eigener Screen ohne Phasenleiste, Unterlagen und Auftragskopf,
   // damit man optisch nicht mehr in der Struktur der Handlung steckt (Rückmeldung 14.12.2026).
-  const eigener = v2 && reflexion && aktuell.id !== "fertig";
+  const eigener = v2 && (reflexion || aktuell.id === "fertig");
 
   return (
     <div className={cn("flex flex-col gap-4", eigener && "rounded-karte bg-subtle p-4 md:p-8")}>
-      {eigener && !phasenMoment && (
+      {eigener && !phasenMoment && aktuell.id !== "fertig" && (
         <header className="flex flex-col items-center gap-3 py-2 text-center print:hidden">
           <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink" aria-hidden="true">
             <Sparkles className="size-7" />
@@ -603,6 +603,12 @@ export function PraxisflowAblauf({
           onPhase={v2 && daten.phase !== "abgeschlossen" ? zuPhase : undefined}
           angezeigt={v2 ? aktuell.phase : undefined}
         />
+        {v2 && daten.phase !== "abgeschlossen" && (
+          <p className="text-center text-xs text-ink-muted">
+            <span className="font-semibold text-ink sm:hidden">{PHASEN.find((p) => p.id === aktuell.phase)?.name} · </span>
+            Tippe auf eine Phase, um dorthin zu springen.
+          </p>
+        )}
       </div>
       <p role="status" aria-live="polite" className={cn("min-h-6 text-center text-sm font-semibold text-progress print:hidden", !meldung && "sr-only")}>
         {meldung && (
@@ -1651,9 +1657,9 @@ function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: s
           <PartyPopper className="size-8 shrink-0" aria-hidden="true" />
           <div className="flex flex-col">
             <h2 id="frage" tabIndex={-1} className="font-heading text-[26px] leading-tight outline-none md:text-[32px]">
-              Praxisauftrag geschafft!
+              {istV2 ? "Reflexion geschafft!" : "Praxisauftrag geschafft!"}
             </h2>
-            <p className="text-[15px]">Unten steht alles, was du gemacht hast.</p>
+            <p className="text-[15px]">{istV2 ? "Dein Praxisauftrag ist abgeschlossen. Unten steht alles, was du gemacht hast." : "Unten steht alles, was du gemacht hast."}</p>
           </div>
         </div>
         {daten.naechster ? (
