@@ -14,12 +14,13 @@ import { cn } from "@/lib/utils";
 // Wörtern des aktuellen Moduls; Lila: Kohorten-Chat (öffnet das Seitenpanel).
 // Sie ersetzen die frühere Pill-Leiste und den runden Chat-Knopf. Zahl rot
 // wie bei Benachrichtigungen; für Screenreader steht sie im aria-label.
-// Desktop 72 px, 32 px vom rechten, 28 px vom unteren Rand; mobil 60 px,
-// 16 px vom rechten Rand und 16 px über der unteren Navigation.
+// Beide 56 px (15.12.2026: zu groß; Chat wieder kleiner und dunkler wie vor dem 10.12.).
+// Abstand: 32 px vom rechten, 28 px vom unteren Rand; mobil 16 px vom rechten Rand
+// und 16 px über der unteren Navigation.
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const KREIS =
-  "relative flex size-[60px] items-center justify-center rounded-full text-white shadow-[0_4px_14px_rgba(27,41,23,0.12)] transition-transform duration-150 hover:scale-105 motion-reduce:transition-none md:size-[72px]";
+  "relative flex size-14 items-center justify-center rounded-full text-white shadow-[0_4px_14px_rgba(27,41,23,0.12)] transition-transform duration-150 hover:scale-105 motion-reduce:transition-none";
 
 function Zahl({ wert }: { wert: number }) {
   if (wert <= 0) return null;
@@ -62,8 +63,8 @@ export function LernhilfenKnoepfe({
     >
       {sprachtrainerHref && (
         <Link href={sprachtrainerHref} aria-label={sprachtrainerLabel(woerterOffen)} className={cn("rounded-full", FOKUS)}>
-          <span className={cn(KREIS, "bg-lernhilfe-woerter")}>
-            <Dumbbell className="size-7 md:size-8" strokeWidth={2.2} aria-hidden="true" />
+          <span className={cn(KREIS, "bg-progress")}>
+            <Dumbbell className="size-6" strokeWidth={2.2} aria-hidden="true" />
             <Zahl wert={woerterOffen} />
           </span>
         </Link>
@@ -76,8 +77,8 @@ export function LernhilfenKnoepfe({
           aria-label={chatKnopfLabel(stand.hinweis, stand.gesamt)}
           className={cn("rounded-full", FOKUS)}
         >
-          <span className={cn(KREIS, "bg-lernhilfe-chat")}>
-            <MessageCircle className="size-7 md:size-[30px]" aria-hidden="true" />
+          <span className={cn(KREIS, "bg-brand")}>
+            <MessageCircle className="size-6" aria-hidden="true" />
             <Zahl wert={stand.gesamt} />
           </span>
         </button>
