@@ -746,7 +746,7 @@ export function KohortenChat({
               {aktiv?.darfSchreiben ? null : (
                 aktiv && (
                   <p className="border-t border-border px-4 py-3 text-center text-xs text-muted-foreground">
-                    Hier schreiben nur deine Trainer:innen und das Team.
+                    Nur Trainer:innen und Team schreiben hier.
                     {!trainer && (
                       <>
                         {" · "}
