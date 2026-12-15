@@ -229,24 +229,11 @@ export const imRaster = (e: SonderEintrag) => SONDER[e.art].ruhig;
  * Streifen, mittig Symbol, Art und Name. Mit Uhrzeit nur über diese Zeit,
  * sonst über das ganze Raster.
  */
-function FreiFlaeche({
-  eintrag: e,
-  von,
-  bis,
-  gross,
-  kern,
-}: {
-  eintrag: SonderEintrag;
-  von: number;
-  bis: number;
-  gross: boolean;
-  /** Kern des Rasters für Flächen ohne Uhrzeit (ohne die Stunde Rand) */
-  kern: { von: number; bis: number };
-}) {
+function FreiFlaeche({ eintrag: e, von, bis, gross }: { eintrag: SonderEintrag; von: number; bis: number; gross: boolean }) {
   const { text, Icon } = SONDER[e.art];
   const titelIstArt = e.titel.trim().toLowerCase() === text.toLowerCase();
-  const start = e.start && e.ende ? Math.max(stunden(e.start), von) : Math.max(kern.von, von);
-  const ende = e.start && e.ende ? Math.min(stunden(e.ende), bis) : Math.min(kern.bis, bis);
+  const start = e.start && e.ende ? Math.max(stunden(e.start), von) : von;
+  const ende = e.start && e.ende ? Math.min(stunden(e.ende), bis) : bis;
   const { links, rechts } = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
   return (
     <div
@@ -323,9 +310,9 @@ export function SonderLeiste({ eintrag: e, gross, vorbei }: { eintrag: SonderEin
  */
 const prozent = (h: number, von: number, bis: number) => `${((h - von) / (bis - von)) * 100}%`;
 
-/** Stundenbeschriftung links (ausgenommen Anfang und Ende). */
+/** Stundenbeschriftung links, jede Linie des Rasters (auch erste und letzte). */
 export function StundenSpalte({ von, bis, hoehe }: { von: number; bis: number; hoehe: string }) {
-  const stundenListe = Array.from({ length: bis - von - 1 }, (_, i) => von + i + 1);
+  const stundenListe = Array.from({ length: bis - von + 1 }, (_, i) => von + i);
   return (
     <div aria-hidden="true" className="relative" style={{ height: hoehe }}>
       {stundenListe.map((h) => (
@@ -355,7 +342,6 @@ export function TagSpalte({
   jetzt,
   simuliert,
   heuteToenen = false,
-  kern,
 }: {
   tag: TagModell;
   von: number;
@@ -367,8 +353,6 @@ export function TagSpalte({
   simuliert: boolean;
   /** Wochenansicht: heutige Spalte leicht tönen */
   heuteToenen?: boolean;
-  /** Kern des Rasters (erste bis letzte Terminstunde) für ganztägige Flächen; Standard: ganzes Raster */
-  kern?: { von: number; bis: number };
 }) {
   const lanes = spuren(tag.bloecke);
   const { links, rechts } = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
@@ -385,7 +369,7 @@ export function TagSpalte({
       }}
     >
       {tag.sonder.filter(imRaster).map((e) => (
-        <FreiFlaeche key={e.id} eintrag={e} von={von} bis={bis} gross={gross} kern={kern ?? { von, bis }} />
+        <FreiFlaeche key={e.id} eintrag={e} von={von} bis={bis} gross={gross} />
       ))}
       {tag.bloecke.map((b) => {
         const { spalte, spalten } = lanes.get(b.id) ?? { spalte: 0, spalten: 1 };
@@ -410,12 +394,21 @@ export function TagSpalte({
 }
 
 /**
- * Monatsansicht (Punkt 11): kurze Tags je Tag -- "13:00 Live", "Praxis",
+ * Monatsansicht (Punkt 11): kurze Tags je Tag -- "Sprachtrainer", "13:00 Live", "Praxis",
  * "Selbstlernen"; erledigt grau mit Häkchen. Der volle Titel steht im
  * Tooltip und im Screenreader-Text.
  */
 export function MonatsTags({ tag }: { tag: TagModell }) {
   const tags = [
+    // Start des Tages: Sprachtrainer (Warm-up) bzw. Fachsprache-Einheit, wie im Stundenplan (15.12.2026).
+    ...tag.fachsprache.map((e) => ({
+      id: `fs-${e.einheitId}`,
+      text: e.art === "warmup" ? "Sprachtrainer" : "Fachsprache",
+      lang: e.art === "warmup" ? "Sprachtrainer: Wörter von heute" : `Fachsprache: ${e.titel}`,
+      erledigt: e.erledigt,
+      vorbei: e.erledigt,
+      punkt: "bg-self",
+    })),
     ...tag.sonder.map((e) => ({
       id: e.id,
       text: sonderKurz(e),
