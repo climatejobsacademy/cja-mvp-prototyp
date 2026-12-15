@@ -171,8 +171,9 @@ export const HILFE: HilfeGruppe[] = [
               </li>
               <li>Ein Klick auf einen Termin öffnet die Lektion.</li>
               <li>
-                Aufgaben <b>ohne feste Uhrzeit</b> stehen ohne Zeitangabe: oben die <Ui>Wörter des Tages</Ui>, unten
-                als Abschluss des Tages <Ui>Wissen festigen</Ui>. Die machst du, wann es dir passt.
+                Aufgaben <b>ohne feste Uhrzeit</b> stehen in den Zeilen <Ui>Start</Ui> und <Ui>Flexibel</Ui>: oben
+                der <Ui>Sprachtrainer</Ui> mit den Wörtern des Tages, unten <Ui>Wissen festigen</Ui>. Die machst du, wann es dir
+                passt.
               </li>
             </ul>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

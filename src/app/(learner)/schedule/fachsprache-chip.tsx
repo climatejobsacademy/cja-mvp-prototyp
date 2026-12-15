@@ -12,7 +12,7 @@ import { BLOCK_RAND } from "./plan-bausteine";
 // Warm-up als „Wörter von heute“ seit SR-109): an Tagen, an denen zu einer
 // Live-Lektion ein veröffentlichtes Warm-up gehört, steht es zu Beginn des
 // Tages -- seit 11.12.2026 oben in „Flexibel“, vor dem Selbstlernen (Tag und
-// Woche; in der Woche als „Wörter des Tages“ mit Hantel und Haken). Das heutige Warm-up öffnet
+// Woche; in der Woche als „Sprachtrainer“ mit Hantel und Haken, wie der runde Knopf unten rechts; so zieht sich Name und Symbol durch). Das heutige Warm-up öffnet
 // den Sprachtrainer auf dem Reiter „Heute“ (Link kommt fertig aus der Seite),
 // andere Tage das Warm-up selbst. Fachsprache-Einheiten alter Form (mit
 // Minuten) behalten „Zum Start: Fachsprache“. Nicht im Block: die Blöcke haben
@@ -35,7 +35,7 @@ function zusatz(e: EinstiegEintrag): string {
 // Der zugängliche Name enthält den sichtbaren Text und den Stand.
 function beschriftung(e: EinstiegEintrag, mitTitel: boolean) {
   const stand = e.erledigt ? ", erledigt" : "";
-  if (istWarmup(e)) return `Wörter von heute, Warm-up${zusatz(e)}${stand}`;
+  if (istWarmup(e)) return `Sprachtrainer, Wörter von heute${zusatz(e)}${stand}`;
   return mitTitel
     ? `Zum Start: Fachsprache: ${e.titel}${zusatz(e)}, passend zum Live-Unterricht${stand}`
     : `Zum Start: Fachsprache${zusatz(e)}, ${e.titel}, passend zum Live-Unterricht${stand}`;
@@ -48,7 +48,7 @@ function Symbol({ e }: { e: EinstiegEintrag }) {
 
 /** Wochenansicht: ein Eintrag oben in „Flexibel“ (Titel nur bei Einheiten, wenn mehrere an einem Tag). */
 export function FachspracheChip({ eintrag, mitTitel }: { eintrag: EinstiegEintrag; mitTitel: boolean }) {
-  const text = istWarmup(eintrag) ? "Wörter des Tages" : mitTitel ? `Fachsprache: ${eintrag.titel}` : "Fachsprache";
+  const text = istWarmup(eintrag) ? "Sprachtrainer" : mitTitel ? `Fachsprache: ${eintrag.titel}` : "Fachsprache";
   return (
     <Link
       href={eintrag.href}
@@ -62,8 +62,8 @@ export function FachspracheChip({ eintrag, mitTitel }: { eintrag: EinstiegEintra
       )}
     >
       <Symbol e={eintrag} />
-      {/* „Wörter des Tages“ darf in schmalen Spalten umbrechen (11.12.2026). */}
-      <span className={cn("min-w-0 flex-1", istWarmup(eintrag) ? "break-words" : "truncate")}>{text}</span>
+      {/* Eine Zeile, auch mit Haken (15.12.2026: „Wörter des Tages“ brach um, jetzt „Sprachtrainer“). */}
+      <span className="min-w-0 flex-1 truncate">{text}</span>
       {eintrag.erledigt && <GeschafftZeichen klein />}
     </Link>
   );
@@ -72,7 +72,7 @@ export function FachspracheChip({ eintrag, mitTitel }: { eintrag: EinstiegEintra
 /** Tagesansicht und mobil: erste Zeile des Tages, so breit wie die Blöcke. */
 export function FachspracheLeiste({ eintrag, gross, mitTitel }: { eintrag: EinstiegEintrag; gross: boolean; mitTitel: boolean }) {
   const rand = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
-  const name = istWarmup(eintrag) ? "Wörter des Tages" : `Zum Start: ${mitTitel ? `Fachsprache: ${eintrag.titel}` : "Fachsprache"}`;
+  const name = istWarmup(eintrag) ? "Sprachtrainer" : `Zum Start: ${mitTitel ? `Fachsprache: ${eintrag.titel}` : "Fachsprache"}`;
   return (
     <Link
       href={eintrag.href}
