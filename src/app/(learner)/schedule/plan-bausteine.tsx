@@ -229,11 +229,24 @@ export const imRaster = (e: SonderEintrag) => SONDER[e.art].ruhig;
  * Streifen, mittig Symbol, Art und Name. Mit Uhrzeit nur über diese Zeit,
  * sonst über das ganze Raster.
  */
-function FreiFlaeche({ eintrag: e, von, bis, gross }: { eintrag: SonderEintrag; von: number; bis: number; gross: boolean }) {
+function FreiFlaeche({
+  eintrag: e,
+  von,
+  bis,
+  gross,
+  kern,
+}: {
+  eintrag: SonderEintrag;
+  von: number;
+  bis: number;
+  gross: boolean;
+  /** Kern des Rasters für Flächen ohne Uhrzeit (ohne die Stunde Rand) */
+  kern: { von: number; bis: number };
+}) {
   const { text, Icon } = SONDER[e.art];
   const titelIstArt = e.titel.trim().toLowerCase() === text.toLowerCase();
-  const start = e.start && e.ende ? Math.max(stunden(e.start), von) : von;
-  const ende = e.start && e.ende ? Math.min(stunden(e.ende), bis) : bis;
+  const start = e.start && e.ende ? Math.max(stunden(e.start), von) : Math.max(kern.von, von);
+  const ende = e.start && e.ende ? Math.min(stunden(e.ende), bis) : Math.min(kern.bis, bis);
   const { links, rechts } = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
   return (
     <div
@@ -342,6 +355,7 @@ export function TagSpalte({
   jetzt,
   simuliert,
   heuteToenen = false,
+  kern,
 }: {
   tag: TagModell;
   von: number;
@@ -353,6 +367,8 @@ export function TagSpalte({
   simuliert: boolean;
   /** Wochenansicht: heutige Spalte leicht tönen */
   heuteToenen?: boolean;
+  /** Kern des Rasters (erste bis letzte Terminstunde) für ganztägige Flächen; Standard: ganzes Raster */
+  kern?: { von: number; bis: number };
 }) {
   const lanes = spuren(tag.bloecke);
   const { links, rechts } = gross ? BLOCK_RAND.gross : BLOCK_RAND.klein;
@@ -361,12 +377,15 @@ export function TagSpalte({
       className={cn("relative", tag.heute && heuteToenen && "bg-heute-flaeche")}
       style={{
         height: hoehe,
-        backgroundImage: "linear-gradient(var(--line) 1px, transparent 1px)",
-        backgroundSize: `100% calc(100% / ${bis - von})`,
+        // Stundenlinien oben in jeder Stunde plus eine abschließende Linie unten (15.12.2026).
+        backgroundImage: "linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(var(--line), var(--line))",
+        backgroundSize: `100% calc(100% / ${bis - von}), 100% 1px`,
+        backgroundPosition: "0 0, 0 100%",
+        backgroundRepeat: "repeat, no-repeat",
       }}
     >
       {tag.sonder.filter(imRaster).map((e) => (
-        <FreiFlaeche key={e.id} eintrag={e} von={von} bis={bis} gross={gross} />
+        <FreiFlaeche key={e.id} eintrag={e} von={von} bis={bis} gross={gross} kern={kern ?? { von, bis }} />
       ))}
       {tag.bloecke.map((b) => {
         const { spalte, spalten } = lanes.get(b.id) ?? { spalte: 0, spalten: 1 };

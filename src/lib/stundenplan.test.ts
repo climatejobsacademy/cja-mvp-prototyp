@@ -14,6 +14,7 @@ import {
   parseNowParameter,
   spuren,
   stundenBereich,
+  kernBereich,
   plusMonate,
   tagestypAus,
   wocheSeit,
@@ -33,6 +34,18 @@ test("stundenBereich: 1 h vor dem ersten bis 1 h nach dem letzten Termin", () =>
   );
   assert.deepEqual(stundenBereich([{ start: "08:30:00", ende: "16:30:00" }]), { von: 7, bis: 18 });
   assert.deepEqual(stundenBereich([{ start: "00:30:00", ende: "23:30:00" }]), { von: 0, bis: 24 });
+});
+
+test("kernBereich: ohne den Rand, ohne Termine 08-17", () => {
+  assert.deepEqual(kernBereich([]), { von: 8, bis: 17 });
+  assert.deepEqual(
+    kernBereich([
+      { start: "08:00:00", ende: "12:00:00" },
+      { start: "13:00:00", ende: "17:00:00" },
+    ]),
+    { von: 8, bis: 17 }
+  );
+  assert.deepEqual(kernBereich([{ start: "08:30:00", ende: "16:30:00" }]), { von: 8, bis: 17 });
 });
 
 test("spuren: Überlappungen nebeneinander, getrennte Gruppen unabhängig", () => {
