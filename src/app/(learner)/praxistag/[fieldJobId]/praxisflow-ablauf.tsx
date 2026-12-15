@@ -1552,6 +1552,15 @@ const VERLAUF_TEXT: Record<string, string> = {
   "abgeschlossen:ohne_trainer": "Auftrag erledigt",
 };
 
+// Version 2 (0094): andere Phasenzuschnitte, andere Worte im Verlauf.
+const VERLAUF_TEXT_V2: Record<string, string> = {
+  "phase:ausfuehren": "Plan freigegeben, Durchführen begonnen",
+  "phase:kontrollieren": "Durchführen erledigt, Kontrollieren begonnen",
+  "phase:bewerten": "Messen, Prüfprotokoll und Rückblick erledigt",
+  "phase:reflexion": "Messwerte gedeutet, Reflexion begonnen",
+  "ko:informieren": "K.-o.-Kriterium nicht erfüllt, neuer Durchlauf ab Informieren, Plan bleibt",
+};
+
 function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: string; label: string } }) {
   const f = daten.fortschritt;
   const kontrolle = new Set((f.kontrolle ?? []).map((e) => e.id));
@@ -1628,7 +1637,12 @@ function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: s
               : "Erledigt, Bestätigung durch die Academy for Climate Jobs folgt"
         }
         naechstesMal={f.naechstes_mal ?? null}
-        verlauf={(f.verlauf ?? []).map((v) => ({ zeit: jetztInBerlin(new Date(v.zeit)), text: VERLAUF_TEXT[v.ereignis] ?? v.ereignis }))}
+        verlauf={(f.verlauf ?? []).map((v) => ({
+          zeit: jetztInBerlin(new Date(v.zeit)),
+          text: (istV2 ? VERLAUF_TEXT_V2[v.ereignis] : undefined) ?? VERLAUF_TEXT[v.ereignis] ?? v.ereignis,
+        }))}
+        planV2={istV2 ? { material: f.materialplan ?? [], arbeit: f.arbeitsplan ?? [] } : undefined}
+        notizen={istV2 ? (f.notizen ?? null) : undefined}
       />
     </div>
   );

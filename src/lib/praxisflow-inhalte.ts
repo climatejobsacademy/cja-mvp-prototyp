@@ -239,8 +239,8 @@ export const TEXTE = {
       informieren: "Habe ich bei Informieren alles gemacht?",
       planen: "Habe ich bei Planen alles gemacht?",
       entscheiden: "Habe ich richtig entschieden?",
-      ausfuehren: "Habe ich ordentlich ausgeführt und gemessen?",
-      kontrollieren: "Habe ich meine Prüfpunkte ordentlich kontrolliert?",
+      ausfuehren: "Habe ich nach meinem Plan durchgeführt?",
+      kontrollieren: "Habe ich meine Prüfpunkte ordentlich gemessen?",
     },
     ja: "Ja, habe ich",
     nein: "Noch nicht",
@@ -259,7 +259,7 @@ export const TEXTE = {
     button: "Ich fange an",
   },
   ausfuehren: {
-    fertig: "Aufbau fertig – Kontrolle beginnen",
+    fertig: "Durchführung fertig – Kontrolle beginnen",
   },
   bewerten: {
     selbstTitel: "Deine Einschätzung",
@@ -272,7 +272,7 @@ export const TEXTE = {
     ko: "K.-o.-Kriterium",
     nacharbeitTitel: "Noch einmal von vorn",
     nacharbeitText:
-      "Bei einem K.-o.-Kriterium hat deine Trainer:in 0 Punkte gegeben. Dann zählt der Auftrag noch nicht für deine Kompetenzen. Schreib als Nächstes auf, was du beim nächsten Mal anders machst. Danach beginnt der Auftrag noch einmal bei Informieren. Dein Plan und deine Dateien bleiben, du kannst sie anpassen.",
+      "Bei einem K.-o.-Kriterium hat deine Trainer:in 0 Punkte gegeben. Dann zählt der Auftrag noch nicht für deine Kompetenzen. Danach beginnt der Auftrag noch einmal bei Informieren. Dein Plan und deine Dateien bleiben, du kannst sie anpassen.",
     nacharbeitButton: "Neu beginnen",
     status: "Wird von der Academy for Climate Jobs bestätigt",
   },

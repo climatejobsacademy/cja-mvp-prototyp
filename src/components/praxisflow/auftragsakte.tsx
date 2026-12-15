@@ -5,6 +5,7 @@ import { CalendarClock, ClipboardCheck, FileText, History, Printer, Star, UserCh
 import { punkteVeraenderung } from "@/lib/praxisflow-inhalte";
 import { cn } from "@/lib/utils";
 
+import { PlanLesen } from "./plan-tabellen";
 import { PlanUebersicht } from "./plan-uebersicht";
 import { FOKUS, SEKUNDAER, UEBERSCHRIFT } from "./stile";
 
@@ -79,6 +80,8 @@ export function Auftragsakte({
   naechstesMal,
   verlauf,
   vorher,
+  planV2,
+  notizen,
 }: {
   /** Abgabefrist entfällt. */
   auftrag: { titel: string; ausgabe: string; trainer: string };
@@ -111,6 +114,13 @@ export function Auftragsakte({
    * „Vorher“, die Spalte `bezug` zeigt die Veränderung dazu.
    */
   vorher?: { durchlauf: number; werte: Record<string, number>; bezug: string };
+  /** Version 2 (0094): Material- und Arbeitsplan als Tabellen statt der Listen; ohne diese Angabe der bisherige Ablauf */
+  planV2?: {
+    material: { id: string; bezeichnung: string; stueck: number | string; masse?: string; preis?: number | string }[];
+    arbeit: { id: string; schritt: string; hilfsmittel?: string }[];
+  };
+  /** Notizen aus Informieren (Version 2) */
+  notizen?: string | null;
 }) {
   const spalten = einschaetzungen.length + (vorher ? 1 : 0);
   const raster = { gridTemplateColumns: `1fr repeat(${spalten}, 4.5rem)` };
@@ -153,19 +163,31 @@ export function Auftragsakte({
         )}
       </Abschnitt>
 
-      <Abschnitt icon={FileText} titel="Planung und Materialliste">
-        <PlanUebersicht werkzeuge={werkzeuge} materialien={materialien} schritte={schritte} />
+      {notizen && (
+        <Abschnitt icon={FileText} titel="Notizen">
+          <p className="text-[15px] break-words whitespace-pre-line text-ink">{notizen}</p>
+        </Abschnitt>
+      )}
+
+      <Abschnitt icon={FileText} titel={planV2 ? "Material- und Arbeitsplan" : "Planung und Materialliste"}>
+        {planV2 ? (
+          <PlanLesen material={planV2.material} arbeit={planV2.arbeit} />
+        ) : (
+          <PlanUebersicht werkzeuge={werkzeuge} materialien={materialien} schritte={schritte} />
+        )}
       </Abschnitt>
 
-      <Abschnitt icon={ClipboardCheck} titel="Ausführung">
-        {pruefListe(ausgefuehrt)}
-      </Abschnitt>
+      {!planV2 && (
+        <Abschnitt icon={ClipboardCheck} titel="Ausführung">
+          {pruefListe(ausgefuehrt)}
+        </Abschnitt>
+      )}
 
       <Abschnitt icon={FileText} titel="Pläne und Zeichnungen">
         <DateiNamen dateien={planDateien} leer="Keine Pläne hochgeladen." />
       </Abschnitt>
 
-      <Abschnitt icon={ClipboardCheck} titel="Messen und Prüfprotokoll">
+      <Abschnitt icon={ClipboardCheck} titel={planV2 ? "Kontrollieren: Messen und Prüfprotokoll" : "Messen und Prüfprotokoll"}>
         <span className="text-sm font-semibold text-ink-muted">Ohne Spannung</span>
         {pruefListe(pruefungenOhneSpannung)}
         {unterSpannung ? (
@@ -186,7 +208,7 @@ export function Auftragsakte({
       </Abschnitt>
 
       {deutungen && deutungen.length > 0 && (
-        <Abschnitt icon={ClipboardCheck} titel="Deutung der Messwerte">
+        <Abschnitt icon={ClipboardCheck} titel={planV2 ? "Bewerten: Deutung der Messwerte" : "Deutung der Messwerte"}>
           <dl className="flex flex-col gap-2">
             {deutungen.map((d) => (
               <div key={d.titel} className="flex flex-col gap-0.5">
@@ -198,7 +220,7 @@ export function Auftragsakte({
         </Abschnitt>
       )}
 
-      <Abschnitt icon={Star} titel="Einschätzungen">
+      <Abschnitt icon={Star} titel={planV2 ? "Reflexion: Einschätzungen" : "Einschätzungen"}>
         {vorher && (
           <p className="rounded-zeile bg-progress/10 px-3 py-2 text-[15px] font-semibold text-progress">
             Im {vorher.durchlauf + 1}. Durchlauf geschafft. Daneben siehst du, was sich seit dem letzten Mal verbessert hat.
