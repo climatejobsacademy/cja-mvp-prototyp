@@ -238,8 +238,12 @@ export const HILFE: HilfeGruppe[] = [
               Danach folgt die <Ui>Reflexion</Ui>: erst für dich, dann mit deiner Gruppe, dann mit deiner Trainer:in. Was
               du in der Praxis gezeigt hast, bestätigt deine Trainer:in. Dann zählt es zu deinen Kompetenzen.
             </p>
+            <p>
+              Rechts findest du jederzeit <Ui>Auftrag</Ui>, <Ui>Hilfen</Ui>, <Ui>Pläne</Ui> und <Ui>Protokoll</Ui>.
+            </p>
           </>
         ),
+        bild: { datei: "praxistag.jpg", breite: 560, hoehe: 451, alt: "Ein Praxisauftrag am Anfang: oben die sechs Schritte von Informieren bis Bewerten, links die erste Frage mit dem Knopf zum Hochladen, rechts die Leiste mit Auftrag, Hilfen, Pläne und Protokoll" },
       },
       {
         id: "wissen-festigen",
