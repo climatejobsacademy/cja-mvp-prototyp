@@ -6,7 +6,7 @@ import { HILFE } from "@/app/(learner)/hilfe/inhalte";
 
 export const metadata = { title: "Hilfe beim Anmelden" };
 
-const IDS = ["anmelden", "kontakt"];
+const IDS = ["anmelden"];
 
 export default function AnmeldehilfePage() {
   const fragen = HILFE.flatMap((g) => g.fragen).filter((f) => IDS.includes(f.id));

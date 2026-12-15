@@ -83,6 +83,12 @@ export const HILFE: HilfeGruppe[] = [
               Du brauchst <b>kein Passwort</b>. Der Link gilt nur kurz und nur einmal. Kommt keine E-Mail an, schau im
               Spam-Ordner nach oder fordere einfach einen neuen Link an.
             </p>
+            <p>
+              Brauchst du Hilfe? Wir sind für dich da:{" "}
+              <a href="mailto:info@climatejobsacademy.com" className="font-semibold text-brand hover:underline">
+                info@climatejobsacademy.com
+              </a>
+            </p>
           </>
         ),
       },
