@@ -154,12 +154,12 @@ select is_empty(
   $$select id from person where id = '00000000-0000-0000-0000-000000023002'$$,
   'Die Tabelle person bleibt für Lernende geschlossen'
 );
-select is(fn_darf_foto_sehen('00000000-0000-0000-0000-000000023002'), true,
+select is(privat.fn_darf_foto_sehen('00000000-0000-0000-0000-000000023002'), true,
   'L1 darf das Foto von L2 (gleiche Kohorte und Organisation) sehen');
 select is(
-  fn_darf_foto_sehen('00000000-0000-0000-0000-000000023004')
-    or fn_darf_foto_sehen('00000000-0000-0000-0000-000000023005')
-    or fn_darf_foto_sehen('00000000-0000-0000-0000-000000023003'),
+  privat.fn_darf_foto_sehen('00000000-0000-0000-0000-000000023004')
+    or privat.fn_darf_foto_sehen('00000000-0000-0000-0000-000000023005')
+    or privat.fn_darf_foto_sehen('00000000-0000-0000-0000-000000023003'),
   false,
   'Fotos aus anderer Organisation, anderer Kohorte oder abgebrochener Einschreibung bleiben gesperrt'
 );
@@ -221,7 +221,7 @@ select is_empty(
   $$select person_id from fn_meine_kohorte()$$,
   'Trainer:innen haben keine Kohortenliste (keine Einschreibung)'
 );
-select is(fn_darf_foto_sehen('00000000-0000-0000-0000-000000023002'), false,
+select is(privat.fn_darf_foto_sehen('00000000-0000-0000-0000-000000023002'), false,
   'Trainer:innen sehen über diese Regel keine Fotos von Lernenden');
 
 -- ------------------------------------------------------------
@@ -232,7 +232,7 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000023006', 'role', 'authenticated')::text, true);
 
-select is(fn_darf_foto_sehen('00000000-0000-0000-0000-000000023002'), true,
+select is(privat.fn_darf_foto_sehen('00000000-0000-0000-0000-000000023002'), true,
   'AfCJ admin darf alle Fotos sehen');
 
 -- ------------------------------------------------------------

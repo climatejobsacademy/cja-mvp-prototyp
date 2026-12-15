@@ -115,7 +115,7 @@ select is(has_function_privilege('anon', 'fn_beitrag_loeschen(uuid)', 'execute')
   'anon darf fn_beitrag_loeschen nicht ausführen');
 select is(has_function_privilege('authenticated', 'fn_beitrag_loeschen(uuid)', 'execute'), true,
   'authenticated darf fn_beitrag_loeschen ausführen');
-select is(has_function_privilege('anon', 'fn_moderiert_kohorte(uuid)', 'execute'), false,
+select is(has_function_privilege('anon', 'privat.fn_moderiert_kohorte(uuid)', 'execute'), false,
   'anon darf fn_moderiert_kohorte nicht ausführen');
 
 -- ------------------------------------------------------------

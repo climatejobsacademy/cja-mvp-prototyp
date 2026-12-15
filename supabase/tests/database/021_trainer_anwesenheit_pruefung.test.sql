@@ -115,7 +115,7 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000021004', 'role', 'authenticated')::text, true);
 
-select results_eq('select fn_trainer_kohorten_ids()',
+select results_eq('select privat.fn_trainer_kohorten_ids()',
   $$values ('00000000-0000-0000-0000-000000021051'::uuid)$$,
   'T: Kohorten mit eigenem Termin = nur K1');
 select results_eq('select person_id from fn_trainer_teilnehmende()',
@@ -225,7 +225,7 @@ select is((select count(*)::int from enrolment), 0, 'U ohne Termin sieht keine E
 
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000021006', 'role', 'authenticated')::text, true);
-select is((select count(*)::int from fn_trainer_kohorten_ids()), 0, 'Ohne Rolle trainer keine Kohorten, trotz trainer_id');
+select is((select count(*)::int from privat.fn_trainer_kohorten_ids()), 0, 'Ohne Rolle trainer keine Kohorten, trotz trainer_id');
 
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000021001', 'role', 'authenticated')::text, true);

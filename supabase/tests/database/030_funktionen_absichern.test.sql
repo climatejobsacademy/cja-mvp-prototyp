@@ -11,11 +11,11 @@ create extension if not exists pgtap schema extensions;
 select plan(19);
 
 -- anon: kein Aufruf
-select ok(not has_function_privilege('anon', 'public.fn_is_afcj_admin()', 'execute'),
+select ok(not has_function_privilege('anon', 'privat.fn_is_afcj_admin()', 'execute'),
   'anon darf fn_is_afcj_admin nicht ausführen');
-select ok(not has_function_privilege('anon', 'public.fn_current_cohort_ids()', 'execute'),
+select ok(not has_function_privilege('anon', 'privat.fn_current_cohort_ids()', 'execute'),
   'anon darf fn_current_cohort_ids nicht ausführen');
-select ok(not has_function_privilege('anon', 'public.fn_current_enrolment_ids()', 'execute'),
+select ok(not has_function_privilege('anon', 'privat.fn_current_enrolment_ids()', 'execute'),
   'anon darf fn_current_enrolment_ids nicht ausführen');
 select ok(not has_function_privilege('anon', 'public.fn_apply_verification_to_capture()', 'execute'),
   'anon darf fn_apply_verification_to_capture nicht ausführen');
@@ -25,11 +25,11 @@ select ok(not has_function_privilege('anon', 'public.fn_validate_field_capture_a
   'anon darf fn_validate_field_capture_antwort nicht ausführen');
 
 -- authenticated: Hilfsfunktionen der Schutzregeln bleiben, Trigger nicht direkt
-select ok(has_function_privilege('authenticated', 'public.fn_is_afcj_admin()', 'execute'),
+select ok(has_function_privilege('authenticated', 'privat.fn_is_afcj_admin()', 'execute'),
   'authenticated darf fn_is_afcj_admin ausführen');
-select ok(has_function_privilege('authenticated', 'public.fn_current_cohort_ids()', 'execute'),
+select ok(has_function_privilege('authenticated', 'privat.fn_current_cohort_ids()', 'execute'),
   'authenticated darf fn_current_cohort_ids ausführen');
-select ok(has_function_privilege('authenticated', 'public.fn_current_enrolment_ids()', 'execute'),
+select ok(has_function_privilege('authenticated', 'privat.fn_current_enrolment_ids()', 'execute'),
   'authenticated darf fn_current_enrolment_ids ausführen');
 select ok(not has_function_privilege('authenticated', 'public.fn_apply_verification_to_capture()', 'execute'),
   'authenticated ruft fn_apply_verification_to_capture nicht direkt auf');

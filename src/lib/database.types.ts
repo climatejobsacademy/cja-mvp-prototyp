@@ -1371,8 +1371,6 @@ export type Database = {
         Returns: { nachricht_id: string; art: ChatReaktionArt; anzahl: number; eigene: boolean }[];
       };
       fn_chat_anheften: { Args: { p_nachricht_id: string; p_anheften: boolean }; Returns: undefined };
-      // Darf die eingeloggte Person die Fotos im Ordner sehen? (0030, SR-77)
-      fn_darf_foto_sehen: { Args: { p_ordner: string }; Returns: boolean };
       // Praxisflow (0058, SR-64): nur eigener Praxistag im geführten Ablauf.
       fn_praxis_plan_speichern: {
         Args: { p_job: string; p_werkzeuge: string[]; p_materialien: string[]; p_schritte: string[] };
@@ -1381,16 +1379,13 @@ export type Database = {
       fn_praxis_weiter: { Args: { p_job: string; p_von: PraxisPhase }; Returns: PraxisPhase };
       fn_praxis_zurueck_zum_plan: { Args: { p_job: string }; Returns: PraxisPhase };
       fn_praxis_schritt_abhaken: { Args: { p_job: string; p_schritt: string }; Returns: PraxisFortschritt };
-      // 0059 (SR-88): Dateien zum Praxistag hochladen oder löschen erlaubt?
-      fn_praxis_datei_offen: { Args: { p_job: string }; Returns: boolean };
-      // 0060 (SR-65): Prüfpunkte abhaken, Trainer-Gate mit Codewort, Pflege durch AfCJ admin.
+      // 0060 (SR-65): Prüfpunkte abhaken, Trainer-Gate mit Codewort. Hilfsfunktionen der
+      // Zugriffsregeln (z. B. Codewort setzen) liegen seit 0096 im Schema privat, nicht in der API.
       fn_praxis_kontrolle_abhaken: { Args: { p_job: string; p_punkt: string }; Returns: PraxisFortschritt };
       fn_praxis_deutung_speichern: { Args: { p_job: string; p_punkt: string; p_text: string }; Returns: PraxisFortschritt };
       // 0073 (SR-64): Rückblick auf die vollständige Handlung in Bewerten.
       fn_praxis_rueckblick_speichern: { Args: { p_job: string; p_phasen: string[] }; Returns: PraxisFortschritt };
       fn_praxis_gate: { Args: { p_job: string; p_gate: "plan" | "zuschalten"; p_codewort: string }; Returns: boolean };
-      fn_praxis_codewort_setzen: { Args: { p_cohort: string; p_codewort: string }; Returns: undefined };
-      fn_praxis_codewort_entsperren: { Args: { p_job: string; p_gate: PraxisGate }; Returns: undefined };
       // 0061 (SR-89, SR-03): Einschätzung speichern, Abschluss mit automatischer Verifizierung.
       fn_praxis_ereignis_melden: { Args: { p_job: string; p_ereignisse: unknown }; Returns: number };
       fn_fachsprache_erledigt_setzen: { Args: { p_einheit: string }; Returns: boolean };

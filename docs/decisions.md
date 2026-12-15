@@ -942,6 +942,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Entscheidung:** (Produkt-Lead) Der Tagesstart heißt überall „Sprachtrainer“ (nicht mehr „Warm-up“ oder „Wörter von heute“), die Zeile ohne Uhrzeit „Flexibel“ (auf Home vorher „Ohne feste Zeit“), die Selbstlern-Lektion zum Live-Unterricht „Wissen festigen“, auch in der Monatsansicht. „Selbstlernen“ bleibt die Farbe und Gruppe (grün) und der Name für Selbstlern-Lektionen ohne Live-Bezug.
 
+## 2026-12-15 – Hilfsfunktionen der Zugriffsregeln im Schema privat
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Die 29 `SECURITY DEFINER`-Hilfsfunktionen, die nur Zugriffsregeln und andere Funktionen brauchen (z. B. `fn_is_afcj_admin`, `fn_kann_lektion_lesen`, `fn_praxis_codewort_setzen`), liegen ab Migration `0096` im Schema `privat`. Die API bietet nur `public` und `graphql_public` an (`supabase/config.toml`), per `rpc` sind sie nicht mehr aufrufbar. Funktionen, die die App per `rpc` aufruft, bleiben in `public`.
+- **Regel für neue Migrationen:** Eine neue oder ersetzte Funktion, die eine Hilfsfunktion beim Namen aufruft, bekommt `set search_path = public, privat` (sonst findet sie die Hilfsfunktion nicht). Eine neue Hilfsfunktion nur für Zugriffsregeln wird direkt in `privat` angelegt. Test `060` prüft beides beim Zurücksetzen der Datenbank. Import-Skripte, die Hilfsfunktionen nutzen, setzen den Suchpfad selbst (`scripts/import-plan/pruefungen.sql`, `uebungen.sql`).
+- **Begründung:** Entfernt die Warnungen des Security Advisors zu den Hilfsfunktionen (Eintrag 2026-11-04). Kein neues Verhalten: Zugriffsregeln verweisen intern auf die Funktion, nicht auf den Namen, und Rechte bleiben an der Funktion.
+- **Folgen:** Das Codewort für den Praxisflow setzt AfCJ admin nicht mehr über die API, sondern im SQL Editor (`privat.fn_praxis_codewort_setzen`) oder per direktem Insert (`scripts/sql/praxisflow_testauftrag.sql`); eine Oberfläche dafür gab es nicht.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
@@ -952,4 +960,4 @@ Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wir
 
 **`field_job` ohne Verweis auf die Einschreibung.** Ein Praxistag verweist auf die lernende Person (`learner_id`, Löschweitergabe) und auf den Auftragstyp, aber nicht auf die Einschreibung (Migration `0005`, keine spätere Migration ergänzt einen Verweis). Korrektur zur ersten Fassung dieses Abschnitts: Nur der Plan-Eintrag `schedule_entry` trägt die `enrolment_id` und kaskadiert mit der Einschreibung (`0005`). Wird die Einschreibung gelöscht, bleibt die `field_job`-Zeile bestehen, ohne dass ein Plan-Eintrag der Einschreibung auf sie zeigt; das ist die Folge des fehlenden Verweises, im Betrieb nicht geprüft.
 
-**Hilfsfunktionen über die API erreichbar.** Die `SECURITY DEFINER`-Hilfsfunktionen der Zugriffsregeln liegen im Schema `public` und sind für Angemeldete per `rpc` aufrufbar; der Security Advisor meldet das als Warnung (Eintrag 2026-11-04, „Warnungen des Supabase Security Advisors bewusst akzeptiert“). Ein eigenes Schema, das die API nicht anbietet, würde das beheben.
+**Hilfsfunktionen über die API erreichbar.** Erledigt mit Migration `0096` (Eintrag 2026-12-15, „Hilfsfunktionen der Zugriffsregeln im Schema privat“). Offen bleiben die Warnungen zu den Funktionen, die die App per `rpc` aufruft; sie sind gewollt.

@@ -94,7 +94,7 @@ $$;
 commit;
 
 -- Codewort setzen (Produkt-Lead, Supabase-Dashboard → SQL Editor, Staging).
--- Der dokumentierte Weg ist fn_praxis_codewort_setzen (nur AfCJ admin,
+-- Der dokumentierte Weg ist privat.fn_praxis_codewort_setzen (nur AfCJ admin,
 -- access-matrix.md); im SQL Editor gibt es keine angemeldete Person, deshalb
 -- hier direkt, mit derselben Hash-Form wie die Funktion:
 --   insert into praxis_codewort (cohort_id, hash)
