@@ -258,6 +258,10 @@ function startPosition(d: PraxisflowDaten): string {
 }
 
 type Pruefliste = PraxisflowDaten["pruefliste"];
+/** Reihenfolge der Phasen wie field_job.phase (0094) */
+const phaseNr = (p: PraxisPhase) => ["informieren", "planen", "entscheiden", "ausfuehren", "kontrollieren", "bewerten", "reflexion", "abgeschlossen"].indexOf(p);
+/** Zahlen aus der Datenbank und aus der Eingabe gleich schreiben (12.5 = 12,5), für den Vergleich auf Änderungen */
+const normal = (v: unknown) => String(v ?? "").trim().replace(/^(\d+)\.(\d+)$/, "$1,$2");
 const allePunkte = (liste: Pruefliste) => [...liste.spannungsfrei, ...liste.unterSpannung];
 const phasenName = (id: Phase) => PHASEN.find((p) => p.id === id)?.name ?? "";
 const GROSS = cn(PRIMAER, "min-h-14 w-full text-[17px] sm:w-full");
@@ -429,6 +433,8 @@ export function PraxisflowAblauf({
   }
 
   function phaseAbschliessen(von: Phase, ziel: string) {
+    // Phase liegt schon hinter uns (Navigation zurück, Version 2): weiter ohne Serveraufruf und ohne „geschafft“-Moment.
+    if (v2 && phaseNr(von) < phaseNr(daten.phase)) return gehe(ziel);
     aktion(
       () => phaseWeiter(daten.fieldJobId, von),
       () => {
@@ -461,6 +467,37 @@ export function PraxisflowAblauf({
   function plan2Sichern(danach: () => void) {
     const e = plan2Eingaben();
     aktion(() => plan2Speichern(daten.fieldJobId, e.material, e.arbeit), danach);
+  }
+
+  // Plan und Notizen: beim Wechsel automatisch speichern, wenn sich etwas geändert hat und es noch geht.
+  const planBearbeitbar = v2 && !f.plan_freigegeben_am && (daten.phase === "planen" || daten.phase === "entscheiden");
+  const planUnveraendert = (() => {
+    const e = plan2Eingaben();
+    const lokal = JSON.stringify([e.material.map((z) => [normal(z.bezeichnung), normal(z.stueck), normal(z.masse), normal(z.preis)]), e.arbeit.map((z) => [normal(z.schritt), normal(z.hilfsmittel)])]);
+    const gespeichert = JSON.stringify([
+      (f.materialplan ?? []).map((z) => [normal(z.bezeichnung), normal(z.stueck), normal(z.masse), normal(z.preis)]),
+      (f.arbeitsplan ?? []).map((z) => [normal(z.schritt), normal(z.hilfsmittel)]),
+    ]);
+    return lokal === gespeichert;
+  })();
+  function verlassen(ziel: string) {
+    const art = aktuell.id.split(":")[0];
+    if (v2 && ["materialplan", "arbeitsplan", "plan-pruefen"].includes(art) && planBearbeitbar && !planUnveraendert) {
+      const e = plan2Eingaben();
+      return aktion(() => plan2Speichern(daten.fieldJobId, e.material, e.arbeit), () => gehe(ziel));
+    }
+    if (v2 && art === "notizen" && daten.phase !== "abgeschlossen" && normal(notizen) !== normal(f.notizen)) {
+      return aktion(() => notizenSpeichern(daten.fieldJobId, notizen), () => gehe(ziel));
+    }
+    gehe(ziel);
+  }
+  /** Phasenleiste (Version 2): zu einer bereits erreichten Phase springen, zu ihrem ersten Schritt. */
+  function zuPhase(id: string) {
+    const ziel = schritte.find((s) => s.phase === id)?.id;
+    if (!ziel) return;
+    setPhasenMoment(null);
+    setAnsehen(false);
+    verlassen(ziel);
   }
 
   /** Abschluss aus dem Ergebnis (Version 2) oder der Reflexion; bei K.-o. beginnt der Auftrag bei Informieren neu. */
@@ -496,7 +533,7 @@ export function PraxisflowAblauf({
     phase: reflexion ? TEXTE.rueckblick.reflexion : messen ? `${phasenName(aktuell.phase)} · Messen` : phasenName(aktuell.phase),
     nr: nrInPhase,
     von: inPhase.length,
-    zurueck: vorher ? () => gehe(vorher) : undefined,
+    zurueck: vorher ? () => verlassen(vorher) : undefined,
   };
 
   // Version 2 wird gerade gestartet (unberührter Auftrag), die Seite lädt gleich neu.
@@ -559,7 +596,13 @@ export function PraxisflowAblauf({
         <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">{daten.titel}</h1>
       </div>
       <div className={cn("flex flex-col gap-3 rounded-karte bg-card px-4 pt-4 pb-3 text-ink shadow-card md:px-6 print:hidden", eigener && "hidden")}>
-        <PhasenAnzeige phasen={PHASEN} aktuell={phasenIndex} hell />
+        <PhasenAnzeige
+          phasen={PHASEN}
+          aktuell={phasenIndex}
+          hell
+          onPhase={v2 && daten.phase !== "abgeschlossen" ? zuPhase : undefined}
+          angezeigt={v2 ? aktuell.phase : undefined}
+        />
       </div>
       <p role="status" aria-live="polite" className={cn("min-h-6 text-center text-sm font-semibold text-progress print:hidden", !meldung && "sr-only")}>
         {meldung && (
@@ -671,6 +714,16 @@ export function PraxisflowAblauf({
             }
 
             // ----- Version 2: Planen mit Tabellen
+            if (v2 && (art === "materialplan" || art === "arbeitsplan") && !planBearbeitbar) {
+              return (
+                <Karte {...k} frage={art === "materialplan" ? "Dein Material" : "Deine Arbeitsschritte"} hinweis="Dein Plan ist freigegeben und lässt sich nicht mehr ändern.">
+                  <PlanLesen material={f.materialplan ?? []} arbeit={f.arbeitsplan ?? []} />
+                  <button type="button" onClick={() => gehe(art === "materialplan" ? "arbeitsplan" : "plan-pruefen")} className={GROSS}>
+                    Weiter <ArrowRight aria-hidden="true" />
+                  </button>
+                </Karte>
+              );
+            }
             if (art === "materialplan") {
               const unvollstaendig = materialUnvollstaendig(material);
               return (
@@ -1035,6 +1088,8 @@ export function PraxisflowAblauf({
               const nr = PUNKTE.findIndex((x) => x.id === id);
               const letzter = nr === PUNKTE.length - 1;
               const text = deutungen[id] ?? "";
+              // Nach Bewerten lässt die Datenbank keine Änderung mehr zu (0094): nur lesen.
+              const nurLesen = v2 && phaseNr(daten.phase) > phaseNr("bewerten");
               return (
                 <Karte
                   {...k}
@@ -1047,6 +1102,7 @@ export function PraxisflowAblauf({
                       rows={4}
                       maxLength={1000}
                       value={text}
+                      readOnly={nurLesen}
                       onChange={(ev) => setDeutungen((d) => ({ ...d, [id]: ev.target.value }))}
                       className={cn("rounded-zeile border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink-subtle", FOKUS)}
                     />
@@ -1056,7 +1112,9 @@ export function PraxisflowAblauf({
                     type="button"
                     disabled={laeuft || !text.trim()}
                     onClick={() =>
-                      aktion(
+                      nurLesen
+                        ? gehe(letzter ? "uebergabe-selbst" : naechster())
+                        : aktion(
                         () => deutungSpeichern(daten.fieldJobId, id, text),
                         () => (letzter ? (v2 ? phaseAbschliessen("bewerten", "uebergabe-selbst") : phaseAbschliessen("kontrollieren", "handlung")) : gehe(naechster()))
                       )
@@ -1254,7 +1312,9 @@ export function PraxisflowAblauf({
                     type="button"
                     disabled={!alleJa || laeuft}
                     onClick={() =>
-                      aktion(
+                      v2 && phaseNr(daten.phase) > phaseNr("kontrollieren")
+                        ? gehe("start-deuten")
+                        : aktion(
                         () => rueckblickSpeichern(daten.fieldJobId),
                         () => {
                           vibrieren();

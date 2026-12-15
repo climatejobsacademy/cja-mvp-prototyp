@@ -29,11 +29,14 @@ export function PhasenAnzeige({
   aktuell,
   hell,
   onPhase,
+  angezeigt,
 }: {
   phasen: { id: string; name: string }[];
   aktuell: number;
   hell?: boolean;
   onPhase?: (id: string) => void;
+  /** Phase, die gerade auf dem Bildschirm steht (kann vor der aktuellen liegen) */
+  angezeigt?: string;
 }) {
   // aktuell = phasen.length: alle Phasen geschafft (nach dem Rückblick, SR-64).
   const label =
@@ -54,11 +57,12 @@ export function PhasenAnzeige({
                 <StationKnopf
                   aktiv={!!onPhase && (geschafft || jetzt)}
                   onClick={() => onPhase?.(p.id)}
-                  label={`${p.name}${geschafft ? ", erledigt" : jetzt ? ", jetzt" : ""}`}
+                  label={`${p.name}${geschafft ? ", erledigt" : jetzt ? ", jetzt" : ""}${angezeigt === p.id ? ", angezeigt" : ""}`}
                   className={cn(
                     // Alle Stationen gleich groß; die aktuelle nur über Farbe + Glow.
                     "relative flex size-10 flex-none items-center justify-center rounded-full",
                     jetzt && "bg-lime text-on-lime shadow-glow-charge-sm",
+                    angezeigt === p.id && !jetzt && "ring-2 ring-ink ring-offset-2",
                     geschafft && "bg-ink text-white",
                     !geschafft && !jetzt && (hell ? "bg-subtle text-ink/50" : "bg-white/55 text-ink/60")
                   )}
