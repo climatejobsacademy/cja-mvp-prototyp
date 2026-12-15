@@ -8,6 +8,7 @@ import {
   Check,
   CircleAlert,
   ClipboardCheck,
+  FileText,
   KeyRound,
   ListOrdered,
   Package,
@@ -288,6 +289,7 @@ export function PraxisflowAblauf({
   const v2 = daten.ablauf === "v2";
   const [position, setPosition] = useState<string>(() => (daten.ablauf === "v2" ? startPosition2(daten) : startPosition(daten)));
   const [meldung, setMeldung] = useState<string | null>(null);
+  const [protokollOffen, setProtokollOffen] = useState(false);
   // Ende einer Phase: immer derselbe große Moment, dann weiter (ein Muster für alle Phasen).
   const [phasenMoment, setPhasenMoment] = useState<{ von: Phase; ziel: string } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -733,7 +735,7 @@ export function PraxisflowAblauf({
             if (art === "materialplan") {
               const unvollstaendig = materialUnvollstaendig(material);
               return (
-                <Karte {...k} frage="Welches Material brauchst du?" hinweis="Pro Zeile Bezeichnung und Menge, z. B. „5 m“. Der Rest ist freiwillig.">
+                <Karte {...k} frage="Welches Material brauchst du?" hinweis="Mit * = Pflicht, z. B. Menge „5 m“.">
                   <MaterialTabelle zeilen={material} onChange={setMaterial} neueId={neueId} />
                   {unvollstaendig && <p className="text-sm text-ink-muted">Trag bei jeder Zeile Bezeichnung und Menge ein oder entferne die Zeile.</p>}
                   <button type="button" disabled={unvollstaendig || laeuft} onClick={() => plan2Sichern(() => gehe("arbeitsplan"))} className={GROSS}>
@@ -746,7 +748,7 @@ export function PraxisflowAblauf({
               const unvollstaendig = arbeitsplanUnvollstaendig(arbeit);
               const gesperrt = unvollstaendig || arbeit.every(arbeitsZeileLeer);
               return (
-                <Karte {...k} frage="In welchen Schritten arbeitest du?" hinweis="Schritte in der Reihenfolge, in der du arbeitest.">
+                <Karte {...k} frage="In welchen Schritten arbeitest du?">
                   <ArbeitsTabelle zeilen={arbeit} onChange={setArbeit} neueId={neueId} />
                   <button type="button" disabled={gesperrt || laeuft} onClick={() => plan2Sichern(() => phaseAbschliessen("planen", "plan-pruefen"))} className={GROSS}>
                     Plan abschließen <ArrowRight aria-hidden="true" />
@@ -1113,6 +1115,14 @@ export function PraxisflowAblauf({
                       className={cn("rounded-zeile border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink-subtle", FOKUS)}
                     />
                   </label>
+                  {daten.dateien.some((x) => x.art === "protokoll") && (
+                    <>
+                      <button type="button" onClick={() => setProtokollOffen((o) => !o)} aria-expanded={protokollOffen} className={cn(SEKUNDAER, "self-start")}>
+                        <FileText aria-hidden="true" /> {protokollOffen ? "Protokoll ausblenden" : "Protokoll ansehen"}
+                      </button>
+                      {protokollOffen && <DateiVorschau dateien={daten.dateien.filter((x) => x.art === "protokoll")} />}
+                    </>
+                  )}
                   {!text.trim() && <p className="text-sm text-ink-muted">{TEXTE.deuten.leer}</p>}
                   <button
                     type="button"
@@ -1404,6 +1414,7 @@ export function PraxisflowAblauf({
               return (
                 <Uebergabe {...k} ton="lime" icon={UserRound} frage="Jetzt bist du dran" hinweis="Wie gut ist dir der Auftrag gelungen? Freiwillig.">
                   <div className="flex flex-col gap-3">
+                    <ReflexionSchritte aktiv={0} />
                     <button type="button" onClick={() => gehe(naechster())} className={cn(GROSS, "bg-ink text-white hover:brightness-110")}>
                       Ich schätze mich ein <ArrowRight aria-hidden="true" />
                     </button>
@@ -1418,6 +1429,7 @@ export function PraxisflowAblauf({
               return (
                 <Uebergabe {...k} ton="weiss" icon={Users} frage="Gib das Gerät einer Person aus deiner Gruppe" hinweis="Freiwillig. Danach bekommst du das Gerät zurück.">
                   <div className="flex flex-col gap-3">
+                    <ReflexionSchritte aktiv={1} />
                     <button type="button" onClick={() => gehe(naechster())} className={GROSS}>
                       Ich bin dran <ArrowRight aria-hidden="true" />
                     </button>
@@ -1432,6 +1444,7 @@ export function PraxisflowAblauf({
               return (
                 <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Jetzt ist deine Trainer:in dran" hinweis="Gib das Gerät deiner Trainer:in.">
                   <div className="flex flex-col gap-3">
+                    <ReflexionSchritte aktiv={2} />
                     {/* Deutungen der Messwerte vor der Einschätzung (Variante B, SR-64) */}
                     {(f.deutungen ?? []).length > 0 && (
                       <section aria-labelledby="deutungen-trainer" className="flex flex-col gap-2 rounded-zeile bg-white p-4">
@@ -1823,6 +1836,28 @@ function Uebergabe({
 }
 
 /** Einziger Coral-Akzent im Flow: „Trainer:in ist dran“ (Praxis-Farbe, hell, dunkle Schrift). */
+/** Die drei Schritte der Reflexion als Anzeige statt eines erklärenden Satzes: du, deine Gruppe, deine Trainer:in. */
+function ReflexionSchritte({ aktiv }: { aktiv: 0 | 1 | 2 }) {
+  const namen = ["Du", "Gruppe", "Trainer:in"];
+  return (
+    <ol aria-label="Reflexion in drei Schritten" className="flex items-center gap-2 text-sm">
+      {namen.map((n, i) => (
+        <li
+          key={n}
+          aria-current={i === aktiv ? "step" : undefined}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1",
+            i === aktiv ? "bg-ink font-semibold text-white" : i < aktiv ? "bg-subtle text-ink-muted" : "border border-line text-ink-muted"
+          )}
+        >
+          {i < aktiv && <Check className="size-3.5" aria-hidden="true" />}
+          {n}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function TrainerBadge() {
   return (
     <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-praxis-tint px-3 py-1 text-sm font-bold text-ink">
