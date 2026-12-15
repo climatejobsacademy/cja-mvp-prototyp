@@ -4,7 +4,7 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { getModulIdFuerWarmup, getSprachtrainerWoerter } from "@/lib/queries/sprachtrainer";
 import { getStundenplanDerPerson } from "@/lib/queries/stundenplan";
 import { fachspracheEinheitAn } from "@/lib/schalter";
-import { auswahlAus, filterOptionen, gefiltert, type Reiter, type TrainerFilter, type TrainerVokabel, vokabelEinstieg, zurueckZiel } from "@/lib/sprachtrainer";
+import { auswahlAus, filterOptionen, gefiltert, REITER, reiterFilter, type Reiter, type TrainerFilter, type TrainerVokabel, vokabelEinstieg, zurueckZiel } from "@/lib/sprachtrainer";
 import { parseNowParameter, zeitraumText } from "@/lib/stundenplan";
 
 // Gemeinsames Laden für Sprachtrainer und Druckliste (SR-101, Reiter SR-110):
@@ -40,6 +40,10 @@ export type SprachtrainerDaten = {
   filterText: string | null;
   /** Warm-ups von heute, nur im Reiter „Heute“; nach der letzten Karte erledigt */
   heuteWarmups: string[];
+  /** Auswahl und Titelzeile jedes Reiters: der Reiterwechsel läuft im Browser, ohne neuen Serveraufruf */
+  reiterAuswahl: Record<Reiter, { auswahl: TrainerVokabel[]; filterText: string | null }>;
+  /** Warm-ups von heute, unabhängig vom Reiter (nur für „Heute“ wird erledigt gemeldet) */
+  heuteWarmupsAlle: string[];
   /** "&now=…", wenn ein simuliertes Datum aktiv ist; sonst "" (für Reiter- und Listen-Links) */
   nowZusatz: string;
   /** Einstieg aus dem Erklärfenster eines Worts; die Messung meldet dann das Ziel `vokabel` */
@@ -77,9 +81,20 @@ export async function ladeSprachtrainer(p: SprachtrainerParameter, mitBildern: b
     return `${nr > 0 ? `Woche ${nr} · ` : ""}${zeitraumText(montag, true)}`;
   };
 
+  const textFuer = (f: TrainerFilter) =>
+    f.art === "woche" ? wocheLabel(f.montag) : f.art === "tag" ? datumKurz(f.datum) : null;
+  const reiterAuswahl = Object.fromEntries(
+    REITER.map((r) => {
+      const f = reiterFilter(r, heute);
+      return [r, { auswahl: gefiltert(alle, f), filterText: textFuer(f) }];
+    })
+  ) as SprachtrainerDaten["reiterAuswahl"];
+
   return {
     modul,
     reiter,
+    reiterAuswahl,
+    heuteWarmupsAlle: heuteWarmups,
     filter,
     alle,
     auswahl: gefiltert(alle, filter),

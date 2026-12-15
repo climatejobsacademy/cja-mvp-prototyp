@@ -613,6 +613,7 @@ export function MobilMonat({
             const fremd = !t.datum.startsWith(monat);
             return (
               <Link
+                prefetch={false}
                 key={t.datum}
                 href={tagHref(t.datum)}
                 aria-label={`${datumLang(t.datum)}${arten.length ? `, ${arten.length} Arten von Terminen` : ", nichts geplant"}`}
