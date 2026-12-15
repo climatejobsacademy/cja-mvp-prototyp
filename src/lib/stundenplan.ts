@@ -32,6 +32,9 @@ export function hatUhrzeit<T extends { start: string | null; ende: string | null
 }
 
 /** Raster ohne Termine: 08:00-17:00. */
+/** Minuten vor Beginn, ab denen der Live-Raum erreichbar ist (Stundenplan, Hilfe-Seite). */
+export const LIVE_VORLAUF_MIN = 15;
+
 const RASTER_VON = 8;
 const RASTER_BIS = 17;
 

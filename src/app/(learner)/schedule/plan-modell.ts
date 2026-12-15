@@ -8,7 +8,7 @@ import type { SonderEintrag } from "@/lib/queries/schedule";
 import type { Plantag } from "@/lib/queries/stundenplan";
 import type { TrainerAnzeige } from "@/lib/queries/trainer";
 import { praxistagFortschritt, praxistagTitel, type PraxistagFortschritt } from "@/lib/praxistag-kachel";
-import { hatUhrzeit, naechsterTerminId, tagestypAus, type Tagestyp } from "@/lib/stundenplan";
+import { hatUhrzeit, LIVE_VORLAUF_MIN, naechsterTerminId, tagestypAus, type Tagestyp } from "@/lib/stundenplan";
 
 /** "Grundlagen der Elektrotechnik: Der Transistor" bzw. nur der Titel ohne Thema. */
 function volltitel(titel: string, thema: string | null): string {
@@ -102,10 +102,10 @@ export type TagModell = {
 
 const hhmm = (zeit: string) => zeit.slice(0, 5);
 
-/** "13:00:00" → "12:45:00" (am selben Tag; vor 00:15 bleibt 00:00) */
-function minus15(zeit: string): string {
+/** "13:00:00" → "12:45:00" (LIVE_VORLAUF_MIN vorher, am selben Tag; sonst 00:00) */
+function minusVorlauf(zeit: string): string {
   const [h, m] = zeit.split(":").map(Number);
-  const minuten = Math.max(0, h * 60 + m - 15);
+  const minuten = Math.max(0, h * 60 + m - LIVE_VORLAUF_MIN);
   return `${String(Math.floor(minuten / 60)).padStart(2, "0")}:${String(minuten % 60).padStart(2, "0")}:00`;
 }
 
@@ -131,7 +131,7 @@ export function planModell(
       // Wie im Stundenplan der Produkt-Lead (Entscheidung Geschäftsführung 2026-10-11): immer genau eine
       // Aktion -- ab 15 Min. vor Beginn bis zum Ende der Live-Raum, sonst die
       // Lektion. (Produkt-Lead: erst ab Beginn; die 15 Min. zum rechtzeitigen Einwählen.)
-      const zumRaum = !vorbei && !!s.joinLink && `${tag.datum}T${minus15(s.start)}` <= jetzt;
+      const zumRaum = !vorbei && !!s.joinLink && `${tag.datum}T${minusVorlauf(s.start)}` <= jetzt;
       return [
         {
           id: e.scheduleEntryId,

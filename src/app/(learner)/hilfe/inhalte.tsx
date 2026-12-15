@@ -1,12 +1,22 @@
 import type { ReactNode } from "react";
-import { BookOpen, Calendar, Dumbbell, EllipsisVertical, House, MessageCircle, Share, Target, Volume2 } from "lucide-react";
+import { Dumbbell, EllipsisVertical, MessageCircle, Share, Volume2 } from "lucide-react";
 
+import { REAKTIONEN } from "@/lib/kohorten-chat";
+import { NAV_BEREICHE } from "@/lib/nav-bereiche";
+import { PHASEN } from "@/lib/praxisflow-inhalte";
+import { LIVE_VORLAUF_MIN } from "@/lib/stundenplan";
+import { FEHLVERSUCHE_BIS_LOESUNG } from "@/lib/uebung";
 import { cn } from "@/lib/utils";
 
 // Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01), überarbeitet 15.12.2026: robust gegen
 // Änderungen. Statt Bildern mit Markierungen stehen im Text die echten Symbole der
 // Plattform; Screenshots nur bei fünf Fragen (anmelden, home, stundenplan, praxistag,
 // kompetenzen), ohne Markierungen, Dateien in public/hilfe.
+//
+// Aus dem Code gelesen (ändert sich automatisch mit): die vier Bereiche der Navigation (NAV_BEREICHE),
+// die sechs Praxisschritte (PHASEN), die Reaktionen im Chat (REAKTIONEN), „Lösung zeigen“ ab dem
+// n-ten Fehlversuch und der Vorlauf zum Live-Raum. Was nur in der Datenbank steht (Bestehensgrenze,
+// Versuche, Fragenzahlen), steht hier als Text und ist von Hand zu pflegen.
 //
 // Pflege: Namen von Knöpfen, Reitern und Bereichen, so wie sie auf der Plattform
 // stehen, kommen in <Ui>…</Ui>. Der Test src/lib/hilfe-inhalt.test.ts prüft, dass jeder
@@ -18,7 +28,7 @@ function Ui({ children }: { children: string }) {
   return <b>{children}</b>;
 }
 
-type Icon = typeof House;
+type Icon = (typeof NAV_BEREICHE)[number]["icon"];
 
 /** Kleines Symbol im Text, so wie auf der Plattform. */
 function Sym({ icon: Icon, name }: { icon: Icon; name: string }) {
@@ -50,6 +60,24 @@ function Farbe({ klasse, children }: { klasse: string; children: ReactNode }) {
     </span>
   );
 }
+
+const REIHENFOLGE = ["", "ersten", "zweiten", "dritten", "vierten", "fünften"];
+/** „zweiten“ für 2 usw. */
+const ordnung = (n: number) => REIHENFOLGE[n] ?? `${n}.`;
+
+/** Beschreibung je Praxisschritt; ein neuer Schritt in PHASEN ohne Eintrag hier ist ein Typfehler. */
+const PHASEN_TEXT: Record<Exclude<(typeof PHASEN)[number]["id"], "reflexion">, ReactNode> = {
+  informieren: "Du liest den Auftrag und klärst, was gefragt ist.",
+  planen: "Du schreibst auf, was du brauchst und in welchen Schritten du arbeitest.",
+  entscheiden: (
+    <>
+      Deine Trainer:in schaut deinen Plan an und gibt ihn mit dem <Ui>Codewort</Ui> frei.
+    </>
+  ),
+  ausfuehren: "Du führst den Auftrag aus.",
+  kontrollieren: "Du prüfst dein Ergebnis mit dem Prüfprotokoll.",
+  bewerten: "Du siehst dein Ergebnis an und bewertest die Arbeit.",
+};
 
 export type HilfeFrage = {
   id: string;
@@ -103,11 +131,14 @@ export const HILFE: HilfeGruppe[] = [
               deine Kompetenzen im aktuellen Modul.
             </p>
             <p>
-              Die vier Bereiche findest du oben, am Handy unten am Bildschirmrand: <Sym icon={House} name="Home" />
-              <Ui>Home</Ui>, <Sym icon={Calendar} name="Stundenplan" />
-              <Ui>Stundenplan</Ui>, <Sym icon={Target} name="Kompetenzen" />
-              <Ui>Kompetenzen</Ui> und <Sym icon={BookOpen} name="Programm" />
-              <Ui>Programm</Ui>.
+              Die vier Bereiche findest du oben, am Handy unten am Bildschirmrand:{" "}
+              {NAV_BEREICHE.map((b, i) => (
+                <span key={b.href}>
+                  <Sym icon={b.icon} name={b.label} />
+                  <b>{b.label}</b>
+                  {i < NAV_BEREICHE.length - 2 ? ", " : i === NAV_BEREICHE.length - 2 ? " und " : "."}
+                </span>
+              ))}
             </p>
           </>
         ),
@@ -149,7 +180,7 @@ export const HILFE: HilfeGruppe[] = [
                 <b>Auf Home:</b> Am Tag des Unterrichts zeigt die große Karte <Ui>Zum Live-Unterricht</Ui>.
               </li>
               <li>
-                <b>Im Stundenplan:</b> Ab 15 Minuten vor Beginn führt dich ein Klick auf den Termin direkt in den
+                <b>Im Stundenplan:</b> Ab {LIVE_VORLAUF_MIN} Minuten vor Beginn führt dich ein Klick auf den Termin direkt in den
                 Live-Raum.
               </li>
               <li>
@@ -193,26 +224,13 @@ export const HILFE: HilfeGruppe[] = [
               An Praxistagen arbeitest du <b>vor Ort in der Werkstatt</b>. Sie sind im Stundenplan <b>orange</b>. Im Termin
               stehen Uhrzeit, Ort und die Aufgabe.
             </p>
-            <p>Dein Auftrag führt dich durch sechs Schritte, in dieser Reihenfolge:</p>
+            <p>Dein Auftrag führt dich durch {PHASEN.length === 6 ? "sechs" : PHASEN.length} Schritte, in dieser Reihenfolge:</p>
             <ol>
-              <li>
-                <b>Informieren:</b> Du liest den Auftrag und klärst, was gefragt ist.
-              </li>
-              <li>
-                <b>Planen:</b> Du schreibst auf, was du brauchst und in welchen Schritten du arbeitest.
-              </li>
-              <li>
-                <b>Entscheiden:</b> Deine Trainer:in schaut deinen Plan an und gibt ihn mit dem <Ui>Codewort</Ui> frei.
-              </li>
-              <li>
-                <b>Durchführen:</b> Du führst den Auftrag aus.
-              </li>
-              <li>
-                <b>Kontrollieren:</b> Du prüfst dein Ergebnis mit dem Prüfprotokoll.
-              </li>
-              <li>
-                <b>Bewerten:</b> Du siehst dein Ergebnis an und bewertest die Arbeit.
-              </li>
+              {PHASEN.map((p) => (
+                <li key={p.id}>
+                  <b>{p.name}:</b> {PHASEN_TEXT[p.id as keyof typeof PHASEN_TEXT]}
+                </li>
+              ))}
             </ol>
             <p>
               Danach folgt die <Ui>Reflexion</Ui>: erst für dich, dann mit deiner Gruppe, dann mit deiner Trainer:in. Was
@@ -284,7 +302,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
             <ul>
               <li>
-                Nach jeder Antwort siehst du sofort, ob sie stimmt. Ab dem zweiten Fehlversuch kannst du dir die Lösung
+                Nach jeder Antwort siehst du sofort, ob sie stimmt. Ab dem {ordnung(FEHLVERSUCHE_BIS_LOESUNG)} Fehlversuch kannst du dir die Lösung
                 zeigen lassen.
               </li>
               <li>
@@ -419,7 +437,14 @@ export const HILFE: HilfeGruppe[] = [
               </li>
             </ul>
             <p>
-              Unter jeder Nachricht kannst du mit <b>👍</b>, <Ui>Danke</Ui> oder <Ui>Ich auch</Ui> reagieren. Alle sehen
+              Unter jeder Nachricht kannst du mit{" "}
+              {REAKTIONEN.map((r, i) => (
+                <span key={r.art}>
+                  <b>{r.text}</b>
+                  {i < REAKTIONEN.length - 2 ? ", " : i === REAKTIONEN.length - 2 ? " oder " : ""}
+                </span>
+              ))}{" "}
+              reagieren. Alle sehen
               nur, wie oft reagiert wurde, nicht von wem. Im Treffpunkt kannst du auf eine Nachricht <b>antworten</b>.
               Wichtiges heften deine Trainer:innen oben im Kanal an.
             </p>

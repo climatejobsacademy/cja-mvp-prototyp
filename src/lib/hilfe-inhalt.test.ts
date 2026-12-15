@@ -29,7 +29,11 @@ test("Hilfe: jeder Name aus <Ui> steht noch im Code der Plattform", () => {
 });
 
 test("Hilfe: kein „Kohorte“ im Text (heißt für Lernende „Gruppe“)", () => {
-  const ohneKommentare = inhalte.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  // Kommentare und Importzeilen (Dateipfade wie kohorten-chat) zählen nicht als Text.
+  const ohneKommentare = inhalte
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/^import[\s\S]*?from\s+"[^"]+";$/gm, "");
   assert.ok(!/Kohort/i.test(ohneKommentare), "„Kohorte“ in inhalte.tsx gefunden: „Gruppe“ verwenden");
 });
 
