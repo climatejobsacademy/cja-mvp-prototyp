@@ -251,7 +251,7 @@ function DateiAktionen({ datei, ohneVorschau }: { datei: PraxisDatei; ohneVorsch
   return (
     <div className="flex flex-col items-center gap-2">
       {ohneVorschau && (
-        <p className="max-w-sm text-center text-sm text-ink-muted">Diese Datei kann hier nicht angezeigt werden. Lade sie herunter und öffne sie auf deinem Gerät.</p>
+        <p className="max-w-sm text-center text-sm text-ink-muted">Nicht darstellbar. Herunterladen und öffnen.</p>
       )}
       <div className="flex flex-wrap justify-center gap-2">
         {!ohneVorschau && (

@@ -563,7 +563,7 @@ export function PraxisflowAblauf({
         <section aria-labelledby="alt-titel" className="flex flex-col gap-4 rounded-karte bg-card p-5 text-ink shadow-card md:p-7">
           <h2 id="alt-titel" className="font-heading text-[26px] leading-tight md:text-[32px]">Dieser Auftrag ist nur noch zum Lesen</h2>
           <p className="text-[15px] text-ink">
-            Du hast ihn nach dem bisherigen Ablauf begonnen. Der Ablauf hat sich geändert, deshalb lässt er sich nicht mehr weiterführen. Deine Eingaben und Dateien bleiben erhalten. Bei Fragen melde dich bei der Academy for Climate Jobs.
+            Du hast ihn nach dem alten Ablauf begonnen. Er lässt sich nicht weiterführen, deine Eingaben und Dateien bleiben. Fragen? Melde dich bei der Academy for Climate Jobs.
           </p>
           <PlanUebersicht werkzeuge={f.werkzeuge ?? []} materialien={f.materialien ?? []} schritte={f.schritte ?? []} />
         </section>
@@ -583,7 +583,7 @@ export function PraxisflowAblauf({
             <Sparkles className="size-7" />
           </span>
           <h1 className="font-heading text-[32px] leading-tight text-ink md:text-[40px]">{TEXTE.rueckblick.reflexion}</h1>
-          <p className="max-w-md text-[15px] text-ink-muted">Dein Auftrag ist gemacht. Jetzt schaust du auf deine Arbeit zurück, mit einer Person aus deiner Kohorte und deiner Trainer:in. Das gehört nicht mehr zur Handlung selbst.</p>
+          <p className="max-w-md text-[15px] text-ink-muted">Dein Auftrag ist erledigt. Jetzt schaust du mit deiner Gruppe und deiner Trainer:in zurück.</p>
         </header>
       )}
       <div className={cn("flex flex-col gap-1 print:hidden", eigener && "hidden")}>
@@ -727,7 +727,7 @@ export function PraxisflowAblauf({
             if (art === "materialplan") {
               const unvollstaendig = materialUnvollstaendig(material);
               return (
-                <Karte {...k} frage="Welches Material brauchst du?" hinweis="Schau in deinen Plan. Bezeichnung und Menge brauchst du für jede Zeile, zum Beispiel „5 m“ oder „3 Stück“. Alles andere ist freiwillig.">
+                <Karte {...k} frage="Welches Material brauchst du?" hinweis="Pro Zeile Bezeichnung und Menge, z. B. „5 m“. Der Rest ist freiwillig.">
                   <MaterialTabelle zeilen={material} onChange={setMaterial} neueId={neueId} />
                   {unvollstaendig && <p className="text-sm text-ink-muted">Trag bei jeder Zeile Bezeichnung und Menge ein oder entferne die Zeile.</p>}
                   <button type="button" disabled={unvollstaendig || laeuft} onClick={() => plan2Sichern(() => gehe("arbeitsplan"))} className={GROSS}>
@@ -740,7 +740,7 @@ export function PraxisflowAblauf({
               const unvollstaendig = arbeitsplanUnvollstaendig(arbeit);
               const gesperrt = unvollstaendig || arbeit.every(arbeitsZeileLeer);
               return (
-                <Karte {...k} frage="In welchen Schritten arbeitest du?" hinweis="Bring die Schritte in die Reihenfolge, in der du arbeitest. Schreib Werkzeug, Hilfsmittel oder Vorschrift dazu.">
+                <Karte {...k} frage="In welchen Schritten arbeitest du?" hinweis="Schritte in der Reihenfolge, in der du arbeitest.">
                   <ArbeitsTabelle zeilen={arbeit} onChange={setArbeit} neueId={neueId} />
                   <button type="button" disabled={gesperrt || laeuft} onClick={() => plan2Sichern(() => phaseAbschliessen("planen", "plan-pruefen"))} className={GROSS}>
                     Plan abschließen <ArrowRight aria-hidden="true" />
@@ -766,7 +766,7 @@ export function PraxisflowAblauf({
               }
               const unvollstaendig = materialUnvollstaendig(material) || arbeitsplanUnvollstaendig(arbeit) || arbeit.every(arbeitsZeileLeer);
               return (
-                <Karte {...k} frage="Prüfe deinen Plan" hinweis={`${TEXTE.entscheiden.bestaetigen} Du kannst ihn hier noch ändern.`}>
+                <Karte {...k} frage="Prüfe deinen Plan" hinweis="Prüf deinen Plan, du kannst ihn hier noch ändern.">
                   {planDateien.length > 0 && <DateiVorschau dateien={planDateien} />}
                   <MaterialTabelle zeilen={material} onChange={setMaterial} neueId={neueId} />
                   <ArbeitsTabelle zeilen={arbeit} onChange={setArbeit} neueId={neueId} />
@@ -776,7 +776,7 @@ export function PraxisflowAblauf({
                   <div className="flex flex-col gap-3 rounded-zeile bg-subtle p-4">
                     <TrainerBadge />
                     {unvollstaendig ? (
-                      <p className="text-sm text-ink-muted">Trag bei jeder Zeile die Pflichtfelder ein, bevor deine Trainer:in freigibt.</p>
+                      <p className="text-sm text-ink-muted">Erst alle Pflichtfelder ausfüllen.</p>
                     ) : (
                       <CodewortGate
                         id="gate-plan"
@@ -817,7 +817,7 @@ export function PraxisflowAblauf({
             // ----- Version 2: Reflexion, Fremdbewertung freischalten
             if (art === "trainer-wahl") {
               return (
-                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Wer bewertet?" hinweis="Wähle die Trainer:in, die bewertet. Sie bestätigt mit ihrem Codewort und gibt danach die Punkte.">
+                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Wer bewertet?" hinweis="Wähle, wer dich bewertet.">
                   <div className="flex flex-col gap-3">
                     {f.bewertung_freigeschaltet && (
                       <button type="button" onClick={() => gehe(`trainer:${BOGEN[0].id}`)} className={GROSS}>
@@ -901,7 +901,7 @@ export function PraxisflowAblauf({
             if (art === "plaene") {
               const hat = daten.dateien.some((x) => x.art === "plan");
               return (
-                <Karte {...k} frage="Zeichne deinen Plan" hinweis="Auf Papier oder mit einem Programm. Mach ein Foto oder lade die Datei hoch. Aus dem Plan ergibt sich dein Material.">
+                <Karte {...k} frage="Zeichne deinen Plan" hinweis="Foto oder Datei deines Plans hochladen.">
                   <DateiUpload id="upload-plan" art="plan" fieldJobId={daten.fieldJobId} learnerId={daten.learnerId} organisationId={daten.organisationId} dateien={daten.dateien} offen={offen} />
                   <button type="button" disabled={laeuft} onClick={() => gehe(v2 ? "materialplan" : "materialien")} className={GROSS}>
                     {hat ? "Weiter" : "Ohne Plan weiter"} <ArrowRight aria-hidden="true" />
@@ -1396,7 +1396,7 @@ export function PraxisflowAblauf({
             }
             if (art === "uebergabe-selbst") {
               return (
-                <Uebergabe {...k} ton="lime" icon={UserRound} frage="Jetzt bist du dran" hinweis="Schätze selbst ein, wie gut dir der Auftrag gelungen ist. Das ist freiwillig. Danach kann eine Person aus deiner Gruppe einschätzen, zum Schluss deine Trainer:in.">
+                <Uebergabe {...k} ton="lime" icon={UserRound} frage="Jetzt bist du dran" hinweis="Wie gut ist dir der Auftrag gelungen? Freiwillig.">
                   <div className="flex flex-col gap-3">
                     <button type="button" onClick={() => gehe(naechster())} className={cn(GROSS, "bg-ink text-white hover:brightness-110")}>
                       Ich schätze mich ein <ArrowRight aria-hidden="true" />
@@ -1410,7 +1410,7 @@ export function PraxisflowAblauf({
             }
             if (art === "uebergabe-peer") {
               return (
-                <Uebergabe {...k} ton="weiss" icon={Users} frage="Gib das Gerät einer Person aus deiner Kohorte" hinweis="Sie schaut sich deine Arbeit an und schätzt sie ein. Das ist freiwillig. Danach bekommst du das Gerät zurück.">
+                <Uebergabe {...k} ton="weiss" icon={Users} frage="Gib das Gerät einer Person aus deiner Gruppe" hinweis="Freiwillig. Danach bekommst du das Gerät zurück.">
                   <div className="flex flex-col gap-3">
                     <button type="button" onClick={() => gehe(naechster())} className={GROSS}>
                       Ich bin dran <ArrowRight aria-hidden="true" />
@@ -1424,7 +1424,7 @@ export function PraxisflowAblauf({
             }
             if (art === "uebergabe-trainer") {
               return (
-                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Jetzt ist deine Trainer:in dran" hinweis={v2 ? "Gib das Gerät deiner Trainer:in. Sie bestätigt zuerst mit ihrem Codewort und gibt danach die Punkte." : "Gib das Gerät deiner Trainer:in. Sie schätzt ein und bestätigt am Ende mit ihrem Codewort."}>
+                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Jetzt ist deine Trainer:in dran" hinweis="Gib das Gerät deiner Trainer:in.">
                   <div className="flex flex-col gap-3">
                     {/* Deutungen der Messwerte vor der Einschätzung (Variante B, SR-64) */}
                     {(f.deutungen ?? []).length > 0 && (
@@ -1831,7 +1831,7 @@ const ALS_NAECHSTES: Record<Exclude<Phase, "informieren">, string> = {
   ausfuehren: "Du arbeitest nach deinem Plan.",
   kontrollieren: "Du misst, lädst das Prüfprotokoll hoch und schaust auf deine Arbeit zurück.",
   bewerten: "Du deutest deine Messwerte.",
-  reflexion: "Du, eine Person aus deiner Kohorte und deine Trainer:in schätzen die Arbeit ein.",
+  reflexion: "Du, eine Person aus deiner Gruppe und deine Trainer:in schätzen die Arbeit ein.",
 };
 
 /** Ende einer Phase: immer derselbe große Moment (dunkelgrün, Häkchen, was als Nächstes kommt, ein Knopf). */
