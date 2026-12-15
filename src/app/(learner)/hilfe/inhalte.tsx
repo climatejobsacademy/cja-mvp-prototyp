@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 // Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01), überarbeitet 15.12.2026: robust gegen
 // Änderungen. Statt Bildern mit Markierungen stehen im Text die echten Symbole der
-// Plattform; Screenshots nur bei fünf Fragen (anmelden, home, stundenplan, praxistag,
-// kompetenzen), ohne Markierungen, Dateien in public/hilfe.
+// Plattform; Screenshots nur bei sechs Fragen (anmelden, home, stundenplan, praxistag,
+// kompetenzen, programm), ohne Markierungen und ohne Namen (verwischt), Dateien in public/hilfe.
 //
 // Aus dem Code gelesen (ändert sich automatisch mit): die vier Bereiche der Navigation (NAV_BEREICHE),
 // die sechs Praxisschritte (PHASEN), die Reaktionen im Chat (REAKTIONEN), „Lösung zeigen“ ab dem
@@ -84,7 +84,7 @@ export type HilfeFrage = {
   titel: string;
   antwort: ReactNode;
   /** Screenshot in public/hilfe (ohne Markierungen); breite = Anzeigebreite in px */
-  bild?: { datei: string; breite: number; hoehe: number };
+  bild?: { datei: string; breite: number; hoehe: number; alt: string };
 };
 
 export type HilfeGruppe = { titel: string; fragen: HilfeFrage[] };
@@ -119,6 +119,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
+        bild: { datei: "anmelden.jpg", breite: 600, hoehe: 278, alt: "Die Anmeldeseite: rechts das Feld für die E-Mail-Adresse, darunter der lila Knopf „Anmeldelink anfordern“ und der Link „Probleme beim Anmelden?“" },
       },
       {
         id: "home",
@@ -214,6 +215,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
+        bild: { datei: "stundenplan.jpg", breite: 560, hoehe: 481, alt: "Die Wochenansicht des Stundenplans: oben die Zeile „Start“ mit dem Sprachtrainer, in der Mitte die Live-Termine im Zeitraster von 08:00 bis 17:00, unten die Zeile „Flexibel“ mit „Wissen festigen“" },
       },
       {
         id: "praxistag",
@@ -382,6 +384,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
+        bild: { datei: "kompetenzen.jpg", breite: 380, hoehe: 515, alt: "Eine Kompetenz geöffnet: oben der Fortschritt, darunter die Kompetenzschritte und unter „Hier lernst du das“ die passenden Lektionen" },
       },
       {
         id: "programm",
@@ -403,6 +406,7 @@ export const HILFE: HilfeGruppe[] = [
             </ul>
           </>
         ),
+        bild: { datei: "programm.jpg", breite: 520, hoehe: 482, alt: "Die Seite Programm: oben der Fortschritt über alle Module, darunter der Weg mit dem aktuellen Modul „Hier bist du“" },
       },
       {
         id: "gruppe",

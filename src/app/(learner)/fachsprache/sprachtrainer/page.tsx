@@ -30,7 +30,7 @@ import { TrainerKarten } from "./trainer-karten";
  */
 
 const LEER: Record<Reiter, string> = {
-  heute: "Heute gibt es kein Warm-up mit Wörtern.",
+  heute: "Für heute gibt es keine Wörter.",
   woche: "Diese Woche gibt es keine Wörter.",
   modul: "In diesem Modul gibt es noch keine Wörter zum Üben.",
 };

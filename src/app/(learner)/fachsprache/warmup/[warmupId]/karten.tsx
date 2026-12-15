@@ -75,7 +75,7 @@ export function WarmupKarten({ warmup, zurueck, sprachtrainerHref }: { warmup: S
           <MessageCircle className="size-4 text-self" aria-hidden="true" />
           Zum Start: Fachsprache · {kartenText(anzahl)}
         </span>
-        <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">{warmup.lektion ?? "Warm-up"}</h1>
+        <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">{warmup.lektion ?? "Sprachtrainer"}</h1>
       </div>
 
       {/* Fortschritt: Balken und Text, kein reines Farbsignal */}

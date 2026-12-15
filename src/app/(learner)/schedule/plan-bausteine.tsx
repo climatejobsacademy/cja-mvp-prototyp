@@ -435,8 +435,9 @@ export function MonatsTags({ tag }: { tag: TagModell }) {
     })),
     ...tag.chips.map((c) => ({
       id: c.id,
-      text: "Selbstlernen",
-      lang: `Selbstlernen: ${c.titel}`,
+      // Wie im Stundenplan: „Wissen festigen“ beim Festigen, sonst „Selbstlernen“ (15.12.2026).
+      text: c.festigen ? "Wissen festigen" : "Selbstlernen",
+      lang: `${c.festigen ? "Wissen festigen" : "Selbstlernen"}: ${c.titel}`,
       erledigt: c.erledigt,
       vorbei: c.erledigt,
       punkt: "bg-self",

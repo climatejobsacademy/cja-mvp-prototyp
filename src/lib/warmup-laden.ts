@@ -148,7 +148,7 @@ export async function warmupsFuerLektionen(
   for (const z of zeilen) {
     const karten = zahl.get(z.id) ?? 0;
     if (karten === 0 || ergebnis.has(z.lesson_id)) continue;
-    ergebnis.set(z.lesson_id, { warmupId: z.id, lessonId: z.lesson_id, titel: namen.get(z.lesson_id) ?? "Warm-up", karten });
+    ergebnis.set(z.lesson_id, { warmupId: z.id, lessonId: z.lesson_id, titel: namen.get(z.lesson_id) ?? "Sprachtrainer", karten });
   }
   return ergebnis;
 }
