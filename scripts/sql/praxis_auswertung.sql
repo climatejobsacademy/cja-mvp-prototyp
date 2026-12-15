@@ -2,6 +2,9 @@
 -- Tägliche Auswertung des Praxisflows (SR-92), nur lesend und nur
 -- aggregiert: Häufigkeiten, Mediane, keine Personen, keine Inhalte.
 -- Grundlage: praxis_ereignis (0064), field_job.phase / praxisflow (0058 ff.).
+-- Seit 0094 (Phasenzuschnitt, praxisflow.version = 2) gibt es die Phase
+-- reflexion; Messen liegt dann in Kontrollieren, das Deuten in Bewerten.
+-- Phasen werden deshalb getrennt nach Ablauf (v2 / alt) gezählt.
 --
 -- Aufruf (Beispiel Production, Ref vqfnmkcfjsudsujiuoqm, nur mit Freigabe; Passwort aus dem
 -- Schlüsselbund, nie im Klartext):
@@ -41,12 +44,39 @@ with p as (
     and split_part(u.email, '@', 2) not ilike :'traeger'
     and not exists (select 1 from role_assignment r where r.person_id = e.learner_id and r.rolle in ('trainer', 'afcj_admin'))
 )
-select fj.phase, count(*) as auftraege,
+select fj.phase, case when fj.praxisflow ->> 'version' = '2' then 'v2' else 'alt' end as ablauf, count(*) as auftraege,
        count(*) filter (where fj.phase not in ('abgeschlossen') and fj.phase_seit < now() - interval '30 minutes') as seit_ueber_30_min
 from field_job fj join field_job_type t on t.id = fj.field_job_type_id and t.ablauf = 'gefuehrt'
 join p on p.learner_id = fj.learner_id
 where fj.datum >= :'ab'::date
-group by fj.phase order by min(fn_praxis_phase_nr(fj.phase));
+group by fj.phase, 2 order by min(fn_praxis_phase_nr(fj.phase)), 2;
+
+\echo === Neuer Ablauf (Version 2): Plan, Notizen, Reflexion (Häufigkeiten, Mediane)
+with p as (
+  select e.learner_id from enrolment e
+  join cohort c on c.id = e.cohort_id and c.name = :'kohorte'
+  join auth.users u on u.id = e.learner_id
+  where e.status = 'aktiv'
+    and u.email not ilike '%@climatejobsacademy.com'
+    and split_part(u.email, '@', 2) not ilike :'traeger'
+    and not exists (select 1 from role_assignment r where r.person_id = e.learner_id and r.rolle in ('trainer', 'afcj_admin'))
+)
+select count(*) as auftraege_v2,
+       count(*) filter (where jsonb_array_length(coalesce(fj.praxisflow -> 'materialplan', '[]'::jsonb)) > 0) as mit_materialplan,
+       round((percentile_cont(0.5) within group (order by jsonb_array_length(coalesce(fj.praxisflow -> 'materialplan', '[]'::jsonb))))::numeric, 1) as median_materialzeilen,
+       count(*) filter (where jsonb_array_length(coalesce(fj.praxisflow -> 'arbeitsplan', '[]'::jsonb)) > 0) as mit_arbeitsplan,
+       round((percentile_cont(0.5) within group (order by jsonb_array_length(coalesce(fj.praxisflow -> 'arbeitsplan', '[]'::jsonb))))::numeric, 1) as median_arbeitsschritte,
+       count(*) filter (where fj.praxisflow ? 'notizen') as mit_notizen,
+       count(*) filter (where fj.praxisflow ? 'plan_freigegeben_am') as plan_freigegeben,
+       count(*) filter (where fj.praxisflow ? 'rueckblick_am') as rueckblick_gemacht,
+       count(*) filter (where fj.phase = 'reflexion') as in_reflexion,
+       count(*) filter (where fj.praxisflow ? 'bewertung_freigeschaltet') as bewertung_freigeschaltet,
+       count(*) filter (where fj.praxisflow #> '{einschaetzung,selbst}' is not null) as mit_selbst,
+       count(*) filter (where fj.praxisflow #> '{einschaetzung,peer}' is not null) as mit_peer,
+       count(*) filter (where fj.praxisflow #> '{einschaetzung,trainer}' is not null) as mit_trainer
+from field_job fj join field_job_type t on t.id = fj.field_job_type_id and t.ablauf = 'gefuehrt'
+join p on p.learner_id = fj.learner_id
+where fj.datum >= :'ab'::date and fj.praxisflow ->> 'version' = '2';
 
 \echo === Ergebnisse und K.-o.-Durchläufe
 with p as (
