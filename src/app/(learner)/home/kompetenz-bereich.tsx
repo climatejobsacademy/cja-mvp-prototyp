@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LeerHinweis } from "@/components/leer-hinweis";
 
 import type { ModulMitZeitraum } from "@/lib/queries/modul";
 import { Ring } from "@/components/fortschritts-ring";
@@ -51,7 +52,7 @@ export function ModulFortschritt({ modul, kompetenzen }: { modul: ModulMitZeitra
       </div>
       {/* Bis zum Import (modul_competency leer): ruhiger Hinweis statt leerer Liste. */}
       {sortiert.length === 0 && (
-        <p className="text-sm text-ink-muted">Die Kompetenzen dieses Moduls werden gerade hinterlegt.</p>
+        <LeerHinweis>Noch keine Kompetenzen</LeerHinweis>
       )}
       <ul className="grid grid-cols-1 gap-x-8 gap-y-5 empty:hidden sm:grid-cols-2 lg:grid-cols-4">
         {sortiert.map((k) => (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LeerHinweis } from "@/components/leer-hinweis";
 import { ArrowLeft, FlaskConical, Link2 } from "lucide-react";
 
 import { FOKUS } from "@/components/praxisflow/stile";
@@ -43,7 +44,7 @@ export function LabortagSeite({ daten, zurueck }: { daten: LabortagDaten; zuruec
           Unterlagen
         </h2>
         {dateien.length === 0 && links.length === 0 ? (
-          <p className="rounded-zeile bg-subtle p-4 text-[15px] text-ink-muted">Für diesen Labortag sind noch keine Unterlagen hinterlegt.</p>
+          <LeerHinweis className="rounded-zeile bg-subtle p-4 text-[15px]">Noch keine Unterlagen</LeerHinweis>
         ) : (
           <>
             {dateien.length > 0 && <DateiVorschau dateien={dateien} />}

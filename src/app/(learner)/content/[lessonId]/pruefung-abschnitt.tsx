@@ -10,6 +10,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ClipboardCheck, Maximize2, X } from "lucide-react";
 
+import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
 import { ZoomFenster } from "@/components/bild-zoom";
 import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { FormelText } from "@/components/formel-text";
@@ -202,7 +203,7 @@ function Uebersicht({
       ) : (
         <>
           {!g.offen && !g.naechsterZaehlt && fertige.length > 0 && (
-            <p className="text-sm text-ink-muted">Weitere Durchgänge sind Übung und ändern dein Ergebnis nicht.</p>
+            <ZaehltNichtEtikett>Übung, ändert dein Ergebnis nicht</ZaehltNichtEtikett>
           )}
           <button type="button" className={PRIMAER} onClick={onStart} disabled={laedt}>
             {laedt ? "Wird geladen …" : knopf}
