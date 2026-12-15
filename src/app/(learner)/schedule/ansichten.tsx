@@ -205,7 +205,7 @@ export function WochenAnsicht({
           beide ohne Uhrzeit. Leer: ausgeblendet. */}
       {tage.some((t) => t.fachsprache.length > 0) && (
         <div className={raster}>
-          <FlexKopf titel="Warm-up" />
+          <FlexKopf titel="Start" />
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
               {t.fachsprache.map((e) => (
@@ -244,7 +244,7 @@ export function WochenAnsicht({
 
       {tage.some((t) => t.chips.length > 0) && (
         <div className={raster}>
-          <FlexKopf titel="Zum Abschluss" />
+          <FlexKopf titel="Flexibel" />
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
               {t.chips.map((c) => (
@@ -259,12 +259,10 @@ export function WochenAnsicht({
   );
 }
 
-/** Zeilenkopf der flexiblen Zeilen (ohne Uhrzeit, 15.12.2026): Name der Zeile (Zusatz „wann du willst“ am 15.12.2026 entfernt, sah nicht gut aus). */
+/** Zeilenkopf der flexiblen Zeilen ohne Uhrzeit („Start“ oben, „Flexibel“ unten, 15.12.2026): gleiche Schrift wie die Uhrzeiten, eine Zeile. */
 function FlexKopf({ titel }: { titel: string }) {
   return (
-    <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-      {titel}
-    </div>
+    <div className="flex justify-end pt-2.5 pr-2.5 text-[11px] whitespace-nowrap text-ink-subtle">{titel}</div>
   );
 }
 
@@ -337,7 +335,7 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
     <div className="flex flex-col gap-3 text-ink">
       {tag.fachsprache.length > 0 && (
         <div className={raster}>
-          <FlexKopf titel="Warm-up" />
+          <FlexKopf titel="Start" />
           <div className="flex min-w-0 flex-col gap-1.5">
             {tag.fachsprache.map((e) => (
               <FachspracheLeiste key={e.einheitId} eintrag={e} gross={!mobil} mitTitel={tag.fachsprache.length > 1} />
@@ -366,7 +364,7 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
       </div>
       {tag.chips.length > 0 && (
         <div className={raster}>
-          <FlexKopf titel={mobil ? "Ende" : "Zum Abschluss"} />
+          <FlexKopf titel="Flexibel" />
           <div className="flex min-w-0 flex-col gap-1.5">
             {tag.chips.map((c) => (
               <FlexLeiste key={c.id} chip={c} gross={!mobil} />

@@ -932,7 +932,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Entscheidung:** (Produkt-Lead) Die Hilfe-Seite arbeitet mit Text und den echten Symbolen der Plattform statt mit Screenshots mit Markierungen. Screenshots nur bei fünf Fragen (Anmelden, Home, Stundenplan, Praxistag, Kompetenzen), ohne Markierungen, Dateien in `public/hilfe`. Die PDF-Kurzanleitung entfällt, sie veraltete mit jeder Änderung.
 - **Entscheidung:** Namen von Knöpfen, Reitern und Bereichen stehen in `inhalte.tsx` in `<Ui>…</Ui>`. Der Test `src/lib/hilfe-inhalt.test.ts` prüft, dass jeder Name noch im Code vorkommt und dass „Kohorte“ nicht im Text steht (für Lernende heißt es „Gruppe“).
-- **Entscheidung:** Öffentliche Seite `/anmeldehilfe` (ohne Login) mit den Antworten zu „Wie melde ich mich an?“ und „Wer hilft mir?“, aus denselben Texten wie die Hilfe; Link „Probleme beim Anmelden?“ auf der Login-Seite.
+- **Entscheidung:** Öffentliche Seite `/anmeldehilfe` (ohne Login) mit der Antwort auf „Wie melde ich mich an?“ aus demselben Text wie die Hilfe (ohne die Kontaktfrage, Produkt-Lead 15.12.); Link „Probleme beim Anmelden?“ auf der Login-Seite.
 - **Pflegeregel:** Wer eine Funktion für Lernende ändert oder umbenennt, prüft die Hilfe (`src/app/(learner)/hilfe/inhalte.tsx`) und die fünf Screenshots. Die PR-Vorlage fragt dazu.
 
 ## Offene technische Schulden
