@@ -53,6 +53,20 @@ export function stundenBereich(termine: { start: string; ende: string }[]): { vo
 }
 
 /**
+ * Kern des Rasters: von der ersten Terminstunde bis zur letzten, ohne die Stunde Rand
+ * davor und danach. Ganztägige Flächen (z. B. Feiertag) füllen nur diesen Kern
+ * (15.12.2026: sollen zwischen 08:00 und 17:00 stehen, nicht über das ganze Raster laufen).
+ * Ohne Termine der Standardbereich 08-17 Uhr.
+ */
+export function kernBereich(termine: { start: string; ende: string }[]): { von: number; bis: number } {
+  if (termine.length === 0) return { von: RASTER_VON, bis: RASTER_BIS };
+  return {
+    von: Math.floor(Math.min(...termine.map((t) => stunden(t.start)))),
+    bis: Math.ceil(Math.max(...termine.map((t) => stunden(t.ende)))),
+  };
+}
+
+/**
  * Überlappende Termine nebeneinander (Brief 2.4, "wie Google"): jeder
  * Termin bekommt eine Spalte innerhalb seiner Überlappungsgruppe und die
  * Anzahl Spalten dieser Gruppe.

@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 
 import { datumLang, plusTage, wochentagLang } from "@/lib/date";
-import { stundenBereich, stunden, type Tagestyp } from "@/lib/stundenplan";
+import { kernBereich, stundenBereich, stunden, type Tagestyp } from "@/lib/stundenplan";
 import { cn } from "@/lib/utils";
 
 import {
@@ -171,6 +171,7 @@ export function WochenAnsicht({
 }) {
   const bloecke = tage.flatMap((t) => t.bloecke);
   const bereich = stundenBereich(bloecke);
+  const kern = kernBereich(bloecke);
   const { von } = bereich;
   const { bis } = bereich;
   const raster = "grid grid-cols-[64px_repeat(5,minmax(0,1fr))]";
@@ -238,7 +239,7 @@ export function WochenAnsicht({
       <div className={raster}>
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
         {tage.map((t) => (
-          <TagSpalte key={t.datum} tag={t} von={von} bis={bis} hoehe={hoehe} gross={false} jetzt={jetzt} simuliert={simuliert} heuteToenen />
+          <TagSpalte key={t.datum} tag={t} von={von} bis={bis} hoehe={hoehe} gross={false} jetzt={jetzt} simuliert={simuliert} heuteToenen kern={kern} />
         ))}
       </div>
 
@@ -328,6 +329,7 @@ export function TagesListe({
 /** Ein Tag: oben das Warm-up, dann das Zeitraster, unten das Selbstlernen als Tagesabschluss (seit 15.12.2026), ohne Rahmen. */
 export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; jetzt: string; simuliert: boolean; mobil: boolean }) {
   const bereich = stundenBereich(tag.bloecke);
+  const kern = kernBereich(tag.bloecke);
   const { von, bis } = mobil ? bereich : { von: Math.min(7, bereich.von), bis: Math.max(19, bereich.bis) };
   const raster = mobil ? "grid grid-cols-[48px_minmax(0,1fr)]" : "grid grid-cols-[64px_minmax(0,1fr)]";
   const hoehe = mobil ? mobilHoehe(von, bis) : tagesHoehe(von, bis);
@@ -360,7 +362,7 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
       )}
       <div className={raster}>
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
-        <TagSpalte tag={tag} von={von} bis={bis} hoehe={hoehe} gross={!mobil} jetzt={jetzt} simuliert={simuliert} />
+        <TagSpalte tag={tag} von={von} bis={bis} hoehe={hoehe} gross={!mobil} jetzt={jetzt} simuliert={simuliert} kern={kern} />
       </div>
       {tag.chips.length > 0 && (
         <div className={raster}>
