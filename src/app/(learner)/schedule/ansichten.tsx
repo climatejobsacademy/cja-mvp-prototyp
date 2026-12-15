@@ -454,6 +454,7 @@ export function MonatsAnsicht({
               return (
                 <Link
                   key={t.datum}
+                  prefetch={false}
                   href={tagHref(t.datum)}
                   aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles erledigt" : ""}, Tagesansicht öffnen`}
                   className={cn(
