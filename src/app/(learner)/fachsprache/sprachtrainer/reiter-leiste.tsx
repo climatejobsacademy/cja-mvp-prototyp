@@ -17,11 +17,14 @@ export function ReiterLeiste({
   reiter,
   ansicht,
   nowZusatz = "",
+  onWahl,
 }: {
   modulId: string;
   reiter: Reiter | null;
   ansicht?: "liste";
   nowZusatz?: string;
+  /** Reiterwechsel im Browser ohne Serveraufruf (nur Sprachtrainer); ohne: normale Navigation */
+  onWahl?: (reiter: Reiter) => void;
 }) {
   const refs = useRef<(HTMLAnchorElement | null)[]>([]);
   const fokusbar = reiter ? REITER.indexOf(reiter) : 0;
@@ -59,6 +62,11 @@ export function ReiterLeiste({
             tabIndex={i === fokusbar ? 0 : -1}
             href={reiterHref(modulId, r, ansicht, nowZusatz)}
             onKeyDown={(e) => taste(e, i)}
+            onClick={(e) => {
+              if (!onWahl || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onWahl(r);
+            }}
             className={cn(
               "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
               aktiv ? "bg-brand text-white" : "text-ink hover:bg-brand-tint hover:text-brand"
