@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ClipboardCheck, FileText, History, Printer, Star, UserCheck, type LucideIcon } from "lucide-react";
+import { CalendarClock, ClipboardCheck, FileText, History, Printer, Sparkles, Star, UserCheck, type LucideIcon } from "lucide-react";
 
 import { punkteVeraenderung } from "@/lib/praxisflow-inhalte";
 import { cn } from "@/lib/utils";
@@ -149,6 +149,8 @@ export function Auftragsakte({
         </button>
       </header>
 
+      {planV2 && <p className="text-sm font-semibold text-ink-muted">Vollständige Handlung: die sechs Phasen von Informieren bis Bewerten</p>}
+
       <Abschnitt icon={CalendarClock} titel="Auftrag und Annahme">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[15px]">
           <Zeile name="Ausgegeben" wert={auftrag.ausgabe} />
@@ -220,7 +222,10 @@ export function Auftragsakte({
         </Abschnitt>
       )}
 
-      <Abschnitt icon={Star} titel={planV2 ? "Reflexion: Einschätzungen" : "Einschätzungen"}>
+      {(() => {
+        const reflexionTeil = (
+          <>
+      <Abschnitt icon={Star} titel="Einschätzungen">
         {vorher && (
           <p className="rounded-zeile bg-progress/10 px-3 py-2 text-[15px] font-semibold text-progress">
             Im {vorher.durchlauf + 1}. Durchlauf geschafft. Daneben siehst du, was sich seit dem letzten Mal verbessert hat.
@@ -279,6 +284,20 @@ export function Auftragsakte({
           </div>
         )}
       </Abschnitt>
+          </>
+        );
+        return planV2 ? (
+          <section aria-label="Reflexion" className="flex flex-col gap-5 rounded-karte bg-subtle p-4 md:p-6 break-inside-avoid">
+            <h3 className="flex items-center gap-2 font-heading text-[22px] leading-tight md:text-[26px]">
+              <Sparkles className="size-5 text-ink-muted" aria-hidden="true" /> Reflexion
+            </h3>
+            <p className="-mt-3 text-sm text-ink-muted">Nach der vollständigen Handlung</p>
+            {reflexionTeil}
+          </section>
+        ) : (
+          reflexionTeil
+        );
+      })()}
 
       <Abschnitt icon={History} titel="Verlauf">
         <ol className="flex flex-col gap-1">
