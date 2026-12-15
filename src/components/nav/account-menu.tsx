@@ -102,7 +102,7 @@ export function AccountMenu({
               {programmeName.trim() && (
                 <InfoZeile icon={GraduationCap} label="Programm" wert={programmeName} />
               )}
-              {cohortName.trim() && <InfoZeile icon={Users} label="Kohorte" wert={cohortName} />}
+              {cohortName.trim() && <InfoZeile icon={Users} label="Gruppe" wert={cohortName} />}
             </div>
           )}
           <div className="border-t border-border p-1">

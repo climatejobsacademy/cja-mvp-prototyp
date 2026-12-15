@@ -259,12 +259,11 @@ export function WochenAnsicht({
   );
 }
 
-/** Zeilenkopf der flexiblen Zeilen (ohne Uhrzeit, 15.12.2026): Name der Zeile und „wann du willst“. */
+/** Zeilenkopf der flexiblen Zeilen (ohne Uhrzeit, 15.12.2026): Name der Zeile (Zusatz „wann du willst“ am 15.12.2026 entfernt, sah nicht gut aus). */
 function FlexKopf({ titel }: { titel: string }) {
   return (
     <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
       {titel}
-      <span className="block text-[10px] font-normal tracking-normal normal-case">wann du willst</span>
     </div>
   );
 }
