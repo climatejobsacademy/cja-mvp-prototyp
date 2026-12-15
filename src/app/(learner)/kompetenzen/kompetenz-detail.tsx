@@ -1,4 +1,5 @@
 import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { LeerHinweis } from "@/components/leer-hinweis";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { praxisaufgabeHref } from "@/lib/schalter";
@@ -242,7 +243,7 @@ export function KompetenzDetail({
             ))}
           </ul>
         ) : (
-          <p className="text-[15px] text-ink-muted">Für diese Kompetenz sind noch keine Kompetenzschritte hinterlegt.</p>
+          <LeerHinweis>Noch keine Kompetenzschritte</LeerHinweis>
         )}
       </div>
 

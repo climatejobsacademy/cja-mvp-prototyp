@@ -1,4 +1,5 @@
 import { FlaskConical } from "lucide-react";
+import { LeerHinweis } from "@/components/leer-hinweis";
 
 import { ProgrammZeile } from "@/components/programm-zeile";
 import { datumKurz, heuteInBerlin, jetztInBerlin } from "@/lib/date";
@@ -184,7 +185,7 @@ export default async function ProgrammPage({
       {wegModule.length > 0 ? (
         <WegListe module={wegModule} startId={startId} inhalteOffen={inhalteOffen} />
       ) : (
-        <p className="text-sm text-ink-muted">Die Module deines Programms werden gerade eingerichtet.</p>
+        <LeerHinweis>Noch keine Module</LeerHinweis>
       )}
 
       <MitWemDuLernst kohortenName={learner.cohortName} mitglieder={mitglieder} trainer={[...trainer.values()]} chat={chatKarte} />
