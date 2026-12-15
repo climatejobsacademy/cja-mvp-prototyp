@@ -53,7 +53,7 @@ export default async function HilfePage() {
                     {f.bild && (
                       <Image
                         src={`/hilfe/${f.bild.datei}`}
-                        alt=""
+                        alt={f.bild.alt}
                         width={f.bild.breite}
                         height={f.bild.hoehe}
                         className="h-auto max-w-full rounded-xl border border-line"

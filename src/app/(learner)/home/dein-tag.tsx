@@ -191,7 +191,7 @@ export function DeinTag({
         </div>
         {rechts && (
           <div className="flex min-w-0 flex-col gap-3">
-            <h3 className="text-[15px] font-bold text-ink-muted">Ohne feste Zeit</h3>
+            <h3 className="text-[15px] font-bold text-ink-muted">Flexibel</h3>
             {mitWoertern && <WoerterVonHeute einheiten={woerter} />}
             {flex}
           </div>

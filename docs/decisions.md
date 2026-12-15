@@ -930,12 +930,17 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ## 2026-12-15 – Hilfe-Seite robust gegen Änderungen
 
 - **Status:** gültig
-- **Entscheidung:** (Produkt-Lead) Die Hilfe-Seite arbeitet mit Text und den echten Symbolen der Plattform statt mit Screenshots mit Markierungen. Screenshots nur bei fünf Fragen (Anmelden, Home, Stundenplan, Praxistag, Kompetenzen), ohne Markierungen, Dateien in `public/hilfe`. Die PDF-Kurzanleitung entfällt, sie veraltete mit jeder Änderung.
+- **Entscheidung:** (Produkt-Lead) Die Hilfe-Seite arbeitet mit Text und den echten Symbolen der Plattform statt mit Screenshots mit Markierungen. Screenshots nur bei sechs Fragen (Anmelden, Home, Stundenplan, Praxistag, Kompetenzen, Programm), ohne Markierungen, Dateien in `public/hilfe`. Namen, E-Mail-Adressen und Fotos von Personen sind im Bild verwischt oder abgeschnitten (das Repo ist öffentlich); am besten mit einem Test-Konto aufnehmen. Das Bild für Home folgt, sobald Home die neuen Begriffe zeigt (Staging neu aufnehmen). Die PDF-Kurzanleitung entfällt, sie veraltete mit jeder Änderung.
 - **Entscheidung:** Namen von Knöpfen, Reitern und Bereichen stehen in `inhalte.tsx` in `<Ui>…</Ui>`. Der Test `src/lib/hilfe-inhalt.test.ts` prüft, dass jeder Name noch im Code vorkommt und dass „Kohorte“ nicht im Text steht (für Lernende heißt es „Gruppe“).
 - **Entscheidung:** Öffentliche Seite `/anmeldehilfe` (ohne Login) mit der Antwort auf „Wie melde ich mich an?“ aus demselben Text wie die Hilfe (ohne die Kontaktfrage, Produkt-Lead 15.12.); Link „Probleme beim Anmelden?“ auf der Login-Seite.
 - **Entscheidung:** Was im Code als fester Wert steht, liest die Hilfe von dort und ändert sich automatisch mit: die vier Bereiche der Navigation (`lib/nav-bereiche.ts`, auch von der Kopfleiste genutzt), die sechs Praxisschritte (`PHASEN`), die Chat-Reaktionen (`REAKTIONEN`), „Lösung zeigen“ ab dem n-ten Fehlversuch (`FEHLVERSUCHE_BIS_LOESUNG`) und der Vorlauf zum Live-Raum (`LIVE_VORLAUF_MIN`, vorher eine nackte 15 im Stundenplan).
 - **Bekannte Lücke:** Was nur in der Datenbank steht, steht in der Hilfe als Text und ist von Hand zu pflegen: Bestehensgrenze (7 von 10, Migration 0077), Anzahl Versuche und Fragen im Abschlusstest, 5 Fragen im Wissens-Check (Migration 0088). Ändern sich diese Regeln, die Hilfe mit ändern.
 - **Pflegeregel:** Wer eine Funktion für Lernende ändert oder umbenennt, prüft die Hilfe (`src/app/(learner)/hilfe/inhalte.tsx`) und die fünf Screenshots. Die PR-Vorlage fragt dazu.
+
+## 2026-12-15 – Begriffe einheitlich
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Der Tagesstart heißt überall „Sprachtrainer“ (nicht mehr „Warm-up“ oder „Wörter von heute“), die Zeile ohne Uhrzeit „Flexibel“ (auf Home vorher „Ohne feste Zeit“), die Selbstlern-Lektion zum Live-Unterricht „Wissen festigen“, auch in der Monatsansicht. „Selbstlernen“ bleibt die Farbe und Gruppe (grün) und der Name für Selbstlern-Lektionen ohne Live-Bezug.
 
 ## Offene technische Schulden
 
