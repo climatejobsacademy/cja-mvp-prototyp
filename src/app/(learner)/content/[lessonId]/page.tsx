@@ -215,7 +215,7 @@ export default async function LessonPage({
               />
             ) : (
               <p className="text-sm text-muted-foreground">
-                Für diese Lektion ist noch kein Inhalt hinterlegt.
+                Hier gibt es noch keinen Inhalt.
               </p>
             )}
           </CardContent>

@@ -116,8 +116,7 @@ function TestInhalt({
         {/* Nach drei Versuchen kein Test mehr, auch nicht zur Übung (Produkt-Lead 11.12.2026). */}
         {verbraucht && (
           <p className="text-[15px] text-ink">
-            Diese Lektion zählt jetzt nicht für deine Kompetenz. Weiterüben kannst du trotzdem jederzeit, das hilft dir im Unterricht und
-            in der Praxis.
+            Zählt gerade nicht für deine Kompetenz. Üben kannst du trotzdem, es hilft im Unterricht und in der Praxis.
           </p>
         )}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

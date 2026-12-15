@@ -920,6 +920,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** `supabase/migrations/0094_praxisflow_zuschnitt.sql`, `supabase/migrations/0095_praxisflow_tabelle_freitext.sql`, `supabase/tests/database/059_praxisflow_zuschnitt.test.sql`, `src/components/praxisflow/plan-tabellen.tsx`
 
+## 2026-12-15 – Kleinigkeiten vor dem Launch (Anzeige)
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, Rückmeldung der Geschäftsführung nach dem Release vom 14.12.) Ein Modul ohne Plattform-Termine zwischen zwei geplanten Modulen gilt als erledigt, sobald das davor vorbei ist (Anzeige „Ohne Plattform-Termine“ statt „Termine folgen“). Das ändert die Regel aus SR-111 vom 11.12.: Dort blieb ein solches Modul in der Pause vor dem nächsten Modul „kommend“. Nur Anzeige, keine Wirkung auf Lektionsstatus, Kompetenzen oder Auswertungen.
+- **Entscheidung:** Lernhilfen-Knöpfe (SR-107) mit 56 px statt 60/72 px; der Chat-Knopf wieder dunkler (Markenfarbe) wie vor dem 10.12., der Sprachtrainer-Knopf in Dunkelgrün angepasst.
+- **Entscheidung:** Stundenplan Woche und Tag: Warm-up oben, Selbstlern-Lektion unten als Tagesabschluss, beide ohne Uhrzeit mit „wann du willst“. Ob die Lernenden dem Rhythmus folgen, prüft die Evaluation von Modul IV.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

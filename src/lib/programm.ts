@@ -32,7 +32,9 @@ export type ModulZeitraum = { von: string | null; bis: string | null };
  * - geplante Module davor sind abgeschlossen, alle danach kommend;
  * - ungeplante Module (ohne Termine) sind nie aktuell; abgeschlossen sind sie,
  *   sobald ein späteres Modul begonnen hat (manche Module übernehmen andere
- *   Anbieter, SR-111, Produkt-Lead 11.12.2026), sonst kommend.
+ *   Anbieter, SR-111, Produkt-Lead 11.12.2026) oder wenn sie zwischen zwei
+ *   geplanten Modulen liegen und das davor schon vorbei ist (15.12.2026), sonst
+ *   kommend.
  * Sind alle geplanten Module vorbei, gibt es kein aktuelles.
  */
 export function modulStatus(module: ModulZeitraum[], heute: string): ModulStatus[] {
@@ -40,7 +42,11 @@ export function modulStatus(module: ModulZeitraum[], heute: string): ModulStatus
   const begonnen = module.map((m) => m.von !== null && m.von <= heute);
   return module.map((m, i) => {
     if (i === aktuell) return "aktuell";
-    if (!m.bis) return begonnen.slice(i + 1).some(Boolean) ? "abgeschlossen" : "kommend";
+    if (!m.bis) {
+      // Lücke zwischen zwei geplanten Modulen: das davor ist vorbei, danach folgt noch ein geplantes.
+      const luecke = module.slice(0, i).some((x) => x.bis !== null && x.bis < heute) && module.slice(i + 1).some((x) => x.bis !== null);
+      return begonnen.slice(i + 1).some(Boolean) || luecke ? "abgeschlossen" : "kommend";
+    }
     return aktuell === -1 || i < aktuell ? "abgeschlossen" : "kommend";
   });
 }

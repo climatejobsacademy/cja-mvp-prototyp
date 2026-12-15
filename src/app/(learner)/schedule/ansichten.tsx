@@ -201,20 +201,15 @@ export function WochenAnsicht({
         ))}
       </div>
 
-      {/* Flexibel oben (Produkt-Lead 11.12.2026, wie Home): zuerst die Wörter des Tages,
-          darunter das Selbstlernen; die eigene Zeile „Start“ entfällt. Leer: ausgeblendet. */}
-      {tage.some((t) => t.fachsprache.length > 0 || t.chips.length > 0) && (
+      {/* Warm-up oben (Produkt-Lead 11.12.2026), das Selbstlernen unten als Tagesabschluss (15.12.2026);
+          beide ohne Uhrzeit. Leer: ausgeblendet. */}
+      {tage.some((t) => t.fachsprache.length > 0) && (
         <div className={raster}>
-          <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            Flexibel
-          </div>
+          <FlexKopf titel="Warm-up" />
           {tage.map((t) => (
             <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
               {t.fachsprache.map((e) => (
                 <FachspracheChip key={e.einheitId} eintrag={e} mitTitel={t.fachsprache.length > 1} />
-              ))}
-              {t.chips.map((c) => (
-                <FlexChip key={c.id} chip={c} />
               ))}
             </div>
           ))}
@@ -247,6 +242,29 @@ export function WochenAnsicht({
         ))}
       </div>
 
+      {tage.some((t) => t.chips.length > 0) && (
+        <div className={raster}>
+          <FlexKopf titel="Zum Abschluss" />
+          {tage.map((t) => (
+            <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
+              {t.chips.map((c) => (
+                <FlexChip key={c.id} chip={c} />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+/** Zeilenkopf der flexiblen Zeilen (ohne Uhrzeit, 15.12.2026): Name der Zeile und „wann du willst“. */
+function FlexKopf({ titel }: { titel: string }) {
+  return (
+    <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
+      {titel}
+      <span className="block text-[10px] font-normal tracking-normal normal-case">wann du willst</span>
     </div>
   );
 }
@@ -310,7 +328,7 @@ export function TagesListe({
   );
 }
 
-/** Ein Tag: oben die Flexibel-Leisten (Wörter des Tages, dann Selbstlernen; seit 11.12.2026), dann das Zeitraster, ohne Rahmen. */
+/** Ein Tag: oben das Warm-up, dann das Zeitraster, unten das Selbstlernen als Tagesabschluss (seit 15.12.2026), ohne Rahmen. */
 export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; jetzt: string; simuliert: boolean; mobil: boolean }) {
   const bereich = stundenBereich(tag.bloecke);
   const { von, bis } = mobil ? bereich : { von: Math.min(7, bereich.von), bis: Math.max(19, bereich.bis) };
@@ -318,17 +336,12 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
   const hoehe = mobil ? mobilHoehe(von, bis) : tagesHoehe(von, bis);
   return (
     <div className="flex flex-col gap-3 text-ink">
-      {(tag.fachsprache.length > 0 || tag.chips.length > 0) && (
+      {tag.fachsprache.length > 0 && (
         <div className={raster}>
-          <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
-            {mobil ? "Flex" : "Flexibel"}
-          </div>
+          <FlexKopf titel="Warm-up" />
           <div className="flex min-w-0 flex-col gap-1.5">
             {tag.fachsprache.map((e) => (
               <FachspracheLeiste key={e.einheitId} eintrag={e} gross={!mobil} mitTitel={tag.fachsprache.length > 1} />
-            ))}
-            {tag.chips.map((c) => (
-              <FlexLeiste key={c.id} chip={c} gross={!mobil} />
             ))}
           </div>
         </div>
@@ -352,6 +365,16 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
         <TagSpalte tag={tag} von={von} bis={bis} hoehe={hoehe} gross={!mobil} jetzt={jetzt} simuliert={simuliert} />
       </div>
+      {tag.chips.length > 0 && (
+        <div className={raster}>
+          <FlexKopf titel={mobil ? "Ende" : "Zum Abschluss"} />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            {tag.chips.map((c) => (
+              <FlexLeiste key={c.id} chip={c} gross={!mobil} />
+            ))}
+          </div>
+        </div>
+      )}
       {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && tag.sonder.length === 0 && (
         <p className="text-center text-sm text-ink-muted">An diesem Tag ist nichts geplant.</p>
       )}

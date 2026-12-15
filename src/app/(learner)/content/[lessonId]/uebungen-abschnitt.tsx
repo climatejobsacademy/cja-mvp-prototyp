@@ -72,8 +72,7 @@ export function UebungenAbschnitt({ uebungen }: { uebungen: Uebung[] }) {
         {uebungen.length === 1 ? "Übung" : "Übungen"}
       </h2>
       <p className="text-sm text-ink-muted">
-        Zum Üben, so oft du willst. Übungen zählen nicht für den Abschluss der
-        Lektion.
+        So oft üben, wie du willst. Zählt nicht für den Abschluss.
       </p>
       {uebungen.map((u) => (
         <UebungKarte key={u.id} uebung={u} />
