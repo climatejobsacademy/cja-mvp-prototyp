@@ -226,7 +226,7 @@ export const TEXTE = {
   deuten: {
     startTitel: "Jetzt kontrollierst du deine Prüfpunkte",
     startText:
-      "Schreib zu jedem Prüfpunkt kurz, was er zeigt: Messwert und Grenzwert, sonst worauf es ankommt. Dein Prüfprotokoll findest du links unter „Protokoll“.",
+      "Schreib zu jedem Prüfpunkt kurz, was er zeigt: Messwert und Grenzwert, sonst worauf es ankommt.",
     frage:
       "Messwert, Grenzwert, eingehalten? Sonst: Worauf kommt es an?",
     leer: "Schreib ein, zwei Sätze, dann geht es weiter.",

@@ -62,6 +62,11 @@ function useEnter(tabelle: React.RefObject<HTMLTableElement | null>, neueZeile: 
   };
 }
 
+/** Hinweis im Spaltenkopf statt eines Satzes über der Tabelle: „*“ = Pflicht, „freiwillig“ steht an den übrigen Spalten. */
+function Frei() {
+  return <span className="font-normal text-ink-muted">(freiwillig)</span>;
+}
+
 export function MaterialTabelle({
   zeilen,
   onChange,
@@ -96,8 +101,8 @@ export function MaterialTabelle({
           <tr>
             <th scope="col" className={cn(TH, "w-[34%]")}>Bezeichnung *</th>
             <th scope="col" className={cn(TH, "w-[18%]")}>Menge *</th>
-            <th scope="col" className={cn(TH, "w-[26%]")}>Maße oder Daten</th>
-            <th scope="col" className={cn(TH, "w-[16%]")}>Preis</th>
+            <th scope="col" className={cn(TH, "w-[26%]")}>Maße oder Daten <Frei /></th>
+            <th scope="col" className={cn(TH, "w-[16%]")}>Preis <Frei /></th>
             <th scope="col" className="w-11"><span className="sr-only">Zeile entfernen</span></th>
           </tr>
         </thead>
@@ -152,7 +157,7 @@ export function ArbeitsTabelle({
           <tr>
             <th scope="col" className={cn(TH, "w-10")}>Nr.</th>
             <th scope="col" className={cn(TH, "w-[48%]")}>Arbeitsschritt *</th>
-            <th scope="col" className={cn(TH, "w-[34%]")}>Werkzeug, Hilfsmittel oder Vorschrift</th>
+            <th scope="col" className={cn(TH, "w-[34%]")}>Werkzeug, Hilfsmittel oder Vorschrift <Frei /></th>
             <th scope="col" className="w-[132px]"><span className="sr-only">Zeile verschieben oder entfernen</span></th>
           </tr>
         </thead>
