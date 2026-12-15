@@ -143,6 +143,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
+        bild: { datei: "home.jpg", breite: 600, hoehe: 265, alt: "Home: links die große Karte mit dem aktuellen Live-Termin und dem Knopf „Jetzt beitreten“, rechts unter „Flexibel“ der Sprachtrainer und „Wissen festigen“" },
       },
       {
         id: "handy",
