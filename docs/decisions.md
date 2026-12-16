@@ -950,6 +950,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Entfernt die Warnungen des Security Advisors zu den Hilfsfunktionen (Eintrag 2026-11-04). Kein neues Verhalten: Zugriffsregeln verweisen intern auf die Funktion, nicht auf den Namen, und Rechte bleiben an der Funktion.
 - **Folgen:** Das Codewort für den Praxisflow setzt AfCJ admin nicht mehr über die API, sondern im SQL Editor (`privat.fn_praxis_codewort_setzen`) oder per direktem Insert (`scripts/sql/praxisflow_testauftrag.sql`); eine Oberfläche dafür gab es nicht.
 
+## 2026-12-16 – Notiz zur Anwesenheit und Nachtragen ohne Frist
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Trainer:innen können je Person und Live-Termin eine kurze Notiz festhalten (z. B. „kam 30 Minuten später“). Sie steht in einer eigenen Tabelle `anwesenheit_notiz` (Migration `0098`), nicht in `attendance`: Die Anwesenheit bleibt unveränderlich, die Notiz darf sich ändern und ist kein Nachweis. Sichtbar nur für Trainer:innen der Kohorte und AfCJ admin. Anwesenheit vergangener Termine lässt sich ohne Frist nachtragen; solange bei einem vergangenen eigenen Termin (Trainer:in des Termins) Anwesenheit fehlt, steht oben auf „Heute“ ein Hinweis mit „Jetzt nachtragen“. Mehrere Termine ergeben einen Hinweis mit Anzahl, der Knopf führt zum ältesten.
+- **Begründung:** Trainer:innen vergessen das Bestätigen im Unterricht; der Hinweis holt es nach, ohne dass Nachweise verloren gehen (SR-81, ergänzt 16.12.2026).
+- **Folgen:** Freitext über Personen: steht im Verarbeitungsverzeichnis (Tätigkeit 3) und im Löschweg. Lernende sehen die Notiz nicht.
+- **Belegt:** `supabase/migrations/0098_anwesenheit_notiz.sql`, `supabase/tests/database/062_anwesenheit_notiz.test.sql`, `src/lib/trainer-tag.ts` (`nachtragOffen`), `src/lib/queries/trainer-bereich.ts` (`getNachtragOffen`)
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
