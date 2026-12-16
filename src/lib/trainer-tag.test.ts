@@ -110,9 +110,18 @@ test("SR-81: Kacheln auf „Heute“ – alle Zustände", () => {
   const offen = heuteKacheln([T("Drehfeld", "08:00:00", "jetzt", 9, 12, 2), T("Schütze", "13:00:00", "spaeter", 0, 12, 0)], null);
   assert.equal(offen.anwesenheit.zahl, "9 von 12");
   assert.equal(offen.anwesenheit.text, "08:00 Drehfeld · noch nicht vollständig");
-  assert.equal(offen.unterlagen.ton, "achtung");
-  assert.equal(offen.unterlagen.text, "fehlen noch: 13:00 Schütze");
+  assert.equal(offen.unterlagen.ton, "ruhig", "Unterlagen für den späteren Termin kommen nach dem Termin");
+  assert.equal(offen.unterlagen.fertig, true);
   assert.equal(offen.allesErledigt, false);
+
+  // Unterlagen fehlen erst nach Terminende
+  const laufend = heuteKacheln([T("Drehfeld", "08:00:00", "jetzt", 12, 12, 0)], null);
+  assert.equal(laufend.unterlagen.ton, "ruhig");
+  assert.equal(laufend.allesErledigt, false, "ohne Unterlagen nicht alles erledigt");
+  const danach = heuteKacheln([T("Drehfeld", "08:00:00", "vorbei", 12, 12, 0), T("Schütze", "13:00:00", "jetzt", 3, 12, 0)], null);
+  assert.equal(danach.unterlagen.ton, "achtung");
+  assert.equal(danach.unterlagen.text, "fehlen noch: 08:00 Drehfeld");
+  assert.equal(danach.unterlagen.zahl, "1 Termin");
 
   // erledigt
   const fertig = heuteKacheln([T("Drehfeld", "08:00:00", "vorbei", 12, 12, 2), T("Schütze", "13:00:00", "vorbei", 12, 12, 1)], null);

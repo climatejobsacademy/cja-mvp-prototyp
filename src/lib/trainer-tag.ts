@@ -148,6 +148,8 @@ export function heuteKacheln(termine: KachelTermin[], naechster: { text: string;
 
   const platz = termine.filter((t) => t.unterlagenPlatz);
   const ohne = platz.filter((t) => t.unterlagen === 0);
+  // Unterlagen kommen meist nach dem Termin: Hervorheben erst, wenn er vorbei ist (16.12.2026).
+  const ohneVorbei = ohne.filter((t) => t.zustand === "vorbei");
   const begonnen = termine.filter((t) => t.zustand !== "spaeter");
 
   let unterlagen: Kachel;
@@ -171,11 +173,20 @@ export function heuteKacheln(termine: KachelTermin[], naechster: { text: string;
       fertig: true,
       ton: "ruhig",
     };
-  } else {
+  } else if (ohneVorbei.length === 0) {
     unterlagen = {
       titel: "Unterlagen",
       zahl: ohne.length === 1 ? "1 Termin" : `${ohne.length} Termine`,
-      text: `fehlen noch: ${ohne.map(terminName).join(", ")}`,
+      text: "noch ohne Unterlagen · hochladen kannst du jederzeit, auch nach dem Termin",
+      knopf: { text: "Unterlagen hochladen", ziel: "unterlagen" },
+      fertig: true,
+      ton: "ruhig",
+    };
+  } else {
+    unterlagen = {
+      titel: "Unterlagen",
+      zahl: ohneVorbei.length === 1 ? "1 Termin" : `${ohneVorbei.length} Termine`,
+      text: `fehlen noch: ${ohneVorbei.map(terminName).join(", ")}`,
       knopf: { text: "Unterlagen hochladen", ziel: "unterlagen" },
       fertig: false,
       ton: "achtung",
@@ -227,6 +238,6 @@ export function heuteKacheln(termine: KachelTermin[], naechster: { text: string;
   return {
     anwesenheit,
     unterlagen,
-    allesErledigt: !spaeter && anwesenheit.ton === "fertig" && unterlagen.fertig,
+    allesErledigt: !spaeter && anwesenheit.ton === "fertig" && ohne.length === 0,
   };
 }

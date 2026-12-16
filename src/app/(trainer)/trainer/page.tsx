@@ -144,7 +144,7 @@ function TerminZeile({ termin, zustand, href }: { termin: LiveTermin; zustand: T
         : `${termin.unterlagen.length} Unterlagen`
     : null;
   const anwesenheit = zustand === "spaeter" ? null : gesamt > 0 && bestaetigt === gesamt ? "Anwesenheit bestätigt" : "Anwesenheit offen";
-  const fehlt = (zustand !== "spaeter" && termin.lessonId && termin.unterlagen.length === 0) || anwesenheit === "Anwesenheit offen";
+  const fehlt = (zustand === "vorbei" && termin.lessonId && termin.unterlagen.length === 0) || anwesenheit === "Anwesenheit offen";
   return (
     <li>
       <Link
