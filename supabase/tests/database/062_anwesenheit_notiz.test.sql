@@ -121,5 +121,6 @@ select set_config('request.jwt.claims', '', true);
 set local role anon;
 select throws_ok('select count(*) from anwesenheit_notiz', '42501', null, 'anon hat keinen Zugriff');
 
+reset role;
 select * from finish();
 rollback;

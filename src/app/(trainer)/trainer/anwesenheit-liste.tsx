@@ -56,7 +56,7 @@ function NotizFeld({ liveSessionId, t }: { liveSessionId: string; t: Teilnehmend
   return (
     <div className="mt-2 flex flex-col gap-2">
       <label htmlFor={id} className="text-xs text-ink-muted">
-        Notiz zu {t.name} (sehen nur Trainer:innen)
+        Notiz zu {t.name} · sehen nur Trainer:innen, bitte keine Gesundheitsangaben
       </label>
       <textarea
         id={id}
