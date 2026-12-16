@@ -22,14 +22,17 @@
 --   - Trainingsantworten zählen nicht für Abschlusstest, Durchgänge oder
 --     Kompetenzen und sind unveränderlich. Übungsdaten, kein Nachweis: Fällt
 --     eine Frage aus dem Pool, fallen ihre Antworten mit (on delete cascade).
---   - Heute = Kalendertag in Europe/Berlin. Die öffentlichen Funktionen nehmen
---     kein Datum entgegen, damit niemand Fragen künftiger Lektionen abruft.
+--   - Heute = Kalendertag in Europe/Berlin. Ein Wunschdatum (p_heute, für den
+--     Trick ?now= beim Testen) gilt nur, wenn in privat.schalter der Eintrag
+--     'pruefungstrainer_testdatum' an ist; den gibt es nur auf Staging, nie auf
+--     Production. Sonst wird p_heute ignoriert, damit niemand Fragen künftiger
+--     Lektionen abruft.
 --   - Lesen nur die Person selbst und AfCJ admin (Datensparsamkeit wie 0088);
 --     Trainer:innen sehen im ersten Schritt nichts davon. Schreiben nur über
 --     die Funktionen.
 --
--- Rein additiv: eine Spalte, zwei Tabellen, zwei interne und vier
--- öffentliche Funktionen.
+-- Rein additiv: eine Spalte, drei Tabellen (eine davon privat.schalter), drei
+-- interne und vier öffentliche Funktionen.
 
 alter table cohort add column pruefungstrainer_ab date;
 
@@ -199,12 +202,40 @@ $$;
 revoke all on function privat.fn_pruefungstrainer_pool(uuid, date) from public, anon, authenticated;
 revoke all on function privat.fn_pruefungstrainer_fragestand(uuid, date) from public, anon, authenticated;
 
+-- Schalter für Testumgebungen (nur per SQL, nur auf Staging). Ohne Zeile: aus.
+create table privat.schalter (
+  name text primary key,
+  an boolean not null default false,
+  geaendert_am timestamptz not null default now()
+);
+alter table privat.schalter enable row level security;
+revoke all on table privat.schalter from public, anon, authenticated;
+comment on table privat.schalter is
+  'Schalter für Testumgebungen, nur per SQL. pruefungstrainer_testdatum = an: der Prüfungstrainer übernimmt '
+  'das Datum aus ?now= (nur Staging, nie Production).';
+
+-- Heute für den Prüfungstrainer: Berlin, oder das Wunschdatum, wenn der Testschalter an ist.
+create or replace function privat.fn_pruefungstrainer_heute(p_wunsch date)
+returns date
+language sql
+stable
+set search_path = public, privat
+as $$
+  select case
+    when p_wunsch is not null
+     and exists (select 1 from privat.schalter where name = 'pruefungstrainer_testdatum' and an)
+    then p_wunsch
+    else (now() at time zone 'Europe/Berlin')::date
+  end;
+$$;
+revoke all on function privat.fn_pruefungstrainer_heute(date) from public, anon, authenticated;
+
 -- ------------------------------------------------------------
 -- Öffentliche Funktionen
 -- ------------------------------------------------------------
 
 -- Stand für Home, Stundenplan und Trainer-Seite. p_modul = null: alle Module.
-create or replace function fn_pruefungstrainer_stand(p_modul uuid default null)
+create or replace function fn_pruefungstrainer_stand(p_modul uuid default null, p_heute date default null)
 returns jsonb
 language sql
 stable
@@ -212,7 +243,7 @@ security definer
 set search_path = public, privat
 as $$
   with stand as (
-    select * from privat.fn_pruefungstrainer_fragestand(auth.uid(), (now() at time zone 'Europe/Berlin')::date)
+    select * from privat.fn_pruefungstrainer_fragestand(auth.uid(), privat.fn_pruefungstrainer_heute(p_heute))
   ),
   gefiltert as (
     select * from stand where p_modul is null or modul_id = p_modul
@@ -238,7 +269,7 @@ as $$
   where auth.uid() is not null;
 $$;
 
-comment on function fn_pruefungstrainer_stand(uuid) is
+comment on function fn_pruefungstrainer_stand(uuid, date) is
   'SR-118: Stand im Prüfungstrainer der angemeldeten Person (sichtbar, gesamt, sicher, wiederholen, Module, '
   'Runde heute). Ohne Pool ist sichtbar = false.';
 
@@ -264,7 +295,7 @@ comment on function fn_pruefungstrainer_tage(date, date) is
 
 -- Neue Runde: bis zu 10 Fragen, zuerst zum Wiederholen (älteste zuerst), dann
 -- neue (zufällig), dann begonnene, zuletzt sichere (älteste zuerst). Ohne Lösung.
-create or replace function fn_pruefungstrainer_runde_starten(p_modul uuid default null)
+create or replace function fn_pruefungstrainer_runde_starten(p_modul uuid default null, p_heute date default null)
 returns jsonb
 language plpgsql
 volatile
@@ -288,7 +319,7 @@ begin
                 when s.antworten = 0 then 2
                 when not s.sicher then 3
                 else 4 end as rang
-    from privat.fn_pruefungstrainer_fragestand(auth.uid(), (now() at time zone 'Europe/Berlin')::date) s
+    from privat.fn_pruefungstrainer_fragestand(auth.uid(), privat.fn_pruefungstrainer_heute(p_heute)) s
     where p_modul is null or s.modul_id = p_modul
     order by rang, s.zuletzt nulls first, zufall
     limit 10
@@ -308,6 +339,7 @@ begin
       select jsonb_agg(jsonb_build_object(
                'position', q.pos,
                'frage_id', f.id,
+               'programme_id', f.programme_id, -- Pfad der Bilder (pruefungen/<programm>/...)
                'fragetyp', f.fragetyp,
                'fragetext', f.fragetext,
                'bild', f.bild,
@@ -327,7 +359,7 @@ begin
 end;
 $$;
 
-comment on function fn_pruefungstrainer_runde_starten(uuid) is
+comment on function fn_pruefungstrainer_runde_starten(uuid, date) is
   'SR-118: startet eine Runde mit bis zu 10 Fragen aus dem eigenen Pool (zuerst zum Wiederholen, dann neue) '
   'und gibt die Fragen ohne Lösung zurück.';
 
@@ -408,14 +440,14 @@ comment on function fn_pruefungstrainer_antworten(uuid, uuid, smallint) is
   'und Erklärungen zurück. Kein Abschlusstest, kein Kompetenznachweis.';
 
 revoke execute on function
-  fn_pruefungstrainer_stand(uuid),
+  fn_pruefungstrainer_stand(uuid, date),
   fn_pruefungstrainer_tage(date, date),
-  fn_pruefungstrainer_runde_starten(uuid),
+  fn_pruefungstrainer_runde_starten(uuid, date),
   fn_pruefungstrainer_antworten(uuid, uuid, smallint)
 from public, anon;
 grant execute on function
-  fn_pruefungstrainer_stand(uuid),
+  fn_pruefungstrainer_stand(uuid, date),
   fn_pruefungstrainer_tage(date, date),
-  fn_pruefungstrainer_runde_starten(uuid),
+  fn_pruefungstrainer_runde_starten(uuid, date),
   fn_pruefungstrainer_antworten(uuid, uuid, smallint)
 to authenticated;
