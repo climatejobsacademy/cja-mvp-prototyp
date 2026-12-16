@@ -220,6 +220,7 @@ export type PruefungstrainerStand = {
 export type PruefungstrainerFrage = {
   position: number;
   frage_id: string;
+  programme_id: string;
   fragetyp: Fragetyp;
   fragetext: string;
   bild: string | null;
@@ -1510,12 +1511,12 @@ export type Database = {
       };
       // Prüfungstrainer (0102, SR-118)
       fn_pruefungstrainer_stand: {
-        Args: { p_modul?: string | null };
+        Args: { p_modul?: string | null; p_heute?: string | null };
         Returns: PruefungstrainerStand | null;
       };
       fn_pruefungstrainer_tage: { Args: { p_von: string; p_bis: string }; Returns: string[] };
       fn_pruefungstrainer_runde_starten: {
-        Args: { p_modul?: string | null };
+        Args: { p_modul?: string | null; p_heute?: string | null };
         Returns: { runde_id: string; fragen: PruefungstrainerFrage[] };
       };
       fn_pruefungstrainer_antworten: {

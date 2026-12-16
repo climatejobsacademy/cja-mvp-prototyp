@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap schema extensions;
 
-select plan(22);
+select plan(24);
 
 -- ------------------------------------------------------------
 -- Fixtures (als Superuser)
@@ -88,6 +88,10 @@ select is((fn_pruefungstrainer_stand() ->> 'wiederholen')::int, 1, 'A: F2 aus de
 select is((fn_pruefungstrainer_stand() ->> 'aktuelles_modul')::uuid,
   '00000000-0000-0000-0000-000000066024'::uuid, 'A: aktuelles Modul ist Modul IV (nicht die Woche)');
 
+-- Wunschdatum ohne Testschalter wird ignoriert: die Lektion von übermorgen bleibt draußen.
+select is((fn_pruefungstrainer_stand(null, current_date + 3) ->> 'gesamt')::int, 3,
+  'ohne Testschalter zählt das echte Datum');
+
 create temp table r1 as select fn_pruefungstrainer_runde_starten() as r;
 select is((select jsonb_array_length(r -> 'fragen') from r1), 3, 'Runde 1 hat drei Fragen');
 select is((select (r -> 'fragen' -> 0 ->> 'frage_id')::uuid from r1),
@@ -146,10 +150,21 @@ select throws_ok(
   'P0002', null, 'B kann nicht in der Runde von A antworten');
 
 -- ------------------------------------------------------------
+-- Testschalter (nur Staging): Wunschdatum gilt
+-- ------------------------------------------------------------
+reset role;
+insert into privat.schalter (name, an) values ('pruefungstrainer_testdatum', true);
+set local role authenticated;
+select set_config('request.jwt.claims',
+  json_build_object('sub', '00000000-0000-0000-0000-000000066001', 'role', 'authenticated')::text, true);
+select is((fn_pruefungstrainer_stand(null, current_date + 3) ->> 'gesamt')::int, 4,
+  'mit Testschalter zählt das Wunschdatum (Lektion von übermorgen ist dabei)');
+
+-- ------------------------------------------------------------
 -- Rechte
 -- ------------------------------------------------------------
 reset role;
-select ok(not has_function_privilege('anon', 'public.fn_pruefungstrainer_runde_starten(uuid)', 'execute')
+select ok(not has_function_privilege('anon', 'public.fn_pruefungstrainer_runde_starten(uuid, date)', 'execute')
   and not has_function_privilege('authenticated', 'privat.fn_pruefungstrainer_pool(uuid, date)', 'execute'),
   'anon startet keine Runde, authenticated ruft den Pool nicht direkt auf');
 
