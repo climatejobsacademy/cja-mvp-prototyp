@@ -251,6 +251,7 @@ type PersonRow = Flatten<
     sprache: Sprache;
     rufname: string; // 0029, SR-48/SR-73
     foto_pfad: string | null; // 0030, SR-77: "<person_id>/<uuid>.jpg" im Bucket profilfotos
+    testkonto: boolean; // 0100: zählt nicht als Lernende:r, nur per SQL setzen
   }
 >;
 

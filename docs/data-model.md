@@ -29,7 +29,7 @@ Jede Entity wird eine Tabelle in der Datenbank. **Owner** entscheidet, welchem E
 | Entity | What it is | Attributes | Owner | Prototype? | Refers to |
 |---|---|---|---|---|---|
 | organisation | Ein Betrieb oder AfCJ selbst, als Mandant | name, typ (AfCJ / Employer), status (aktiv / trial / pausiert), logo_pfad (optional, Objektname im Bucket `org-logos`, SR-76) | — (ist selbst der Tenancy-Anker) | Ja — im Prototyp genau zwei Zeilen: AfCJ und der Partnerbetrieb, beide status=aktiv | — |
-| person | Eine individuelle Nutzer:in mit Login-Profil | email, name, rufname (Pflicht, seit 0029), foto_pfad (optional, Bucket `profilfotos`, seit 0030), username, geburtsdatum, geschlecht (feste Auswahl: männlich / weiblich / divers / keine Angabe), vorerfahrung (Freitext), sprache (DE/UK) | Person | Ja | — |
+| person | Eine individuelle Nutzer:in mit Login-Profil | email, name, rufname (Pflicht, seit 0029), foto_pfad (optional, Bucket `profilfotos`, seit 0030), username, geburtsdatum, geschlecht (feste Auswahl: männlich / weiblich / divers / keine Angabe), vorerfahrung (Freitext), sprache (DE/UK), testkonto (seit 0100: zählt nicht als Lernende:r, nur per SQL) | Person | Ja | — |
 | org_membership | "Diese Person gehört zu dieser Organisation" (reine Zugehörigkeit, keine Rolle) | person, organisation, aktiv seit | Employer (bzw. AfCJ) | Ja | person, organisation |
 | role_assignment | "Diese Person hat diese Rolle innerhalb dieser Organisation" | person, organisation, rolle (Learner / AfCJ admin / Trainer, Trainer seit 0030), aktiv seit | Employer (bzw. AfCJ) | Ja | person, organisation |
 
