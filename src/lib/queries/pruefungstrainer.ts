@@ -17,3 +17,11 @@ export async function getPruefungstrainerStand(
   if (error || !data) return null;
   return data;
 }
+
+/** Tage (YYYY-MM-DD) mit abgeschlossener Runde im Zeitraum (höchstens 63 Tage); leer bei Fehler oder vor 0102. */
+export async function getPruefungstrainerTage(von: string, bis: string): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fn_pruefungstrainer_tage", { p_von: von, p_bis: bis });
+  if (error || !data) return new Set();
+  return new Set(data);
+}
