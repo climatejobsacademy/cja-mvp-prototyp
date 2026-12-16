@@ -7,6 +7,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
 import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang } from "@/lib/trainer-tag";
 
@@ -289,13 +290,17 @@ export async function getNachtragOffen(personId: string, heute: string): Promise
   return { anzahl: stand.anzahl, aeltester: { ...stand.aeltester, titel } };
 }
 
-/** Nächster Live-Termin nach `datum` in den eigenen Kohorten (RLS, 0032); für den Zustand „kein Termin“. */
-export async function getNaechsterLiveTermin(datum: string): Promise<{ datum: string; start: string | null } | null> {
+/**
+ * Nächster Live-Termin nach `datum`, frühestens nach heute, in den eigenen
+ * Kohorten (RLS, 0032); für den Zustand „kein Termin“. Vergangene Tage zeigen
+ * so nie einen Termin in der Vergangenheit als „nächsten“.
+ */
+export async function getNaechsterLiveTermin(datum: string, heute: string): Promise<{ datum: string; start: string | null } | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("live_session")
     .select("datum, start")
-    .gt("datum", datum)
+    .gte("datum", datum >= heute ? plusTage(datum, 1) : heute)
     .order("datum")
     .order("start")
     .limit(1)

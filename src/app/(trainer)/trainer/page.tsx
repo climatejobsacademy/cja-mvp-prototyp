@@ -113,7 +113,7 @@ const TON: Record<Kachel["ton"], string> = {
 
 function KachelKarte({ kachel, href }: { kachel: Kachel; href: string | null }) {
   return (
-    <section aria-label={kachel.titel} className="flex flex-col gap-2 rounded-karte border border-line bg-white p-5">
+    <section className="flex flex-col gap-2 rounded-karte border border-line bg-white p-5">
       <h2 className="text-base font-semibold text-ink">{kachel.titel}</h2>
       <p className={cn("font-heading leading-tight", kachel.zahl.length > 9 ? "text-2xl" : "text-4xl", TON[kachel.ton])}>{kachel.zahl}</p>
       <p className="flex-1 text-sm text-ink-muted">{kachel.text}</p>
@@ -243,7 +243,7 @@ export default async function TrainerHeute({
     getTrainerTag(trainer.personId, datum),
     datum === heute && ansicht === "uebersicht" ? getNachtragOffen(trainer.personId, heute) : Promise.resolve(null),
   ]);
-  const naechster = ansicht === "uebersicht" && tag.live.length === 0 && tag.praxis.length === 0 ? await getNaechsterLiveTermin(datum) : null;
+  const naechster = ansicht === "uebersicht" && tag.live.length === 0 && tag.praxis.length === 0 ? await getNaechsterLiveTermin(datum, heute) : null;
 
   const link = (d: string, a: Ansicht = "uebersicht", anker?: string) =>
     `/trainer?datum=${d}${a !== "uebersicht" ? `&ansicht=${a}` : ""}${simuliert && now ? `&now=${encodeURIComponent(now)}` : ""}${anker ? `#${anker}` : ""}`;
@@ -334,7 +334,7 @@ export default async function TrainerHeute({
     <div className="flex flex-col gap-5">
       <PageHeader title={titel} />
 
-      {nachtrag && <NachtragHinweis stand={nachtrag} href={link(nachtrag.aeltester.datum, "anwesenheit")} />}
+      {nachtrag && <NachtragHinweis stand={nachtrag} href={link(nachtrag.aeltester.datum, "anwesenheit", `termin-${nachtrag.aeltester.id}`)} />}
 
       {tagNavigation}
 

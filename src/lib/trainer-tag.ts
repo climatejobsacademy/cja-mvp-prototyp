@@ -207,7 +207,7 @@ export function heuteKacheln(termine: KachelTermin[], naechster: { text: string;
   } else if (!offen) {
     anwesenheit = {
       titel: "Anwesenheit",
-      zahl: begonnen.length === 1 ? `✓ ${erfasst} von ${gesamt}` : "✓ Alle",
+      zahl: begonnen.length === 1 ? `✓ ${erfasst} von ${gesamt}` : spaeter ? "✓ bisher alle" : "✓ Alle",
       text: spaeter ? `bestätigt · nächster Termin ab ${uhr(spaeter.start)}` : begonnen.length === 1 ? "bestätigt" : "an allen Terminen bestätigt",
       knopf: { text: "Anwesenheit ansehen", ziel: "anwesenheit" },
       fertig: true,
