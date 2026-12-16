@@ -40,7 +40,7 @@ test("Stand: Prozent und Satz", () => {
 test("Fazit nach der Runde", () => {
   assert.match(rundenFazit(10, 10), /Alles richtig/);
   assert.match(rundenFazit(5, 10), /Gut gemacht/);
-  assert.match(rundenFazit(2, 10), /kommen wieder/);
+  assert.match(rundenFazit(2, 10), /Gut, dass du übst/);
 });
 
 test("Frage der Runde ist offen und behält Programm und Bild", () => {

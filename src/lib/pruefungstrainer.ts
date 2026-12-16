@@ -58,11 +58,11 @@ export function standText(stand: Pick<PruefungstrainerStand, "gesamt" | "sicher"
   return "Keine Frage zum Wiederholen. Weiter mit neuen Fragen.";
 }
 
-/** Abschlusstext nach einer Runde, freundlich und ohne Druck. */
+/** Abschlusstext nach einer Runde: kurz, einfach (A2), ohne Druck. */
 export function rundenFazit(richtig: number, gesamt: number): string {
-  if (gesamt > 0 && richtig === gesamt) return "Alles richtig. Stark gemacht!";
-  if (richtig * 2 >= gesamt) return "Gut gemacht! Was noch nicht saß, kommt in einer der nächsten Runden wieder.";
-  return "Gut, dass du geübt hast. Die Fragen kommen wieder, bis sie sitzen.";
+  if (gesamt > 0 && richtig === gesamt) return "Alles richtig. Stark!";
+  if (richtig * 2 >= gesamt) return "Gut gemacht! Fehler kommen wieder.";
+  return "Gut, dass du übst. Die Fragen kommen wieder.";
 }
 
 /**
