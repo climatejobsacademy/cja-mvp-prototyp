@@ -126,6 +126,7 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
   ]);
   const teilnehmende = teilnehmendeRoh ?? [];
   const zeilen = eintraege ?? [];
+  const eingeschrieben = await einschreibeDaten(supabase, teilnehmende);
 
   const kohortenIds = [...new Set(teilnehmende.map((t) => t.cohort_id))];
   const { data: kohorten } = kohortenIds.length
@@ -168,7 +169,9 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
     }
     // Kohortenweiter Eintrag: alle der Kohorte; Eintrag je Einschreibung: nur diese Person.
     const personen = teilnehmende.filter(
-      (t) => zuSession.some((z) => z.cohort_id === t.cohort_id) || enrolmentsDesTermins.has(t.enrolment_id)
+      (t) =>
+        (zuSession.some((z) => z.cohort_id === t.cohort_id) || enrolmentsDesTermins.has(t.enrolment_id)) &&
+        zumTerminEingeschrieben(eingeschrieben.get(t.enrolment_id), datum)
     );
     const lesson = s.lesson_id ? (lessons ?? []).find((l) => l.id === s.lesson_id) : null;
     const titel = lesson ? lektionTitel(lesson.name, lesson.thema) : null;
@@ -247,6 +250,22 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
  * 16.12.2026). Teilnehmende wie in getTrainerTag: Kohorte oder Einschreibung
  * aus dem Plan.
  */
+/**
+ * Einschreibedatum (Berlin, "JJJJ-MM-TT") je Einschreibung. Wer erst nach
+ * einem Termin dazukam, zählt dort nicht (zumTerminEingeschrieben); gilt für
+ * Tagesansicht, Anwesenheitsliste und Nachtrag-Hinweis gleich.
+ * RLS: enrolment_trainer_select (0032).
+ */
+async function einschreibeDaten(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  teilnehmende: { enrolment_id: string }[]
+): Promise<Map<string, string>> {
+  const ids = [...new Set(teilnehmende.map((t) => t.enrolment_id))];
+  if (!ids.length) return new Map();
+  const { data } = await supabase.from("enrolment").select("id, created_at").in("id", ids);
+  return new Map((data ?? []).map((e) => [e.id, heuteInBerlin(new Date(e.created_at))]));
+}
+
 export async function getNachtragOffen(personId: string, heute: string): Promise<NachtragStand | null> {
   const supabase = await createClient();
   const { data: sessions } = await supabase
@@ -264,13 +283,7 @@ export async function getNachtragOffen(personId: string, heute: string): Promise
   ]);
   const teilnehmende = teilnehmendeRoh ?? [];
 
-  // Einschreibedatum (Berlin) je Einschreibung: Wer erst nach dem Termin
-  // dazukam, zählt für den Hinweis nicht (RLS: enrolment_trainer_select, 0032).
-  const enrolmentIds = [...new Set(teilnehmende.map((t) => t.enrolment_id))];
-  const { data: einschreibungen } = enrolmentIds.length
-    ? await supabase.from("enrolment").select("id, created_at").in("id", enrolmentIds)
-    : { data: [] as { id: string; created_at: string }[] };
-  const eingeschrieben = new Map((einschreibungen ?? []).map((e) => [e.id, heuteInBerlin(new Date(e.created_at))]));
+  const eingeschrieben = await einschreibeDaten(supabase, teilnehmende);
 
   const termine = sessions.map((s) => {
     const zuSession = (eintraege ?? []).filter((z) => z.live_session_id === s.id);
