@@ -34,6 +34,9 @@ export default function DatenschutzPage() {
   // nicht rechtlich geprüft): Sprachtrainer geöffnet, Empfehlung geklickt.
   // 2026-12-14 (Vokabelklick B2, 0092, Entwurf Produkt-Lead mit Claude, nicht
   // rechtlich geprüft): Fachwort geöffnet (welches Wort und wo).
+  // 2026-12-16 (Trainer-Bereich, 0098/0099, SR-81/SR-117, Entwurf Produkt-Lead
+  // mit Claude, nicht rechtlich geprüft): Notiz zur Anwesenheit, Kennzahlen
+  // zum Selbstlernen für Trainer:innen; Prüfungsfragen-Satz angepasst.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -111,6 +114,27 @@ export default function DatenschutzPage() {
         können Praxisberichte prüfen, also bestätigen oder mit Kommentar
         zurückgeben. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
       </p>
+      <p>
+        Zu Ihrer Anwesenheit an einem Termin kann Ihre Trainerin oder Ihr
+        Trainer eine kurze Notiz festhalten (höchstens 500 Zeichen, zum
+        Beispiel „kam 30 Minuten später“). Die Notiz ist kein Nachweis und
+        lässt sich ändern oder löschen; sie sehen nur Trainerinnen und Trainer
+        Ihrer Kohorte und berechtigtes Personal der Akademie für Klimajobs.
+        Angaben zur Gesundheit gehören nicht hinein. Die Notiz wird mit Ihrem
+        Nutzerkonto gelöscht.
+      </p>
+      <p>
+        Außerdem sehen Trainerinnen und Trainer, wie Sie das Selbstlernen
+        nutzen, und zwar nur als Zahlen: wie viele der bis heute geplanten
+        Selbstlern-Lektionen Sie abgeschlossen haben, wie viele Prüfungen Sie
+        bestanden haben und wie viele Fehlversuche es gab, an wie vielen der
+        letzten sieben Tage Sie Wörter geübt haben und wann Sie zuletzt im
+        Selbstlernen aktiv waren. Waren Sie fünf Tage oder länger nicht aktiv,
+        erscheint ein Hinweis. Ihre Antworten sehen sie dort nicht. Dafür
+        speichern wir nichts zusätzlich; die Zahlen entstehen beim Aufruf aus
+        den oben genannten Daten. So können Trainerinnen und Trainer Sie
+        rechtzeitig unterstützen.
+      </p>
 
       <h2>Prüfungsfragen</h2>
       <p>
@@ -126,10 +150,11 @@ export default function DatenschutzPage() {
       <p>
         Ihre Antworten und Ergebnisse sehen Sie selbst und berechtigtes
         Personal der Akademie für Klimajobs. Trainerinnen und Trainer, die in
-        Ihrer Kohorte mindestens einen Termin leiten, können Ihre Ergebnisse je
-        Person technisch abrufen, damit sie Sie gezielt unterstützen können;
-        die Plattform zeigt sie ihnen derzeit nicht an. Andere Lernende sehen
-        Ihre Antworten und Ergebnisse nicht. Um die Fragen zu verbessern, werten wir die Antworten
+        Ihrer Kohorte mindestens einen Termin leiten, sehen je Person, wie
+        viele Prüfungen Sie bestanden haben und wie viele Fehlversuche es gab,
+        damit sie Sie gezielt unterstützen können; Ihre einzelnen Antworten
+        zeigt die Plattform ihnen nicht an. Andere Lernende sehen Ihre
+        Antworten und Ergebnisse nicht. Um die Fragen zu verbessern, werten wir die Antworten
         außerdem zusammengefasst für alle Lernenden aus (zum Beispiel: wie
         viele eine Frage beim ersten Versuch richtig beantworten), nicht für
         einzelne Personen. Die Antworten selbst sind kein Kompetenznachweis;
@@ -580,7 +605,7 @@ export default function DatenschutzPage() {
         <a href="https://learn.climatejobsacademy.com/">
           https://learn.climatejobsacademy.com/
         </a>{" "}
-        und wurde zuletzt am 15.12.2026 aktualisiert.
+        und wurde zuletzt am 16.12.2026 aktualisiert.
       </p>
     </main>
   );
