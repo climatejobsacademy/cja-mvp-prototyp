@@ -1372,6 +1372,21 @@ export type Database = {
         Args: Record<string, never>;
         Returns: { person_id: string; cohort_id: string; enrolment_id: string; name: string; rufname: string }[];
       };
+      // SR-117 (0099): Kennzahlen zum Selbstlernen je Lernende:r der eigenen Kohorten, nur Zahlen.
+      fn_trainer_selbstlernen: {
+        Args: { p_heute: string };
+        Returns: {
+          learner_id: string;
+          cohort_id: string;
+          lektionen_fertig: number;
+          lektionen_geplant: number;
+          pruefungen_bestanden: number;
+          pruefungen_versucht: number;
+          fehlversuche: number;
+          wort_tage: number;
+          zuletzt_aktiv: string | null;
+        }[];
+      };
       fn_meine_trainer: {
         Args: Record<string, never>;
         Returns: { person_id: string; name: string; rufname: string; foto_pfad: string | null }[];

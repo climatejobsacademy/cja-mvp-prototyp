@@ -9,6 +9,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
+import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
+import type { SelbstlernStand } from "@/lib/trainer-lernende";
 import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang } from "@/lib/trainer-tag";
 
 export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string };
@@ -307,3 +309,58 @@ export async function getNaechsterLiveTermin(datum: string, heute: string): Prom
     .maybeSingle();
   return data ?? null;
 }
+
+export type SelbstlernKohorte = { id: string; name: string; staende: SelbstlernStand[] };
+
+/**
+ * SR-117: Kennzahlen zum Selbstlernen je Kohorte, Namen über
+ * fn_trainer_teilnehmende (person bleibt zu). Nur Kohorten mit eigenem
+ * Termin; die Datenbank liefert nur Zahlen (fn_trainer_selbstlernen, 0099).
+ */
+export async function getSelbstlernen(heute: string): Promise<SelbstlernKohorte[] | null> {
+  const supabase = await createClient();
+  const [{ data: zahlen, error }, { data: namen }] = await Promise.all([
+    supabase.rpc("fn_trainer_selbstlernen", { p_heute: heute }),
+    supabase.rpc("fn_trainer_teilnehmende"),
+  ]);
+  // null statt Fehler: „Heute“ bleibt benutzbar, „Lernende“ sagt, dass es nicht geklappt hat.
+  if (error) return null;
+  const name = new Map((namen ?? []).map((n) => [n.person_id, n.name]));
+  const kohortenIds = [...new Set((zahlen ?? []).map((z) => z.cohort_id))];
+  const { data: kohorten } = kohortenIds.length
+    ? await supabase.from("cohort").select("id, name").in("id", kohortenIds).order("name")
+    : { data: [] as { id: string; name: string }[] };
+  return (kohorten ?? []).map((k) => ({
+    id: k.id,
+    name: k.name,
+    staende: (zahlen ?? [])
+      .filter((z) => z.cohort_id === k.id)
+      .map((z) => ({
+        personId: z.learner_id,
+        name: name.get(z.learner_id) ?? "Unbekannt",
+        kohorteId: z.cohort_id,
+        lektionenFertig: z.lektionen_fertig,
+        lektionenGeplant: z.lektionen_geplant,
+        pruefungenBestanden: z.pruefungen_bestanden,
+        pruefungenVersucht: z.pruefungen_versucht,
+        fehlversuche: z.fehlversuche,
+        wortTage: z.wort_tage,
+        zuletztAktiv: z.zuletzt_aktiv,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "de")),
+  }));
+}
+
+/** SR-117: Kohorten mit freigeschaltetem Chat und Summe der ungelesenen Nachrichten (fn_chat_ungelesen). */
+// cache: Layout und Seite fragen im selben Aufruf nur einmal.
+export const getChatUngelesen = cache(async (): Promise<{ kohorten: number; ungelesen: number }> => {
+  const supabase = await createClient();
+  const kohorten = await chatKohortenFuerTrainer();
+  const zahlen = await Promise.all(
+    kohorten.map(async (k) => {
+      const { data } = await supabase.rpc("fn_chat_ungelesen", { p_cohort_id: k.id });
+      return (data ?? []).reduce((s, x) => s + x.anzahl, 0);
+    })
+  );
+  return { kohorten: kohorten.length, ungelesen: zahlen.reduce((s, x) => s + x, 0) };
+});
