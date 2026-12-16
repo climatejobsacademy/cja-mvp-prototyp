@@ -244,19 +244,39 @@ export function WochenAnsicht({
         ))}
       </div>
 
-      {tage.some((t) => t.chips.length > 0 || t.pruefungstrainer) && (
-        <div className={raster}>
-          <FlexKopf titel="Flexibel" />
-          {tage.map((t) => (
-            <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
-              {t.chips.map((c) => (
-                <FlexChip key={c.id} chip={c} />
-              ))}
-              {t.pruefungstrainer && <PruefungstrainerChip eintrag={t.pruefungstrainer} />}
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Flexibel: Selbstlernen in der ersten Zeile, der Prüfungstrainer in einer eigenen Zeile darunter,
+          damit er an Tagen ohne Selbstlernen (z. B. Feiertag) nicht hochrutscht (Produkt-Lead 16.12.2026). */}
+      {(() => {
+        const mitChips = tage.some((t) => t.chips.length > 0);
+        const mitTrainer = tage.some((t) => t.pruefungstrainer);
+        if (!mitChips && !mitTrainer) return null;
+        return (
+          <>
+            {mitChips && (
+              <div className={raster}>
+                <FlexKopf titel="Flexibel" />
+                {tage.map((t) => (
+                  <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1", mitTrainer ? "pb-1" : "pb-2", heute(t))}>
+                    {t.chips.map((c) => (
+                      <FlexChip key={c.id} chip={c} />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+            {mitTrainer && (
+              <div className={raster}>
+                {mitChips ? <div aria-hidden="true" /> : <FlexKopf titel="Flexibel" />}
+                {tage.map((t) => (
+                  <div key={t.datum} className={cn("flex min-w-0 flex-col px-1.5 pt-1 pb-2", heute(t))}>
+                    {t.pruefungstrainer && <PruefungstrainerChip eintrag={t.pruefungstrainer} />}
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        );
+      })()}
 
     </div>
   );

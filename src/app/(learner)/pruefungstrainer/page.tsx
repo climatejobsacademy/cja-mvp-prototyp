@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, GraduationCap } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, GraduationCap, RotateCcw, Sparkles } from "lucide-react";
 
-import { modulAusParameter, PRUEFUNGSTRAINER_TITEL, pruefungstrainerHref, sicherProzent, standText } from "@/lib/pruefungstrainer";
+import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
+
+import { modulAusParameter, PRUEFUNGSTRAINER_TITEL, pruefungstrainerHref } from "@/lib/pruefungstrainer";
 import { parseNowParameter } from "@/lib/stundenplan";
 import { getPruefungstrainerStand } from "@/lib/queries/pruefungstrainer";
 import { cn } from "@/lib/utils";
@@ -32,8 +34,12 @@ export default async function PruefungstrainerSeite({
   // Unbekanntes Modul im Link: alle Module zeigen.
   const modulId = gewaehlt && gesamtStand.module.some((m) => m.id === gewaehlt) ? gewaehlt : null;
   const stand = modulId ? ((await getPruefungstrainerStand(modulId, testHeute)) ?? gesamtStand) : gesamtStand;
-  const prozent = sicherProzent(stand);
 
+  const neu = Math.max(0, stand.gesamt - stand.sicher - stand.wiederholen);
+  const anteil = (n: number) => (stand.gesamt > 0 ? (n / stand.gesamt) * 100 : 0);
+  const rundeGroesse = Math.min(10, stand.gesamt);
+
+  // Text kurz und einfach (A2, Produkt-Lead 16.12.2026): Stand als drei Zahlen mit Symbol statt Sätzen.
   return (
     <article className="flex flex-col gap-6 text-ink">
       <Link
@@ -42,20 +48,18 @@ export default async function PruefungstrainerSeite({
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Zurück zur Startseite
       </Link>
-      <header className="flex flex-col gap-2">
-        <p className="flex items-center gap-2 text-sm text-ink-muted">
-          <GraduationCap className="size-4 text-self" aria-hidden="true" /> Prüfungsvorbereitung
-        </p>
-        <h1 className="font-heading text-[32px] leading-tight md:text-[40px]">{PRUEFUNGSTRAINER_TITEL}</h1>
-        <p className="max-w-prose text-[15px]">
-          Bis zu 10 Fragen aus den Abschlusstests der Lektionen, die schon dran waren. Fragen, die noch nicht sitzen, kommen
-          zuerst. Das ist nur zum Üben und zählt nicht für deinen Fortschritt.
-        </p>
+      <header className="flex flex-col gap-3">
+        <h1 className="flex items-center gap-3 font-heading text-[32px] leading-tight md:text-[40px]">
+          <GraduationCap className="size-8 flex-none text-self md:size-9" aria-hidden="true" />
+          {PRUEFUNGSTRAINER_TITEL}
+        </h1>
+        <p className="text-[17px]">Jeden Tag 10 Fragen aus deinen Lektionen.</p>
+        <ZaehltNichtEtikett>Nur Übung</ZaehltNichtEtikett>
       </header>
 
       {gesamtStand.module.length > 1 && (
-        <nav aria-label="Nach Modul filtern" className="flex flex-wrap gap-2">
-          {[{ id: null, name: "Alle Module" }, ...gesamtStand.module].map((m) => {
+        <nav aria-label="Modul" className="flex flex-wrap gap-2">
+          {[{ id: null, name: "Alle" }, ...gesamtStand.module].map((m) => {
             const aktiv = m.id === modulId;
             return (
               <Link
@@ -74,34 +78,48 @@ export default async function PruefungstrainerSeite({
         </nav>
       )}
 
-      <section aria-label="Dein Stand" className="flex flex-col gap-3 rounded-karte bg-card p-5 shadow-card">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[15px]">
-            <span className="font-heading text-[28px] leading-none">{stand.sicher}</span>{" "}
-            <span className="font-semibold">von {stand.gesamt} Fragen sicher</span>
-          </p>
-          {gesamtStand.runde_heute && (
-            <span className="inline-flex items-center gap-2 text-sm font-semibold">
-              <span className="flex size-5 items-center justify-center rounded-full bg-progress" aria-hidden="true">
-                <Check className="size-3 text-white" strokeWidth={3} />
+      {stand.gesamt === 0 ? (
+        <p className="rounded-karte bg-card p-5 text-[17px] shadow-card">Noch keine Fragen. Sie kommen mit der ersten Lektion.</p>
+      ) : (
+        <section aria-labelledby="stand-titel" className="flex flex-col gap-4 rounded-karte bg-card p-5 shadow-card md:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="stand-titel" className="text-lg font-bold">
+              Deine {stand.gesamt} Fragen
+            </h2>
+            {gesamtStand.runde_heute && (
+              <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                <span className="flex size-5 items-center justify-center rounded-full bg-progress" aria-hidden="true">
+                  <Check className="size-3 text-white" strokeWidth={3} />
+                </span>
+                Heute geübt
               </span>
-              Heute schon geübt
-            </span>
-          )}
-        </div>
-        <div
-          className="h-2 overflow-hidden rounded-full bg-progress-track"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={prozent}
-          aria-label="Anteil sicherer Fragen"
-        >
-          <div className="h-full rounded-full bg-self" style={{ width: `${prozent}%` }} />
-        </div>
-        <p className="text-[15px] text-ink-muted">{standText(stand)}</p>
-        <p className="text-sm text-ink-muted">Sicher heißt: die letzten zwei Antworten waren richtig.</p>
-      </section>
+            )}
+          </div>
+          {/* Ein Balken, drei Teile: sicher, üben, neu */}
+          <div className="flex h-3 overflow-hidden rounded-full bg-progress-track" aria-hidden="true">
+            <div className="h-full bg-progress" style={{ width: `${anteil(stand.sicher)}%` }} />
+            <div className="h-full bg-self" style={{ width: `${anteil(stand.wiederholen)}%` }} />
+          </div>
+          <dl className="grid grid-cols-3 gap-2">
+            {[
+              { zahl: stand.sicher, wort: "sicher", Icon: CircleCheck, farbe: "text-progress" },
+              { zahl: stand.wiederholen, wort: "üben", Icon: RotateCcw, farbe: "text-self" },
+              { zahl: neu, wort: "neu", Icon: Sparkles, farbe: "text-ink-muted" },
+            ].map(({ zahl, wort, Icon, farbe }) => (
+              <div key={wort} className="flex flex-col items-center gap-1 rounded-xl bg-subtle px-2 py-3">
+                <Icon className={cn("size-5", farbe)} aria-hidden="true" />
+                {/* dt vor dd (gültiges dl), angezeigt unter der Zahl */}
+                <dt className="order-last text-sm font-semibold">{wort}</dt>
+                <dd className="font-heading text-[28px] leading-none">{zahl}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="flex items-center gap-2 text-sm text-ink-muted">
+            <CircleCheck className="size-4 flex-none text-progress" aria-hidden="true" />
+            Sicher = 2 × hintereinander richtig
+          </p>
+        </section>
+      )}
 
       {stand.gesamt > 0 && (
         // Neuer Filter = neuer Zustand
@@ -109,7 +127,8 @@ export default async function PruefungstrainerSeite({
           key={modulId ?? "alle"}
           modulId={modulId}
           testHeute={testHeute}
-          startText={gesamtStand.runde_heute ? "Noch eine Runde" : "Runde starten"} />
+          startText={gesamtStand.runde_heute ? `Noch ${rundeGroesse} Fragen` : `${rundeGroesse} Fragen starten`}
+        />
       )}
     </article>
   );
