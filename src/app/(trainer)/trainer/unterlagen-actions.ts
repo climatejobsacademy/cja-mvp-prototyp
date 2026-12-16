@@ -22,10 +22,16 @@ const KEIN_RECHT = "Dafür fehlt dir gerade die Berechtigung.";
 export async function unterlageSpeichern(liveSessionId: string, pfad: string, dateiname: string, typ: string): Promise<Ergebnis> {
   const trainer = await requireCurrentTrainer();
   if (!pfad.startsWith(`termin/${liveSessionId}/`) || pfad.includes("..")) return { ok: false, fehler: KEIN_RECHT };
-  if (unterlageTyp(dateiname, typ) === null) return { ok: false, fehler: "Dieses Format geht hier nicht." };
 
   const supabase = await createClient();
   const aufraeumen = () => supabase.storage.from(MATERIAL_BUCKET).remove([pfad]);
+
+  // Kanonischer MIME-Typ aus der Endung, nicht der Wert vom Browser.
+  const mimeTyp = unterlageTyp(dateiname, typ);
+  if (mimeTyp === null) {
+    await aufraeumen();
+    return { ok: false, fehler: "Dieses Format geht hier nicht." };
+  }
 
   const { data: termin } = await supabase.from("live_session").select("lesson_id").eq("id", liveSessionId).maybeSingle();
   if (!termin?.lesson_id) {
@@ -43,7 +49,7 @@ export async function unterlageSpeichern(liveSessionId: string, pfad: string, da
 
   const { data: asset, error: assetFehler } = await supabase
     .from("file_asset")
-    .insert({ dateiname: dateiname.slice(0, 255), dateityp: typ, storage_pfad: pfad, hochgeladen_von: trainer.personId })
+    .insert({ dateiname: dateiname.slice(0, 255), dateityp: mimeTyp, storage_pfad: pfad, hochgeladen_von: trainer.personId })
     .select("id")
     .single();
   if (assetFehler || !asset) {
@@ -117,6 +123,7 @@ export async function unterlagenAnkuendigen(liveSessionId: string): Promise<Erge
   const { data: kohorten } = await supabase.from("cohort").select("id").in("id", kohortenIds).eq("chat_aktiv", true);
 
   const seit = new Date(Date.now() - ANKUENDIGUNG_SPERRE_MINUTEN * 60_000).toISOString();
+  let fehlgeschlagen = false;
   for (const k of kohorten ?? []) {
     const { data: schon } = await supabase
       .from("chat_nachricht")
@@ -129,7 +136,8 @@ export async function unterlagenAnkuendigen(liveSessionId: string): Promise<Erge
       .limit(1);
     if (schon?.length) continue;
     const { error } = await supabase.from("chat_nachricht").insert({ cohort_id: k.id, kanal: "ankuendigungen", text });
-    if (error) return { ok: false, fehler: "Die Unterlagen sind da, die Ankündigung im Chat hat aber nicht geklappt." };
+    if (error) fehlgeschlagen = true;
   }
+  if (fehlgeschlagen) return { ok: false, fehler: "Die Unterlagen sind da, die Ankündigung im Chat hat aber nicht überall geklappt." };
   return { ok: true };
 }

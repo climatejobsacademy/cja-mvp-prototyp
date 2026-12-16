@@ -7,7 +7,7 @@ begin;
 
 create extension if not exists pgtap schema extensions;
 
-select plan(16);
+select plan(17);
 
 -- ------------------------------------------------------------
 -- Fixtures (als Superuser)

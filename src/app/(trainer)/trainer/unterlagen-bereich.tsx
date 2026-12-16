@@ -89,7 +89,11 @@ export function UnterlagenBereich({
           neueFehler.push(`${datei.name}: Hochladen hat nicht geklappt.`);
           continue;
         }
-        const ergebnis = await unterlageSpeichern(liveSessionId, pfad, datei.name, typ);
+        const ergebnis = await unterlageSpeichern(liveSessionId, pfad, datei.name, typ).catch(async () => {
+          // Ohne Antwort vom Server: Datei wieder entfernen, damit nichts ohne Eintrag liegen bleibt.
+          await supabase.storage.from("lesson-resources").remove([pfad]);
+          return { ok: false as const, fehler: "Speichern hat nicht geklappt." };
+        });
         if (ergebnis.ok) geschafft += 1;
         else neueFehler.push(`${datei.name}: ${ergebnis.fehler}`);
       }
