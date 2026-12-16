@@ -116,3 +116,10 @@ select count(*) filter (where art = 'sprachtrainer_geoeffnet' and ziel = 'vokabe
        round(100.0 * count(*) filter (where art = 'sprachtrainer_geoeffnet' and ziel = 'vokabel')
              / nullif(count(*) filter (where art = 'vokabel_geoeffnet'), 0), 1) as verhaeltnis_prozent
 from ev;
+
+\echo === Prüfungstrainer: Personen und Öffnungen je Einstieg (0103)
+select ziel as einstieg,
+       pg_temp.k(count(distinct learner_id)) as personen,
+       count(*) as oeffnungen
+from ev where art = 'pruefungstrainer_geoeffnet'
+group by ziel order by count(distinct learner_id) desc;

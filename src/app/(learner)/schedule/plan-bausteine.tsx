@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, CalendarOff, ClipboardCheck, FlaskConical, GraduationCap, Hourglass, PartyPopper, Play, Video, Wrench } from "lucide-react";
 
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
+import { PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 
 import { spuren, stunden, type Tagestyp } from "@/lib/stundenplan";
 import { TrainerZeile } from "@/components/trainer-zeile";
@@ -122,7 +123,8 @@ export function FlexChip({ chip }: { chip: Chip }) {
  */
 export function PruefungstrainerChip({ eintrag, leiste = false }: { eintrag: { erledigt: boolean; href: string }; leiste?: boolean }) {
   return (
-    <Link
+    <PruefungstrainerLink
+      einstieg="stundenplan"
       href={eintrag.href}
       aria-label={`Prüfungstrainer, flexibel${eintrag.erledigt ? ", geübt" : ""}`}
       className={cn(
@@ -137,7 +139,7 @@ export function PruefungstrainerChip({ eintrag, leiste = false }: { eintrag: { e
       ) : leiste ? (
         <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
       ) : null}
-    </Link>
+    </PruefungstrainerLink>
   );
 }
 
