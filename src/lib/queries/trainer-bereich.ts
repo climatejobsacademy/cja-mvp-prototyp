@@ -288,3 +288,17 @@ export async function getNachtragOffen(personId: string, heute: string): Promise
   }
   return { anzahl: stand.anzahl, aeltester: { ...stand.aeltester, titel } };
 }
+
+/** Nächster Live-Termin nach `datum` in den eigenen Kohorten (RLS, 0032); für den Zustand „kein Termin“. */
+export async function getNaechsterLiveTermin(datum: string): Promise<{ datum: string; start: string | null } | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("live_session")
+    .select("datum, start")
+    .gt("datum", datum)
+    .order("datum")
+    .order("start")
+    .limit(1)
+    .maybeSingle();
+  return data ?? null;
+}

@@ -1,21 +1,39 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Video, Wrench } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Video, Wrench } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
-import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, tagRelativ } from "@/lib/date";
-import { getNachtragOffen, getTrainerTag, requireCurrentTrainer, type LiveTermin, type PraxisTermin } from "@/lib/queries/trainer-bereich";
+import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, tagRelativ, wochentagLang } from "@/lib/date";
+import {
+  getNachtragOffen,
+  getNaechsterLiveTermin,
+  getTrainerTag,
+  requireCurrentTrainer,
+  type LiveTermin,
+  type PraxisTermin,
+} from "@/lib/queries/trainer-bereich";
 import { parseNowParameter } from "@/lib/stundenplan";
-import { bestaetigtZaehlen, datumAusParameter, terminZustand, type NachtragStand, type TerminZustand } from "@/lib/trainer-tag";
+import {
+  bestaetigtZaehlen,
+  datumAusParameter,
+  heuteKacheln,
+  terminZustand,
+  type Kachel,
+  type KachelZiel,
+  type NachtragStand,
+  type TerminZustand,
+} from "@/lib/trainer-tag";
 import { ankuendigungText } from "@/lib/trainer-unterlagen";
 import { cn } from "@/lib/utils";
 
 import { AnwesenheitListe } from "./anwesenheit-liste";
 import { UnterlagenBereich } from "./unterlagen-bereich";
 
-// Trainer:innen "Heute" (SR-81, Paket G2): Live-Termine und Praxistage der
-// eigenen Kohorten an einem Tag, blätterbar. Bei Live-Terminen Anwesenheit
-// bestätigen und Unterlagen hochladen. Praxisberichte prüfen (SR-82) entfällt; die Rechte aus 0032
-// bleiben für die geplante Trainer-Übersicht (docs/decisions.md, 2026-11-30).
+// Trainer:innen "Heute" (SR-81, Paket G2; ergänzt 16.12.2026): Übersicht mit
+// Kacheln „Anwesenheit“ und „Unterlagen“, Terminliste und Praxistagen der
+// eigenen Kohorten an einem Tag, blätterbar. Jede Kachel führt in eine
+// Detailansicht (?ansicht=anwesenheit bzw. unterlagen). Praxisberichte prüfen
+// (SR-82) entfällt; die Rechte aus 0032 bleiben für die geplante
+// Trainer-Übersicht (docs/decisions.md, 2026-11-30).
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const zeit = (t: string | null) => (t ? t.slice(0, 5) : null);
@@ -28,13 +46,14 @@ function ZustandsMarke({ zustand }: { zustand: TerminZustand }) {
   );
 }
 
-function LiveKarte({ termin, zustand, datum }: { termin: LiveTermin; zustand: TerminZustand; datum: string }) {
+function LiveKarte({ termin, zustand }: { termin: LiveTermin; zustand: TerminZustand }) {
   const { bestaetigt, gesamt } = bestaetigtZaehlen(termin.teilnehmende.map((t) => t.anwesenheit));
   return (
     <section
+      id={`termin-${termin.id}`}
       aria-label={`Live-Unterricht ${termin.titel}, ${zeit(termin.start)} bis ${zeit(termin.ende)} Uhr`}
       className={cn(
-        "rounded-karte border-l-[3px] border-l-brand-2 bg-brand-tint p-4 md:p-5",
+        "scroll-mt-4 rounded-karte border-l-[3px] border-l-brand-2 bg-brand-tint p-4 md:p-5",
         zustand === "jetzt" && "ring-2 ring-lime",
         zustand === "vorbei" && "bg-card"
       )}
@@ -53,7 +72,24 @@ function LiveKarte({ termin, zustand, datum }: { termin: LiveTermin; zustand: Te
         Anwesenheit: {bestaetigt} von {gesamt} bestätigt
       </p>
       <AnwesenheitListe liveSessionId={termin.id} teilnehmende={termin.teilnehmende} />
-      {termin.lessonId && (
+    </section>
+  );
+}
+
+/** Unterlagen eines Live-Termins (Detailansicht „Unterlagen“). */
+function UnterlagenKarte({ termin, datum }: { termin: LiveTermin; datum: string }) {
+  return (
+    <section
+      id={`termin-${termin.id}`}
+      aria-label={`Unterlagen zu ${termin.titel}, ${zeit(termin.start)} Uhr`}
+      className="scroll-mt-4 rounded-karte border-l-[3px] border-l-brand-2 bg-brand-tint p-4 md:p-5"
+    >
+      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+        <Video className="size-[13px] text-brand" aria-hidden="true" />
+        {zeit(termin.start)}–{zeit(termin.ende)} · Live-Unterricht
+      </div>
+      <h2 className="mt-2 text-base leading-snug font-semibold text-ink">{termin.titel}</h2>
+      {termin.lessonId ? (
         <UnterlagenBereich
           liveSessionId={termin.id}
           lessonId={termin.lessonId}
@@ -61,8 +97,69 @@ function LiveKarte({ termin, zustand, datum }: { termin: LiveTermin; zustand: Te
           chatAktiv={termin.chatAktiv}
           ankuendigung={ankuendigungText(termin.titel, datumLang(datum))}
         />
+      ) : (
+        <p className="mt-2 text-sm text-ink-muted">Zu diesem Termin gibt es keinen Platz für Unterlagen.</p>
       )}
     </section>
+  );
+}
+
+const TON: Record<Kachel["ton"], string> = {
+  offen: "text-ink",
+  fertig: "text-progress",
+  achtung: "text-coral-text",
+  ruhig: "text-ink-muted",
+};
+
+function KachelKarte({ kachel, href }: { kachel: Kachel; href: string | null }) {
+  return (
+    <section aria-label={kachel.titel} className="flex flex-col gap-2 rounded-karte border border-line bg-white p-5">
+      <h2 className="text-base font-semibold text-ink">{kachel.titel}</h2>
+      <p className={cn("font-heading leading-tight", kachel.zahl.length > 9 ? "text-2xl" : "text-4xl", TON[kachel.ton])}>{kachel.zahl}</p>
+      <p className="flex-1 text-sm text-ink-muted">{kachel.text}</p>
+      {kachel.knopf && href && (
+        <Link
+          href={href}
+          className={cn(
+            "mt-1 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold",
+            kachel.fertig ? "border border-line bg-white text-ink hover:bg-subtle" : "bg-primary text-primary-foreground hover:bg-primary/90",
+            FOKUS
+          )}
+        >
+          {kachel.knopf.text}
+        </Link>
+      )}
+    </section>
+  );
+}
+
+/** Zeile in „Termine heute“: Uhrzeit, Titel, Stand von Unterlagen und Anwesenheit. */
+function TerminZeile({ termin, zustand, href }: { termin: LiveTermin; zustand: TerminZustand; href: string }) {
+  const { bestaetigt, gesamt } = bestaetigtZaehlen(termin.teilnehmende.map((t) => t.anwesenheit));
+  const unterlagen = termin.lessonId
+    ? termin.unterlagen.length === 0
+      ? "keine Unterlagen"
+      : termin.unterlagen.length === 1
+        ? "1 Unterlage"
+        : `${termin.unterlagen.length} Unterlagen`
+    : null;
+  const anwesenheit = zustand === "spaeter" ? null : gesamt > 0 && bestaetigt === gesamt ? "Anwesenheit bestätigt" : "Anwesenheit offen";
+  const fehlt = (zustand !== "spaeter" && termin.lessonId && termin.unterlagen.length === 0) || anwesenheit === "Anwesenheit offen";
+  return (
+    <li>
+      <Link
+        href={href}
+        className={cn("flex min-h-14 flex-col gap-0.5 rounded-zeile bg-white px-4 py-2 hover:bg-subtle sm:flex-row sm:items-center sm:gap-4", FOKUS)}
+      >
+        <span className="w-28 shrink-0 text-sm font-semibold text-brand">
+          {zeit(termin.start)} – {zeit(termin.ende)}
+        </span>
+        <span className="min-w-0 flex-1 text-sm text-ink">
+          {termin.titel} <ZustandsMarke zustand={zustand} />
+        </span>
+        <span className={cn("text-xs", fehlt ? "text-coral-text" : "text-ink-muted")}>{[unterlagen, anwesenheit].filter(Boolean).join(" · ")}</span>
+      </Link>
+    </li>
   );
 }
 
@@ -127,58 +224,159 @@ function PraxisKarte({ termin, zustand }: { termin: PraxisTermin; zustand: Termi
   );
 }
 
-export default async function TrainerHeute({ searchParams }: { searchParams: Promise<{ datum?: string; now?: string }> }) {
+type Ansicht = "uebersicht" | "anwesenheit" | "unterlagen";
+
+export default async function TrainerHeute({
+  searchParams,
+}: {
+  searchParams: Promise<{ datum?: string; now?: string; ansicht?: string }>;
+}) {
   const trainer = await requireCurrentTrainer();
-  const { datum: datumParam, now } = await searchParams;
+  const { datum: datumParam, now, ansicht: ansichtParam } = await searchParams;
   // ?now nur außerhalb von Production (wie Home und Stundenplan).
   const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
   const jetzt = simuliert ?? jetztInBerlin();
   const heute = jetzt.slice(0, 10) || heuteInBerlin();
   const datum = datumAusParameter(datumParam, heute);
+  const ansicht: Ansicht = ansichtParam === "anwesenheit" || ansichtParam === "unterlagen" ? ansichtParam : "uebersicht";
   const [tag, nachtrag] = await Promise.all([
     getTrainerTag(trainer.personId, datum),
-    datum === heute ? getNachtragOffen(trainer.personId, heute) : Promise.resolve(null),
+    datum === heute && ansicht === "uebersicht" ? getNachtragOffen(trainer.personId, heute) : Promise.resolve(null),
   ]);
-  const leer = tag.live.length === 0 && tag.praxis.length === 0;
-  const link = (d: string) => `/trainer?datum=${d}${simuliert && now ? `&now=${encodeURIComponent(now)}` : ""}`;
+  const naechster = ansicht === "uebersicht" && tag.live.length === 0 && tag.praxis.length === 0 ? await getNaechsterLiveTermin(datum) : null;
+
+  const link = (d: string, a: Ansicht = "uebersicht", anker?: string) =>
+    `/trainer?datum=${d}${a !== "uebersicht" ? `&ansicht=${a}` : ""}${simuliert && now ? `&now=${encodeURIComponent(now)}` : ""}${anker ? `#${anker}` : ""}`;
+  const zustand = (t: { start: string | null; ende: string | null }) => terminZustand(jetzt, datum, t.start, t.ende);
+  const titel = datum === heute ? "Heute" : grossAnfang(tagRelativ(datum, heute));
+
+  const tagNavigation = (
+    <nav aria-label="Tag wählen" className="flex items-center justify-between gap-2">
+      <Link href={link(plusTage(datum, -1), ansicht)} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
+        <ChevronLeft className="size-4" aria-hidden="true" />
+        Vortag
+      </Link>
+      <div className="flex flex-col items-center text-center">
+        <span className="text-sm font-semibold text-ink">{datumLang(datum)}</span>
+        {datum !== heute && (
+          <Link href={link(heute, ansicht)} className={cn("rounded text-xs text-brand underline-offset-4 hover:underline", FOKUS)}>
+            zu heute
+          </Link>
+        )}
+      </div>
+      <Link href={link(plusTage(datum, 1), ansicht)} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
+        Folgetag
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </Link>
+    </nav>
+  );
+
+  // ---------- Detailansichten ----------
+  if (ansicht !== "uebersicht") {
+    return (
+      <div className="flex flex-col gap-5">
+        <Link href={link(datum)} className={cn("flex min-h-11 w-fit items-center gap-1 rounded-lg text-sm text-brand hover:underline", FOKUS)}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Zur Übersicht
+        </Link>
+        <PageHeader title={ansicht === "anwesenheit" ? "Anwesenheit" : "Unterlagen"} />
+        {tagNavigation}
+        {tag.live.length === 0 ? (
+          <p className="rounded-karte bg-subtle p-5 text-sm text-ink-muted">An diesem Tag gibt es in deinen Kohorten keine Live-Termine.</p>
+        ) : ansicht === "anwesenheit" ? (
+          tag.live.map((t) =>
+            zustand(t) === "spaeter" && datum > heute ? (
+              <section key={t.id} id={`termin-${t.id}`} className="rounded-karte bg-subtle p-5 text-sm text-ink-muted">
+                {zeit(t.start)} {t.titel}: Erfassen kannst du die Anwesenheit ab Beginn des Termins.
+              </section>
+            ) : (
+              <LiveKarte key={t.id} termin={t} zustand={zustand(t)} />
+            )
+          )
+        ) : (
+          tag.live.map((t) => <UnterlagenKarte key={t.id} termin={t} datum={datum} />)
+        )}
+      </div>
+    );
+  }
+
+  // ---------- Übersicht ----------
+  const nurPraxis = tag.live.length === 0 && tag.praxis.length > 0;
+  const kacheln = heuteKacheln(
+    tag.live.map((t) => {
+      const { bestaetigt, gesamt } = bestaetigtZaehlen(t.teilnehmende.map((x) => x.anwesenheit));
+      return {
+        id: t.id,
+        titel: t.titel,
+        start: t.start,
+        zustand: zustand(t),
+        erfasst: bestaetigt,
+        gesamt,
+        unterlagenPlatz: !!t.lessonId,
+        unterlagen: t.unterlagen.length,
+      };
+    }),
+    naechster
+      ? {
+          text: `${datumLang(naechster.datum)}${naechster.start ? `, ${zeit(naechster.start)}` : ""}`,
+          tag: wochentagLang(naechster.datum),
+        }
+      : null
+  );
+  const ziel = (z: KachelZiel): string | null => {
+    if (z === "anwesenheit") return link(datum, "anwesenheit");
+    if (z === "unterlagen") return link(datum, "unterlagen");
+    if (!naechster) return null;
+    return z === "naechster" ? link(naechster.datum) : link(naechster.datum, "unterlagen");
+  };
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={datum === heute ? "Heute" : grossAnfang(tagRelativ(datum, heute))} />
+      <PageHeader title={titel} />
 
-      {nachtrag && <NachtragHinweis stand={nachtrag} href={link(nachtrag.aeltester.datum)} />}
+      {nachtrag && <NachtragHinweis stand={nachtrag} href={link(nachtrag.aeltester.datum, "anwesenheit")} />}
 
-      <nav aria-label="Tag wählen" className="flex items-center justify-between gap-2">
-        <Link href={link(plusTage(datum, -1))} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
-          <ChevronLeft className="size-4" aria-hidden="true" />
-          Vortag
-        </Link>
-        <div className="flex flex-col items-center text-center">
-          <span className="text-sm font-semibold text-ink">{datumLang(datum)}</span>
-          {datum !== heute && (
-            <Link href={link(heute)} className={cn("rounded text-xs text-brand underline-offset-4 hover:underline", FOKUS)}>
-              zu heute
-            </Link>
-          )}
-        </div>
-        <Link href={link(plusTage(datum, 1))} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
-          Folgetag
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </Link>
-      </nav>
+      {tagNavigation}
 
-      {leer ? (
-        <p className="rounded-karte bg-subtle p-5 text-sm text-ink-muted">
-          An diesem Tag gibt es in deinen Kohorten keine Termine.
+      {kacheln.allesErledigt && (
+        <p role="status" className="flex items-center gap-3 rounded-karte bg-brand-tint px-5 py-4 text-base font-semibold text-progress">
+          <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+          {datum === heute ? "Alles erledigt für heute. Danke dir!" : "An diesem Tag ist alles erledigt. Danke dir!"}
         </p>
-      ) : (
+      )}
+
+      {!nurPraxis && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {[kacheln.anwesenheit, kacheln.unterlagen].map((k) => (
+            <KachelKarte key={k.titel} kachel={k} href={k.knopf ? ziel(k.knopf.ziel) : null} />
+          ))}
+        </div>
+      )}
+
+      {tag.live.length > 0 && (
+        <section aria-labelledby="termine-titel" className="flex flex-col gap-2 rounded-karte bg-brand-tint p-4 md:p-5">
+          <h2 id="termine-titel" className="text-base font-semibold text-ink">
+            {datum === heute ? "Termine heute" : "Termine an diesem Tag"}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {tag.live.map((t) => (
+              <TerminZeile
+                key={t.id}
+                termin={t}
+                zustand={zustand(t)}
+                href={link(datum, zustand(t) === "spaeter" ? "unterlagen" : "anwesenheit", `termin-${t.id}`)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {tag.praxis.length > 0 && (
         <>
-          {tag.live.map((t) => (
-            <LiveKarte key={t.id} termin={t} datum={datum} zustand={terminZustand(jetzt, datum, t.start, t.ende)} />
-          ))}
           {tag.praxis.map((t) => (
-            <PraxisKarte key={t.id} termin={t} zustand={terminZustand(jetzt, datum, t.start, t.ende)} />
+            <PraxisKarte key={t.id} termin={t} zustand={zustand(t)} />
           ))}
+          <p className="text-sm text-ink-muted">Freigaben laufen bis auf Weiteres über das Codewort am Handy der Lernenden.</p>
         </>
       )}
     </div>
