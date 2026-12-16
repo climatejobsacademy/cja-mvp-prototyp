@@ -6,13 +6,15 @@ import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, tagRelativ } from "@
 import { getTrainerTag, requireCurrentTrainer, type LiveTermin, type PraxisTermin } from "@/lib/queries/trainer-bereich";
 import { parseNowParameter } from "@/lib/stundenplan";
 import { bestaetigtZaehlen, datumAusParameter, terminZustand, type TerminZustand } from "@/lib/trainer-tag";
+import { ankuendigungText } from "@/lib/trainer-unterlagen";
 import { cn } from "@/lib/utils";
 
 import { AnwesenheitListe } from "./anwesenheit-liste";
+import { UnterlagenBereich } from "./unterlagen-bereich";
 
 // Trainer:innen "Heute" (SR-81, Paket G2): Live-Termine und Praxistage der
 // eigenen Kohorten an einem Tag, blätterbar. Bei Live-Terminen Anwesenheit
-// bestätigen. Praxisberichte prüfen (SR-82) entfällt; die Rechte aus 0032
+// bestätigen und Unterlagen hochladen. Praxisberichte prüfen (SR-82) entfällt; die Rechte aus 0032
 // bleiben für die geplante Trainer-Übersicht (docs/decisions.md, 2026-11-30).
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
@@ -26,7 +28,7 @@ function ZustandsMarke({ zustand }: { zustand: TerminZustand }) {
   );
 }
 
-function LiveKarte({ termin, zustand }: { termin: LiveTermin; zustand: TerminZustand }) {
+function LiveKarte({ termin, zustand, datum }: { termin: LiveTermin; zustand: TerminZustand; datum: string }) {
   const { bestaetigt, gesamt } = bestaetigtZaehlen(termin.teilnehmende.map((t) => t.anwesenheit));
   return (
     <section
@@ -51,6 +53,15 @@ function LiveKarte({ termin, zustand }: { termin: LiveTermin; zustand: TerminZus
         Anwesenheit: {bestaetigt} von {gesamt} bestätigt
       </p>
       <AnwesenheitListe liveSessionId={termin.id} teilnehmende={termin.teilnehmende} />
+      {termin.lessonId && (
+        <UnterlagenBereich
+          liveSessionId={termin.id}
+          lessonId={termin.lessonId}
+          unterlagen={termin.unterlagen}
+          chatAktiv={termin.chatAktiv}
+          ankuendigung={ankuendigungText(termin.titel, datumLang(datum))}
+        />
+      )}
     </section>
   );
 }
@@ -130,7 +141,7 @@ export default async function TrainerHeute({ searchParams }: { searchParams: Pro
       ) : (
         <>
           {tag.live.map((t) => (
-            <LiveKarte key={t.id} termin={t} zustand={terminZustand(jetzt, datum, t.start, t.ende)} />
+            <LiveKarte key={t.id} termin={t} datum={datum} zustand={terminZustand(jetzt, datum, t.start, t.ende)} />
           ))}
           {tag.praxis.map((t) => (
             <PraxisKarte key={t.id} termin={t} zustand={terminZustand(jetzt, datum, t.start, t.ende)} />
