@@ -49,6 +49,18 @@ export type LiveTermin = {
   /** live_session.trainer_id ist die eingeloggte Person */
   eigener: boolean;
   teilnehmende: Teilnehmende[];
+  /** Live-Lektion des Termins; ohne sie (Begleitkurs) gibt es keine Unterlagen. */
+  lessonId: string | null;
+  unterlagen: TrainerUnterlage[];
+  /** Chat in mindestens einer Kohorte des Termins an: Ankündigung möglich. */
+  chatAktiv: boolean;
+};
+
+export type TrainerUnterlage = {
+  id: string;
+  titel: string;
+  /** Im Ordner dieses Termins hochgeladen: Trainer:in darf entfernen (0097). */
+  eigene: boolean;
 };
 
 export type PraxisTermin = {
@@ -67,6 +79,31 @@ export type TrainerTag = { live: LiveTermin[]; praxis: PraxisTermin[] };
 const nachZeit = <T extends { start: string | null; titel: string }>(a: T, b: T) =>
   (a.start ?? "").localeCompare(b.start ?? "") || a.titel.localeCompare(b.titel, "de");
 
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Unterlagen (Dateien) je Live-Lektion, sichtbar per RLS (0023, 0097). */
+async function unterlagenLaden(supabase: Client, lessonIds: string[]): Promise<Map<string, { id: string; titel: string; pfad: string }[]>> {
+  const jeLektion = new Map<string, { id: string; titel: string; pfad: string }[]>();
+  if (!lessonIds.length) return jeLektion;
+  const { data: ressourcen } = await supabase
+    .from("lesson_resource")
+    .select("id, lesson_id, titel, file_asset_id")
+    .in("lesson_id", lessonIds)
+    .eq("typ", "datei")
+    .order("reihenfolge");
+  const assetIds = (ressourcen ?? []).map((r) => r.file_asset_id).filter((x): x is string => !!x);
+  const { data: assets } = assetIds.length
+    ? await supabase.from("file_asset").select("id, storage_pfad").in("id", assetIds)
+    : { data: [] as { id: string; storage_pfad: string }[] };
+  const pfadVon = new Map((assets ?? []).map((a) => [a.id, a.storage_pfad]));
+  for (const r of ressourcen ?? []) {
+    const liste = jeLektion.get(r.lesson_id) ?? [];
+    liste.push({ id: r.id, titel: r.titel, pfad: pfadVon.get(r.file_asset_id ?? "") ?? "" });
+    jeLektion.set(r.lesson_id, liste);
+  }
+  return jeLektion;
+}
+
 export async function getTrainerTag(personId: string, datum: string): Promise<TrainerTag> {
   const supabase = await createClient();
 
@@ -83,8 +120,8 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
 
   const kohortenIds = [...new Set(teilnehmende.map((t) => t.cohort_id))];
   const { data: kohorten } = kohortenIds.length
-    ? await supabase.from("cohort").select("id, name").in("id", kohortenIds)
-    : { data: [] as { id: string; name: string }[] };
+    ? await supabase.from("cohort").select("id, name, chat_aktiv").in("id", kohortenIds)
+    : { data: [] as { id: string; name: string; chat_aktiv: boolean }[] };
   const kohortenName = new Map((kohorten ?? []).map((k) => [k.id, k.name]));
   const kohorteVonEnrolment = new Map(teilnehmende.map((t) => [t.enrolment_id, t.cohort_id]));
 
@@ -100,14 +137,16 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
 
   const lessonIds = [...new Set((sessions ?? []).map((s) => s.lesson_id).filter((x): x is string => !!x))];
   const courseIds = [...new Set((sessions ?? []).map((s) => s.course_id).filter((x): x is string => !!x))];
-  const [{ data: lessons }, { data: courses }] = await Promise.all([
+  const [{ data: lessons }, { data: courses }, unterlagenJeLektion] = await Promise.all([
     lessonIds.length
       ? supabase.from("lesson").select("id, name, thema").in("id", lessonIds)
       : Promise.resolve({ data: [] as { id: string; name: string; thema: string | null }[] }),
     courseIds.length
       ? supabase.from("course").select("id, name").in("id", courseIds)
       : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    unterlagenLaden(supabase, lessonIds),
   ]);
+  const chatAn = new Set((kohorten ?? []).filter((k) => k.chat_aktiv).map((k) => k.id));
 
   const live: LiveTermin[] = (sessions ?? []).map((s) => {
     const zuSession = liveZeilen.filter((z) => z.live_session_id === s.id);
@@ -131,6 +170,13 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
       ende: s.ende,
       kohorten: [...kohortenDesTermins].map((k) => kohortenName.get(k) ?? "").filter(Boolean),
       eigener: s.trainer_id === personId,
+      lessonId: s.lesson_id,
+      unterlagen: (unterlagenJeLektion.get(s.lesson_id ?? "") ?? []).map((u) => ({
+        id: u.id,
+        titel: u.titel,
+        eigene: u.pfad.startsWith(`termin/${s.id}/`),
+      })),
+      chatAktiv: [...kohortenDesTermins].some((k) => chatAn.has(k)),
       teilnehmende: [...new Map(personen.map((p) => [p.person_id, p])).values()]
         .map((p) => {
           const a = (anwesenheit ?? []).find((x) => x.live_session_id === s.id && x.learner_id === p.person_id);
