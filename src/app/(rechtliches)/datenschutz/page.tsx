@@ -37,6 +37,8 @@ export default function DatenschutzPage() {
   // 2026-12-16 (Trainer-Bereich, 0098/0099, SR-81/SR-117, Entwurf Produkt-Lead
   // mit Claude, nicht rechtlich geprüft): Notiz zur Anwesenheit, Kennzahlen
   // zum Selbstlernen für Trainer:innen; Prüfungsfragen-Satz angepasst.
+  // 2026-12-16 (Prüfungstrainer, 0102, SR-118, Entwurf Produkt-Lead mit
+  // Claude, nicht rechtlich geprüft): Antworten und Runden im Prüfungstrainer.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -171,6 +173,18 @@ export default function DatenschutzPage() {
         Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
         Auswertung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der
         Verbesserung der Qualifizierung).
+      </p>
+      <p>
+        Im Prüfungstrainer können Sie die Prüfungsfragen der Lektionen, die
+        schon dran waren, freiwillig üben. Wir speichern jede Ihrer Antworten
+        mit Frage, gewählter Antwort, Ergebnis (richtig oder falsch) und
+        Zeitpunkt, außerdem je Runde die Fragen und die Zahl der richtigen
+        Antworten. Daraus und aus Ihren Antworten in den Abschlusstests zeigt
+        Ihnen die Plattform, welche Fragen Sie sicher beherrschen und welche
+        Sie wiederholen sollten. Die Antworten im Prüfungstrainer sehen nur Sie
+        selbst und berechtigtes Personal der Akademie für Klimajobs;
+        Trainerinnen und Trainer sehen sie nicht. Sie zählen nicht für die
+        Prüfung der Lektion und sind kein Kompetenznachweis.
       </p>
 
       <h2>Übungen in Lektionen</h2>
@@ -557,8 +571,9 @@ export default function DatenschutzPage() {
         aufbewahrt.
       </p>
       <p>
-        Ihre einzelnen Antworten auf Prüfungsfragen und die Durchgänge löschen
-        wir nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate
+        Ihre einzelnen Antworten auf Prüfungsfragen, die Durchgänge und Ihre
+        Runden im Prüfungstrainer löschen wir nach Abschluss der Auswertung
+        des Pilots, spätestens zwölf Monate
         nach dem Ende Ihrer Qualifizierung. Der Abschluss der Lektion gehört zu
         Ihren Nachweisen und wird wie diese aufbewahrt. Ihre Versuche in
         Übungen löschen wir ebenso nach Abschluss der Auswertung des Pilots,
