@@ -18,6 +18,9 @@
 --   Die eigene Ansicht des Testkontos ändert sich nie.
 --
 -- Setzen: nur per SQL (Spalte ist für authenticated nicht änderbar, 0033).
+-- Nur für Lernkonten gedacht, NICHT für Konten mit Rolle trainer oder afcj_admin
+-- (deren Chat-Nachrichten wären sonst für die Gruppe unsichtbar). Wer beides
+-- braucht, hat zwei Konten: Trainer-Konto unmarkiert, Lernkonto markiert.
 -- Rein additiv: eine Spalte, zwei Hilfsfunktionen, ersetzte Funktionen und
 -- eine ersetzte Leseregel mit gleicher Signatur.
 
@@ -27,7 +30,8 @@ alter table public.person
 
 comment on column public.person.testkonto is
   'Testkonto von Team oder Bildungsträger: zählt nicht als Lernende:r, wird in Kohorten '
-  'mit echten Lernenden für andere ausgeblendet (0100). Nur per SQL setzen.';
+  'mit echten Lernenden für andere ausgeblendet (0100). Nur per SQL setzen, nur für '
+  'Lernkonten, nicht für Konten mit Rolle trainer oder afcj_admin.';
 
 -- 2. Hilfsfunktionen (Schema privat, nicht in der API)
 create function privat.fn_ist_testkonto(p_person uuid)
