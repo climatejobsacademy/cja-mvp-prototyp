@@ -25,6 +25,10 @@
 -- Veröffentlicht keine Lektion: Ist die Selbstlern-Lektion noch nicht
 -- veröffentlicht, kommt eine Meldung.
 
+-- Hilfsfunktionen (fn_teilschritt_im_programm, fn_lektion_programm) liegen ab
+-- Migration 0096 im Schema privat; ohne 0096 wird privat einfach übergangen.
+set local search_path = public, privat;
+
 create function pg_temp.uebung_import(p jsonb, p_lauf integer, p_ausfuehren boolean, p_bilder_spaeter boolean)
 returns void
 language plpgsql

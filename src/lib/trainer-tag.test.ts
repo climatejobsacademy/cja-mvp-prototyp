@@ -9,6 +9,8 @@ import {
   anwesenheitAktion,
   bestaetigtZaehlen,
   datumAusParameter,
+  heuteKacheln,
+  nachtragOffen,
   terminZustand,
   trainerZugang,
   zielOhneEinschreibung,
@@ -67,4 +69,75 @@ test("Zählung bestätigt", () => {
     bestaetigt: 2,
     gesamt: 3,
   });
+});
+
+test("SR-81: Nachtrag-Hinweis nur für vergangene Termine mit fehlender Anwesenheit, ältester zuerst", () => {
+  const t = (id: string, datum: string, erfasst: number, gesamt: number, start: string | null = "08:00") => ({ id, datum, start, titel: id, erfasst, gesamt });
+  assert.equal(nachtragOffen([], "2027-01-06"), null);
+  assert.equal(nachtragOffen([t("heute", "2027-01-06", 0, 12)], "2027-01-06"), null, "heute zählt nicht");
+  assert.equal(nachtragOffen([t("voll", "2027-01-05", 12, 12)], "2027-01-06"), null, "alle erfasst");
+  assert.equal(nachtragOffen([t("leer", "2027-01-05", 0, 0)], "2027-01-06"), null, "ohne Lernende");
+  const stand = nachtragOffen(
+    [t("b", "2027-01-05", 9, 12), t("a2", "2027-01-04", 0, 12, "13:00"), t("a1", "2027-01-04", 11, 12, "08:00")],
+    "2027-01-06"
+  );
+  assert.equal(stand?.anzahl, 3);
+  assert.equal(stand?.aeltester.id, "a1");
+});
+
+test("SR-81: Kacheln auf „Heute“ – alle Zustände", () => {
+  const T = (id: string, start: string, zustand: "vorbei" | "jetzt" | "spaeter", erfasst: number, gesamt: number, unterlagen: number, unterlagenPlatz = true) => ({
+    id, titel: id, start, zustand, erfasst, gesamt, unterlagen, unterlagenPlatz,
+  });
+
+  // kein Termin
+  const frei = heuteKacheln([], { text: "Montag, 11. Januar, 08:00", tag: "Montag" });
+  assert.equal(frei.anwesenheit.zahl, "Kein Termin");
+  assert.equal(frei.anwesenheit.knopf?.ziel, "naechster");
+  assert.equal(frei.unterlagen.knopf?.ziel, "naechster-unterlagen");
+  assert.equal(frei.allesErledigt, false);
+  assert.equal(heuteKacheln([], null).anwesenheit.knopf, null);
+
+  // künftiger Tag / noch nicht begonnen
+  const zukunft = heuteKacheln([T("A", "08:00:00", "spaeter", 0, 12, 0), T("B", "13:00:00", "spaeter", 0, 12, 0)], null);
+  assert.equal(zukunft.anwesenheit.zahl, "ab 08:00");
+  assert.equal(zukunft.anwesenheit.knopf, null);
+  assert.equal(zukunft.unterlagen.zahl, "2 Termine");
+  assert.equal(zukunft.unterlagen.knopf?.text, "Vorab hochladen");
+  assert.equal(zukunft.unterlagen.fertig, true, "vorab ist kein Handlungsbedarf");
+
+  // offen
+  const offen = heuteKacheln([T("Drehfeld", "08:00:00", "jetzt", 9, 12, 2), T("Schütze", "13:00:00", "spaeter", 0, 12, 0)], null);
+  assert.equal(offen.anwesenheit.zahl, "9 von 12");
+  assert.equal(offen.anwesenheit.text, "08:00 Drehfeld · noch nicht vollständig");
+  assert.equal(offen.unterlagen.ton, "ruhig", "Unterlagen für den späteren Termin kommen nach dem Termin");
+  assert.equal(offen.unterlagen.fertig, true);
+  assert.equal(offen.allesErledigt, false);
+
+  // Unterlagen fehlen erst nach Terminende
+  const laufend = heuteKacheln([T("Drehfeld", "08:00:00", "jetzt", 12, 12, 0)], null);
+  assert.equal(laufend.unterlagen.ton, "ruhig");
+  assert.equal(laufend.allesErledigt, false, "ohne Unterlagen nicht alles erledigt");
+  const danach = heuteKacheln([T("Drehfeld", "08:00:00", "vorbei", 12, 12, 0), T("Schütze", "13:00:00", "jetzt", 3, 12, 0)], null);
+  assert.equal(danach.unterlagen.ton, "achtung");
+  assert.equal(danach.unterlagen.text, "fehlen noch: 08:00 Drehfeld");
+  assert.equal(danach.unterlagen.zahl, "1 Termin");
+
+  // erledigt
+  const fertig = heuteKacheln([T("Drehfeld", "08:00:00", "vorbei", 12, 12, 2), T("Schütze", "13:00:00", "vorbei", 12, 12, 1)], null);
+  assert.equal(fertig.anwesenheit.zahl, "✓ Alle");
+  assert.equal(heuteKacheln([T("A", "08:00:00", "vorbei", 12, 12, 1)], null).anwesenheit.zahl, "✓ 12 von 12");
+  assert.equal(fertig.anwesenheit.knopf?.text, "Anwesenheit ansehen");
+  assert.equal(fertig.unterlagen.zahl, "✓ Alle");
+  assert.equal(fertig.allesErledigt, true);
+
+  // erster Termin erledigt, zweiter kommt noch: nicht „alles erledigt“
+  const halb = heuteKacheln([T("A", "08:00:00", "vorbei", 12, 12, 1), T("B", "13:00:00", "spaeter", 0, 12, 1)], null);
+  assert.equal(halb.anwesenheit.text, "bestätigt · nächster Termin ab 13:00");
+  assert.equal(halb.allesErledigt, false);
+
+  // Begleitkurs ohne Platz für Unterlagen
+  const kurs = heuteKacheln([T("Kurs", "08:00:00", "vorbei", 12, 12, 0, false)], null);
+  assert.equal(kurs.unterlagen.knopf, null);
+  assert.equal(kurs.allesErledigt, true);
 });

@@ -128,11 +128,11 @@ select results_eq(
   $$select storage.filename(name) from storage.objects where bucket_id = 'fachsprache-bilder' and name like 'pruefungen/%' order by name$$,
   $$values ('schaltung.png')$$,
   'SR-105: L1 liest nur Bilder aktiver Fragen lesbarer Lektionen des eigenen Programms');
-select ok(fn_kann_pruefungsbild_lesen('00000000-0000-0000-0000-000000051021', 'schaltung.png'),
+select ok(privat.fn_kann_pruefungsbild_lesen('00000000-0000-0000-0000-000000051021', 'schaltung.png'),
   'SR-105: Bild einer Frage der lesbaren Lektion ist lesbar');
-select ok(not fn_kann_pruefungsbild_lesen('00000000-0000-0000-0000-000000051021', 'entwurf.png'),
+select ok(not privat.fn_kann_pruefungsbild_lesen('00000000-0000-0000-0000-000000051021', 'entwurf.png'),
   'SR-105: Bild einer Frage aus unveröffentlichter Lektion ist nicht lesbar');
-select ok(not fn_kann_pruefungsbild_lesen('00000000-0000-0000-0000-000000051021', 'alt.png'),
+select ok(not privat.fn_kann_pruefungsbild_lesen('00000000-0000-0000-0000-000000051021', 'alt.png'),
   'SR-105: Bild einer inaktiven Frage ist nicht lesbar');
 
 select is(

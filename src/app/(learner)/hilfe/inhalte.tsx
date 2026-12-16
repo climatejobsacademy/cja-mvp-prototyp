@@ -335,7 +335,7 @@ export const HILFE: HilfeGruppe[] = [
               </li>
               <li>Danach folgen ein kurzes Quiz und Übungen mit Sätzen.</li>
               <li>
-                Mit dem runden dunkelgrünen Knopf <Knopf icon={Dumbbell} name="Sprachtrainer" klasse="bg-progress" /> unten
+                Mit dem runden grünen Knopf <Knopf icon={Dumbbell} name="Sprachtrainer" klasse="bg-self" /> unten
                 rechts öffnest du den <Ui>Sprachtrainer</Ui> mit allen Wörtern deines Moduls, sortiert nach{" "}
                 <Ui>Heute</Ui>, <Ui>Diese Woche</Ui> und <Ui>Modul</Ui>. Die Zahl am Knopf zeigt, wie viele Wörter von
                 heute noch offen sind.

@@ -29,7 +29,7 @@ Jede Entity wird eine Tabelle in der Datenbank. **Owner** entscheidet, welchem E
 | Entity | What it is | Attributes | Owner | Prototype? | Refers to |
 |---|---|---|---|---|---|
 | organisation | Ein Betrieb oder AfCJ selbst, als Mandant | name, typ (AfCJ / Employer), status (aktiv / trial / pausiert), logo_pfad (optional, Objektname im Bucket `org-logos`, SR-76) | — (ist selbst der Tenancy-Anker) | Ja — im Prototyp genau zwei Zeilen: AfCJ und der Partnerbetrieb, beide status=aktiv | — |
-| person | Eine individuelle Nutzer:in mit Login-Profil | email, name, rufname (Pflicht, seit 0029), foto_pfad (optional, Bucket `profilfotos`, seit 0030), username, geburtsdatum, geschlecht (feste Auswahl: männlich / weiblich / divers / keine Angabe), vorerfahrung (Freitext), sprache (DE/UK) | Person | Ja | — |
+| person | Eine individuelle Nutzer:in mit Login-Profil | email, name, rufname (Pflicht, seit 0029), foto_pfad (optional, Bucket `profilfotos`, seit 0030), username, geburtsdatum, geschlecht (feste Auswahl: männlich / weiblich / divers / keine Angabe), vorerfahrung (Freitext), sprache (DE/UK), testkonto (seit 0100: zählt nicht als Lernende:r, nur per SQL) | Person | Ja | — |
 | org_membership | "Diese Person gehört zu dieser Organisation" (reine Zugehörigkeit, keine Rolle) | person, organisation, aktiv seit | Employer (bzw. AfCJ) | Ja | person, organisation |
 | role_assignment | "Diese Person hat diese Rolle innerhalb dieser Organisation" | person, organisation, rolle (Learner / AfCJ admin / Trainer, Trainer seit 0030), aktiv seit | Employer (bzw. AfCJ) | Ja | person, organisation |
 
@@ -148,6 +148,7 @@ Entschieden 2026-10-12 (Produkt-Lead, SR-13, Migration 0026): Uhrzeit des Praxis
 |---|---|---|---|---|---|
 | unit_progress | Fortschritt einer Person in einer Lektion | learner_id, lesson_id, status (offen/in Bearbeitung/abgeschlossen), abgeschlossen_am, stand (jsonb, Stand in einer Selbstlern-Lektion, seit 0056) | Employer | Ja | person, lesson |
 | attendance | Bestätigte Teilnahme an einer Live-Session | learner_id, live_session_id, status (anwesend / nicht anwesend), bestätigt_von | Employer | Ja | person, live_session |
+| anwesenheit_notiz | Notiz der Trainer:in je Person und Live-Termin (Migration 0098, SR-81); kein Nachweis, änderbar, für Lernende unsichtbar | learner_id, live_session_id, text (bis 500 Zeichen), geaendert_von | Employer | Ja | person, live_session |
 | field_job_datei | Datei, die eine lernende Person im Praxisflow zu ihrem Praxistag hochlädt (SR-88, 0059) | field_job_id, learner_id, art (auftrag / hilfe / plan / protokoll), storage_pfad (Bucket praxis-dateien, `<learner_id>/<field_job_id>/…`), dateiname, mime_type, groesse (höchstens 50 MB); CAD- und 3D-Formate nur als plan | Employer | Ja | field_job, person |
 | praxis_codewort | Codewort der Trainer:innen je Kohorte für die Gates im Praxisflow (SR-65, 0060) | cohort_id (eindeutig), hash (bcrypt), geaendert_von | AfCJ | Ja (ohne organisation_id, wie cohort) | cohort, person |
 | praxis_codewort_versuch | Protokoll der Versuche am Gate je Praxisauftrag (SR-65, 0060, 0062) | field_job_id, gate (plan / zuschalten / bewertung), art (fehlversuch / erfolg / entsperrt), person_id | Employer | Ja | field_job, person |

@@ -251,6 +251,7 @@ type PersonRow = Flatten<
     sprache: Sprache;
     rufname: string; // 0029, SR-48/SR-73
     foto_pfad: string | null; // 0030, SR-77: "<person_id>/<uuid>.jpg" im Bucket profilfotos
+    testkonto: boolean; // 0100: zählt nicht als Lernende:r, nur per SQL setzen
   }
 >;
 
@@ -739,6 +740,18 @@ type AttendanceRow = Flatten<
     bestaetigt_am: string;
     /** Storno: korrigiert diese Zeile (0032, E4); aktueller Wert über attendance_aktuell */
     korrigiert_id: string | null;
+  }
+>;
+
+/** Notiz je Person und Live-Termin, nur Trainer:innen und AfCJ admin (0098, SR-81) */
+type AnwesenheitNotizRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    live_session_id: string;
+    learner_id: string;
+    text: string;
+    geaendert_von: string | null;
   }
 >;
 
@@ -1234,6 +1247,20 @@ export type Database = {
         >,
         Partial<UnitProgressRow>
       >;
+      anwesenheit_notiz: Table<
+        AnwesenheitNotizRow,
+        Flatten<
+          Partial<Timestamps> & {
+            id?: string;
+            organisation_id: string;
+            live_session_id: string;
+            learner_id: string;
+            text: string;
+            geaendert_von?: string | null;
+          }
+        >,
+        Partial<AnwesenheitNotizRow>
+      >;
       attendance: Table<
         AttendanceRow,
         Flatten<
@@ -1346,6 +1373,21 @@ export type Database = {
         Args: Record<string, never>;
         Returns: { person_id: string; cohort_id: string; enrolment_id: string; name: string; rufname: string }[];
       };
+      // SR-117 (0099): Kennzahlen zum Selbstlernen je Lernende:r der eigenen Kohorten, nur Zahlen.
+      fn_trainer_selbstlernen: {
+        Args: { p_heute: string };
+        Returns: {
+          learner_id: string;
+          cohort_id: string;
+          lektionen_fertig: number;
+          lektionen_geplant: number;
+          pruefungen_bestanden: number;
+          pruefungen_versucht: number;
+          fehlversuche: number;
+          wort_tage: number;
+          zuletzt_aktiv: string | null;
+        }[];
+      };
       fn_meine_trainer: {
         Args: Record<string, never>;
         Returns: { person_id: string; name: string; rufname: string; foto_pfad: string | null }[];
@@ -1371,8 +1413,6 @@ export type Database = {
         Returns: { nachricht_id: string; art: ChatReaktionArt; anzahl: number; eigene: boolean }[];
       };
       fn_chat_anheften: { Args: { p_nachricht_id: string; p_anheften: boolean }; Returns: undefined };
-      // Darf die eingeloggte Person die Fotos im Ordner sehen? (0030, SR-77)
-      fn_darf_foto_sehen: { Args: { p_ordner: string }; Returns: boolean };
       // Praxisflow (0058, SR-64): nur eigener Praxistag im geführten Ablauf.
       fn_praxis_plan_speichern: {
         Args: { p_job: string; p_werkzeuge: string[]; p_materialien: string[]; p_schritte: string[] };
@@ -1381,16 +1421,13 @@ export type Database = {
       fn_praxis_weiter: { Args: { p_job: string; p_von: PraxisPhase }; Returns: PraxisPhase };
       fn_praxis_zurueck_zum_plan: { Args: { p_job: string }; Returns: PraxisPhase };
       fn_praxis_schritt_abhaken: { Args: { p_job: string; p_schritt: string }; Returns: PraxisFortschritt };
-      // 0059 (SR-88): Dateien zum Praxistag hochladen oder löschen erlaubt?
-      fn_praxis_datei_offen: { Args: { p_job: string }; Returns: boolean };
-      // 0060 (SR-65): Prüfpunkte abhaken, Trainer-Gate mit Codewort, Pflege durch AfCJ admin.
+      // 0060 (SR-65): Prüfpunkte abhaken, Trainer-Gate mit Codewort. Hilfsfunktionen der
+      // Zugriffsregeln (z. B. Codewort setzen) liegen seit 0096 im Schema privat, nicht in der API.
       fn_praxis_kontrolle_abhaken: { Args: { p_job: string; p_punkt: string }; Returns: PraxisFortschritt };
       fn_praxis_deutung_speichern: { Args: { p_job: string; p_punkt: string; p_text: string }; Returns: PraxisFortschritt };
       // 0073 (SR-64): Rückblick auf die vollständige Handlung in Bewerten.
       fn_praxis_rueckblick_speichern: { Args: { p_job: string; p_phasen: string[] }; Returns: PraxisFortschritt };
       fn_praxis_gate: { Args: { p_job: string; p_gate: "plan" | "zuschalten"; p_codewort: string }; Returns: boolean };
-      fn_praxis_codewort_setzen: { Args: { p_cohort: string; p_codewort: string }; Returns: undefined };
-      fn_praxis_codewort_entsperren: { Args: { p_job: string; p_gate: PraxisGate }; Returns: undefined };
       // 0061 (SR-89, SR-03): Einschätzung speichern, Abschluss mit automatischer Verifizierung.
       fn_praxis_ereignis_melden: { Args: { p_job: string; p_ereignisse: unknown }; Returns: number };
       fn_fachsprache_erledigt_setzen: { Args: { p_einheit: string }; Returns: boolean };

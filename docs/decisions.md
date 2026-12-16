@@ -942,6 +942,47 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Entscheidung:** (Produkt-Lead) Der Tagesstart heißt überall „Sprachtrainer“ (nicht mehr „Warm-up“ oder „Wörter von heute“), die Zeile ohne Uhrzeit „Flexibel“ (auf Home vorher „Ohne feste Zeit“), die Selbstlern-Lektion zum Live-Unterricht „Wissen festigen“, auch in der Monatsansicht. „Selbstlernen“ bleibt die Farbe und Gruppe (grün) und der Name für Selbstlern-Lektionen ohne Live-Bezug.
 
+## 2026-12-15 – Hilfsfunktionen der Zugriffsregeln im Schema privat
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Die 29 `SECURITY DEFINER`-Hilfsfunktionen, die nur Zugriffsregeln und andere Funktionen brauchen (z. B. `fn_is_afcj_admin`, `fn_kann_lektion_lesen`, `fn_praxis_codewort_setzen`), liegen ab Migration `0096` im Schema `privat`. Die API bietet nur `public` und `graphql_public` an (`supabase/config.toml`), per `rpc` sind sie nicht mehr aufrufbar. Funktionen, die die App per `rpc` aufruft, bleiben in `public`.
+- **Regel für neue Migrationen:** Eine neue oder ersetzte Funktion, die eine Hilfsfunktion beim Namen aufruft, bekommt `set search_path = public, privat` (sonst findet sie die Hilfsfunktion nicht). Eine neue Hilfsfunktion nur für Zugriffsregeln wird direkt in `privat` angelegt. Test `060` prüft beides beim Zurücksetzen der Datenbank. Import-Skripte, die Hilfsfunktionen nutzen, setzen den Suchpfad selbst (`scripts/import-plan/pruefungen.sql`, `uebungen.sql`).
+- **Begründung:** Entfernt die Warnungen des Security Advisors zu den Hilfsfunktionen (Eintrag 2026-11-04). Kein neues Verhalten: Zugriffsregeln verweisen intern auf die Funktion, nicht auf den Namen, und Rechte bleiben an der Funktion.
+- **Folgen:** Das Codewort für den Praxisflow setzt AfCJ admin nicht mehr über die API, sondern im SQL Editor (`privat.fn_praxis_codewort_setzen`) oder per direktem Insert (`scripts/sql/praxisflow_testauftrag.sql`); eine Oberfläche dafür gab es nicht.
+
+## 2026-12-16 – Trainer:innen laden Unterlagen zu ihren Live-Terminen hoch
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Trainer:innen laden zu Live-Terminen, an denen sie die Anwesenheit bestätigen dürfen, Unterlagen hoch und entfernen ihre eigenen wieder (SR-81, ergänzt 16.12.2026). Es bleibt bei einem Begriff „Unterlagen“ ohne Unterart (kein eigenes „Tafelbild“). Die Dateien hängen wie bisher an der Live-Lektion des Termins (`lesson_resource`, Bucket `lesson-resources`, SR-68) und liegen im Ordner `termin/<Termin>/`; daran hängen die neuen Zugriffsregeln (Migration `0097`). Unterlagen von AfCJ sehen Trainer:innen, entfernen können sie sie nicht. Beim Hochladen gibt es die Checkbox „Im Chat ankündigen“ (vorausgewählt, nur bei eingeschaltetem Chat der Kohorte); dieselbe Nachricht entsteht innerhalb von 10 Minuten nur einmal.
+- **Begründung:** Kleinster Zuschnitt für die Trainer:innen bis 18.01.2027: kein neues Datenmodell, Lernende finden die Unterlagen dort, wo sie sie schon kennen (Stundenplan, Lektion).
+- **Folgen:** Unterlagen gelten vorerst programmweit, also für alle Kohorten des Programms; das Scoping je Kohorte steht in Asana („Plattform für weitere Kohorten und Programme vorbereiten“). Termine von Begleitkursen haben keine Live-Lektion und damit keine Unterlagen. Fotos werden im Browser auf 1600 px verkleinert, das hält den Speicher klein (Supabase Storage).
+- **Belegt:** `supabase/migrations/0097_trainer_unterlagen.sql`, `supabase/tests/database/061_trainer_unterlagen.test.sql`, `src/app/(trainer)/trainer/unterlagen-actions.ts`, `src/lib/trainer-unterlagen.ts`
+
+## 2026-12-16 – Notiz zur Anwesenheit und Nachtragen ohne Frist
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Trainer:innen können je Person und Live-Termin eine kurze Notiz festhalten (z. B. „kam 30 Minuten später“). Sie steht in einer eigenen Tabelle `anwesenheit_notiz` (Migration `0098`), nicht in `attendance`: Die Anwesenheit bleibt unveränderlich, die Notiz darf sich ändern und ist kein Nachweis. Sichtbar nur für Trainer:innen der Kohorte und AfCJ admin. Anwesenheit vergangener Termine lässt sich ohne Frist nachtragen; solange bei einem vergangenen eigenen Termin (Trainer:in des Termins) Anwesenheit fehlt, steht oben auf „Heute“ ein Hinweis mit „Jetzt nachtragen“. Mehrere Termine ergeben einen Hinweis mit Anzahl, der Knopf führt zum ältesten.
+- **Begründung:** Trainer:innen vergessen das Bestätigen im Unterricht; der Hinweis holt es nach, ohne dass Nachweise verloren gehen (SR-81, ergänzt 16.12.2026).
+- **Folgen:** Freitext über Personen: steht im Verarbeitungsverzeichnis (Tätigkeit 3) und im Löschweg. Lernende sehen die Notiz nicht.
+- **Belegt:** `supabase/migrations/0098_anwesenheit_notiz.sql`, `supabase/tests/database/062_anwesenheit_notiz.test.sql`, `src/lib/trainer-tag.ts` (`nachtragOffen`), `src/lib/queries/trainer-bereich.ts` (`getNachtragOffen`)
+
+## 2026-12-16 – Trainer:innen sehen das Selbstlernen ihrer Lernenden als Kennzahlen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-117) Der Trainer-Bereich hat die Reiter „Heute“ und „Lernende“. „Lernende“ zeigt je Kohorte drei Kennzahlen und je Person Lektionen fertig (von den laut Stundenplan bis heute geplanten Selbstlern-Lektionen), Prüfungen (bestanden von versucht, Fehlversuche), Tage mit geübten Wörtern in den letzten 7 Tagen (erledigte Wort-Einheiten und Warm-ups), zuletzt aktiv und den Hinweis „Länger nicht aktiv“ ab 5 Tagen. Technisch bekommen Trainer:innen keine neuen Leserechte auf Tabellen, sondern eine Funktion `fn_trainer_selbstlernen` (Migration `0099`), die nur diese Zahlen für Kohorten mit eigenem Termin liefert. Wissens-Check und `lern_ereignis` bleiben außen vor (bisher nur Person selbst und AfCJ admin). „Chat“ öffnet das vorhandene Chat-Fenster statt einer eigenen Seite; die Zahl neuer Nachrichten steht am Reiter. Auf „Heute“ kommen die Kacheln „Selbstlernen“ (wartet etwas, wenn jemand länger nicht aktiv ist) und „Chat“ (neue Nachrichten) dazu; „Alles erledigt“ gilt erst, wenn auch sie ruhig sind.
+- **Begründung:** Trainer:innen sollen sehen, wer im Selbstlernen hängt, ohne Einblick in Antworten. Eine Funktion mit Zahlen ist datensparsamer und leichter zu prüfen als neue Policies auf mehreren Tabellen.
+- **Folgen:** Verarbeitungsverzeichnis (Tätigkeit 3) ergänzt; die Datenschutzerklärung muss die Verarbeitung nennen (SR-117). Gezählt werden nur aktive Einschreibungen; wer alle geplanten Lektionen fertig hat, gilt nicht als „länger nicht aktiv“. Wiederholtes Üben einer schon erledigten Wort-Einheit wird nicht gespeichert und zählt deshalb nicht als Übungstag.
+- **Belegt:** `supabase/migrations/0099_trainer_selbstlernen.sql`, `supabase/tests/database/063_trainer_selbstlernen.test.sql`, `src/lib/trainer-lernende.ts`, `src/app/(trainer)/trainer/lernende/page.tsx`
+
+## 2026-12-16 – Testkonten in echten Kohorten zählen nicht als Lernende
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Konten von Team und Bildungsträger dürfen in echten Kohorten eingeschrieben sein, um die Plattform wie Lernende zu erleben. Sie bekommen die Markierung `person.testkonto` (Migration `0100`), keine zusätzliche Rolle. In einer Kohorte mit mindestens einer echten Person werden Testkonten für andere ausgeblendet: Anwesenheitsliste, Hinweis zum Nachtragen und „Lernende“ im Trainer-Bereich, „Mit wem du lernst“, Nachrichten und Reaktionen im Kohorten-Chat, Beiträge im Fragen-Thread unter Lektionen (sehen nur das Testkonto selbst und AfCJ admin). Als echt zählt eine Einschreibung „aktiv“ oder „abgeschlossen“. In einer reinen Testkohorte bleibt alles sichtbar. Die eigene Ansicht des Testkontos ändert sich nie. Die Regel steht an einer Stelle (`privat.fn_testkonto_ausblenden`), die Markierung wird nur per SQL gesetzt.
+- **Begründung:** Rollen vergeben Rechte (`afcj_admin`, `trainer`), und eine aktive Einschreibung führt immer in den Lernenden-Bereich; eine zusätzliche Rolle würde Testkonten Rechte geben, ohne das Problem zu lösen. Eine Regel über E-Mail-Domains wäre spröde (neue Bildungsträger) und gehört nicht in den Code. Anlass: In der Pilotkohorte stecken Team-Konten, die für Trainer:innen dauerhaft als „Anwesenheit fehlt“ und „länger nicht aktiv“ erschienen wären.
+- **Nur für Lernkonten:** Die Markierung ist in diesem ersten Zuschnitt ausdrücklich nur für Lernkonten gedacht, **nicht** für Konten mit Rolle `trainer` oder `afcj_admin`. Ein markiertes Trainer-Konto wäre mit seinen Chat-Nachrichten und Ankündigungen für die Gruppe unsichtbar. Wer beides braucht (z. B. eine Trainer:in, die die Sicht der Gruppe mitverfolgt), hat zwei Konten: ein Trainer-Konto (nicht markiert) und ein Lernkonto (markiert). Beim Markieren vorher die Rollen der Konten prüfen.
+- **Folgen:** Neue Auswertungen über Lernende einer Kohorte müssen die Hilfsfunktion nutzen; Test `064` prüft die bestehenden Stellen. Die Pilot-Auswertung kann statt nach Domain nach der Markierung filtern. Später denkbar: befristete Schnupper-Konten (eigene Story, nicht Teil dieser Entscheidung).
+- **Belegt:** `supabase/migrations/0100_testkonten.sql`, `supabase/tests/database/064_testkonten.test.sql`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
@@ -952,4 +993,4 @@ Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wir
 
 **`field_job` ohne Verweis auf die Einschreibung.** Ein Praxistag verweist auf die lernende Person (`learner_id`, Löschweitergabe) und auf den Auftragstyp, aber nicht auf die Einschreibung (Migration `0005`, keine spätere Migration ergänzt einen Verweis). Korrektur zur ersten Fassung dieses Abschnitts: Nur der Plan-Eintrag `schedule_entry` trägt die `enrolment_id` und kaskadiert mit der Einschreibung (`0005`). Wird die Einschreibung gelöscht, bleibt die `field_job`-Zeile bestehen, ohne dass ein Plan-Eintrag der Einschreibung auf sie zeigt; das ist die Folge des fehlenden Verweises, im Betrieb nicht geprüft.
 
-**Hilfsfunktionen über die API erreichbar.** Die `SECURITY DEFINER`-Hilfsfunktionen der Zugriffsregeln liegen im Schema `public` und sind für Angemeldete per `rpc` aufrufbar; der Security Advisor meldet das als Warnung (Eintrag 2026-11-04, „Warnungen des Supabase Security Advisors bewusst akzeptiert“). Ein eigenes Schema, das die API nicht anbietet, würde das beheben.
+**Hilfsfunktionen über die API erreichbar.** Erledigt mit Migration `0096` (Eintrag 2026-12-15, „Hilfsfunktionen der Zugriffsregeln im Schema privat“). Offen bleiben die Warnungen zu den Funktionen, die die App per `rpc` aufruft; sie sind gewollt.
