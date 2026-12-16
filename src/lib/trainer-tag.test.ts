@@ -11,6 +11,7 @@ import {
   datumAusParameter,
   heuteKacheln,
   nachtragOffen,
+  zumTerminEingeschrieben,
   terminZustand,
   trainerZugang,
   zielOhneEinschreibung,
@@ -140,4 +141,11 @@ test("SR-81: Kacheln auf „Heute“ – alle Zustände", () => {
   const kurs = heuteKacheln([T("Kurs", "08:00:00", "vorbei", 12, 12, 0, false)], null);
   assert.equal(kurs.unterlagen.knopf, null);
   assert.equal(kurs.allesErledigt, true);
+});
+
+test("zumTerminEingeschrieben: nur wer am Termintag schon eingeschrieben war", () => {
+  assert.equal(zumTerminEingeschrieben("2026-10-20", "2026-10-24"), true, "vorher eingeschrieben");
+  assert.equal(zumTerminEingeschrieben("2026-10-24", "2026-10-24"), true, "am Termintag eingeschrieben");
+  assert.equal(zumTerminEingeschrieben("2026-10-28", "2026-10-24"), false, "erst danach eingeschrieben");
+  assert.equal(zumTerminEingeschrieben(undefined, "2026-10-24"), true, "unbekannt zählt wie bisher");
 });

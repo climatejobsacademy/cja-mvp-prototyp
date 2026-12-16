@@ -7,11 +7,11 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import { plusTage } from "@/lib/date";
+import { heuteInBerlin, plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
 import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
 import type { SelbstlernStand } from "@/lib/trainer-lernende";
-import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang } from "@/lib/trainer-tag";
+import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang, zumTerminEingeschrieben } from "@/lib/trainer-tag";
 
 export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string };
 
@@ -126,6 +126,7 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
   ]);
   const teilnehmende = teilnehmendeRoh ?? [];
   const zeilen = eintraege ?? [];
+  const eingeschrieben = await einschreibeDaten(supabase, teilnehmende);
 
   const kohortenIds = [...new Set(teilnehmende.map((t) => t.cohort_id))];
   const { data: kohorten } = kohortenIds.length
@@ -168,7 +169,9 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
     }
     // Kohortenweiter Eintrag: alle der Kohorte; Eintrag je Einschreibung: nur diese Person.
     const personen = teilnehmende.filter(
-      (t) => zuSession.some((z) => z.cohort_id === t.cohort_id) || enrolmentsDesTermins.has(t.enrolment_id)
+      (t) =>
+        (zuSession.some((z) => z.cohort_id === t.cohort_id) || enrolmentsDesTermins.has(t.enrolment_id)) &&
+        zumTerminEingeschrieben(eingeschrieben.get(t.enrolment_id), datum)
     );
     const lesson = s.lesson_id ? (lessons ?? []).find((l) => l.id === s.lesson_id) : null;
     const titel = lesson ? lektionTitel(lesson.name, lesson.thema) : null;
@@ -247,6 +250,22 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
  * 16.12.2026). Teilnehmende wie in getTrainerTag: Kohorte oder Einschreibung
  * aus dem Plan.
  */
+/**
+ * Einschreibedatum (Berlin, "JJJJ-MM-TT") je Einschreibung. Wer erst nach
+ * einem Termin dazukam, zählt dort nicht (zumTerminEingeschrieben); gilt für
+ * Tagesansicht, Anwesenheitsliste und Nachtrag-Hinweis gleich.
+ * RLS: enrolment_trainer_select (0032).
+ */
+async function einschreibeDaten(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  teilnehmende: { enrolment_id: string }[]
+): Promise<Map<string, string>> {
+  const ids = [...new Set(teilnehmende.map((t) => t.enrolment_id))];
+  if (!ids.length) return new Map();
+  const { data } = await supabase.from("enrolment").select("id, created_at").in("id", ids);
+  return new Map((data ?? []).map((e) => [e.id, heuteInBerlin(new Date(e.created_at))]));
+}
+
 export async function getNachtragOffen(personId: string, heute: string): Promise<NachtragStand | null> {
   const supabase = await createClient();
   const { data: sessions } = await supabase
@@ -264,11 +283,14 @@ export async function getNachtragOffen(personId: string, heute: string): Promise
   ]);
   const teilnehmende = teilnehmendeRoh ?? [];
 
+  const eingeschrieben = await einschreibeDaten(supabase, teilnehmende);
+
   const termine = sessions.map((s) => {
     const zuSession = (eintraege ?? []).filter((z) => z.live_session_id === s.id);
     const personen = new Set(
       teilnehmende
         .filter((t) => zuSession.some((z) => z.cohort_id === t.cohort_id || z.enrolment_id === t.enrolment_id))
+        .filter((t) => zumTerminEingeschrieben(eingeschrieben.get(t.enrolment_id), s.datum))
         .map((t) => t.person_id)
     );
     const erfasst = new Set(
