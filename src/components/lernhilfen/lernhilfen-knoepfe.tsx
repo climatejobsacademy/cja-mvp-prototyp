@@ -63,7 +63,7 @@ export function LernhilfenKnoepfe({
     >
       {sprachtrainerHref && (
         <Link href={sprachtrainerHref} aria-label={sprachtrainerLabel(woerterOffen)} className={cn("rounded-full", FOKUS)}>
-          <span className={cn(KREIS, "bg-progress")}>
+          <span className={cn(KREIS, "bg-self")}>
             <Dumbbell className="size-6" strokeWidth={2.2} aria-hidden="true" />
             <Zahl wert={woerterOffen} />
           </span>
