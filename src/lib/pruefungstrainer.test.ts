@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   alsFrageZeile,
   modulAusParameter,
+  pruefungstrainerAmTag,
   pruefungstrainerHref,
   rundenFazit,
   sicherProzent,
@@ -59,4 +60,15 @@ test("Frage der Runde ist offen und behält Programm und Bild", () => {
   assert.equal(z.richtige_option, null);
   assert.equal(z.optionen.length, 3);
   assert.equal(z.bild, "a.png");
+});
+
+test("Stundenplan: Werktage ab heute, vorher nur mit Runde", () => {
+  const geuebt = new Set(["2027-01-05", "2027-01-09"]);
+  assert.deepEqual(pruefungstrainerAmTag("2027-01-04", "2027-01-06", true, geuebt), null);
+  assert.deepEqual(pruefungstrainerAmTag("2027-01-05", "2027-01-06", true, geuebt), { erledigt: true });
+  assert.deepEqual(pruefungstrainerAmTag("2027-01-06", "2027-01-06", true, geuebt), { erledigt: false });
+  assert.deepEqual(pruefungstrainerAmTag("2027-01-08", "2027-01-06", true, geuebt), { erledigt: false });
+  // Wochenende: nur mit Runde
+  assert.deepEqual(pruefungstrainerAmTag("2027-01-09", "2027-01-06", false, geuebt), { erledigt: true });
+  assert.deepEqual(pruefungstrainerAmTag("2027-01-10", "2027-01-06", false, geuebt), null);
 });

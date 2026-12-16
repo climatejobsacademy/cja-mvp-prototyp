@@ -64,3 +64,19 @@ export function rundenFazit(richtig: number, gesamt: number): string {
   if (richtig * 2 >= gesamt) return "Gut gemacht! Was noch nicht saß, kommt in einer der nächsten Runden wieder.";
   return "Gut, dass du geübt hast. Die Fragen kommen wieder, bis sie sitzen.";
 }
+
+/**
+ * Prüfungstrainer im Stundenplan (SR-118, Canvas 16.12.2026): ein Eintrag unter
+ * „Flexibel“ an Werktagen ab heute; vergangene Tage nur, wenn dort eine Runde
+ * abgeschlossen wurde (mit Haken), damit keine Spur verpasster Tage entsteht.
+ */
+export function pruefungstrainerAmTag(
+  datum: string,
+  heute: string,
+  arbeitstag: boolean,
+  geuebt: ReadonlySet<string>
+): { erledigt: boolean } | null {
+  if (geuebt.has(datum)) return { erledigt: true };
+  if (!arbeitstag || datum < heute) return null;
+  return { erledigt: false };
+}

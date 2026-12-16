@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, CalendarOff, ClipboardCheck, FlaskConical, Hourglass, PartyPopper, Play, Video, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarOff, ClipboardCheck, FlaskConical, GraduationCap, Hourglass, PartyPopper, Play, Video, Wrench } from "lucide-react";
 
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 
@@ -111,6 +111,31 @@ export function FlexChip({ chip }: { chip: Chip }) {
         <span aria-hidden="true" title="Weiterlernen" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-self-tint text-self">
           <Play className="size-2.5 fill-current" />
         </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/**
+ * Prüfungstrainer unter „Flexibel“ (SR-118, Canvas 16.12.2026): mintgrün ohne
+ * Rahmen wie der Sprachtrainer, Doktorhut in Eco Green; an Tagen mit Runde der Haken.
+ */
+export function PruefungstrainerChip({ eintrag, leiste = false }: { eintrag: { erledigt: boolean; href: string }; leiste?: boolean }) {
+  return (
+    <Link
+      href={eintrag.href}
+      aria-label={`Prüfungstrainer, flexibel${eintrag.erledigt ? ", geübt" : ""}`}
+      className={cn(
+        "flex min-h-11 min-w-0 items-center gap-2 rounded-xl bg-self-tint px-3 py-2 text-[13px] leading-snug font-semibold text-ink outline-none transition-[box-shadow] duration-150 hover:shadow-card focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
+        leiste && "flex-1"
+      )}
+    >
+      <GraduationCap className="size-4 shrink-0 text-self" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">Prüfungstrainer</span>
+      {eintrag.erledigt ? (
+        <GeschafftZeichen klein />
+      ) : leiste ? (
+        <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
       ) : null}
     </Link>
   );
