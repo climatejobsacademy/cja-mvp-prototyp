@@ -74,6 +74,16 @@ export type NachtragTermin = { id: string; datum: string; start: string | null; 
 export type NachtragStand = { anzahl: number; aeltester: NachtragTermin };
 
 /**
+ * Zählt eine Person für den Nachtrag-Hinweis eines Termins? Nur, wenn sie am
+ * Termintag schon eingeschrieben war (Einschreibedatum in Berlin,
+ * "JJJJ-MM-TT"). Wer erst später dazukam, war nicht da und fehlt nicht.
+ * Unbekanntes Datum zählt wie bisher.
+ */
+export function zumTerminEingeschrieben(eingeschriebenAm: string | undefined, datum: string): boolean {
+  return !eingeschriebenAm || eingeschriebenAm <= datum;
+}
+
+/**
  * Vergangene Termine mit fehlender Anwesenheit (SR-81, Nachtragen ohne
  * Frist): vor heute, mit Lernenden, nicht alle erfasst. Mehrere Termine
  * ergeben einen Hinweis mit Anzahl und dem ältesten Termin.
