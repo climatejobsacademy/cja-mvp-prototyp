@@ -206,6 +206,28 @@ type WarmupVokabelRow = Flatten<
 // Antworten nur über die Funktionen unten.
 export type Fragetyp = "wissen_begriffe" | "rechnen" | "verstaendnis_ablauf" | "anwendung";
 
+// Prüfungstrainer (0102, SR-118)
+export type PruefungstrainerStand = {
+  sichtbar: boolean;
+  gesamt: number;
+  sicher: number;
+  wiederholen: number;
+  aktuelles_modul: string | null;
+  module: { id: string; name: string; gesamt: number }[];
+  runde_heute: boolean;
+};
+
+export type PruefungstrainerFrage = {
+  position: number;
+  frage_id: string;
+  fragetyp: Fragetyp;
+  fragetext: string;
+  bild: string | null;
+  bild_alt: string | null;
+  bild_quelle: string | null;
+  optionen: { nr: number; text: string; bild?: string | null; bild_alt?: string | null; bild_quelle?: string | null }[];
+};
+
 type PruefungRow = Flatten<
   Timestamps & {
     id: string;
@@ -540,6 +562,8 @@ type CohortRow = Flatten<
     end_datum: string | null;
     // Kohorten-Chat freigeschaltet (0050, SR-83), Standard false
     chat_aktiv: boolean;
+    // Prüfungstrainer sichtbar ab (0102, SR-118), null = aus
+    pruefungstrainer_ab: string | null;
   }
 >;
 
@@ -1482,6 +1506,31 @@ export type Database = {
           loesungsweg: string | null;
           quelle: string | null;
           gespeichert: boolean;
+        };
+      };
+      // Prüfungstrainer (0102, SR-118)
+      fn_pruefungstrainer_stand: {
+        Args: { p_module?: string | null };
+        Returns: PruefungstrainerStand | null;
+      };
+      fn_pruefungstrainer_tage: { Args: { p_von: string; p_bis: string }; Returns: string[] };
+      fn_pruefungstrainer_runde_starten: {
+        Args: { p_module?: string | null };
+        Returns: { runde_id: string; fragen: PruefungstrainerFrage[] };
+      };
+      fn_pruefungstrainer_antworten: {
+        Args: { p_runde: string; p_frage: string; p_option: number };
+        Returns: {
+          richtig: boolean;
+          richtige_option: number;
+          erklaerung_richtig: string;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+          runde_fertig: boolean;
+          beantwortet: number;
+          richtig_gesamt: number;
+          anzahl: number;
         };
       };
       fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };

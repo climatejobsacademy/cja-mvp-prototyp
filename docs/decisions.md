@@ -991,6 +991,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Hinweis zum Nachtragen, Tagesansicht und Anwesenheitsliste zählen ab jetzt nur Personen, die am Termintag schon eingeschrieben waren (`zumTerminEingeschrieben`); sonst bliebe der Begleitkurs vom 24.10. dauerhaft offen. Korrekturen gehen wie immer per Storno-Zeile.
 - **Belegt:** `src/lib/trainer-tag.ts`, `src/lib/queries/trainer-bereich.ts`; Release-Notiz in Asana
 
+## 2026-12-16 – Prüfungstrainer: Pool ab dem Tag der Lektion, sicher nach zwei richtigen Antworten
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Der Prüfungstrainer (SR-118, Migration `0102`) übt mit den Prüfungsfragen der Lektionen, die laut Stundenplan der Kohorte bis heute dran waren, ab dem Tag der Lektion, nicht erst nach dem eigenen Abschlusstest. Eine Frage ist „sicher“, wenn die letzten zwei Antworten richtig waren; Antworten aus dem Abschlusstest zählen mit, der Wissens-Check nicht. Sichtbar je Kohorte ab `cohort.pruefungstrainer_ab` (Pilotkohorte ab 15.01.2027, per SQL).
+- **Begründung:** Täglich kurz üben soll ab dem ersten Tag möglich sein. Dass man vor einem Wiederholungsdurchgang alle Fragen einer Lektion samt Lösung üben kann, ist bewusst in Kauf genommen (anders als beim Wissens-Check, der am 09.12. auf fünf feste Fragen begrenzt wurde).
+- **Folgen:** Die öffentlichen Funktionen nehmen kein Datum entgegen (heute = Europe/Berlin), damit niemand Fragen künftiger Lektionen abruft. Trainer:innen sehen die Trainingsantworten im ersten Schritt nicht.
+- **Belegt:** `supabase/migrations/0102_pruefungstrainer.sql`, `supabase/tests/database/066_pruefungstrainer.test.sql`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
