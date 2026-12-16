@@ -34,8 +34,10 @@ insert into role_assignment (person_id, organisation_id, rolle) values
 insert into programme (id, name, kuerzel, status) values
   ('00000000-0000-0000-0000-000000066021', 'Programm', 'TAP-66', 'published');
 
-insert into module (id, programme_id, name, reihenfolge) values
-  ('00000000-0000-0000-0000-000000066025', '00000000-0000-0000-0000-000000066021', 'Modul IV', 4);
+insert into modul (id, programme_id, ueberzeile, name, reihenfolge, status) values
+  ('00000000-0000-0000-0000-000000066024', '00000000-0000-0000-0000-000000066021', 'Modul IV', 'Schützsteuerungen', 4, 'published');
+insert into module (id, programme_id, modul_id, name, reihenfolge, wochentyp, lage) values
+  ('00000000-0000-0000-0000-000000066025', '00000000-0000-0000-0000-000000066021', '00000000-0000-0000-0000-000000066024', 'Woche 1', 1, 'theorie', 'online');
 
 insert into course (id, module_id, name, typ, reihenfolge, status) values
   ('00000000-0000-0000-0000-000000066032', '00000000-0000-0000-0000-000000066025', 'Selbstlernen', 'asynchron', 1, 'published');
@@ -84,7 +86,7 @@ select ok((fn_pruefungstrainer_stand() ->> 'sichtbar')::boolean, 'A: Prüfungstr
 select is((fn_pruefungstrainer_stand() ->> 'gesamt')::int, 3, 'A: drei Fragen im Pool, die Lektion von morgen fehlt');
 select is((fn_pruefungstrainer_stand() ->> 'wiederholen')::int, 1, 'A: F2 aus dem Abschlusstest ist zum Wiederholen');
 select is((fn_pruefungstrainer_stand() ->> 'aktuelles_modul')::uuid,
-  '00000000-0000-0000-0000-000000066025'::uuid, 'A: aktuelles Modul ist Modul IV');
+  '00000000-0000-0000-0000-000000066024'::uuid, 'A: aktuelles Modul ist Modul IV (nicht die Woche)');
 
 create temp table r1 as select fn_pruefungstrainer_runde_starten() as r;
 select is((select jsonb_array_length(r -> 'fragen') from r1), 3, 'Runde 1 hat drei Fragen');

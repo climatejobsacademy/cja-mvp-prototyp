@@ -47,7 +47,7 @@ create table pruefungstraining_runde (
   organisation_id uuid not null references organisation (id) on delete cascade,
   learner_id uuid not null references person (id) on delete cascade,
   -- Filter, mit dem die Runde gestartet wurde (null = alle Module)
-  module_id uuid references module (id) on delete set null,
+  modul_id uuid references modul (id) on delete set null,
   fragen uuid[] not null check (array_length(fragen, 1) between 1 and 10),
   abgeschlossen_am timestamptz,
   richtig integer,
@@ -129,12 +129,12 @@ create policy pruefungstraining_antwort_admin_all on pruefungstraining_antwort
 -- Pool einer Person an einem Tag: je Frage die Lektion, das Modul, die
 -- Organisation der Einschreibung und der erste Tag, an dem die Lektion dran war.
 create or replace function privat.fn_pruefungstrainer_pool(p_learner uuid, p_heute date)
-returns table (frage_id uuid, lesson_id uuid, module_id uuid, organisation_id uuid, datum date)
+returns table (frage_id uuid, lesson_id uuid, modul_id uuid, organisation_id uuid, datum date)
 language sql
 stable
 set search_path = public, privat
 as $$
-  select distinct on (f.id) f.id, l.id, c.module_id, e.organisation_id, se.datum
+  select distinct on (f.id) f.id, l.id, w.modul_id, e.organisation_id, se.datum
   from enrolment e
   join cohort co on co.id = e.cohort_id
   join schedule_entry se
@@ -143,6 +143,7 @@ as $$
    and se.datum <= p_heute
   join lesson l on l.id = se.lesson_id and l.status = 'published'
   join course c on c.id = l.course_id
+  left join module w on w.id = c.module_id -- Woche; das Modul steht in w.modul_id
   join pruefung p on p.lesson_id = l.id
   join pruefungsfrage f on f.pruefung_id = p.id and f.aktiv
   where e.learner_id = p_learner
@@ -157,7 +158,7 @@ $$;
 -- sicher, zum Wiederholen, letzte Antwort.
 create or replace function privat.fn_pruefungstrainer_fragestand(p_learner uuid, p_heute date)
 returns table (
-  frage_id uuid, lesson_id uuid, module_id uuid, organisation_id uuid, datum date,
+  frage_id uuid, lesson_id uuid, modul_id uuid, organisation_id uuid, datum date,
   antworten integer, sicher boolean, wiederholen boolean, zuletzt timestamptz
 )
 language sql
@@ -176,7 +177,7 @@ as $$
       from pruefungstraining_antwort t
      where t.learner_id = p_learner and t.frage_id in (select frage_id from pool)
   )
-  select p.frage_id, p.lesson_id, p.module_id, p.organisation_id, p.datum,
+  select p.frage_id, p.lesson_id, p.modul_id, p.organisation_id, p.datum,
          coalesce(s.anzahl, 0),
          coalesce(s.sicher, false),
          coalesce(s.falsch_gehabt, false) and not coalesce(s.sicher, false),
@@ -202,8 +203,8 @@ revoke all on function privat.fn_pruefungstrainer_fragestand(uuid, date) from pu
 -- Öffentliche Funktionen
 -- ------------------------------------------------------------
 
--- Stand für Home, Stundenplan und Trainer-Seite. p_module = null: alle Module.
-create or replace function fn_pruefungstrainer_stand(p_module uuid default null)
+-- Stand für Home, Stundenplan und Trainer-Seite. p_modul = null: alle Module.
+create or replace function fn_pruefungstrainer_stand(p_modul uuid default null)
 returns jsonb
 language sql
 stable
@@ -214,18 +215,18 @@ as $$
     select * from privat.fn_pruefungstrainer_fragestand(auth.uid(), (now() at time zone 'Europe/Berlin')::date)
   ),
   gefiltert as (
-    select * from stand where p_module is null or module_id = p_module
+    select * from stand where p_modul is null or modul_id = p_modul
   )
   select jsonb_build_object(
     'sichtbar', exists (select 1 from stand),
     'gesamt', (select count(*) from gefiltert),
     'sicher', (select count(*) from gefiltert where sicher),
     'wiederholen', (select count(*) from gefiltert where wiederholen),
-    'aktuelles_modul', (select module_id from stand order by datum desc, module_id nulls last limit 1),
+    'aktuelles_modul', (select modul_id from stand order by datum desc, modul_id nulls last limit 1),
     'module', coalesce((
       select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'gesamt', g.anzahl) order by m.reihenfolge)
-      from (select module_id, count(*) as anzahl from stand where module_id is not null group by module_id) g
-      join module m on m.id = g.module_id
+      from (select modul_id, count(*) as anzahl from stand where modul_id is not null group by modul_id) g
+      join modul m on m.id = g.modul_id
     ), '[]'::jsonb),
     'runde_heute', exists (
       select 1 from pruefungstraining_runde r
@@ -263,7 +264,7 @@ comment on function fn_pruefungstrainer_tage(date, date) is
 
 -- Neue Runde: bis zu 10 Fragen, zuerst zum Wiederholen (älteste zuerst), dann
 -- neue (zufällig), dann begonnene, zuletzt sichere (älteste zuerst). Ohne Lösung.
-create or replace function fn_pruefungstrainer_runde_starten(p_module uuid default null)
+create or replace function fn_pruefungstrainer_runde_starten(p_modul uuid default null)
 returns jsonb
 language plpgsql
 volatile
@@ -288,7 +289,7 @@ begin
                 when not s.sicher then 3
                 else 4 end as rang
     from privat.fn_pruefungstrainer_fragestand(auth.uid(), (now() at time zone 'Europe/Berlin')::date) s
-    where p_module is null or s.module_id = p_module
+    where p_modul is null or s.modul_id = p_modul
     order by rang, s.zuletzt nulls first, zufall
     limit 10
   ) a;
@@ -297,8 +298,8 @@ begin
     raise exception 'Keine Fragen im Prüfungstrainer' using errcode = 'P0002';
   end if;
 
-  insert into pruefungstraining_runde (organisation_id, learner_id, module_id, fragen)
-  values (v_org, auth.uid(), p_module, v_fragen)
+  insert into pruefungstraining_runde (organisation_id, learner_id, modul_id, fragen)
+  values (v_org, auth.uid(), p_modul, v_fragen)
   returning id into v_runde;
 
   return jsonb_build_object(
