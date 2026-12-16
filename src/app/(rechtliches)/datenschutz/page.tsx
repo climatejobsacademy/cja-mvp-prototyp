@@ -34,6 +34,8 @@ export default function DatenschutzPage() {
   // nicht rechtlich geprüft): Sprachtrainer geöffnet, Empfehlung geklickt.
   // 2026-12-14 (Vokabelklick B2, 0092, Entwurf Produkt-Lead mit Claude, nicht
   // rechtlich geprüft): Fachwort geöffnet (welches Wort und wo).
+  // 2026-12-16 (Prüfungstrainer, 0103, SR-118, Entwurf Produkt-Lead mit Claude,
+  // nicht rechtlich geprüft): Einstieg in den Prüfungstrainer.
   // 2026-12-16 (Trainer-Bereich, 0098/0099, SR-81/SR-117, Entwurf Produkt-Lead
   // mit Claude, nicht rechtlich geprüft): Notiz zur Anwesenheit, Kennzahlen
   // zum Selbstlernen für Trainer:innen; Prüfungsfragen-Satz angepasst.
@@ -501,12 +503,14 @@ export default function DatenschutzPage() {
         Vorgaben dieser Anbieter. Eigene Zugriffsprotokolle führen wir nicht;
         im Praxisablauf speichern wir die oben unter „Praxisaufträge“
         beschriebenen Nutzungsereignisse ohne Inhalte. Außerdem speichern wir
-        drei Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
+        vier Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
         auszuwerten: wann Sie den Sprachtrainer eines Moduls öffnen (mit dem
         gewählten Reiter), wann Sie nach einem nicht bestandenen
         Abschlusstest auf eine Empfehlung klicken (zum Beispiel „Video 2“) und
         wann Sie die Erklärung zu einem Fachwort öffnen (welches Wort und wo,
-        zum Beispiel in einer Übung). Was Sie schreiben oder antworten,
+        zum Beispiel in einer Übung) und über welchen Weg Sie den
+        Prüfungstrainer öffnen (Startseite, Stundenplan oder nach dem
+        Abschlusstest). Was Sie schreiben oder antworten,
         speichern wir dabei nicht.
         Diese Ereignisse sehen weder Sie noch Ihre Trainerinnen und Trainer,
         nur berechtigtes Personal der Akademie, und wir werten sie nur
@@ -564,7 +568,7 @@ export default function DatenschutzPage() {
       </p>
       <p>
         Die Nutzungsereignisse aus dem Praxisablauf und die Ereignisse zu
-        Sprachtrainer, Empfehlungen und Fachwörtern (ohne Inhalte) löschen wir
+        Sprachtrainer, Empfehlungen, Fachwörtern und zum Prüfungstrainer (ohne Inhalte) löschen wir
         nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate nach
         dem Ende Ihrer Qualifizierung. Ihre Eingaben und Dateien in
         Praxisaufträgen gehören zu Ihren Nachweisen und werden wie diese

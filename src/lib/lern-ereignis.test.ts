@@ -19,6 +19,15 @@ test("lernEreignisPruefen: gültige Ereignisse", () => {
   });
 });
 
+test("lernEreignisPruefen: Prüfungstrainer nur mit bekanntem Einstieg", () => {
+  assert.deepEqual(lernEreignisPruefen({ art: "pruefungstrainer_geoeffnet", ziel: "stundenplan" }), {
+    art: "pruefungstrainer_geoeffnet",
+    ziel: "stundenplan",
+  });
+  assert.equal(lernEreignisPruefen({ art: "pruefungstrainer_geoeffnet", ziel: "chat" }), null);
+  assert.equal(lernEreignisPruefen({ art: "pruefungstrainer_geoeffnet" }), null);
+});
+
 test("lernEreignisPruefen: verwirft Unbekanntes, Inhalte und falsche Kombinationen", () => {
   assert.equal(lernEreignisPruefen(null), null);
   assert.equal(lernEreignisPruefen({ art: "seite", lessonId: ID, ziel: "x" }), null);

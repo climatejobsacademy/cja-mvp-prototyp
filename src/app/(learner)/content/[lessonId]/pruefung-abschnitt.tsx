@@ -7,11 +7,11 @@
 // letzten Durchgang lädt die Seite den neuen Stand vom Server.
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ClipboardCheck, GraduationCap, Maximize2, X } from "lucide-react";
 
 import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
+import { PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 import { ZoomFenster } from "@/components/bild-zoom";
 import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { FormelText } from "@/components/formel-text";
@@ -231,7 +231,8 @@ function Uebersicht({
       )}
       {/* SR-118 (Produkt-Lead 16.12.2026): nach jedem Ergebnis, bestanden oder nicht, immer derselbe Verweis. */}
       {letzter && pruefungstrainerHref && (
-        <Link
+        <PruefungstrainerLink
+          einstieg="abschlusstest"
           href={pruefungstrainerHref}
           className={cn(
             "flex min-h-11 items-center gap-3 self-start rounded-full bg-white px-4 py-2 text-[15px] font-semibold text-ink transition-[box-shadow] hover:shadow-card motion-reduce:transition-none",
@@ -241,7 +242,7 @@ function Uebersicht({
           <GraduationCap className="size-5 flex-none text-self" aria-hidden="true" />
           Im Prüfungstrainer übst du die Fragen weiter
           <ArrowRight className="size-[17px] flex-none" aria-hidden="true" />
-        </Link>
+        </PruefungstrainerLink>
       )}
     </div>
   );

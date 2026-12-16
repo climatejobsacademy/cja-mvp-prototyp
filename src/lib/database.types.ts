@@ -1056,7 +1056,7 @@ export type Database = {
           updated_at: string;
           organisation_id: string;
           learner_id: string;
-          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt" | "vokabel_geoeffnet";
+          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt" | "vokabel_geoeffnet" | "pruefungstrainer_geoeffnet";
           lesson_id: string | null;
           modul_id: string | null;
           vokabel_id: string | null;
@@ -1471,6 +1471,7 @@ export type Database = {
       fn_lern_ereignis_melden: { Args: { p_art: string; p_lesson: string | null; p_modul: string | null; p_ziel: string }; Returns: undefined };
       // SR-24 Ergänzung A (0092): „Vokabel geöffnet“ mit Wort und Ort, ohne Inhalte.
       fn_lern_ereignis_vokabel: { Args: { p_vokabel: string; p_ort: string }; Returns: undefined };
+      fn_lern_ereignis_pruefungstrainer: { Args: { p_einstieg: string }; Returns: undefined };
       // Lektionslayout (0086): Videos und Übungen zu den Teilschritten falscher Fragen im letzten eigenen Durchgang.
       fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
       // Empfehlungen nach Prüfungsfragen (0089): je Teilschritt gefragte und falsche Fragen des letzten eigenen Durchgangs.
