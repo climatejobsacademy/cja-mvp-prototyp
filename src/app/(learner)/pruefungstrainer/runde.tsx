@@ -64,8 +64,8 @@ export function PruefungstrainerRunde({
   if (!runde) {
     return (
       <div className="flex flex-col gap-3">
-        <button type="button" className={cn(PRIMAER, "self-start")} onClick={starten} disabled={laedt}>
-          {laedt ? "Runde wird vorbereitet …" : startText}
+        <button type="button" className={cn(PRIMAER, "min-h-14 w-full text-[17px] sm:w-auto sm:self-start sm:px-8")} onClick={starten} disabled={laedt}>
+          {laedt ? "Lädt …" : startText}
           <Play aria-hidden="true" />
         </button>
         {fehler && (
@@ -140,11 +140,11 @@ export function PruefungstrainerRunde({
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Link href="/home" className={PRIMAER}>
-              Zurück zur Startseite
+              Zur Startseite
               <ArrowRight aria-hidden="true" />
             </Link>
             <button type="button" className={SEKUNDAER} onClick={starten} disabled={laedt}>
-              {laedt ? "Wird vorbereitet …" : "Noch eine Runde"}
+              {laedt ? "Lädt …" : "Noch eine Runde"}
               <RotateCcw aria-hidden="true" />
             </button>
           </div>
