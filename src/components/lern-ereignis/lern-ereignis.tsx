@@ -6,7 +6,7 @@ import { useEffect, useRef, type ComponentProps } from "react";
 import Link from "next/link";
 
 import { lernEreignisMelden } from "@/app/(learner)/lern-ereignis-actions";
-import type { LernEreignis, VokabelOrt } from "@/lib/lern-ereignis";
+import type { LernEreignis, PruefungstrainerEinstieg, VokabelOrt } from "@/lib/lern-ereignis";
 
 function melden(e: LernEreignis) {
   lernEreignisMelden(e).catch(() => {});
@@ -24,6 +24,23 @@ export function EmpfehlungLink({
       {...props}
       onClick={(ev) => {
         melden({ art: "empfehlung_geklickt", lessonId, ziel });
+        onClick?.(ev);
+      }}
+    />
+  );
+}
+
+/** Link zum Prüfungstrainer, der beim Klick den Einstieg meldet (SR-118, 0103). */
+export function PruefungstrainerLink({
+  einstieg,
+  onClick,
+  ...props
+}: ComponentProps<typeof Link> & { einstieg: PruefungstrainerEinstieg }) {
+  return (
+    <Link
+      {...props}
+      onClick={(ev) => {
+        melden({ art: "pruefungstrainer_geoeffnet", ziel: einstieg });
         onClick?.(ev);
       }}
     />

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { ArrowRight, GraduationCap } from "lucide-react";
 
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
+import { PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 import { PRUEFUNGSTRAINER_TITEL } from "@/lib/pruefungstrainer";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,8 @@ export type PruefungstrainerEinstieg = { href: string; heuteGeuebt: boolean };
 
 export function PruefungstrainerKachel({ einstieg }: { einstieg: PruefungstrainerEinstieg }) {
   return (
-    <Link
+    <PruefungstrainerLink
+      einstieg="home"
       href={einstieg.href}
       aria-label={`${PRUEFUNGSTRAINER_TITEL}${einstieg.heuteGeuebt ? ", heute schon geübt, weiter üben" : ", üben"}`}
       className={cn(
@@ -28,6 +29,6 @@ export function PruefungstrainerKachel({ einstieg }: { einstieg: Pruefungstraine
       ) : (
         <ArrowRight className="size-[17px] flex-none text-ink-muted" aria-hidden="true" />
       )}
-    </Link>
+    </PruefungstrainerLink>
   );
 }
