@@ -5,7 +5,7 @@
 -- erleben (Frontend testen, mitverfolgen). Diese Konten sollen aber nirgends
 -- als Lernende zählen: nicht in Anwesenheit und Nachtrag-Hinweis, nicht in den
 -- Kennzahlen für Trainer:innen, nicht in „Mit wem du lernst“ und nicht im
--- Kohorten-Chat der anderen.
+-- Kohorten-Chat oder Fragen-Thread unter Lektionen der anderen.
 --
 -- Bewusst keine Rolle: Rollen vergeben Rechte (afcj_admin, trainer), und eine
 -- aktive Einschreibung führt immer in den Lernenden-Bereich. „Testkonto“ sagt
@@ -13,7 +13,7 @@
 --
 -- Regel (eine Stelle, privat.fn_testkonto_ausblenden):
 --   Ein Testkonto wird in einer Kohorte ausgeblendet, sobald dort mindestens
---   eine echte Person aktiv eingeschrieben ist. In einer reinen Testkohorte
+--   eine echte Person eingeschrieben ist (aktiv oder abgeschlossen). In einer reinen Testkohorte
 --   bleibt alles sichtbar, sonst ließe sich der Trainer-Bereich nicht testen.
 --   Die eigene Ansicht des Testkontos ändert sich nie.
 --
@@ -54,14 +54,14 @@ as $$
         from enrolment e
         join person p on p.id = e.learner_id
        where e.cohort_id = p_cohort
-         and e.status = 'aktiv'
+         and e.status in ('aktiv', 'abgeschlossen')
          and not p.testkonto
     )
   end;
 $$;
 
 comment on function privat.fn_testkonto_ausblenden(uuid, uuid) is
-  'True, wenn die Person ein Testkonto ist und die Kohorte echte aktive Lernende hat (0100).';
+  'True, wenn die Person ein Testkonto ist und die Kohorte echte Lernende hat (aktiv oder abgeschlossen, 0100).';
 
 revoke execute on function privat.fn_ist_testkonto(uuid) from public, anon;
 revoke execute on function privat.fn_testkonto_ausblenden(uuid, uuid) from public, anon;
@@ -216,6 +216,21 @@ as $$
     and r.nachricht_id = any (p_nachricht_ids)
     and n.geloescht_am is null
     and fn_chat_darf_lesen(n.cohort_id)
-    and (r.person_id = auth.uid() or not privat.fn_testkonto_ausblenden(r.person_id, n.cohort_id))
+    and (r.person_id = auth.uid() or privat.fn_is_afcj_admin()
+         or not privat.fn_testkonto_ausblenden(r.person_id, n.cohort_id))
   group by r.nachricht_id, r.art;
 $$;
+
+-- 8. Fragen-Thread unter Lektionen (0024): Beiträge von Testkonten wie im Chat
+drop policy lektion_beitrag_lesen on public.lektion_beitrag;
+create policy lektion_beitrag_lesen on public.lektion_beitrag
+  for select to authenticated
+  using (
+    public.fn_kann_beitraege_lesen(lesson_id, cohort_id)
+    and (
+      person_id is null
+      or person_id = auth.uid()
+      or privat.fn_is_afcj_admin()
+      or not privat.fn_testkonto_ausblenden(person_id, cohort_id)
+    )
+  );
