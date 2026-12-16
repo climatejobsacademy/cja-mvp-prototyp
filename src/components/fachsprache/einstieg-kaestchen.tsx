@@ -29,9 +29,9 @@ export function WoerterVonHeute({ einheiten }: { einheiten: EinstiegEintrag[] })
   const { warmup, einheiten: alte } = woerterVonHeute(einheiten);
   if (!warmup && alte.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-3 min-[960px]:flex-1">
+    <ul className="flex flex-col gap-3 min-[960px]:h-full">
       {warmup && (
-        <li className="flex min-[960px]:flex-1">
+        <li className="flex min-[960px]:h-full">
           <Link
             href={warmup.href}
             aria-label={`Sprachtrainer, Wörter von heute, ${woerterText(warmup.woerter)}${warmup.erledigt ? ", erledigt" : ", üben"}`}

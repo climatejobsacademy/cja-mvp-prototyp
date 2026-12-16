@@ -212,7 +212,12 @@ export function DeinTag({
           <h2 id="flexibel" className="mt-4 text-lg font-bold text-ink [grid-area:flexkopf] min-[960px]:mt-0">
             Flexibel
           </h2>
-          <div aria-labelledby="flexibel" role="group" className="flex min-w-0 flex-col gap-3 [grid-area:flex]">
+          {/* Desktop: gleich hohe Zeilen, die sich die Höhe der Jetzt-Karte teilen (Produkt-Lead 16.12.2026). */}
+          <div
+            aria-labelledby="flexibel"
+            role="group"
+            className="flex min-w-0 flex-col gap-3 [grid-area:flex] min-[960px]:grid min-[960px]:auto-rows-fr"
+          >
             {mitWoertern && <WoerterVonHeute einheiten={woerter} />}
             {flex}
             {pruefungstrainer && <PruefungstrainerKachel einstieg={pruefungstrainer} />}
