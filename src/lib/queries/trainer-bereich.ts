@@ -7,11 +7,11 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import { plusTage } from "@/lib/date";
+import { heuteInBerlin, plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
 import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
 import type { SelbstlernStand } from "@/lib/trainer-lernende";
-import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang } from "@/lib/trainer-tag";
+import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang, zumTerminEingeschrieben } from "@/lib/trainer-tag";
 
 export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string };
 
@@ -264,11 +264,20 @@ export async function getNachtragOffen(personId: string, heute: string): Promise
   ]);
   const teilnehmende = teilnehmendeRoh ?? [];
 
+  // Einschreibedatum (Berlin) je Einschreibung: Wer erst nach dem Termin
+  // dazukam, zählt für den Hinweis nicht (RLS: enrolment_trainer_select, 0032).
+  const enrolmentIds = [...new Set(teilnehmende.map((t) => t.enrolment_id))];
+  const { data: einschreibungen } = enrolmentIds.length
+    ? await supabase.from("enrolment").select("id, created_at").in("id", enrolmentIds)
+    : { data: [] as { id: string; created_at: string }[] };
+  const eingeschrieben = new Map((einschreibungen ?? []).map((e) => [e.id, heuteInBerlin(new Date(e.created_at))]));
+
   const termine = sessions.map((s) => {
     const zuSession = (eintraege ?? []).filter((z) => z.live_session_id === s.id);
     const personen = new Set(
       teilnehmende
         .filter((t) => zuSession.some((z) => z.cohort_id === t.cohort_id || z.enrolment_id === t.enrolment_id))
+        .filter((t) => zumTerminEingeschrieben(eingeschrieben.get(t.enrolment_id), s.datum))
         .map((t) => t.person_id)
     );
     const erfasst = new Set(
