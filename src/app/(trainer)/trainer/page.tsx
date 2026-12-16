@@ -4,8 +4,10 @@ import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Video, Wrench } fro
 import { PageHeader } from "@/components/page-header";
 import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, tagRelativ, wochentagLang } from "@/lib/date";
 import {
+  getChatUngelesen,
   getNachtragOffen,
   getNaechsterLiveTermin,
+  getSelbstlernen,
   getTrainerTag,
   requireCurrentTrainer,
   type LiveTermin,
@@ -17,15 +19,16 @@ import {
   datumAusParameter,
   heuteKacheln,
   terminZustand,
-  type Kachel,
   type KachelZiel,
   type NachtragStand,
   type TerminZustand,
 } from "@/lib/trainer-tag";
+import { chatKachel, selbstlernKachel } from "@/lib/trainer-lernende";
 import { ankuendigungText } from "@/lib/trainer-unterlagen";
 import { cn } from "@/lib/utils";
 
 import { AnwesenheitListe } from "./anwesenheit-liste";
+import { KachelKarte } from "./kachel";
 import { UnterlagenBereich } from "./unterlagen-bereich";
 
 // Trainer:innen "Heute" (SR-81, Paket G2; ergänzt 16.12.2026): Übersicht mit
@@ -99,35 +102,6 @@ function UnterlagenKarte({ termin, datum }: { termin: LiveTermin; datum: string 
         />
       ) : (
         <p className="mt-2 text-sm text-ink-muted">Zu diesem Termin gibt es keinen Platz für Unterlagen.</p>
-      )}
-    </section>
-  );
-}
-
-const TON: Record<Kachel["ton"], string> = {
-  offen: "text-ink",
-  fertig: "text-progress",
-  achtung: "text-coral-text",
-  ruhig: "text-ink-muted",
-};
-
-function KachelKarte({ kachel, href }: { kachel: Kachel; href: string | null }) {
-  return (
-    <section className="flex flex-col gap-2 rounded-karte border border-line bg-white p-5">
-      <h2 className="text-base font-semibold text-ink">{kachel.titel}</h2>
-      <p className={cn("font-heading leading-tight", kachel.zahl.length > 9 ? "text-2xl" : "text-4xl", TON[kachel.ton])}>{kachel.zahl}</p>
-      <p className="flex-1 text-sm text-ink-muted">{kachel.text}</p>
-      {kachel.knopf && href && (
-        <Link
-          href={href}
-          className={cn(
-            "mt-1 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold",
-            kachel.fertig ? "border border-line bg-white text-ink hover:bg-subtle" : "bg-primary text-primary-foreground hover:bg-primary/90",
-            FOKUS
-          )}
-        >
-          {kachel.knopf.text}
-        </Link>
       )}
     </section>
   );
@@ -243,7 +217,15 @@ export default async function TrainerHeute({
     getTrainerTag(trainer.personId, datum),
     datum === heute && ansicht === "uebersicht" ? getNachtragOffen(trainer.personId, heute) : Promise.resolve(null),
   ]);
-  const naechster = ansicht === "uebersicht" && tag.live.length === 0 && tag.praxis.length === 0 ? await getNaechsterLiveTermin(datum, heute) : null;
+  const [naechster, selbstlernen, chat] =
+    ansicht === "uebersicht"
+      ? await Promise.all([
+          tag.live.length === 0 && tag.praxis.length === 0 ? getNaechsterLiveTermin(datum, heute) : Promise.resolve(null),
+          // SR-117: Selbstlernen und Chat zeigen immer den Stand von jetzt, auch an anderen Tagen.
+          getSelbstlernen(heute),
+          getChatUngelesen(),
+        ])
+      : [null, [], { kohorten: 0, ungelesen: 0 }];
 
   const link = (d: string, a: Ansicht = "uebersicht", anker?: string) =>
     `/trainer?datum=${d}${a !== "uebersicht" ? `&ansicht=${a}` : ""}${simuliert && now ? `&now=${encodeURIComponent(now)}` : ""}${anker ? `#${anker}` : ""}`;
@@ -326,9 +308,18 @@ export default async function TrainerHeute({
   const ziel = (z: KachelZiel): string | null => {
     if (z === "anwesenheit") return link(datum, "anwesenheit");
     if (z === "unterlagen") return link(datum, "unterlagen");
+    if (z === "lernende") return `/trainer/lernende${simuliert && now ? `?now=${encodeURIComponent(now)}` : ""}`;
+    if (z === "chat") return null;
     if (!naechster) return null;
     return z === "naechster" ? link(naechster.datum) : link(naechster.datum, "unterlagen");
   };
+
+  // Eine Person in zwei Kohorten zählt einmal.
+  const staende = [...new Map((selbstlernen ?? []).flatMap((k) => k.staende).map((s) => [s.personId, s])).values()];
+  const slKachel = selbstlernKachel(staende, heute);
+  const chKachel = chatKachel(chat.kohorten, chat.ungelesen);
+  // „Alles erledigt“ erst, wenn auch Selbstlernen und Chat ruhig sind (SR-81, ergänzt 16.12.2026).
+  const alleErledigt = kacheln.allesErledigt && slKachel.fertig && chKachel.fertig;
 
   return (
     <div className="flex flex-col gap-5">
@@ -338,20 +329,18 @@ export default async function TrainerHeute({
 
       {tagNavigation}
 
-      {kacheln.allesErledigt && (
+      {alleErledigt && (
         <p role="status" className="flex items-center gap-3 rounded-karte bg-brand-tint px-5 py-4 text-base font-semibold text-progress">
           <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
           {datum === heute ? "Alles erledigt für heute. Danke dir!" : "An diesem Tag ist alles erledigt. Danke dir!"}
         </p>
       )}
 
-      {!nurPraxis && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[kacheln.anwesenheit, kacheln.unterlagen].map((k) => (
-            <KachelKarte key={k.titel} kachel={k} href={k.knopf ? ziel(k.knopf.ziel) : null} />
-          ))}
-        </div>
-      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {(nurPraxis ? [slKachel, chKachel] : [kacheln.anwesenheit, kacheln.unterlagen, slKachel, chKachel]).map((k) => (
+          <KachelKarte key={k.titel} kachel={k} href={k.knopf ? ziel(k.knopf.ziel) : null} />
+        ))}
+      </div>
 
       {tag.live.length > 0 && (
         <section aria-labelledby="termine-titel" className="flex flex-col gap-2 rounded-karte bg-brand-tint p-4 md:p-5">

@@ -99,7 +99,7 @@ export type KachelTermin = {
   unterlagen: number;
 };
 
-export type KachelZiel = "anwesenheit" | "unterlagen" | "naechster" | "naechster-unterlagen";
+export type KachelZiel = "anwesenheit" | "unterlagen" | "naechster" | "naechster-unterlagen" | "lernende" | "chat";
 
 export type Kachel = {
   titel: string;

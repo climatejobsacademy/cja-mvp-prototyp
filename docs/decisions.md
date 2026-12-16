@@ -966,6 +966,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Freitext über Personen: steht im Verarbeitungsverzeichnis (Tätigkeit 3) und im Löschweg. Lernende sehen die Notiz nicht.
 - **Belegt:** `supabase/migrations/0098_anwesenheit_notiz.sql`, `supabase/tests/database/062_anwesenheit_notiz.test.sql`, `src/lib/trainer-tag.ts` (`nachtragOffen`), `src/lib/queries/trainer-bereich.ts` (`getNachtragOffen`)
 
+## 2026-12-16 – Trainer:innen sehen das Selbstlernen ihrer Lernenden als Kennzahlen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-117) Der Trainer-Bereich hat die Reiter „Heute“ und „Lernende“. „Lernende“ zeigt je Kohorte drei Kennzahlen und je Person Lektionen fertig (von den laut Stundenplan bis heute geplanten Selbstlern-Lektionen), Prüfungen (bestanden von versucht, Fehlversuche), Tage mit geübten Wörtern in den letzten 7 Tagen (erledigte Wort-Einheiten und Warm-ups), zuletzt aktiv und den Hinweis „Länger nicht aktiv“ ab 5 Tagen. Technisch bekommen Trainer:innen keine neuen Leserechte auf Tabellen, sondern eine Funktion `fn_trainer_selbstlernen` (Migration `0099`), die nur diese Zahlen für Kohorten mit eigenem Termin liefert. Wissens-Check und `lern_ereignis` bleiben außen vor (bisher nur Person selbst und AfCJ admin). „Chat“ öffnet das vorhandene Chat-Fenster statt einer eigenen Seite; die Zahl neuer Nachrichten steht am Reiter. Auf „Heute“ kommen die Kacheln „Selbstlernen“ (wartet etwas, wenn jemand länger nicht aktiv ist) und „Chat“ (neue Nachrichten) dazu; „Alles erledigt“ gilt erst, wenn auch sie ruhig sind.
+- **Begründung:** Trainer:innen sollen sehen, wer im Selbstlernen hängt, ohne Einblick in Antworten. Eine Funktion mit Zahlen ist datensparsamer und leichter zu prüfen als neue Policies auf mehreren Tabellen.
+- **Folgen:** Verarbeitungsverzeichnis (Tätigkeit 3) ergänzt. Vor Production: Datenschutzerklärung prüfen und bei Bedarf ergänzen (SR-117). Wiederholtes Üben einer schon erledigten Wort-Einheit wird nicht gespeichert und zählt deshalb nicht als Übungstag.
+- **Belegt:** `supabase/migrations/0099_trainer_selbstlernen.sql`, `supabase/tests/database/063_trainer_selbstlernen.test.sql`, `src/lib/trainer-lernende.ts`, `src/app/(trainer)/trainer/lernende/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
