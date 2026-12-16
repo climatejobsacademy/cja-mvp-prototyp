@@ -950,6 +950,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Entfernt die Warnungen des Security Advisors zu den Hilfsfunktionen (Eintrag 2026-11-04). Kein neues Verhalten: Zugriffsregeln verweisen intern auf die Funktion, nicht auf den Namen, und Rechte bleiben an der Funktion.
 - **Folgen:** Das Codewort für den Praxisflow setzt AfCJ admin nicht mehr über die API, sondern im SQL Editor (`privat.fn_praxis_codewort_setzen`) oder per direktem Insert (`scripts/sql/praxisflow_testauftrag.sql`); eine Oberfläche dafür gab es nicht.
 
+## 2026-12-16 – Trainer:innen laden Unterlagen zu ihren Live-Terminen hoch
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Trainer:innen laden zu Live-Terminen, an denen sie die Anwesenheit bestätigen dürfen, Unterlagen hoch und entfernen ihre eigenen wieder (SR-81, ergänzt 16.12.2026). Es bleibt bei einem Begriff „Unterlagen“ ohne Unterart (kein eigenes „Tafelbild“). Die Dateien hängen wie bisher an der Live-Lektion des Termins (`lesson_resource`, Bucket `lesson-resources`, SR-68) und liegen im Ordner `termin/<Termin>/`; daran hängen die neuen Zugriffsregeln (Migration `0097`). Unterlagen von AfCJ sehen Trainer:innen, entfernen können sie sie nicht. Beim Hochladen gibt es die Checkbox „Im Chat ankündigen“ (vorausgewählt, nur bei eingeschaltetem Chat der Kohorte); dieselbe Nachricht entsteht innerhalb von 10 Minuten nur einmal.
+- **Begründung:** Kleinster Zuschnitt für die Trainer:innen bis 18.01.2027: kein neues Datenmodell, Lernende finden die Unterlagen dort, wo sie sie schon kennen (Stundenplan, Lektion).
+- **Folgen:** Unterlagen gelten vorerst programmweit, also für alle Kohorten des Programms; das Scoping je Kohorte steht in Asana („Plattform für weitere Kohorten und Programme vorbereiten“). Termine von Begleitkursen haben keine Live-Lektion und damit keine Unterlagen. Fotos werden im Browser auf 1600 px verkleinert, das hält den Speicher klein (Supabase Storage).
+- **Belegt:** `supabase/migrations/0097_trainer_unterlagen.sql`, `supabase/tests/database/061_trainer_unterlagen.test.sql`, `src/app/(trainer)/trainer/unterlagen-actions.ts`, `src/lib/trainer-unterlagen.ts`
+
 ## 2026-12-16 – Notiz zur Anwesenheit und Nachtragen ohne Frist
 
 - **Status:** gültig
