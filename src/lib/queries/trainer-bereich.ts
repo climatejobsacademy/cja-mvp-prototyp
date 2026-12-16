@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 import { lektionTitel } from "@/lib/lektion-titel";
-import { type AktuelleAnwesenheit, type AnwesenheitStatus, trainerZugang } from "@/lib/trainer-tag";
+import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang } from "@/lib/trainer-tag";
 
 export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string };
 
@@ -37,7 +37,13 @@ export const requireCurrentTrainer = cache(async (): Promise<CurrentTrainer> => 
   return { personId: person.id, name: person.name, rufname: person.rufname, email: typeof email === "string" ? email : "" };
 });
 
-export type Teilnehmende = { personId: string; name: string; anwesenheit: AktuelleAnwesenheit };
+export type Teilnehmende = {
+  personId: string;
+  name: string;
+  anwesenheit: AktuelleAnwesenheit;
+  /** Notiz der Trainer:innen (0098); Lernende sehen sie nicht. */
+  notiz: string | null;
+};
 
 export type LiveTermin = {
   id: string;
@@ -128,12 +134,13 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
   // ---------- Live ----------
   const liveZeilen = zeilen.filter((z) => z.live_session_id);
   const sessionIds = [...new Set(liveZeilen.map((z) => z.live_session_id as string))];
-  const [{ data: sessions }, { data: anwesenheit }] = sessionIds.length
+  const [{ data: sessions }, { data: anwesenheit }, { data: notizen }] = sessionIds.length
     ? await Promise.all([
         supabase.from("live_session").select("id, lesson_id, course_id, start, ende, trainer_id").in("id", sessionIds),
         supabase.from("attendance_aktuell").select("id, learner_id, live_session_id, status").in("live_session_id", sessionIds),
+        supabase.from("anwesenheit_notiz").select("learner_id, live_session_id, text").in("live_session_id", sessionIds),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
 
   const lessonIds = [...new Set((sessions ?? []).map((s) => s.lesson_id).filter((x): x is string => !!x))];
   const courseIds = [...new Set((sessions ?? []).map((s) => s.course_id).filter((x): x is string => !!x))];
@@ -184,6 +191,7 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
             personId: p.person_id,
             name: p.name,
             anwesenheit: a ? { id: a.id, status: a.status as AnwesenheitStatus } : null,
+            notiz: (notizen ?? []).find((n) => n.live_session_id === s.id && n.learner_id === p.person_id)?.text ?? null,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, "de")),
@@ -228,4 +236,55 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
   }));
 
   return { live: live.sort(nachZeit), praxis: praxis.sort(nachZeit) };
+}
+
+/**
+ * Fehlt bei vergangenen eigenen Live-Terminen (trainer_id = eingeloggte
+ * Person) noch Anwesenheit? Nachtragen ist ohne Frist möglich (SR-81,
+ * 16.12.2026). Teilnehmende wie in getTrainerTag: Kohorte oder Einschreibung
+ * aus dem Plan.
+ */
+export async function getNachtragOffen(personId: string, heute: string): Promise<NachtragStand | null> {
+  const supabase = await createClient();
+  const { data: sessions } = await supabase
+    .from("live_session")
+    .select("id, datum, start, lesson_id, course_id")
+    .eq("trainer_id", personId)
+    .lt("datum", heute);
+  if (!sessions?.length) return null;
+  const ids = sessions.map((s) => s.id);
+
+  const [{ data: eintraege }, { data: teilnehmendeRoh }, { data: anwesenheit }] = await Promise.all([
+    supabase.from("schedule_entry").select("live_session_id, cohort_id, enrolment_id").in("live_session_id", ids),
+    supabase.rpc("fn_trainer_teilnehmende"),
+    supabase.from("attendance_aktuell").select("live_session_id, learner_id").in("live_session_id", ids),
+  ]);
+  const teilnehmende = teilnehmendeRoh ?? [];
+
+  const termine = sessions.map((s) => {
+    const zuSession = (eintraege ?? []).filter((z) => z.live_session_id === s.id);
+    const personen = new Set(
+      teilnehmende
+        .filter((t) => zuSession.some((z) => z.cohort_id === t.cohort_id || z.enrolment_id === t.enrolment_id))
+        .map((t) => t.person_id)
+    );
+    const erfasst = new Set(
+      (anwesenheit ?? []).filter((a) => a.live_session_id === s.id && personen.has(a.learner_id)).map((a) => a.learner_id)
+    );
+    return { id: s.id, datum: s.datum, start: s.start, titel: "", erfasst: erfasst.size, gesamt: personen.size, lesson_id: s.lesson_id, course_id: s.course_id };
+  });
+
+  const stand = nachtragOffen(termine, heute);
+  if (!stand) return null;
+
+  const t = termine.find((x) => x.id === stand.aeltester.id);
+  let titel = "Live-Termin";
+  if (t?.lesson_id) {
+    const { data: l } = await supabase.from("lesson").select("name, thema").eq("id", t.lesson_id).maybeSingle();
+    if (l) titel = lektionTitel(l.name, l.thema).titel;
+  } else if (t?.course_id) {
+    const { data: c } = await supabase.from("course").select("name").eq("id", t.course_id).maybeSingle();
+    if (c) titel = c.name;
+  }
+  return { anzahl: stand.anzahl, aeltester: { ...stand.aeltester, titel } };
 }

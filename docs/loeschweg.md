@@ -52,6 +52,7 @@ Ablauf für den Pilot nach den Entscheidungen der Geschäftsführung vom 18.10.2
 | `enrolment` | Einschreibung in eine Kohorte | `learner_id`: Kaskade; `instructor_id`: **blockiert** (`0005`) | Lernende automatisch; als Begleitung vorher leeren |
 | `schedule_entry` | persönliche Plan-Einträge (Praxistage) | Kaskade über `enrolment` bzw. `field_job` (`0005`) | automatisch |
 | `unit_progress` | Lernfortschritt je Lektion | Kaskade (`0006`) | automatisch; fließt in Nachweise (E1) |
+| `anwesenheit_notiz` | Notiz der Trainer:in je Person und Termin (`0098`) | `learner_id`: Kaskade; `geaendert_von`: wird geleert | keine |
 | `attendance` | Anwesenheit je Termin | `learner_id`: Kaskade; `bestaetigt_von`: **blockiert** und unveränderlich (`0006`, `0032`) | E1 und E2 entscheiden |
 | `field_job` | Praxistage | `learner_id`: Kaskade; `instructor_id`: **blockiert** (`0005`); kein Verweis auf die Einschreibung | als Begleitung vorher leeren (E3) |
 | `field_capture`, `field_capture_antwort`, `field_capture_step_mapping` | Praxisberichte, Antworten, Teilschritte | Kaskade über Person bzw. `field_job` (`0006`, `0011`) | automatisch; E1 |

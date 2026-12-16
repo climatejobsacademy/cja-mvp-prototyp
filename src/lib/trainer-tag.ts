@@ -66,3 +66,21 @@ export function anwesenheitAktion(aktuell: AktuelleAnwesenheit, gewaehlt: Anwese
 export function bestaetigtZaehlen(stand: AktuelleAnwesenheit[]): { bestaetigt: number; gesamt: number } {
   return { bestaetigt: stand.filter(Boolean).length, gesamt: stand.length };
 }
+
+/** Höchstlänge der Notiz je Person und Termin (0098: 500 Zeichen). */
+export const NOTIZ_MAX = 500;
+
+export type NachtragTermin = { id: string; datum: string; start: string | null; titel: string; erfasst: number; gesamt: number };
+export type NachtragStand = { anzahl: number; aeltester: NachtragTermin };
+
+/**
+ * Vergangene Termine mit fehlender Anwesenheit (SR-81, Nachtragen ohne
+ * Frist): vor heute, mit Lernenden, nicht alle erfasst. Mehrere Termine
+ * ergeben einen Hinweis mit Anzahl und dem ältesten Termin.
+ */
+export function nachtragOffen(termine: NachtragTermin[], heute: string): NachtragStand | null {
+  const offen = termine
+    .filter((t) => t.datum < heute && t.gesamt > 0 && t.erfasst < t.gesamt)
+    .sort((a, b) => a.datum.localeCompare(b.datum) || (a.start ?? "").localeCompare(b.start ?? ""));
+  return offen.length ? { anzahl: offen.length, aeltester: offen[0] } : null;
+}

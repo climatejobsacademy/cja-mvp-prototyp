@@ -9,6 +9,7 @@ import {
   anwesenheitAktion,
   bestaetigtZaehlen,
   datumAusParameter,
+  nachtragOffen,
   terminZustand,
   trainerZugang,
   zielOhneEinschreibung,
@@ -67,4 +68,18 @@ test("Zählung bestätigt", () => {
     bestaetigt: 2,
     gesamt: 3,
   });
+});
+
+test("SR-81: Nachtrag-Hinweis nur für vergangene Termine mit fehlender Anwesenheit, ältester zuerst", () => {
+  const t = (id: string, datum: string, erfasst: number, gesamt: number, start: string | null = "08:00") => ({ id, datum, start, titel: id, erfasst, gesamt });
+  assert.equal(nachtragOffen([], "2027-01-06"), null);
+  assert.equal(nachtragOffen([t("heute", "2027-01-06", 0, 12)], "2027-01-06"), null, "heute zählt nicht");
+  assert.equal(nachtragOffen([t("voll", "2027-01-05", 12, 12)], "2027-01-06"), null, "alle erfasst");
+  assert.equal(nachtragOffen([t("leer", "2027-01-05", 0, 0)], "2027-01-06"), null, "ohne Lernende");
+  const stand = nachtragOffen(
+    [t("b", "2027-01-05", 9, 12), t("a2", "2027-01-04", 0, 12, "13:00"), t("a1", "2027-01-04", 11, 12, "08:00")],
+    "2027-01-06"
+  );
+  assert.equal(stand?.anzahl, 3);
+  assert.equal(stand?.aeltester.id, "a1");
 });

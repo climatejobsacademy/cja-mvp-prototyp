@@ -742,6 +742,18 @@ type AttendanceRow = Flatten<
   }
 >;
 
+/** Notiz je Person und Live-Termin, nur Trainer:innen und AfCJ admin (0098, SR-81) */
+type AnwesenheitNotizRow = Flatten<
+  Timestamps & {
+    id: string;
+    organisation_id: string;
+    live_session_id: string;
+    learner_id: string;
+    text: string;
+    geaendert_von: string | null;
+  }
+>;
+
 type FieldCaptureRow = Flatten<
   Timestamps & {
     id: string;
@@ -1233,6 +1245,20 @@ export type Database = {
           }
         >,
         Partial<UnitProgressRow>
+      >;
+      anwesenheit_notiz: Table<
+        AnwesenheitNotizRow,
+        Flatten<
+          Partial<Timestamps> & {
+            id?: string;
+            organisation_id: string;
+            live_session_id: string;
+            learner_id: string;
+            text: string;
+            geaendert_von?: string | null;
+          }
+        >,
+        Partial<AnwesenheitNotizRow>
       >;
       attendance: Table<
         AttendanceRow,
