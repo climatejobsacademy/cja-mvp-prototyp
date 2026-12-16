@@ -43,7 +43,8 @@ test("istInaktiv: ab 5 Tagen; nie aktiv nur, wenn schon etwas dran war", () => {
   assert.equal(istInaktiv(S({ zuletztAktiv: null }), HEUTE), true);
   assert.equal(istInaktiv(S({ zuletztAktiv: null, lektionenGeplant: 0 }), HEUTE), false, "Kohorte hat gerade erst begonnen");
   assert.equal(selbstlernZeile(S({ zuletztAktiv: null }), HEUTE).zuletzt, "noch nicht");
-  assert.equal(selbstlernZeile(S({ zuletztAktiv: null, lektionenFertig: 6 }), HEUTE).hinweis, "inaktiv");
+  assert.equal(selbstlernZeile(S({ zuletztAktiv: null, lektionenFertig: 2 }), HEUTE).hinweis, "inaktiv");
+  assert.equal(istInaktiv(S({ zuletztAktiv: "2027-01-01T10:00:00Z", lektionenFertig: 6 }), HEUTE), false, "alles fertig = nicht inaktiv");
 });
 
 test("kohortenKennzahlen", () => {

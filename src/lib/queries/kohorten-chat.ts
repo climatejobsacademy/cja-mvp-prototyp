@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import type { ChatKanal } from "@/lib/database.types";
 import { chatKarteAb, KANAELE, keineReaktionen, NACHRICHTEN_LIMIT, reaktionenJeNachricht, vorZeit, type ReaktionSumme } from "@/lib/kohorten-chat";
 import { createClient } from "@/lib/supabase/server";
@@ -229,7 +231,7 @@ export async function getChatKarte(learner: { personId: string; cohortId: string
  * Kohorten, deren Chat die angemeldete Trainer:in moderiert (Termin in der
  * Kohorte, kohorte_moderation oder AfCJ admin) und die freigeschaltet sind.
  */
-export async function chatKohortenFuerTrainer(): Promise<{ id: string; name: string }[]> {
+export const chatKohortenFuerTrainer = cache(async (): Promise<{ id: string; name: string }[]> => {
   const supabase = await createClient();
   const { data: kohorten } = await supabase.from("cohort").select("id, name, chat_aktiv").eq("chat_aktiv", true).order("name");
   const geprueft = await Promise.all(
@@ -239,4 +241,4 @@ export async function chatKohortenFuerTrainer(): Promise<{ id: string; name: str
     })
   );
   return geprueft.filter((k): k is { id: string; name: string } => k !== null);
-}
+});

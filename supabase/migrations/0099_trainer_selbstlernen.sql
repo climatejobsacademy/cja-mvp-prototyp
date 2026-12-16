@@ -7,7 +7,7 @@
 -- liefert (Zahlen und ein Zeitpunkt, keine Antworten, keine Inhalte).
 -- Datensparsam und leicht zu prüfen; die Tabellen bleiben, wie sie sind.
 --
--- Sichtbar: Lernende (Einschreibung aktiv oder abgeschlossen) der Kohorten mit
+-- Sichtbar: Lernende (Einschreibung aktiv) der Kohorten mit
 -- mindestens einem eigenen Termin (fn_trainer_kohorten_ids, E3, wie
 -- fn_trainer_teilnehmende). Ohne Rolle trainer oder ohne Termin: keine Zeilen.
 --
@@ -49,7 +49,7 @@ as $$
       from enrolment e
       join cohort co on co.id = e.cohort_id
      where e.cohort_id in (select fn_trainer_kohorten_ids())
-       and e.status in ('aktiv', 'abgeschlossen')
+       and e.status = 'aktiv'
   ),
   geplant as (
     select distinct l.enrolment_id, se.lesson_id

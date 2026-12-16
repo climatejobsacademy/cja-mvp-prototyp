@@ -39,8 +39,12 @@ export function tageInaktiv(zuletztAktiv: string | null, heute: string): number 
   return Math.max(0, tageZwischen(heuteInBerlin(new Date(zuletztAktiv)), heute));
 }
 
-/** Länger nicht aktiv: 5 Tage und mehr; nie aktiv nur, wenn schon etwas dran war. */
+/**
+ * Länger nicht aktiv: 5 Tage und mehr; nie aktiv nur, wenn schon etwas dran
+ * war. Wer alle geplanten Lektionen fertig hat, gilt nicht als inaktiv.
+ */
 export function istInaktiv(s: SelbstlernStand, heute: string): boolean {
+  if (s.lektionenGeplant > 0 && s.lektionenFertig >= s.lektionenGeplant) return false;
   const tage = tageInaktiv(s.zuletztAktiv, heute);
   return tage === null ? s.lektionenGeplant > 0 : tage >= INAKTIV_TAGE;
 }
@@ -85,6 +89,15 @@ export function kohortenKennzahlen(staende: SelbstlernStand[], heute: string): K
   };
 }
 
+export function inaktivText(anzahl: number): string {
+  return `${anzahl === 1 ? "Lernende:r" : "Lernende"} seit ${INAKTIV_TAGE} Tagen oder länger nicht aktiv`;
+}
+
+/** Kachel, wenn die Zahlen nicht geladen werden konnten: nicht „erledigt“. */
+export function selbstlernKachelFehler(): Kachel {
+  return { titel: "Selbstlernen", zahl: "?", text: "Die Zahlen konnten gerade nicht geladen werden.", knopf: { text: "Lernende ansehen", ziel: "lernende" }, fertig: false, ton: "ruhig" };
+}
+
 /** Kachel „Selbstlernen“ auf „Heute“: wartet etwas, wenn jemand länger nicht aktiv ist. */
 export function selbstlernKachel(staende: SelbstlernStand[], heute: string): Kachel {
   const titel = "Selbstlernen";
@@ -96,7 +109,7 @@ export function selbstlernKachel(staende: SelbstlernStand[], heute: string): Kac
     return {
       titel,
       zahl: String(k.inaktiv),
-      text: k.inaktiv === 1 ? "Lernende:r seit 5 Tagen oder länger nicht aktiv" : "Lernende seit 5 Tagen oder länger nicht aktiv",
+      text: inaktivText(k.inaktiv),
       knopf: { text: "Lernende ansehen", ziel: "lernende" },
       fertig: false,
       ton: "achtung",

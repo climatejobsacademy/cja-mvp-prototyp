@@ -23,7 +23,7 @@ import {
   type NachtragStand,
   type TerminZustand,
 } from "@/lib/trainer-tag";
-import { chatKachel, selbstlernKachel } from "@/lib/trainer-lernende";
+import { chatKachel, selbstlernKachel, selbstlernKachelFehler } from "@/lib/trainer-lernende";
 import { ankuendigungText } from "@/lib/trainer-unterlagen";
 import { cn } from "@/lib/utils";
 
@@ -316,7 +316,7 @@ export default async function TrainerHeute({
 
   // Eine Person in zwei Kohorten zählt einmal.
   const staende = [...new Map((selbstlernen ?? []).flatMap((k) => k.staende).map((s) => [s.personId, s])).values()];
-  const slKachel = selbstlernKachel(staende, heute);
+  const slKachel = selbstlernen === null ? selbstlernKachelFehler() : selbstlernKachel(staende, heute);
   const chKachel = chatKachel(chat.kohorten, chat.ungelesen);
   // „Alles erledigt“ erst, wenn auch Selbstlernen und Chat ruhig sind (SR-81, ergänzt 16.12.2026).
   const alleErledigt = kacheln.allesErledigt && slKachel.fertig && chKachel.fertig;

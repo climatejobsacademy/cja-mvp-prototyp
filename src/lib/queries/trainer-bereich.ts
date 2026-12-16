@@ -352,11 +352,10 @@ export async function getSelbstlernen(heute: string): Promise<SelbstlernKohorte[
 }
 
 /** SR-117: Kohorten mit freigeschaltetem Chat und Summe der ungelesenen Nachrichten (fn_chat_ungelesen). */
-export async function getChatUngelesen(
-  kohortenVorab?: { id: string }[]
-): Promise<{ kohorten: number; ungelesen: number }> {
+// cache: Layout und Seite fragen im selben Aufruf nur einmal.
+export const getChatUngelesen = cache(async (): Promise<{ kohorten: number; ungelesen: number }> => {
   const supabase = await createClient();
-  const kohorten = kohortenVorab ?? (await chatKohortenFuerTrainer());
+  const kohorten = await chatKohortenFuerTrainer();
   const zahlen = await Promise.all(
     kohorten.map(async (k) => {
       const { data } = await supabase.rpc("fn_chat_ungelesen", { p_cohort_id: k.id });
@@ -364,4 +363,4 @@ export async function getChatUngelesen(
     })
   );
   return { kohorten: kohorten.length, ungelesen: zahlen.reduce((s, x) => s + x, 0) };
-}
+});

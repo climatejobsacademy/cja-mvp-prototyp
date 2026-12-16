@@ -16,7 +16,7 @@ export default async function TrainerLayout({ children }: { children: React.Reac
   // Kohorten-Chat (SR-83, PR 3): nur Kohorten mit freigeschaltetem Chat, die die Person moderiert.
   const chatKohorten = await chatKohortenFuerTrainer();
   // SR-117: Zahl neuer Nachrichten am Reiter „Lernende“.
-  const { ungelesen } = await getChatUngelesen(chatKohorten);
+  const { ungelesen } = await getChatUngelesen();
 
   return (
     <div className="flex min-h-full flex-1 flex-col">

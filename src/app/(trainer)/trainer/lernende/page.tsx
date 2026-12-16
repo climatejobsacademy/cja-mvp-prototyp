@@ -3,10 +3,9 @@ import { MessageCircle } from "lucide-react";
 import { ChatOeffnenKnopf } from "@/app/(learner)/content/chat-oeffnen-knopf";
 import { PageHeader } from "@/components/page-header";
 import { heuteInBerlin, jetztInBerlin } from "@/lib/date";
-import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
 import { getChatUngelesen, getSelbstlernen, requireCurrentTrainer, type SelbstlernKohorte } from "@/lib/queries/trainer-bereich";
 import { parseNowParameter } from "@/lib/stundenplan";
-import { kohortenKennzahlen, selbstlernZeile } from "@/lib/trainer-lernende";
+import { inaktivText, kohortenKennzahlen, selbstlernZeile } from "@/lib/trainer-lernende";
 import { cn } from "@/lib/utils";
 
 // Trainer:innen „Lernende“ (SR-117): Selbstlernen & Prüfungen je Kohorte
@@ -41,11 +40,16 @@ function KohorteSelbstlernen({ kohorte, heute }: { kohorte: SelbstlernKohorte; h
         <Kennzahl zahl={`${k.woerterGeuebt} von ${k.gesamt}`} text="haben in den letzten 7 Tagen Wörter geübt" />
         <Kennzahl
           zahl={String(k.inaktiv)}
-          text={k.inaktiv === 1 ? "Lernende:r seit 5 Tagen oder länger nicht aktiv" : "Lernende seit 5 Tagen oder länger nicht aktiv"}
+          text={inaktivText(k.inaktiv)}
           achtung={k.inaktiv > 0}
         />
       </div>
-      <div className="overflow-x-auto rounded-karte border border-line bg-white">
+      <div
+        role="region"
+        aria-label={`Tabelle ${kohorte.name}`}
+        tabIndex={0}
+        className="overflow-x-auto rounded-karte border border-line bg-white outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      >
         <table className="w-full min-w-[640px] text-left text-sm">
           <caption className="sr-only">Selbstlernen und Prüfungen in {kohorte.name}, {k.gesamt} Lernende</caption>
           <thead className="border-b border-line text-xs text-ink-muted">
@@ -91,8 +95,7 @@ export default async function TrainerLernende({ searchParams }: { searchParams: 
   const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
   const heute = (simuliert ?? jetztInBerlin()).slice(0, 10) || heuteInBerlin();
 
-  const chatKohorten = await chatKohortenFuerTrainer();
-  const [kohorten, chat] = await Promise.all([getSelbstlernen(heute), getChatUngelesen(chatKohorten)]);
+  const [kohorten, chat] = await Promise.all([getSelbstlernen(heute), getChatUngelesen()]);
 
   return (
     <div className="flex flex-col gap-8">
