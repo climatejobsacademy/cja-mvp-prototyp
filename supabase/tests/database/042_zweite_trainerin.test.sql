@@ -1,8 +1,8 @@
 -- 042_zweite_trainerin.test.sql
 -- SR-78 (Migration 0071): Die zweite Trainer:in eines Praxistags erscheint
 -- für die lernende Person in fn_meine_trainer (Name, Foto), nicht für
--- andere Lernende. Sie bekommt keine Rechte: Den Praxisauftrag liest im
--- Trainer-Bereich weiter nur die zuständige Trainer:in (instructor_id).
+-- andere Lernende. Seit 0104 (SR-78, geändert 17.12.2026) ist sie gleichrangig
+-- und liest den Praxisauftrag wie die erste Trainer:in.
 --
 -- Ausführen mit: supabase test db
 begin;
@@ -83,13 +83,13 @@ select is(
   'Andere Lernende sehen die Trainer:innen nicht'
 );
 
--- Zweite Trainer:in: keine Rechte am Praxisauftrag
+-- Zweite Trainer:in: gleichrangig, liest den Praxisauftrag (0104)
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000042005', 'role', 'authenticated')::text, true);
 select is(
   (select count(*)::int from field_job where id = '00000000-0000-0000-0000-000000042081'),
-  0,
-  'Die zweite Trainer:in liest den Praxisauftrag nicht (nur Anzeige)'
+  1,
+  'Die zweite Trainer:in liest den Praxisauftrag wie die erste (SR-78, 0104)'
 );
 
 -- Zuständige Trainer:in: unverändert

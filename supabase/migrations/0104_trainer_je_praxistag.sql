@@ -22,19 +22,28 @@
 -- Tabelle field_job_trainer
 -- ============================================================
 create table field_job_trainer (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+
+  organisation_id uuid not null references organisation (id) on delete cascade,
   field_job_id uuid not null references field_job (id) on delete cascade,
   person_id uuid not null references person (id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (field_job_id, person_id)
+
+  constraint field_job_trainer_einmal unique (field_job_id, person_id)
 );
+
+create trigger set_updated_at before update on field_job_trainer
+  for each row execute function set_updated_at();
 
 create index field_job_trainer_person_idx on field_job_trainer (person_id);
 
 comment on table field_job_trainer is
   'SR-78: Trainer:innen eines Praxis- oder Labortags, alle gleichrangig (Zugriff, Freigaben, Einschätzung). '
-  'Abgeglichen mit field_job.instructor_id und field_job.zweit_trainer_id (Trigger), weitere direkt durch AfCJ admin.';
+  'Abgeglichen mit field_job.instructor_id und field_job.zweit_trainer_id (Trigger), weitere direkt durch AfCJ admin. '
+  'Erste und zweite Trainer:in ändert man über die beiden Spalten, nicht durch Löschen hier.';
 
--- Nur Personen mit Rolle trainer.
+-- Nur Personen mit Rolle trainer; organisation_id kommt immer vom Praxistag.
 create or replace function privat.fn_field_job_trainer_pruefen()
 returns trigger
 language plpgsql
@@ -42,6 +51,7 @@ security definer
 set search_path = public
 as $$
 begin
+  select fj.organisation_id into new.organisation_id from field_job fj where fj.id = new.field_job_id;
   if not exists (
     select 1 from role_assignment r where r.person_id = new.person_id and r.rolle = 'trainer'
   ) then
@@ -71,8 +81,8 @@ begin
        and t.person_id is distinct from new.instructor_id
        and t.person_id is distinct from new.zweit_trainer_id;
   end if;
-  insert into field_job_trainer (field_job_id, person_id)
-  select new.id, x.p
+  insert into field_job_trainer (organisation_id, field_job_id, person_id)
+  select new.organisation_id, new.id, x.p
     from unnest(array[new.instructor_id, new.zweit_trainer_id]) as x(p)
    where x.p is not null
   on conflict do nothing;
@@ -87,10 +97,10 @@ create trigger field_job_trainer_abgleichen
   for each row execute function privat.fn_field_job_trainer_abgleichen();
 
 -- Bestand übernehmen.
-insert into field_job_trainer (field_job_id, person_id)
-select id, instructor_id from field_job where instructor_id is not null
+insert into field_job_trainer (organisation_id, field_job_id, person_id)
+select organisation_id, id, instructor_id from field_job where instructor_id is not null
 union
-select id, zweit_trainer_id from field_job where zweit_trainer_id is not null
+select organisation_id, id, zweit_trainer_id from field_job where zweit_trainer_id is not null
 on conflict do nothing;
 
 alter table field_job_trainer enable row level security;
@@ -297,11 +307,12 @@ begin
   returning id into v_capture;
   if v_ergebnis = 'angerechnet' then
     insert into verification (organisation_id, field_capture_id, verifiziert_von, entscheidung, kommentar)
-    -- SR-03: Prüfer:in ist, wer eingeschätzt hat (auch AfCJ admin); ohne
-    -- gespeicherte Person (Codewort-Zeit, bisheriger Ablauf) die erste Trainer:in.
+    -- SR-03: Prüfer:in ist, wer eingeschätzt hat (bewertet_von; auch AfCJ admin).
+    -- Im bisherigen Ablauf (Version 1) gibt es keine gespeicherte Person, dann
+    -- wie bisher die erste Trainer:in.
     values (v.organisation_id, v_capture,
             coalesce((v.praxisflow ->> 'bewertet_von')::uuid, v.instructor_id,
-                     (select t.person_id from field_job_trainer t where t.field_job_id = v.id order by t.created_at, t.person_id limit 1)),
+                     (select t.person_id from field_job_trainer t where t.field_job_id = v.id order by t.created_at, t.id limit 1)),
             'verified', 'automatisch, Praxisflow (SR-03)');
   end if;
   update field_job
