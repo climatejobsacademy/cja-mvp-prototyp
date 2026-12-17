@@ -21,15 +21,20 @@ SR numbers are assigned only in Notion (database "System Requirements"). If no
 matching SR exists, it is created there; until then the repo says "SR folgt",
 and the PR replaces it as soon as the number is known. Never assign SR numbers
 in the repo. Add every new Notion SR to /docs/sr-registry.json in the same PR.
-SRs are created and changed only in Notion as well: read them from there; write
-or change an SR in Notion only with the explicit approval of the person you work
-with; never create or change an SR in the repo and never edit
-/docs/requirements.md by hand, it is an extract of Notion. On a
-task with an SR, read the SR from Notion before building, before a PR that
-references it and before every release, compare the extract with it and
-regenerate the extract on deviation. Build against the Acceptance Check and name
-the SR in the tests and the PR title. If the Acceptance Check has to change while
-building, change it in Notion first, then regenerate the extract. Where what is
+SRs are written and changed only in Notion, by the story session (Claude
+Cowork with the story skill, status "Entwurf"); the product lead sets
+"Bestätigt". Claude Code only reads SRs: never create or change an SR, in Notion
+or in the repo, and never edit /docs/requirements.md by hand, it is an extract
+of Notion. Before building a card, check in Notion that its SR has status
+"Bestätigt"; otherwise stop and ask. On a task with an SR, read the SR from
+Notion before building, before a PR that references it and before every
+release, compare the extract with it and regenerate the extract on deviation.
+Testable acceptance criteria live only in the SR's Acceptance Check; the Asana
+card holds story, context and decisions and points to the SR. Build against the
+Acceptance Check, not against criteria on the card, and name the SR in the tests
+and the PR title. If the Acceptance Check has to change while building, stop and
+ask; the change goes through the story session in Notion, then the extract is
+regenerated. Where what is
 maintained: Notion page "Was wo lebt"; rules for User Needs and SRs: Notion
 page "Wofür wir es bauen".
 
