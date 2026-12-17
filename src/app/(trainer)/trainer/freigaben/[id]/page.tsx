@@ -17,7 +17,7 @@ import { EinschaetzungFormular, FreigebenKnopf } from "./fall-aktionen";
 // Arbeitsschritte. Zuschalten: Prüfungen ohne Spannung. Einschätzung:
 // Messungen, Deutungen, Prüfprotokoll, Selbst- und Peer-Einschätzung.
 
-const ABSCHNITT = "flex flex-col gap-3 rounded-karte border border-line bg-white p-4 md:p-5";
+const ABSCHNITT = "flex flex-col gap-3 rounded-[20px] border border-ink/[0.13] bg-white p-4 md:p-[22px]";
 const H2 = "text-base font-bold text-ink";
 
 function Kontrollergebnisse({ fall, nurOhneSpannung }: { fall: FreigabeFall; nurOhneSpannung?: boolean }) {
@@ -97,14 +97,14 @@ export default async function FreigabeFallSeite({ params }: { params: Promise<{ 
       </Link>
       <header className="flex flex-col gap-1">
         <span className="w-fit rounded-full bg-praxis-tint px-2.5 py-0.5 text-xs font-bold text-ink">{GATE_TEXT[anfrage.gate]}</span>
-        <h1 className="font-heading text-[28px] leading-tight break-words text-ink md:text-[36px]">{fall.person}</h1>
+        <h1 className="font-heading text-[32px] leading-[1.1] break-words text-brand md:text-[40px]">{fall.person}</h1>
         <p className="text-sm text-ink-muted">
           {fall.titel} · {phaseText(fall.phase)} · {datumKurz(fall.datum)} · angefragt {wartetSeit(anfrage.angefragt_am)}
         </p>
       </header>
 
       {erledigt && (
-        <p role="status" className="rounded-karte bg-subtle p-4 text-[15px] font-semibold text-ink">
+        <p role="status" className="rounded-2xl bg-brand-soft p-4 text-[15px] font-semibold text-brand">
           Dieser Fall ist erledigt.
         </p>
       )}

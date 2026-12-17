@@ -16,20 +16,20 @@ export function TrainerReiter({ ungelesen, freigaben }: { ungelesen: number; fre
     { href: "/trainer/lernende", text: "Lernende", aktiv: pfad.startsWith("/trainer/lernende"), zahl: ungelesen, zahlText: "neue Nachrichten" },
   ];
   return (
-    <nav aria-label="Bereiche" className="flex gap-1 sm:ml-4 sm:gap-2">
+    <nav aria-label="Bereiche" className="flex gap-1">
       {reiter.map((r) => (
         <Link
           key={r.href}
           href={r.href}
           aria-current={r.aktiv ? "page" : undefined}
           className={cn(
-            "flex min-h-11 items-center gap-1.5 border-b-[3px] px-2 pt-[3px] text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-[60px] sm:px-3",
-            r.aktiv ? "border-brand text-ink" : "border-transparent text-ink-muted hover:text-ink"
+            "flex min-h-11 items-center gap-2 border-b-[3px] px-2 pt-[3px] text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-[68px] sm:px-4",
+            r.aktiv ? "border-brand font-bold text-brand" : "border-transparent font-semibold text-ink hover:text-brand"
           )}
         >
           {r.text}
           {!!r.zahl && (
-            <span className="min-w-5 rounded-full bg-wartet px-1.5 text-center text-[11px] leading-5 font-bold text-white">
+            <span className="min-w-5 rounded-full bg-wartet px-[7px] text-center text-xs leading-5 font-bold text-white">
               {r.zahl}
               <span className="sr-only"> {r.zahlText}</span>
             </span>
