@@ -118,6 +118,13 @@ type Flatten<T> = { [K in keyof T]: T[K] };
 
 // Generisches Gerüst für eine Tabelle: garantiert das von postgrest-js
 // verlangte Relationships-Feld an einer Stelle.
+/** SR-78 (0104): Trainer:innen eines Praxistags, alle gleichrangig. */
+export type FieldJobTrainerRow = {
+  field_job_id: string;
+  person_id: string;
+  created_at: string;
+};
+
 type Table<Row, Insert, Update> = {
   Row: Row;
   Insert: Insert;
@@ -1230,6 +1237,11 @@ export type Database = {
       field_job_datei: Table<
         FieldJobDateiRow,
         Flatten<Partial<Timestamps> & Omit<FieldJobDateiRow, "id" | "created_at" | "updated_at"> & { id?: string }>,
+        Record<string, never>
+      >;
+      field_job_trainer: Table<
+        FieldJobTrainerRow,
+        { field_job_id: string; person_id: string; created_at?: string },
         Record<string, never>
       >;
       praxis_codewort: Table<PraxisCodewortRow, Record<string, never>, Record<string, never>>;

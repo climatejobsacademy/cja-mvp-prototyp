@@ -999,6 +999,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Die öffentlichen Funktionen nehmen kein Datum entgegen (heute = Europe/Berlin), damit niemand Fragen künftiger Lektionen abruft. Trainer:innen sehen die Trainingsantworten im ersten Schritt nicht.
 - **Belegt:** `supabase/migrations/0102_pruefungstrainer.sql`, `supabase/tests/database/066_pruefungstrainer.test.sql`
 
+## 2026-12-17 – Gleichrangige Trainer:innen je Praxistag
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Alle einem Praxistag zugeordneten Trainer:innen sind gleichrangig (SR-78). Zugriff auf die Kohorte, Freigaben und Einschätzung hängen an der Zuordnung in `field_job_trainer`, nicht mehr nur an `field_job.instructor_id`. Die automatische Verifizierung speichert die Person, die eingeschätzt hat, auch AfCJ admin (SR-03); ohne zugeordnete Trainer:in wird weiter nicht angerechnet. Plan-Dateien und Prüfprotokoll sehen Trainer:innen des Praxistags und AfCJ admin (SR-88).
+- **Begründung:** Beide Praxistrainer müssen ab Modul IV freigeben und einschätzen können; Grundlage für Freigaben im Trainer-Bereich statt Codewort.
+- **Folgen:** Migration `0104`. `instructor_id` und `zweit_trainer_id` bleiben die Eingabe für Import und SQL; ein Trigger hält `field_job_trainer` gleich, weitere Trainer:innen ordnet AfCJ admin direkt zu. Lernende sehen in Home, Stundenplan und Praxisauftrag weiter höchstens zwei Namen (erste und zweite Trainer:in). Fälle aus der Codewort-Zeit ohne gespeicherte Person werden wie bisher der ersten Trainer:in zugerechnet. Vor dem Einspielen wurde auf Staging verglichen: kein Zugriff fällt weg, neu sind nur Kohorten und Praxisaufträge der zweiten Trainer:innen.
+- **Belegt:** `supabase/migrations/0104_trainer_je_praxistag.sql`, `supabase/tests/database/068_trainer_je_praxistag.test.sql`; Notion SR-03, SR-78, SR-88
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

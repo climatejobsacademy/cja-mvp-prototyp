@@ -66,8 +66,9 @@ select is((select file_size_limit from storage.buckets where id = 'praxis-dateie
 select ok((select relrowsecurity from pg_class where oid = 'public.field_job_datei'::regclass),
   'RLS ist auf field_job_datei eingeschaltet');
 select policies_are('public', 'field_job_datei',
-  array['field_job_datei_eigene_lesen', 'field_job_datei_eigene_anlegen', 'field_job_datei_eigene_loeschen'],
-  'Auf field_job_datei gibt es nur die drei Policies für die eigene Person (SR-88)');
+  array['field_job_datei_eigene_lesen', 'field_job_datei_eigene_anlegen', 'field_job_datei_eigene_loeschen',
+        'field_job_datei_trainer_lesen'],
+  'Auf field_job_datei gibt es die drei Policies für die eigene Person und Lesen für Trainer:innen (SR-88, 0104)');
 
 select set_config('storage.allow_delete_query', 'true', true);
 
@@ -197,7 +198,7 @@ select lives_ok(
 
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000032003', 'role', 'authenticated')::text, true);
-select is_empty($$select id from field_job_datei$$, 'AfCJ admin sieht in der Plattform keine Dateizeilen (SR-88)');
+select is_empty($$select id from field_job_datei$$, 'AfCJ admin sieht keinen Arbeitsauftrag und keine Hilfe (SR-88)');
 select throws_ok(
   $$insert into field_job_datei (organisation_id, field_job_id, learner_id, art, storage_pfad, dateiname, mime_type, groesse) values
     ('00000000-0000-0000-0000-000000032011', '00000000-0000-0000-0000-000000032081', '00000000-0000-0000-0000-000000032001',
@@ -206,13 +207,13 @@ select throws_ok(
   'AfCJ admin legt in der Plattform keine Dateizeilen für Lernende an'
 );
 select is_empty($$select name from storage.objects where bucket_id = 'praxis-dateien'$$,
-  'AfCJ admin sieht in der Plattform keine Dateien im Speicher (SR-88)');
+  'AfCJ admin bekommt Arbeitsauftrag und Hilfe nicht aus dem Speicher (SR-88)');
 
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-0000-0000-000000032004', 'role', 'authenticated')::text, true);
-select is_empty($$select id from field_job_datei$$, 'Trainer:in des Praxistags sieht keine Dateizeilen (SR-88)');
+select is_empty($$select id from field_job_datei$$, 'Trainer:in des Praxistags sieht keinen Arbeitsauftrag und keine Hilfe (SR-88)');
 select is_empty($$select name from storage.objects where bucket_id = 'praxis-dateien'$$,
-  'Trainer:in des Praxistags sieht keine Dateien im Speicher (SR-88)');
+  'Trainer:in des Praxistags bekommt Arbeitsauftrag und Hilfe nicht aus dem Speicher (SR-88)');
 
 -- ------------------------------------------------------------
 -- Nach dem Abschluss: nicht mehr löschen, nichts mehr hochladen
