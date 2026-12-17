@@ -138,7 +138,7 @@ export function chatKachel(chatKohorten: number, ungelesen: number): Kachel {
       text: ungelesen === 1 ? "neue Nachricht im Kohorten-Chat" : "neue Nachrichten im Kohorten-Chat",
       knopf: { text: "Chat öffnen", ziel: "chat" },
       fertig: false,
-      ton: "offen",
+      ton: "neu",
     };
   }
   return { titel, zahl: "✓ Ruhig", text: "keine neuen Nachrichten", knopf: { text: "Chat öffnen", ziel: "chat" }, fertig: true, ton: "fertig" };

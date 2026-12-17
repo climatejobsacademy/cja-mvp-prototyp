@@ -13,12 +13,12 @@ const wartetText = (seit: string) => (seit === "gerade eben" ? "gerade angefragt
 export function WartetListe({ liste, mitDatum = false }: { liste: OffeneFreigabe[]; mitDatum?: boolean }) {
   const jetzt = new Date();
   return (
-    <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-karte border border-line bg-white">
+    <ul className="flex flex-col gap-2">
       {liste.map((f) => (
         <li key={f.id}>
           <Link
             href={`/trainer/freigaben/${f.id}`}
-            className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 p-4 outline-none hover:bg-brand-tint/60 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
+            className="flex min-h-[60px] flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-ink/[0.13] bg-white px-3.5 py-2 outline-none hover:bg-brand-tint focus-visible:ring-2 focus-visible:ring-brand"
           >
             <span className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
               <span className="truncate text-base font-semibold text-ink">{f.person}</span>
@@ -28,7 +28,7 @@ export function WartetListe({ liste, mitDatum = false }: { liste: OffeneFreigabe
               </span>
               <span className="text-xs font-semibold text-wartet">{wartetText(wartetSeit(f.angefragtAm, jetzt))}</span>
             </span>
-            <span className="flex min-h-11 items-center gap-1 rounded-full bg-brand px-4 text-sm font-bold text-white">
+            <span className="flex min-h-11 items-center gap-1 rounded-full bg-brand px-[18px] text-[15px] font-semibold text-white">
               {AKTION_TEXT[f.gate]}
               <ChevronRight className="size-4" aria-hidden="true" />
             </span>

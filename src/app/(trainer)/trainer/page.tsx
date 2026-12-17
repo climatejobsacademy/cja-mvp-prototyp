@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Video, Wrench } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
-import { PageHeader } from "@/components/page-header";
-import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, tagRelativ, wochentagLang } from "@/lib/date";
+import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, wochentagLang } from "@/lib/date";
 import {
   getChatUngelesen,
   getNachtragOffen,
@@ -32,6 +31,7 @@ import { AnwesenheitListe } from "./anwesenheit-liste";
 import { NeuLaden } from "./freigaben/neu-laden";
 import { WartetListe } from "./freigaben/wartet-liste";
 import { KachelKarte } from "./kachel";
+import { SeitenKopf, TagPfeil } from "./seiten-kopf";
 import { UnterlagenBereich } from "./unterlagen-bereich";
 
 // Trainer:innen "Heute" (SR-81, Paket G2; ergänzt 16.12.2026): Übersicht mit
@@ -52,31 +52,51 @@ function ZustandsMarke({ zustand }: { zustand: TerminZustand }) {
   );
 }
 
+/** Kopf einer Termin-Karte (Canvas): „08:00 – 12:00 · Live“, Titel, rechts ein Etikett. */
+function TerminKopf({
+  termin,
+  zustand,
+  vorsatz = "",
+  children,
+}: {
+  termin: LiveTermin;
+  zustand?: TerminZustand;
+  vorsatz?: string;
+  children?: React.ReactNode;
+}) {
+  const info = [termin.kohorten.join(", "), termin.eigener ? "dein Termin" : null].filter(Boolean).join(" · ");
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-brand">
+          {zeit(termin.start)} – {zeit(termin.ende)} · Live
+          {zustand && <ZustandsMarke zustand={zustand} />}
+        </p>
+        <h2 className="mt-0.5 text-xl leading-snug font-semibold text-ink">
+          {vorsatz}
+          {termin.titel}
+        </h2>
+        {termin.thema && <p className="text-sm text-ink-muted">{termin.thema}</p>}
+        {info && <p className="mt-0.5 text-sm text-ink-muted">{info}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 function LiveKarte({ termin, zustand }: { termin: LiveTermin; zustand: TerminZustand }) {
   const { bestaetigt, gesamt } = bestaetigtZaehlen(termin.teilnehmende.map((t) => t.anwesenheit));
   return (
     <section
       id={`termin-${termin.id}`}
       aria-label={`Live-Unterricht ${termin.titel}, ${zeit(termin.start)} bis ${zeit(termin.ende)} Uhr`}
-      className={cn(
-        "scroll-mt-4 rounded-karte border-l-[3px] border-l-brand-2 bg-brand-tint p-4 md:p-5",
-        zustand === "jetzt" && "ring-2 ring-lime",
-        zustand === "vorbei" && "bg-card"
-      )}
+      className={cn("scroll-mt-4 rounded-2xl bg-brand-tint p-4 md:p-5", zustand === "jetzt" && "ring-2 ring-lime")}
     >
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-        <Video className="size-[13px] text-brand" aria-hidden="true" />
-        {zeit(termin.start)}–{zeit(termin.ende)} · Live-Unterricht
-        <ZustandsMarke zustand={zustand} />
-      </div>
-      <h2 className="mt-2 text-base leading-snug font-semibold text-ink">{termin.titel}</h2>
-      {termin.thema && <p className="text-sm text-ink-muted">{termin.thema}</p>}
-      <p className="mt-1 text-xs text-ink-muted">
-        {[termin.kohorten.join(", "), termin.eigener ? "dein Termin" : null].filter(Boolean).join(" · ")}
-      </p>
-      <p className="mt-3 text-sm font-semibold text-ink">
-        Anwesenheit: {bestaetigt} von {gesamt} bestätigt
-      </p>
+      <TerminKopf termin={termin} zustand={zustand}>
+        <span className={cn("shrink-0 rounded-full bg-white px-3 py-1.5 text-sm font-bold whitespace-nowrap", bestaetigt === gesamt ? "text-brand" : "text-ink")}>
+          {bestaetigt} von {gesamt} bestätigt
+        </span>
+      </TerminKopf>
       <AnwesenheitListe liveSessionId={termin.id} teilnehmende={termin.teilnehmende} />
     </section>
   );
@@ -88,13 +108,13 @@ function UnterlagenKarte({ termin, datum }: { termin: LiveTermin; datum: string 
     <section
       id={`termin-${termin.id}`}
       aria-label={`Unterlagen zu ${termin.titel}, ${zeit(termin.start)} Uhr`}
-      className="scroll-mt-4 rounded-karte border-l-[3px] border-l-brand-2 bg-brand-tint p-4 md:p-5"
+      className="scroll-mt-4 rounded-2xl bg-brand-tint p-4 md:p-5"
     >
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-        <Video className="size-[13px] text-brand" aria-hidden="true" />
-        {zeit(termin.start)}–{zeit(termin.ende)} · Live-Unterricht
-      </div>
-      <h2 className="mt-2 text-base leading-snug font-semibold text-ink">{termin.titel}</h2>
+      <TerminKopf termin={termin} vorsatz="Unterlagen · ">
+        <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-sm font-bold whitespace-nowrap text-ink">
+          {termin.unterlagen.length === 1 ? "1 Unterlage" : `${termin.unterlagen.length} Unterlagen`}
+        </span>
+      </TerminKopf>
       {termin.lessonId ? (
         <UnterlagenBereich
           liveSessionId={termin.id}
@@ -126,15 +146,15 @@ function TerminZeile({ termin, zustand, href }: { termin: LiveTermin; zustand: T
     <li>
       <Link
         href={href}
-        className={cn("flex min-h-14 flex-col gap-0.5 rounded-zeile bg-white px-4 py-2 hover:bg-subtle sm:flex-row sm:items-center sm:gap-4", FOKUS)}
+        className={cn("flex min-h-14 flex-col gap-0.5 rounded-xl bg-white px-3.5 py-1.5 text-[15px] hover:bg-brand-soft/50 sm:flex-row sm:items-center sm:gap-4", FOKUS)}
       >
-        <span className="w-28 shrink-0 text-sm font-semibold text-brand">
+        <span className="w-[120px] shrink-0 font-bold text-brand">
           {zeit(termin.start)} – {zeit(termin.ende)}
         </span>
-        <span className="min-w-0 flex-1 text-sm text-ink">
+        <span className="min-w-0 flex-1 text-ink">
           {termin.titel} <ZustandsMarke zustand={zustand} />
         </span>
-        <span className={cn("text-xs", fehlt ? "text-coral-text" : "text-ink-muted")}>{[unterlagen, anwesenheit].filter(Boolean).join(" · ")}</span>
+        <span className={cn("text-sm", fehlt ? "text-achtung" : "text-ink-muted")}>{[unterlagen, anwesenheit].filter(Boolean).join(" · ")}</span>
       </Link>
     </li>
   );
@@ -146,13 +166,16 @@ function NachtragHinweis({ stand, href }: { stand: NachtragStand; href: string }
   return (
     <section
       aria-label="Anwesenheit nachtragen"
-      className="flex flex-col gap-3 rounded-karte border-l-[3px] border-l-coral bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between md:p-5"
+      className="flex flex-col gap-3 rounded-2xl bg-achtung-tint px-[18px] py-3.5 sm:flex-row sm:items-center sm:gap-4"
     >
-      <div className="min-w-0">
-        <h2 className="text-base font-semibold text-ink">
+      <span aria-hidden="true" className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-achtung text-lg font-bold text-white sm:flex">
+        !
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-bold text-achtung">
           {stand.anzahl === 1 ? "Anwesenheit fehlt noch" : `Anwesenheit fehlt noch bei ${stand.anzahl} Terminen`}
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="text-[15px] text-ink">
           {stand.anzahl > 1 && "Der älteste: "}
           {datumLang(t.datum)}
           {t.start && ` · ${zeit(t.start)}`} {t.titel} · {t.erfasst} von {t.gesamt} erfasst
@@ -160,7 +183,7 @@ function NachtragHinweis({ stand, href }: { stand: NachtragStand; href: string }
       </div>
       <Link
         href={href}
-        className={cn("inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90", FOKUS)}
+        className={cn("inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-achtung px-5 text-[15px] font-semibold whitespace-nowrap text-white hover:bg-achtung/90", FOKUS)}
       >
         Jetzt nachtragen
       </Link>
@@ -172,26 +195,22 @@ function PraxisKarte({ termin, zustand }: { termin: PraxisTermin; zustand: Termi
   return (
     <section
       aria-label={`Praxisauftrag ${termin.titel}`}
-      className={cn(
-        "rounded-karte border-l-[3px] border-l-praxis bg-praxis-tint p-4 md:p-5",
-        zustand === "jetzt" && "ring-2 ring-lime",
-        zustand === "vorbei" && "bg-card"
-      )}
+      className={cn("flex flex-col gap-2.5 rounded-[20px] bg-brand-tint px-4 py-5 md:px-[22px]", zustand === "jetzt" && "ring-2 ring-lime")}
     >
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-        <Wrench className="size-[13px] text-praxis-text" aria-hidden="true" />
-        {termin.start ? `${zeit(termin.start)}–${zeit(termin.ende)}` : "ganztägig"} · Praxisauftrag
-        <ZustandsMarke zustand={zustand} />
+      <div>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-brand">
+          {[termin.start ? `${zeit(termin.start)} – ${zeit(termin.ende)}` : "ganztägig", "Praxistag", termin.kohorten.join(", "), termin.eigener ? "dein Termin" : null]
+            .filter(Boolean)
+            .join(" · ")}
+          <ZustandsMarke zustand={zustand} />
+        </p>
+        <h2 className="mt-0.5 text-xl leading-snug font-semibold text-ink">{termin.titel}</h2>
       </div>
-      <h2 className="mt-2 text-base leading-snug font-semibold text-ink">{termin.titel}</h2>
-      <p className="mt-1 text-xs text-ink-muted">
-        {[termin.kohorten.join(", "), termin.eigener ? "dein Termin" : null].filter(Boolean).join(" · ")}
-      </p>
-      <ul className="mt-3 divide-y divide-line rounded-zeile bg-white">
+      <ul className="grid rounded-xl bg-white px-3.5 py-1 sm:grid-cols-2 sm:gap-x-7">
         {termin.lernende.map((l) => (
-          <li key={l.personId} className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm text-ink">
+          <li key={l.personId} className="flex min-h-11 items-center justify-between gap-3 border-b border-line text-[15px] text-ink">
             <span className="min-w-0 truncate">{l.name}</span>
-            <span className={cn("shrink-0 text-xs", l.durchgefuehrt ? "font-semibold text-progress" : "text-ink-muted")}>
+            <span className={cn("shrink-0 text-[13px]", l.durchgefuehrt ? "font-semibold text-brand" : "text-ink-muted")}>
               {l.durchgefuehrt ? "erledigt" : "geplant"}
             </span>
           </li>
@@ -235,45 +254,47 @@ export default async function TrainerHeute({
   const link = (d: string, a: Ansicht = "uebersicht", anker?: string) =>
     `/trainer?datum=${d}${a !== "uebersicht" ? `&ansicht=${a}` : ""}${simuliert && now ? `&now=${encodeURIComponent(now)}` : ""}${anker ? `#${anker}` : ""}`;
   const zustand = (t: { start: string | null; ende: string | null }) => terminZustand(jetzt, datum, t.start, t.ende);
-  const titel = datum === heute ? "Heute" : grossAnfang(tagRelativ(datum, heute));
+  // Kleine Zeile über dem Datum (Canvas): „Heute“, „Morgen“, „Gestern“, sonst nichts.
+  const titel = datum === heute ? "Heute" : datum === plusTage(heute, 1) ? "Morgen" : datum === plusTage(heute, -1) ? "Gestern" : "";
 
-  const tagNavigation = (
-    <nav aria-label="Tag wählen" className="flex items-center justify-between gap-2">
-      <Link href={link(plusTage(datum, -1), ansicht)} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
-        <ChevronLeft className="size-4" aria-hidden="true" />
-        Vortag
-      </Link>
-      <div className="flex flex-col items-center text-center">
-        <span className="text-sm font-semibold text-ink">{datumLang(datum)}</span>
-        {datum !== heute && (
-          <Link href={link(heute, ansicht)} className={cn("rounded text-xs text-brand underline-offset-4 hover:underline", FOKUS)}>
-            zu heute
-          </Link>
-        )}
-      </div>
-      <Link href={link(plusTage(datum, 1), ansicht)} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
-        Folgetag
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </Link>
-    </nav>
+  // Kohorten des Tages als Etiketten oben (Canvas: Kohorten-Wahl; eine Auswahl gibt es noch nicht).
+  const kohorten = [...new Set([...tag.live, ...tag.praxis].flatMap((t) => t.kohorten))];
+  const kopf = (hinweis: string) => (
+    <SeitenKopf
+      titel={grossAnfang(datumLang(datum))}
+      kohorten={kohorten}
+      hinweis={
+        <>
+          {hinweis && <span>{hinweis}</span>}
+          {datum !== heute && (
+            <Link href={link(heute, ansicht)} className={cn("rounded text-brand underline-offset-4 hover:underline", FOKUS)}>
+              zu heute
+            </Link>
+          )}
+        </>
+      }
+      vor={<TagPfeil richtung="zurueck" href={link(plusTage(datum, -1), ansicht)} />}
+      nach={<TagPfeil richtung="vor" href={link(plusTage(datum, 1), ansicht)} />}
+    />
+  );
+  const zurueck = (
+    <Link href={link(datum)} className={cn("flex min-h-10 w-fit items-center rounded-lg px-1 text-[15px] font-semibold text-brand hover:underline", FOKUS)}>
+      ‹ Zurück zu {datum === heute ? "Heute" : "der Übersicht"}
+    </Link>
   );
 
   // ---------- Detailansichten ----------
   if (ansicht !== "uebersicht") {
     return (
       <div className="flex flex-col gap-5">
-        <Link href={link(datum)} className={cn("flex min-h-11 w-fit items-center gap-1 rounded-lg text-sm text-brand hover:underline", FOKUS)}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Zur Übersicht
-        </Link>
-        <PageHeader title={ansicht === "anwesenheit" ? "Anwesenheit" : "Unterlagen"} />
-        {tagNavigation}
+        {kopf(ansicht === "anwesenheit" ? "Anwesenheit" : "Unterlagen")}
+        {zurueck}
         {tag.live.length === 0 ? (
-          <p className="rounded-karte bg-subtle p-5 text-sm text-ink-muted">An diesem Tag gibt es in deinen Kohorten keine Live-Termine.</p>
+          <p className="rounded-2xl bg-brand-tint p-5 text-[15px] text-ink-muted">An diesem Tag gibt es in deinen Kohorten keine Live-Termine.</p>
         ) : ansicht === "anwesenheit" ? (
           tag.live.map((t) =>
             zustand(t) === "spaeter" && datum > heute ? (
-              <section key={t.id} id={`termin-${t.id}`} className="rounded-karte bg-subtle p-5 text-sm text-ink-muted">
+              <section key={t.id} id={`termin-${t.id}`} className="rounded-2xl bg-brand-tint p-5 text-[15px] text-ink-muted">
                 {zeit(t.start)} {t.titel}: Erfassen kannst du die Anwesenheit ab Beginn des Termins.
               </section>
             ) : (
@@ -328,39 +349,37 @@ export default async function TrainerHeute({
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={titel} />
+      {kopf(titel)}
 
       {nachtrag && <NachtragHinweis stand={nachtrag} href={link(nachtrag.aeltester.datum, "anwesenheit", `termin-${nachtrag.aeltester.id}`)} />}
 
       {wartet.length > 0 && (
-        <section aria-labelledby="wartet-titel" className="flex flex-col gap-3">
+        <section aria-labelledby="wartet-titel" className="flex flex-col gap-2 rounded-[20px] bg-brand-soft px-4 py-5 md:px-[22px]">
           <NeuLaden sekunden={15} />
-          <h2 id="wartet-titel" className="flex items-center gap-2 text-base font-semibold text-ink">
+          <h2 id="wartet-titel" className="mb-1 flex items-center gap-2 text-xl font-semibold text-ink">
             Wartet auf dich
-            <span className="min-w-5 rounded-full bg-wartet px-1.5 text-center text-[11px] leading-5 font-bold text-white">{wartet.length}</span>
+            <span className="min-w-5 rounded-full bg-wartet px-[7px] text-center text-xs leading-5 font-bold text-white">{wartet.length}</span>
           </h2>
           <WartetListe liste={wartet} />
         </section>
       )}
 
-      {tagNavigation}
-
       {alleErledigt && (
-        <p role="status" className="flex items-center gap-3 rounded-karte bg-brand-tint px-5 py-4 text-base font-semibold text-progress">
-          <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+        <p role="status" className="flex items-center gap-3 rounded-2xl bg-brand-soft px-[18px] py-3.5 text-base font-semibold text-brand">
+          <CheckCircle2 className="size-[22px] shrink-0" aria-hidden="true" />
           {datum === heute ? "Alles erledigt für heute. Danke dir!" : "An diesem Tag ist alles erledigt. Danke dir!"}
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
         {(nurPraxis ? [slKachel, chKachel] : [kacheln.anwesenheit, kacheln.unterlagen, slKachel, chKachel]).map((k) => (
           <KachelKarte key={k.titel} kachel={k} href={k.knopf ? ziel(k.knopf.ziel) : null} />
         ))}
       </div>
 
       {tag.live.length > 0 && (
-        <section aria-labelledby="termine-titel" className="flex flex-col gap-2 rounded-karte bg-brand-tint p-4 md:p-5">
-          <h2 id="termine-titel" className="text-base font-semibold text-ink">
+        <section aria-labelledby="termine-titel" className="flex flex-col gap-2 rounded-[20px] bg-brand-tint px-4 py-5 md:px-[22px]">
+          <h2 id="termine-titel" className="mb-1 text-lg font-semibold text-ink">
             {datum === heute ? "Termine heute" : "Termine an diesem Tag"}
           </h2>
           <ul className="flex flex-col gap-2">
