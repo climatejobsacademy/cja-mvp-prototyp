@@ -208,8 +208,13 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
   const feldZeilen = zeilen.filter((z) => z.field_job_id);
   const jobIds = feldZeilen.map((z) => z.field_job_id as string);
   const { data: jobs } = jobIds.length
-    ? await supabase.from("field_job").select("id, learner_id, field_job_type_id, start, ende, status, instructor_id").in("id", jobIds)
-    : { data: [] as { id: string; learner_id: string; field_job_type_id: string; start: string | null; ende: string | null; status: string; instructor_id: string | null }[] };
+    ? await supabase.from("field_job").select("id, learner_id, field_job_type_id, start, ende, status").in("id", jobIds)
+    : { data: [] as { id: string; learner_id: string; field_job_type_id: string; start: string | null; ende: string | null; status: string }[] };
+  // Eigene Praxistage: alle zugeordneten Trainer:innen sind gleichrangig (SR-78, 0104).
+  const { data: eigeneZuordnung } = jobIds.length
+    ? await supabase.from("field_job_trainer").select("field_job_id").eq("person_id", personId).in("field_job_id", jobIds)
+    : { data: [] as { field_job_id: string }[] };
+  const eigeneJobs = new Set((eigeneZuordnung ?? []).map((z) => z.field_job_id));
   const typIds = [...new Set((jobs ?? []).map((j) => j.field_job_type_id))];
   const { data: typen } = typIds.length
     ? await supabase.from("field_job_type").select("id, titel").in("id", typIds)
@@ -231,7 +236,7 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
       lernende: [],
     };
     if (kohorte && !termin.kohorten.includes(kohortenName.get(kohorte) ?? "")) termin.kohorten.push(kohortenName.get(kohorte) ?? "");
-    termin.eigener ||= j.instructor_id === personId;
+    termin.eigener ||= eigeneJobs.has(j.id);
     termin.lernende.push({ personId: j.learner_id, name: person?.name ?? "Lernende:r", durchgefuehrt: j.status === "durchgeführt" });
     praxisMap.set(schluessel, termin);
   }

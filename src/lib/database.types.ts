@@ -691,6 +691,16 @@ type PraxisCodewortVersuchRow = Flatten<
 >;
 
 // 0059 (SR-88): nur die lernende Person selbst liest, legt an und löscht.
+/** SR-78 (0104): Trainer:innen eines Praxistags, alle gleichrangig. */
+export type FieldJobTrainerRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  field_job_id: string;
+  person_id: string;
+};
+
 type FieldJobDateiRow = Flatten<
   Timestamps & {
     id: string;
@@ -1230,6 +1240,11 @@ export type Database = {
       field_job_datei: Table<
         FieldJobDateiRow,
         Flatten<Partial<Timestamps> & Omit<FieldJobDateiRow, "id" | "created_at" | "updated_at"> & { id?: string }>,
+        Record<string, never>
+      >;
+      field_job_trainer: Table<
+        FieldJobTrainerRow,
+        { field_job_id: string; person_id: string; organisation_id?: string },
         Record<string, never>
       >;
       praxis_codewort: Table<PraxisCodewortRow, Record<string, never>, Record<string, never>>;
