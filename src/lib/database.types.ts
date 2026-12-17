@@ -88,9 +88,12 @@ export type PraxisFortschritt = {
   notizen?: string;
   materialplan?: PraxisMaterialZeile[];
   arbeitsplan?: PraxisArbeitsZeile[];
-  /** Fremdbewertung freigeschaltet (Codewort), mit der gewählten Trainer:in */
+  /** Fremdbewertung freigeschaltet (Codewort, nur Altstand vor 0105) */
   bewertung_freigeschaltet?: { am: string; von: string };
+  /** Wer eingeschätzt bzw. freigegeben hat (0105: Trainer-Bereich) */
   bewertet_von?: string;
+  plan_freigegeben_von?: string;
+  zuschalten_freigegeben_von?: string;
   abgeschlossen_am?: string;
   ergebnis?: PraxisErgebnis;
 };
@@ -701,6 +704,22 @@ export type FieldJobTrainerRow = {
   person_id: string;
 };
 
+/** SR-65, SR-67, SR-89 (0105): Freigabe-Anfrage und Entscheidung im Trainer-Bereich. */
+export type PraxisFreigabeRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  field_job_id: string;
+  learner_id: string;
+  gate: "plan" | "zuschalten" | "bewertung";
+  angefragt_am: string;
+  entschieden_am: string | null;
+  entschieden_von: string | null;
+  ergebnis: "freigegeben" | "nicht_freigegeben" | null;
+  kommentar: string | null;
+};
+
 type FieldJobDateiRow = Flatten<
   Timestamps & {
     id: string;
@@ -1251,6 +1270,7 @@ export type Database = {
       pruefprotokoll: Table<PruefprotokollRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll_punkt: Table<PruefprotokollPunktRow, Record<string, never>, Record<string, never>>;
       field_job_type_resource: Table<FieldJobTypeResourceRow, Record<string, never>, Record<string, never>>;
+      praxis_freigabe: Table<PraxisFreigabeRow, Record<string, never>, Record<string, never>>;
       praxis_codewort_versuch: Table<PraxisCodewortVersuchRow, Record<string, never>, Record<string, never>>;
       schedule_entry: Table<
         ScheduleEntryRow,
@@ -1604,8 +1624,9 @@ export type Database = {
         Args: { p_job: string; p_materialplan: Record<string, string>[]; p_arbeitsplan: Record<string, string>[] };
         Returns: PraxisFortschritt;
       };
-      fn_praxis_trainer_freischalten: { Args: { p_job: string; p_codewort: string; p_trainer: string }; Returns: boolean };
-      fn_praxis_trainer_punkte: { Args: { p_job: string; p_werte: Record<string, number> }; Returns: PraxisFortschritt };
+      fn_praxis_freigabe_anfragen: { Args: { p_job: string; p_gate: "plan" | "zuschalten" | "bewertung" }; Returns: string };
+      fn_praxis_freigeben: { Args: { p_freigabe: string }; Returns: undefined };
+      fn_praxis_trainer_bewerten: { Args: { p_job: string; p_werte: Record<string, number> }; Returns: undefined };
       fn_praxis_abschliessen: { Args: { p_job: string; p_naechstes_mal: string | null }; Returns: PraxisErgebnis };
     };
   };

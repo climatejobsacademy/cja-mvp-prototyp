@@ -23,6 +23,7 @@ import {
 
 import { Auftragsakte } from "@/components/praxisflow/auftragsakte";
 import { CodewortGate, type GateErgebnis } from "@/components/praxisflow/codewort-gate";
+import { FreigabeAnfrage } from "@/components/praxisflow/freigabe-anfrage";
 import { ListenEditor } from "@/components/praxisflow/listen-editor";
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 import { PhasenAnzeige, PHASEN_SYMBOL } from "@/components/praxisflow/phasen-anzeige";
@@ -66,6 +67,7 @@ import {
   abschliessen,
   einschaetzen,
   deutungSpeichern,
+  freigabeAnfragen,
   kontrolleAbhaken,
   notizenSpeichern,
   phaseWeiter,
@@ -75,8 +77,6 @@ import {
   rueckblickSpeichern,
   schrittAbhaken,
   trainerEinschaetzen,
-  trainerFreischalten,
-  trainerPunkte,
   version2Starten,
   zurueckZumPlan,
   zuschaltenFreigeben,
@@ -167,8 +167,6 @@ function alleSchritte2(liste: Pruefliste): Schritt[] {
       "uebergabe-peer",
       ...BOGEN.map((k) => `peer:${k.id}`),
       "uebergabe-trainer",
-      "trainer-wahl",
-      ...BOGEN.map((k) => `trainer:${k.id}`),
       "ergebnis",
     ]),
     { id: "fertig", phase: "reflexion" },
@@ -206,8 +204,7 @@ function startPosition2(d: PraxisflowDaten): string {
     case "reflexion": {
       const e = f.einschaetzung ?? {};
       if (e.trainer) return "ergebnis";
-      if (f.bewertung_freigeschaltet) return "trainer-wahl";
-      if (e.peer) return "uebergabe-trainer";
+      if (e.peer || d.angefragt.includes("bewertung")) return "uebergabe-trainer";
       if (e.selbst) return "uebergabe-peer";
       return "uebergabe-selbst";
     }
@@ -332,7 +329,6 @@ export function PraxisflowAblauf({
       : [leereArbeitsZeile(crypto.randomUUID())]
   );
   const [notizen, setNotizen] = useState(f.notizen ?? "");
-  const [gewaehlterTrainer, setGewaehlterTrainer] = useState<string | null>(daten.trainerAuswahl.length === 1 ? daten.trainerAuswahl[0].id : null);
 
   // Unberührter Auftrag: auf den neuen Ablauf stellen; die Seite lädt danach neu.
   useEffect(() => {
@@ -786,21 +782,17 @@ export function PraxisflowAblauf({
                     {unvollstaendig ? (
                       <p className="text-sm text-ink-muted">Erst alle Pflichtfelder ausfüllen.</p>
                     ) : (
-                      <CodewortGate
-                        id="gate-plan"
-                        hinweis={TEXTE.gates.entscheiden}
-                        label={TEXTE.codewort.label}
-                        buttonText="Plan freigeben"
-                        trainer={daten.trainer}
-                        trainer2={daten.trainer2}
-                        pruefen={async (e) => {
+                      <FreigabeAnfrage
+                        angefragt={daten.angefragt.includes("plan")}
+                        buttonText="Zur Freigabe schicken"
+                        wartenText="Sie sieht deinen Plan im Trainer-Bereich und gibt ihn frei. Änderst du den Plan noch, schick ihn danach neu."
+                        anfragen={async () => {
                           // Zuerst den Stand speichern, damit die Freigabe genau diesen Plan abnimmt.
                           const eingaben = plan2Eingaben();
                           const gespeichert = await plan2Speichern(daten.fieldJobId, eingaben.material, eingaben.arbeit);
-                          if (!gespeichert.ok) return { ok: false, fehler: gespeichert.fehler };
-                          return gateErgebnis(await planFreigeben(daten.fieldJobId, e));
+                          if (!gespeichert.ok) return gespeichert;
+                          return freigabeAnfragen(daten.fieldJobId, "plan");
                         }}
-                        onFreigabe={() => vibrieren()}
                       />
                     )}
                   </div>
@@ -819,52 +811,6 @@ export function PraxisflowAblauf({
                     <Check aria-hidden="true" /> Durchführung abgeschlossen
                   </button>
                 </Karte>
-              );
-            }
-
-            // ----- Version 2: Reflexion, Fremdbewertung freischalten
-            if (art === "trainer-wahl") {
-              return (
-                <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Wer bewertet?" hinweis="Wähle, wer dich bewertet.">
-                  <div className="flex flex-col gap-3">
-                    {f.bewertung_freigeschaltet && (
-                      <button type="button" onClick={() => gehe(`trainer:${BOGEN[0].id}`)} className={GROSS}>
-                        Weiter zu den Punkten <ArrowRight aria-hidden="true" />
-                      </button>
-                    )}
-                    <fieldset className="flex flex-col gap-2">
-                      <legend className="sr-only">Trainer:in auswählen</legend>
-                      {daten.trainerAuswahl.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          aria-pressed={gewaehlterTrainer === t.id}
-                          onClick={() => setGewaehlterTrainer(t.id)}
-                          className={cn(
-                            "flex min-h-14 w-full items-center gap-3 rounded-zeile px-4 py-2.5 text-left text-[15px] font-semibold",
-                            gewaehlterTrainer === t.id ? "bg-brand text-white" : "bg-subtle text-ink hover:bg-brand-tint",
-                            FOKUS
-                          )}
-                        >
-                          <UserRound className="size-5 shrink-0" aria-hidden="true" /> {t.name}
-                        </button>
-                      ))}
-                      {daten.trainerAuswahl.length === 0 && <p className="text-sm text-ink-muted">Für diesen Auftrag ist keine Trainer:in hinterlegt. Bitte melde dich bei der Academy for Climate Jobs.</p>}
-                    </fieldset>
-                    {gewaehlterTrainer && (
-                      <CodewortGate
-                        id="gate-bewertung"
-                        hinweis={TEXTE.gates.bewerten}
-                        label={TEXTE.codewort.label}
-                        buttonText="Bewertung freischalten"
-                        trainer={daten.trainer}
-                        trainer2={daten.trainer2}
-                        pruefen={async (e) => gateErgebnis(await trainerFreischalten(daten.fieldJobId, e, gewaehlterTrainer))}
-                        onFreigabe={() => gehe(`trainer:${BOGEN[0].id}`)}
-                      />
-                    )}
-                  </div>
-                </Uebergabe>
               );
             }
 
@@ -1052,6 +998,18 @@ export function PraxisflowAblauf({
                       Weiter messen <ArrowRight aria-hidden="true" />
                     </button>
                   </Karte>
+                );
+              }
+              if (v2) {
+                return (
+                  <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Frag deine Trainer:in" hinweis={TEXTE.kontrolle.freigabeText}>
+                    <FreigabeAnfrage
+                      angefragt={daten.angefragt.includes("zuschalten")}
+                      buttonText="Freigabe zum Zuschalten anfragen"
+                      wartenText="Sie prüft deine Anlage und gibt das Zuschalten im Trainer-Bereich frei."
+                      anfragen={() => freigabeAnfragen(daten.fieldJobId, "zuschalten")}
+                    />
+                  </Uebergabe>
                 );
               }
               return (
@@ -1367,13 +1325,12 @@ export function PraxisflowAblauf({
               const waehlen = (p: number) => {
                 const neu = { ...werte[rolle], [kriterium.id]: p };
                 setWerte((w) => ({ ...w, [rolle]: neu }));
-                if (!letzter || (rolle === "trainer" && !v2)) {
-                  // Trainer:in: gespeichert wird erst mit dem Codewort im nächsten Schritt.
+                if (!letzter || rolle === "trainer") {
+                  // Trainer:in (bisheriger Ablauf): gespeichert wird erst mit dem Codewort im nächsten Schritt.
                   setTimeout(() => gehe(naechster()), 180);
                   return;
                 }
-                if (rolle === "trainer") aktion(() => trainerPunkte(daten.fieldJobId, neu), () => gehe(naechster()));
-                else aktion(() => einschaetzen(daten.fieldJobId, rolle, neu), () => gehe(naechster()));
+                aktion(() => einschaetzen(daten.fieldJobId, rolle, neu), () => gehe(naechster()));
               };
               return (
                 <Karte {...k} phase={`${k.phase} · ${titel}`} frage={kriterium.titel} hinweis={wer} ton={ton} zurueck={zurueckZu ? () => gehe(zurueckZu) : undefined}>
@@ -1436,6 +1393,35 @@ export function PraxisflowAblauf({
                     <button type="button" onClick={() => gehe("uebergabe-trainer")} className={cn(SEKUNDAER, "sm:self-center")}>
                       Überspringen
                     </button>
+                  </div>
+                </Uebergabe>
+              );
+            }
+            if (art === "uebergabe-trainer" && v2) {
+              const eingeschaetzt = !!f.einschaetzung?.trainer;
+              return (
+                <Uebergabe
+                  {...k}
+                  ton="trainer"
+                  icon={KeyRound}
+                  frage={eingeschaetzt ? "Deine Trainer:in hat dich eingeschätzt" : "Jetzt ist deine Trainer:in dran"}
+                  hinweis={eingeschaetzt ? "Schau dir das Ergebnis an." : "Sie schätzt deine Arbeit im Trainer-Bereich ein."}
+                >
+                  <div className="flex flex-col gap-3">
+                    <ReflexionSchritte aktiv={2} />
+                    {eingeschaetzt ? (
+                      <button type="button" onClick={() => gehe("ergebnis")} className={GROSS}>
+                        Zum Ergebnis <ArrowRight aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <FreigabeAnfrage
+                        automatisch
+                        angefragt={daten.angefragt.includes("bewertung")}
+                        buttonText="Einschätzung anfragen"
+                        wartenText="Sobald sie fertig ist, geht es hier weiter."
+                        anfragen={() => freigabeAnfragen(daten.fieldJobId, "bewertung")}
+                      />
+                    )}
                   </div>
                 </Uebergabe>
               );
@@ -1638,6 +1624,9 @@ const VERLAUF_TEXT_V2: Record<string, string> = {
   "phase:bewerten": "Messen, Prüfprotokoll und Rückblick erledigt",
   "phase:reflexion": "Messwerte gedeutet, Reflexion begonnen",
   "ko:informieren": "K.-o.-Kriterium nicht erfüllt, neuer Durchlauf ab Informieren, Plan bleibt",
+  "gate:plan": "Plan von der Trainer:in freigegeben",
+  "gate:zuschalten": "Zuschalten von der Trainer:in freigegeben",
+  "einschaetzung:trainer": "Einschätzung der Trainer:in gespeichert",
 };
 
 function Fertig({ daten, zurueck }: { daten: PraxisflowDaten; zurueck: { href: string; label: string } }) {
@@ -1925,7 +1914,7 @@ function Freigegeben({ am }: { am: string | undefined }) {
   return (
     <p className="flex items-center gap-2 rounded-zeile bg-subtle px-4 py-3 text-[15px] font-semibold text-ink">
       <ShieldCheck className="size-5 shrink-0 text-progress" aria-hidden="true" />
-      Freigegeben mit dem Codewort der Trainer:in{am ? `, ${jetztInBerlin(new Date(am)).slice(11, 16)} Uhr` : ""}
+      Freigegeben von deiner Trainer:in{am ? `, ${jetztInBerlin(new Date(am)).slice(11, 16)} Uhr` : ""}
     </p>
   );
 }

@@ -13,7 +13,7 @@ import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
 import type { SelbstlernStand } from "@/lib/trainer-lernende";
 import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang, zumTerminEingeschrieben } from "@/lib/trainer-tag";
 
-export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string };
+export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string; istAdmin: boolean };
 
 export const requireCurrentTrainer = cache(async (): Promise<CurrentTrainer> => {
   const supabase = await createClient();
@@ -24,20 +24,27 @@ export const requireCurrentTrainer = cache(async (): Promise<CurrentTrainer> => 
 
   const [{ data: person }, { data: rollen }, { data: einschreibung }] = await Promise.all([
     supabase.from("person").select("id, name, rufname").eq("id", userId).maybeSingle(),
-    supabase.from("role_assignment").select("rolle").eq("person_id", userId).eq("rolle", "trainer").limit(1),
+    supabase.from("role_assignment").select("rolle").eq("person_id", userId).in("rolle", ["trainer", "afcj_admin"]),
     // nur eigene Einschreibungen: Trainer:innen lesen per Policy auch die der Kohorte
     supabase.from("enrolment").select("id").eq("learner_id", userId).eq("status", "aktiv").limit(1),
   ]);
   if (!person) redirect("/login?error=kein-profil");
 
   const zugang = trainerZugang({
+    // AfCJ admin nutzt den Trainer-Bereich mit (SR-67, 0105): Freigaben als Rückfall.
     istTrainer: (rollen ?? []).length > 0,
     hatAktiveEinschreibung: (einschreibung ?? []).length > 0,
   });
   if (!zugang.erlaubt) redirect(zugang.ziel);
 
   const email = anmeldung?.claims.email;
-  return { personId: person.id, name: person.name, rufname: person.rufname, email: typeof email === "string" ? email : "" };
+  return {
+    personId: person.id,
+    name: person.name,
+    rufname: person.rufname,
+    email: typeof email === "string" ? email : "",
+    istAdmin: (rollen ?? []).some((r) => r.rolle === "afcj_admin"),
+  };
 });
 
 export type Teilnehmende = {

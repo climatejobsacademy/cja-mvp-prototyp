@@ -5,7 +5,7 @@
 -- Arbeitsplan als Tabellen (Pflichtfelder, Bearbeiten in Entscheiden bis zur
 -- Freigabe), alte Planlisten und Abhaken gesperrt, Durchführen ohne Abhaken,
 -- Messen und Rückblick in Kontrollieren, Deuten in Bewerten, Reflexion als
--- eigene Phase mit Codewort und Auswahl der Trainer:in vor den Punkten,
+-- eigene Phase (Trainer-Einschätzung seit 0105 im Trainer-Bereich, Test 069),
 -- Abschluss ohne „nächstes Mal“. Die bisherigen Regeln prüfen 031–044 weiter.
 --
 -- Ausführen mit: supabase test db
@@ -174,20 +174,21 @@ select lives_ok($$select fn_praxis_deutung_speichern('00000000-0000-0000-0000-00
 select is(fn_praxis_weiter('00000000-0000-0000-0000-000000059081', 'bewerten'), 'reflexion',
   'Nach Bewerten folgt die Reflexion als eigene Phase');
 
--- 29–33: Reflexion: Codewort und Auswahl vor den Punkten
-select throws_ok($$select fn_praxis_trainer_punkte('00000000-0000-0000-0000-000000059081',
+-- 29–33: Reflexion: kein Codewort mehr (0105), Einschätzung im Trainer-Bereich
+select hasnt_function('public', 'fn_praxis_trainer_punkte', 'Keine Trainer-Punkte auf dem Gerät der Lernenden');
+select hasnt_function('public', 'fn_praxis_trainer_freischalten', 'Kein Freischalten mit Codewort');
+select throws_ok($$select fn_praxis_gate('00000000-0000-0000-0000-000000059081', 'zuschalten', 'probewort')$$,
+  '23514', null, 'Im neuen Ablauf gibt es kein Codewort');
+select is(fn_praxis_freigabe_anfragen('00000000-0000-0000-0000-000000059081', 'bewertung'), 'angefragt',
+  'In der Reflexion fragt die lernende Person die Trainer-Einschätzung an');
+select throws_ok($$select fn_praxis_trainer_bewerten('00000000-0000-0000-0000-000000059081',
     '{"funktion": 10, "ausfuehrung": 9, "schutz": 10, "protokoll": 7, "unterlagen": 10}')$$,
-  '23514', null, 'Ohne Freischalten keine Trainer-Punkte');
-select throws_ok($$select fn_praxis_trainer_freischalten('00000000-0000-0000-0000-000000059081', 'probewort',
-    '00000000-0000-0000-0000-000000059002')$$,
-  '23514', null, 'Nur eine Trainer:in lässt sich auswählen');
-select is(fn_praxis_trainer_freischalten('00000000-0000-0000-0000-000000059081', 'falsch',
-    '00000000-0000-0000-0000-000000059005'), false, 'Falsches Codewort schaltet nicht frei');
-select is(fn_praxis_trainer_freischalten('00000000-0000-0000-0000-000000059081', 'Probewort',
-    '00000000-0000-0000-0000-000000059005'), true, 'Richtiges Codewort mit Trainer:in schaltet frei');
-select is((fn_praxis_trainer_punkte('00000000-0000-0000-0000-000000059081',
-    '{"funktion": 10, "ausfuehrung": 9, "schutz": 10, "protokoll": 7, "unterlagen": 10}')) ->> 'bewertet_von',
-  '00000000-0000-0000-0000-000000059005', 'Die Fremdbewertung speichert, wer bewertet hat');
+  '42501', null, 'Die lernende Person schätzt nicht als Trainer:in ein');
+reset role;
+update field_job set praxisflow = jsonb_set(praxisflow, '{einschaetzung}',
+    coalesce(praxisflow -> 'einschaetzung', '{}'::jsonb) || '{"trainer": {"funktion": 10, "ausfuehrung": 9, "schutz": 10, "protokoll": 7, "unterlagen": 10}}'::jsonb)
+  where id = '00000000-0000-0000-0000-000000059081';
+set local role authenticated;
 
 -- 34: Abschluss ohne „nächstes Mal“
 select is(fn_praxis_abschliessen('00000000-0000-0000-0000-000000059081', null), 'ohne_trainer',

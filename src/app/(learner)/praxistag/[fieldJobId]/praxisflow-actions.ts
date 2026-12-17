@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import type { PraxisErgebnis, PraxisPhase } from "@/lib/database.types";
-import type { AktionErgebnis } from "@/lib/praxisflow-shared";
+import type { AktionErgebnis, FreigabeGate } from "@/lib/praxisflow-shared";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -112,15 +112,9 @@ export async function plan2Speichern(fieldJobId: string, material: MaterialEinga
   return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_plan2_speichern", { p_job: fieldJobId, p_materialplan: material, p_arbeitsplan: arbeit }));
 }
 
-/** Fremdbewertung freischalten: Codewort und gewählte Trainer:in; ok mit wert false = Codewort falsch. */
-export async function trainerFreischalten(fieldJobId: string, codewort: string, trainerId: string) {
-  return aufrufen<boolean>(fieldJobId, (s) =>
-    s.rpc("fn_praxis_trainer_freischalten", { p_job: fieldJobId, p_codewort: codewort, p_trainer: trainerId })
-  );
-}
-
-export async function trainerPunkte(fieldJobId: string, werte: Record<string, number>) {
-  return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_trainer_punkte", { p_job: fieldJobId, p_werte: werte }));
+/** Version 2 (0105): Freigabe im Trainer-Bereich anfragen; Antwort „angefragt“ oder „freigegeben“. */
+export async function freigabeAnfragen(fieldJobId: string, gate: FreigabeGate) {
+  return aufrufen<string>(fieldJobId, (s) => s.rpc("fn_praxis_freigabe_anfragen", { p_job: fieldJobId, p_gate: gate }));
 }
 
 /** Nach Upload oder Löschen im Browser: Seite neu laden lassen. */

@@ -3,7 +3,7 @@ import { getPraxisaufgabeHilfen } from "@/lib/queries/praxisaufgabe-hilfen";
 import { getPraxistag, naechsterOffener, type PraxistagAuftrag } from "@/lib/queries/praxistag";
 import { getMeineTrainer } from "@/lib/queries/trainer";
 import { PRUEFLISTE_STANDARD, type Pruefpunkt } from "@/lib/praxisflow-inhalte";
-import type { PraxisflowDaten } from "@/lib/praxisflow-shared";
+import type { FreigabeGate, PraxisflowDaten } from "@/lib/praxisflow-shared";
 
 // Geführter Praxisflow (SR-64, SR-88, SR-89, SR-90). Liest nur mit der
 // Session der lernenden Person: field_job (eigene Zeile), field_job_datei
@@ -90,15 +90,21 @@ export async function getPraxisflow(fieldJobId: string, learnerId: string): Prom
   const BERUEHRT = ["schritte", "werkzeuge", "materialien", "erledigt", "kontrolle", "deutungen", "einschaetzung", "durchlaeufe", "plan_freigegeben_am"];
   const ablauf: PraxisflowDaten["ablauf"] =
     flow.version === 2 ? "v2" : job.phase === "informieren" && !BERUEHRT.some((k) => k in flow) ? "neu" : "alt";
-  // Wer die Fremdbewertung freischalten darf: Trainer:in und Zweittrainer:in des Auftrags, sonst die der Kohorte.
-  const gewaehlt = [job.instructor_id, job.zweit_trainer_id].filter((x): x is string => !!x);
-  const trainerAuswahl = (gewaehlt.length > 0 ? gewaehlt.map((id) => trainerListe.get(id)) : [...trainerListe.values()])
-    .filter((t): t is NonNullable<typeof t> => !!t)
-    .map((t) => ({ id: t.personId, name: t.name }));
+  // Offene Anfragen an den Trainer-Bereich (0105); nur eigene liest die Policy.
+  let angefragt: FreigabeGate[] = [];
+  if (ablauf === "v2") {
+    const { data: offen, error: offenFehler } = await supabase
+      .from("praxis_freigabe")
+      .select("gate")
+      .eq("field_job_id", fieldJobId)
+      .is("entschieden_am", null);
+    if (offenFehler) throw new Error("Freigaben konnten nicht geladen werden");
+    angefragt = (offen ?? []).map((x) => x.gate);
+  }
 
   return {
     ablauf,
-    trainerAuswahl,
+    angefragt,
     fieldJobId: job.id,
     learnerId: job.learner_id,
     organisationId: job.organisation_id,

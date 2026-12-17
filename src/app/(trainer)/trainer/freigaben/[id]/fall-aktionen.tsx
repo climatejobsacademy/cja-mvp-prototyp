@@ -1,0 +1,115 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Check, CircleAlert } from "lucide-react";
+
+import { PRIMAER } from "@/components/praxisflow/stile";
+import { BEWERTUNGSBOGEN_STANDARD, JA_NEIN_BESCHREIBUNGEN, NOTEN_BESCHREIBUNGEN } from "@/lib/praxisflow-inhalte";
+import { cn } from "@/lib/utils";
+
+import { einschaetzen, freigeben } from "../actions";
+
+const GROSS = cn(PRIMAER, "min-h-14 w-full text-[17px] sm:w-full");
+
+function Fehler({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
+      <CircleAlert className="size-4 shrink-0" aria-hidden="true" /> {text}
+    </p>
+  );
+}
+
+/** Plan oder Zuschalten freigeben; danach zurück zur Übersicht. */
+export function FreigebenKnopf({ freigabeId, fieldJobId, text }: { freigabeId: string; fieldJobId: string; text: string }) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [fehler, setFehler] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        disabled={laeuft}
+        onClick={() =>
+          starten(async () => {
+            setFehler(null);
+            const r = await freigeben(freigabeId, fieldJobId);
+            if (!r.ok) return setFehler(r.fehler);
+            router.push("/trainer/freigaben");
+          })
+        }
+        className={GROSS}
+      >
+        <Check aria-hidden="true" /> {text}
+      </button>
+      <Fehler text={fehler} />
+    </div>
+  );
+}
+
+/** Trainer-Einschätzung (SR-89): je Kriterium ein Wert der Skala, dann speichern. */
+export function EinschaetzungFormular({ fieldJobId }: { fieldJobId: string }) {
+  const router = useRouter();
+  const [laeuft, starten] = useTransition();
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [werte, setWerte] = useState<Record<string, string>>({});
+  const vollstaendig = BEWERTUNGSBOGEN_STANDARD.every((k) => werte[k.id] !== undefined);
+
+  return (
+    <form
+      className="flex flex-col gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        starten(async () => {
+          setFehler(null);
+          const r = await einschaetzen(fieldJobId, werte);
+          if (!r.ok) return setFehler(r.fehler);
+          router.push("/trainer/freigaben");
+        });
+      }}
+    >
+      {BEWERTUNGSBOGEN_STANDARD.map((k) => {
+        const texte = k.skala.length === 2 ? JA_NEIN_BESCHREIBUNGEN : NOTEN_BESCHREIBUNGEN;
+        return (
+          <fieldset key={k.id} className="flex flex-col gap-2">
+            <legend className="mb-1 text-[15px] font-semibold text-ink">
+              {k.titel}
+              {k.ko && <span className="ml-2 rounded-full bg-subtle px-2 py-0.5 text-xs font-bold text-ink">K.-o.</span>}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {k.skala.map((p) => {
+                const aktiv = werte[k.id] === String(p);
+                return (
+                  <label
+                    key={p}
+                    title={texte[p]}
+                    className={cn(
+                      "flex min-h-11 min-w-12 cursor-pointer items-center justify-center rounded-full px-4 text-[15px] font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand",
+                      aktiv ? "bg-brand text-white" : "bg-subtle text-ink hover:bg-brand-tint"
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={k.id}
+                      value={p}
+                      checked={aktiv}
+                      onChange={() => setWerte((w) => ({ ...w, [k.id]: String(p) }))}
+                      className="sr-only"
+                    />
+                    {k.skala.length === 2 ? (p === 10 ? "Ja" : "Nein") : p}
+                  </label>
+                );
+              })}
+            </div>
+            {werte[k.id] !== undefined && <p className="text-sm text-ink-muted">{texte[Number(werte[k.id])]}</p>}
+          </fieldset>
+        );
+      })}
+      <button type="submit" disabled={!vollstaendig || laeuft} className={GROSS}>
+        <Check aria-hidden="true" /> Einschätzung speichern
+      </button>
+      <Fehler text={fehler} />
+    </form>
+  );
+}
