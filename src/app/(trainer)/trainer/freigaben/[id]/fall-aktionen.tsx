@@ -85,13 +85,28 @@ export function FreigebenKnopf({ freigabeId, fieldJobId, text }: { freigabeId: s
   );
 }
 
-/** Trainer-Einschätzung (SR-89): je Kriterium ein Wert der Skala, dann speichern. */
-export function EinschaetzungFormular({ fieldJobId }: { fieldJobId: string }) {
+/**
+ * Trainer-Einschätzung (SR-89): je Kriterium ein Wert der Skala, daneben die
+ * Selbst- und Peer-Werte (Canvas K4-Einschätzung); speichern erst, wenn alles
+ * ausgefüllt ist. K.-o. mit „Nein“ führt zurück zu Informieren.
+ */
+export function EinschaetzungFormular({
+  fieldJobId,
+  selbst = {},
+  peer = {},
+}: {
+  fieldJobId: string;
+  selbst?: Record<string, number>;
+  peer?: Record<string, number>;
+}) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState<string | null>(null);
   const [werte, setWerte] = useState<Record<string, string>>({});
-  const vollstaendig = BEWERTUNGSBOGEN_STANDARD.every((k) => werte[k.id] !== undefined);
+  const offen = BEWERTUNGSBOGEN_STANDARD.filter((k) => werte[k.id] === undefined).length;
+  const vollstaendig = offen === 0;
+  const ko = BEWERTUNGSBOGEN_STANDARD.some((k) => k.ko && werte[k.id] === "0");
+  const wert = (w: number | undefined, ja: boolean) => (w === undefined ? "–" : ja ? (w === 10 ? "Ja" : "Nein") : String(w));
 
   return (
     <form
@@ -114,6 +129,9 @@ export function EinschaetzungFormular({ fieldJobId }: { fieldJobId: string }) {
               {k.titel}
               {k.ko && <span className="ml-2 rounded-full bg-subtle px-2 py-0.5 text-xs font-bold text-ink">K.-o.</span>}
             </legend>
+            <p className="text-sm text-ink-muted">
+              Selbst {wert(selbst[k.id], k.skala.length === 2)} · Peer {wert(peer[k.id], k.skala.length === 2)}
+            </p>
             <div className="flex flex-wrap gap-2">
               {k.skala.map((p) => {
                 const aktiv = werte[k.id] === String(p);
@@ -143,6 +161,13 @@ export function EinschaetzungFormular({ fieldJobId }: { fieldJobId: string }) {
           </fieldset>
         );
       })}
+      {ko && (
+        <p role="status" className="flex items-start gap-2 rounded-zeile bg-praxis-tint p-3 text-sm font-semibold text-ink">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          K.-o.-Kriterium nicht erfüllt: Der Auftrag beginnt noch einmal bei Informieren.
+        </p>
+      )}
+      {!vollstaendig && <p className="text-sm text-ink-muted">Noch {offen} offen</p>}
       <button type="submit" disabled={!vollstaendig || laeuft} className={GROSS}>
         <Check aria-hidden="true" /> Einschätzung speichern
       </button>

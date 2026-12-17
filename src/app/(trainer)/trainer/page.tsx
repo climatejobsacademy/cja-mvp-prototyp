@@ -13,6 +13,7 @@ import {
   type LiveTermin,
   type PraxisTermin,
 } from "@/lib/queries/trainer-bereich";
+import { getOffeneFreigaben } from "@/lib/queries/trainer-freigaben";
 import { parseNowParameter } from "@/lib/stundenplan";
 import {
   bestaetigtZaehlen,
@@ -28,6 +29,8 @@ import { ankuendigungText } from "@/lib/trainer-unterlagen";
 import { cn } from "@/lib/utils";
 
 import { AnwesenheitListe } from "./anwesenheit-liste";
+import { NeuLaden } from "./freigaben/neu-laden";
+import { WartetListe } from "./freigaben/wartet-liste";
 import { KachelKarte } from "./kachel";
 import { UnterlagenBereich } from "./unterlagen-bereich";
 
@@ -217,15 +220,17 @@ export default async function TrainerHeute({
     getTrainerTag(trainer.personId, datum),
     datum === heute && ansicht === "uebersicht" ? getNachtragOffen(trainer.personId, heute) : Promise.resolve(null),
   ]);
-  const [naechster, selbstlernen, chat] =
+  const [naechster, selbstlernen, chat, wartet] =
     ansicht === "uebersicht"
       ? await Promise.all([
           tag.live.length === 0 && tag.praxis.length === 0 ? getNaechsterLiveTermin(datum, heute) : Promise.resolve(null),
           // SR-117: Selbstlernen und Chat zeigen immer den Stand von jetzt, auch an anderen Tagen.
           getSelbstlernen(heute),
           getChatUngelesen(),
+          // SR-67: offene Freigaben oben auf „Heute“ (Canvas „Wartet auf dich“), nur am heutigen Tag.
+          datum === heute ? getOffeneFreigaben(heute) : Promise.resolve([]),
         ])
-      : [null, [], { kohorten: 0, ungelesen: 0 }];
+      : [null, [], { kohorten: 0, ungelesen: 0 }, []];
 
   const link = (d: string, a: Ansicht = "uebersicht", anker?: string) =>
     `/trainer?datum=${d}${a !== "uebersicht" ? `&ansicht=${a}` : ""}${simuliert && now ? `&now=${encodeURIComponent(now)}` : ""}${anker ? `#${anker}` : ""}`;
@@ -319,13 +324,24 @@ export default async function TrainerHeute({
   const slKachel = selbstlernen === null ? selbstlernKachelFehler() : selbstlernKachel(staende, heute);
   const chKachel = chatKachel(chat.kohorten, chat.ungelesen);
   // „Alles erledigt“ erst, wenn auch Selbstlernen und Chat ruhig sind (SR-81, ergänzt 16.12.2026).
-  const alleErledigt = kacheln.allesErledigt && slKachel.fertig && chKachel.fertig;
+  const alleErledigt = kacheln.allesErledigt && slKachel.fertig && chKachel.fertig && wartet.length === 0;
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={titel} />
 
       {nachtrag && <NachtragHinweis stand={nachtrag} href={link(nachtrag.aeltester.datum, "anwesenheit", `termin-${nachtrag.aeltester.id}`)} />}
+
+      {wartet.length > 0 && (
+        <section aria-labelledby="wartet-titel" className="flex flex-col gap-3">
+          <NeuLaden sekunden={15} />
+          <h2 id="wartet-titel" className="flex items-center gap-2 text-base font-semibold text-ink">
+            Wartet auf dich
+            <span className="min-w-5 rounded-full bg-wartet px-1.5 text-center text-[11px] leading-5 font-bold text-white">{wartet.length}</span>
+          </h2>
+          <WartetListe liste={wartet} />
+        </section>
+      )}
 
       {tagNavigation}
 
@@ -365,7 +381,6 @@ export default async function TrainerHeute({
           {tag.praxis.map((t) => (
             <PraxisKarte key={t.id} termin={t} zustand={zustand(t)} />
           ))}
-          <p className="text-sm text-ink-muted">Freigaben laufen bis auf Weiteres über das Codewort am Handy der Lernenden.</p>
         </>
       )}
     </div>

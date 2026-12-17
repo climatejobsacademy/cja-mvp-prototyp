@@ -140,11 +140,16 @@ export default async function FreigabeFallSeite({ params }: { params: Promise<{ 
               <DateiVorschau dateien={protokoll} />
             </section>
           )}
-          <Einschaetzungen fall={fall} />
+          {/* Offen stehen Selbst und Peer direkt im Formular; erledigt als Tabelle. */}
+          {erledigt && <Einschaetzungen fall={fall} />}
           {!erledigt && (
             <section aria-labelledby="deine-einschaetzung" className={ABSCHNITT}>
               <h2 id="deine-einschaetzung" className={H2}>Deine Einschätzung</h2>
-              <EinschaetzungFormular fieldJobId={fall.fieldJobId} />
+              <EinschaetzungFormular
+                fieldJobId={fall.fieldJobId}
+                selbst={f.einschaetzung?.selbst}
+                peer={f.einschaetzung?.peer}
+              />
             </section>
           )}
         </>
