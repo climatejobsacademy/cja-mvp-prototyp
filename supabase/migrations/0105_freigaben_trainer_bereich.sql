@@ -156,9 +156,16 @@ begin
   if auth.uid() is null then
     raise exception 'Nicht angemeldet' using errcode = '42501';
   end if;
-  select * into f from praxis_freigabe where id = p_freigabe for update;
+  -- Sperren in derselben Reihenfolge wie beim Speichern des Plans (erst
+  -- field_job, dann die Anfrage im Trigger), damit sich nichts verklemmt.
+  select * into f from praxis_freigabe where id = p_freigabe;
   if not found then
     raise exception 'Anfrage nicht gefunden' using errcode = 'P0002';
+  end if;
+  select * into v from field_job where id = f.field_job_id for update;
+  select * into f from praxis_freigabe where id = p_freigabe for update;
+  if not found then
+    raise exception 'Die Anfrage wurde zurückgezogen' using errcode = '23514';
   end if;
   if not (privat.fn_is_afcj_admin() or privat.fn_trainer_des_praxisauftrags(f.field_job_id)) then
     raise exception 'Nur Trainer:innen des Praxistags oder AfCJ admin geben frei' using errcode = '42501';
@@ -169,7 +176,6 @@ begin
   if f.entschieden_am is not null then
     raise exception 'Darüber ist schon entschieden' using errcode = '23514';
   end if;
-  select * into v from field_job where id = f.field_job_id for update;
   if f.gate = 'plan' then
     perform fn_praxis_pruefe_gate_plan(v);
   else

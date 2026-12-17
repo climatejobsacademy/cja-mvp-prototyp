@@ -12,6 +12,20 @@ import { createClient } from "@/lib/supabase/server";
 
 const DATEI_LINK_SEKUNDEN = 3600;
 
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Namen der Lernenden: für Trainer:innen über fn_trainer_teilnehmende (person bleibt zu), AfCJ admin liest person. */
+async function lernendenNamen(supabase: Client, personIds: string[]): Promise<Map<string, string>> {
+  const [{ data: teilnehmende }, { data: personen }] = await Promise.all([
+    supabase.rpc("fn_trainer_teilnehmende"),
+    supabase.from("person").select("id, name").in("id", personIds),
+  ]);
+  const namen = new Map<string, string>();
+  for (const t of teilnehmende ?? []) if (personIds.includes(t.person_id)) namen.set(t.person_id, t.name);
+  for (const p of personen ?? []) namen.set(p.id, p.name);
+  return namen;
+}
+
 export type OffeneFreigabe = {
   id: string;
   gate: FreigabeGate;
@@ -38,14 +52,14 @@ export const getOffeneFreigaben = cache(async (heute: string = heuteInBerlin()):
   const sonntag = plusTage(montag, 6);
   const jobIds = [...new Set(anfragen.map((a) => a.field_job_id))];
   const personIds = [...new Set(anfragen.map((a) => a.learner_id))];
-  const [{ data: jobs, error: jobFehler }, { data: personen }] = await Promise.all([
+  const [{ data: jobs, error: jobFehler }, namen] = await Promise.all([
     supabase
       .from("field_job")
       .select("id, datum, phase, field_job_type_id")
       .in("id", jobIds)
       .gte("datum", montag)
       .lte("datum", sonntag),
-    supabase.from("person").select("id, name").in("id", personIds),
+    lernendenNamen(supabase, personIds),
   ]);
   if (jobFehler) throw new Error("Praxisaufträge konnten nicht geladen werden");
   const typIds = [...new Set((jobs ?? []).map((j) => j.field_job_type_id))];
@@ -55,7 +69,6 @@ export const getOffeneFreigaben = cache(async (heute: string = heuteInBerlin()):
 
   const jobListe = new Map((jobs ?? []).map((j) => [j.id, j]));
   const titel = new Map((typen ?? []).map((t) => [t.id, t.titel]));
-  const namen = new Map((personen ?? []).map((p) => [p.id, p.name]));
   return anfragen.flatMap((a) => {
     const j = jobListe.get(a.field_job_id);
     if (!j) return [];
@@ -97,13 +110,13 @@ export async function getFreigabeFall(id: string): Promise<FreigabeFall | null> 
   if (error) throw new Error("Freigabe konnte nicht geladen werden");
   if (!anfrage) return null;
 
-  const [{ data: job, error: jobFehler }, { data: person }, { data: dateien, error: dateiFehler }] = await Promise.all([
+  const [{ data: job, error: jobFehler }, namen, { data: dateien, error: dateiFehler }] = await Promise.all([
     supabase
       .from("field_job")
       .select("id, datum, phase, praxisflow, field_job_type_id, pruefprotokoll_id")
       .eq("id", anfrage.field_job_id)
       .maybeSingle(),
-    supabase.from("person").select("name").eq("id", anfrage.learner_id).maybeSingle(),
+    lernendenNamen(supabase, [anfrage.learner_id]),
     // Die Policy (0104) zeigt Trainer:innen nur Plan-Dateien und Prüfprotokoll.
     supabase
       .from("field_job_datei")
@@ -147,7 +160,7 @@ export async function getFreigabeFall(id: string): Promise<FreigabeFall | null> 
       ergebnis: anfrage.ergebnis,
     },
     fieldJobId: job.id,
-    person: person?.name ?? "Lernende Person",
+    person: namen.get(anfrage.learner_id) ?? "Lernende Person",
     titel: typ?.titel ?? "Praxisauftrag",
     datum: job.datum,
     phase: job.phase,

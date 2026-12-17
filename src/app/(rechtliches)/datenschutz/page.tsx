@@ -239,8 +239,11 @@ export default function DatenschutzPage() {
         Trainer, die Ihrem Praxistag zugeordnet sind, sehen die Anfrage in
         ihrem Trainer-Bereich und entscheiden dort. Dafür sehen sie Ihren Plan
         mit den hochgeladenen Plan-Dateien, Ihre Messungen und Deutungen, Ihr
-        Prüfprotokoll sowie Ihre Selbst- und Peer-Einschätzung. Ihren
-        Arbeitsauftrag und Ihre eigenen Hilfen sehen sie nicht. Wir speichern
+        Prüfprotokoll sowie Ihre Selbst- und Peer-Einschätzung. Hochgeladene
+        Arbeitsaufträge und Ihre eigenen Hilfen sehen sie nicht. Trainerinnen
+        und Trainer Ihrer Kohorte können die Angaben zu Ihren Praxisaufträgen
+        (ohne Dateien) auf der Plattform technisch abrufen; angezeigt werden
+        sie nur den Trainerinnen und Trainern Ihres Praxistags. Wir speichern
         jede Anfrage und jede Entscheidung mit Zeitpunkt und der Person, die
         entschieden hat. Kann keine Trainerin und kein Trainer entscheiden,
         übernimmt die Academy for Climate Jobs.

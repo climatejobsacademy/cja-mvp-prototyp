@@ -24,9 +24,12 @@ export default async function TrainerLayout({ children }: { children: React.Reac
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b border-line bg-white">
-        <div className="mx-auto flex h-[60px] max-w-5xl items-center gap-3 px-4 md:px-6">
+        {/* Bis sm stehen die Reiter in einer zweiten Zeile (360 px ohne waagrechtes Scrollen, SR-67). */}
+        <div className="mx-auto flex min-h-[60px] max-w-5xl flex-wrap items-center gap-x-3 px-4 md:px-6">
           <Wortmarke href="/trainer" />
-          <TrainerReiter ungelesen={ungelesen} freigaben={freigaben} />
+          <div className="order-last w-full pb-2 sm:order-none sm:w-auto sm:pb-0">
+            <TrainerReiter ungelesen={ungelesen} freigaben={freigaben} />
+          </div>
           <span className="flex-1" />
           <span className="hidden truncate text-sm text-ink-muted sm:inline">{trainer.rufname}</span>
           <form action={signOut}>

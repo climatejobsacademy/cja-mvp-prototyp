@@ -50,6 +50,8 @@ export function FreigabeAnfrage({
     else router.refresh();
   }
 
+  // Ohne AbortController: Server-Aktionen lassen sich nicht abbrechen, die
+  // Anfrage ist auf dem Server idempotent; der ref verhindert Doppelaufrufe.
   useEffect(() => {
     if (!automatisch || angefragt || gestartet.current) return;
     gestartet.current = true;
