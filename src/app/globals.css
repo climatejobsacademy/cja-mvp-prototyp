@@ -28,6 +28,7 @@
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
   --color-brand-tint: var(--brand-tint);
+  --color-wartet: var(--wartet);
   --color-lernhilfe-woerter: var(--lernhilfe-woerter);
   --color-lernhilfe-chat: var(--lernhilfe-chat);
   --color-praxis: var(--praxis);
@@ -266,4 +267,17 @@
   html {
     @apply font-sans;
   }
+}
+/* Trainer-Bereich (Backend-Look, Richtung Canvas „Modul IV · Kern“, 17.12.2026):
+   Grün nur als Akzent (Reiter, Hauptknopf, Fokus), Flächen neutral, damit sich
+   der Bereich vom Lernenden-Frontend (Lylac) abhebt, ohne grün zu wirken.
+   Rot = es wartet etwas. Werte an dieser einen Stelle ändern. */
+.backend {
+  --brand: #0b774f;
+  --brand-2: #0a6644;
+  --brand-tint: #eef6f1;
+  --page: #f5f6f4;
+  --subtle: #eef0ec;
+  --wartet: #c2372b;
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.05), 0 8px 24px rgb(16 24 20 / 0.05);
 }

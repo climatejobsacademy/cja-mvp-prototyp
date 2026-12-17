@@ -3,6 +3,13 @@ import type { FreigabeGate } from "./praxisflow-shared";
 
 // Texte und kleine Regeln für Freigaben im Trainer-Bereich (SR-67, 0105).
 
+/** Knopftext je Gate in „Wartet auf dich“ (Canvas, Gate-Namen wie im Praxisflow v2). */
+export const AKTION_TEXT: Record<FreigabeGate, string> = {
+  plan: "Plan freigeben",
+  zuschalten: "Zuschalten freigeben",
+  bewertung: "Einschätzung abgeben",
+};
+
 export const GATE_TEXT: Record<FreigabeGate, string> = {
   plan: "Plan",
   zuschalten: "Zuschalten",
