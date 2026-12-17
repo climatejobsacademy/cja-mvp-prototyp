@@ -44,7 +44,8 @@ export default function DatenschutzPage() {
   // 2026-12-17 (Freigaben im Trainer-Bereich, 0104/0105, SR-65/SR-67/SR-88/
   // SR-89, Entwurf Produkt-Lead mit Claude, nicht rechtlich geprüft): Freigabe
   // und Einschätzung im Trainer-Bereich statt Codewort; was Trainer:innen des
-  // Praxistags sehen; Anfragen und Entscheidungen mit Person und Zeitpunkt.
+  // Praxistags sehen; Anfragen und Entscheidungen mit Person und Zeitpunkt;
+  // „Nicht freigeben“ mit optionalem Kommentar (0106, SR-119).
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -245,7 +246,9 @@ export default function DatenschutzPage() {
         (ohne Dateien) auf der Plattform technisch abrufen; angezeigt werden
         sie nur den Trainerinnen und Trainern Ihres Praxistags. Wir speichern
         jede Anfrage und jede Entscheidung mit Zeitpunkt und der Person, die
-        entschieden hat. Kann keine Trainerin und kein Trainer entscheiden,
+        entschieden hat. Gibt sie Plan oder Zuschalten nicht frei, kann sie
+        Ihnen einen kurzen Kommentar hinterlassen; er wird mit der
+        Entscheidung gespeichert. Kann keine Trainerin und kein Trainer entscheiden,
         übernimmt die Academy for Climate Jobs.
       </p>
       <p>

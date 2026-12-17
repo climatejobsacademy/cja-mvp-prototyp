@@ -1626,6 +1626,7 @@ export type Database = {
       };
       fn_praxis_freigabe_anfragen: { Args: { p_job: string; p_gate: "plan" | "zuschalten" | "bewertung" }; Returns: string };
       fn_praxis_freigeben: { Args: { p_freigabe: string }; Returns: undefined };
+      fn_praxis_nicht_freigeben: { Args: { p_freigabe: string; p_kommentar: string | null }; Returns: undefined };
       fn_praxis_trainer_bewerten: { Args: { p_job: string; p_werte: Record<string, number> }; Returns: undefined };
       fn_praxis_abschliessen: { Args: { p_job: string; p_naechstes_mal: string | null }; Returns: PraxisErgebnis };
     };
