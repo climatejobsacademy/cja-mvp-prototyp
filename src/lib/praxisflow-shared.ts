@@ -44,6 +44,8 @@ export type PraxisflowDaten = {
   ablauf: "v2" | "neu" | "alt";
   /** Offene Anfragen an den Trainer-Bereich (0105, nur Version 2) */
   angefragt: FreigabeGate[];
+  /** Letzte Entscheidung „Nicht freigegeben“ je Gate ohne neue Anfrage (SR-119, 0106) */
+  nichtFreigegeben: Partial<Record<FreigabeGate, { kommentar: string | null }>>;
   /** Nächster offener Praxisauftrag desselben Tages (SR-90), null = keiner */
   naechster: { fieldJobId: string; titel: string } | null;
 };

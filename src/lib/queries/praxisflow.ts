@@ -91,20 +91,30 @@ export async function getPraxisflow(fieldJobId: string, learnerId: string): Prom
   const ablauf: PraxisflowDaten["ablauf"] =
     flow.version === 2 ? "v2" : job.phase === "informieren" && !BERUEHRT.some((k) => k in flow) ? "neu" : "alt";
   // Offene Anfragen an den Trainer-Bereich (0105); nur eigene liest die Policy.
+  // Dazu je Gate die letzte Entscheidung: war sie „Nicht freigegeben“ und gibt
+  // es keine neue Anfrage, sieht die lernende Person das mit Kommentar (0106).
   let angefragt: FreigabeGate[] = [];
+  const nichtFreigegeben: PraxisflowDaten["nichtFreigegeben"] = {};
   if (ablauf === "v2") {
-    const { data: offen, error: offenFehler } = await supabase
+    const { data: anfragen, error: anfrageFehler } = await supabase
       .from("praxis_freigabe")
-      .select("gate")
+      .select("gate, entschieden_am, ergebnis, kommentar")
       .eq("field_job_id", fieldJobId)
-      .is("entschieden_am", null);
-    if (offenFehler) throw new Error("Freigaben konnten nicht geladen werden");
-    angefragt = (offen ?? []).map((x) => x.gate);
+      .order("entschieden_am", { ascending: false, nullsFirst: true });
+    if (anfrageFehler) throw new Error("Freigaben konnten nicht geladen werden");
+    angefragt = (anfragen ?? []).filter((x) => x.entschieden_am === null).map((x) => x.gate);
+    const gesehen = new Set<FreigabeGate>(angefragt);
+    for (const a of anfragen ?? []) {
+      if (gesehen.has(a.gate)) continue;
+      gesehen.add(a.gate);
+      if (a.ergebnis === "nicht_freigegeben") nichtFreigegeben[a.gate] = { kommentar: a.kommentar };
+    }
   }
 
   return {
     ablauf,
     angefragt,
+    nichtFreigegeben,
     fieldJobId: job.id,
     learnerId: job.learner_id,
     organisationId: job.organisation_id,

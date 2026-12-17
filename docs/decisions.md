@@ -1015,6 +1015,12 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Migration `0105` mit Tabelle `praxis_freigabe`. Ändert die lernende Person den Plan oder verlässt sie die Phase, wird eine offene Anfrage zurückgezogen. Die Seite der Lernenden lädt bei offener Anfrage alle 5 Sekunden neu, die Übersicht der Trainer:innen alle 15 Sekunden. Die Übersicht zeigt nur Praxistage der laufenden Woche. AfCJ admin kommt in den Trainer-Bereich und sieht dort alle Anfragen; „Heute“ und „Lernende“ zeigen für AfCJ admin keine eigenen Termine. Ein Datenschritt zum Umstellen der Modul-IV-Aufträge ist nicht nötig: Unberührte Praxisaufträge starten beim ersten Öffnen in Version 2. „Nicht freigeben“ und neue Ereignisarten folgen in Schritt C.
 - **Belegt:** `supabase/migrations/0105_freigaben_trainer_bereich.sql`, `supabase/tests/database/069_freigaben_trainer_bereich.test.sql`; Notion SR-65, SR-67, SR-89
 
+## 2026-12-17 – „Nicht freigeben“ mit optionalem Kommentar
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-119) An den Gates Plan und Zuschalten kann die Trainer:in des Praxistags oder AfCJ admin „Nicht freigeben“ wählen, optional mit Kommentar; geklärt wird vor Ort. Der Praxisauftrag bleibt, wo er ist: In Entscheiden ist der Plan weiter bearbeitbar, beim Zuschalten bleibt die lernende Person am Gate. Sie sieht „Nicht freigegeben“ und den Kommentar und fragt neu an. Trainer:innen ändern den Plan nicht.
+- **Folgen:** Migration `0106`: `fn_praxis_nicht_freigeben`, Trigger macht entschiedene Anfragen unveränderlich (auch für den Superuser), Ereignisse `freigabe_angefragt`, `freigabe_erteilt`, `freigabe_nicht_erteilt` (nur Gate und Phase, kein Kommentar, SR-92). Wartezeit und Nicht-Freigaben je Gate stehen aggregiert in `scripts/sql/praxis_auswertung.sql`. Zurückgezogene Anfragen werden weiter gelöscht und zählen dort nicht. Test `070_nicht_freigeben`.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

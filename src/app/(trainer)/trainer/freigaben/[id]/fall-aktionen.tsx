@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert, Undo2 } from "lucide-react";
 
-import { PRIMAER } from "@/components/praxisflow/stile";
+import { EINGABE, PRIMAER, SEKUNDAER } from "@/components/praxisflow/stile";
 import { BEWERTUNGSBOGEN_STANDARD, JA_NEIN_BESCHREIBUNGEN, NOTEN_BESCHREIBUNGEN } from "@/lib/praxisflow-inhalte";
 import { cn } from "@/lib/utils";
 
-import { einschaetzen, freigeben } from "../actions";
+import { einschaetzen, freigeben, nichtFreigeben } from "../actions";
 
 const GROSS = cn(PRIMAER, "min-h-14 w-full text-[17px] sm:w-full");
 
@@ -21,28 +21,65 @@ function Fehler({ text }: { text: string | null }) {
   );
 }
 
-/** Plan oder Zuschalten freigeben; danach zurück zur Übersicht. */
+/**
+ * Plan oder Zuschalten freigeben oder „Nicht freigeben“ mit optionalem
+ * Kommentar (SR-119); danach zurück zur Übersicht.
+ */
 export function FreigebenKnopf({ freigabeId, fieldJobId, text }: { freigabeId: string; fieldJobId: string; text: string }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState<string | null>(null);
+  const [ablehnen, setAblehnen] = useState(false);
+  const [kommentar, setKommentar] = useState("");
+
+  function ausfuehren(aktion: () => ReturnType<typeof freigeben>) {
+    starten(async () => {
+      setFehler(null);
+      const r = await aktion();
+      if (!r.ok) return setFehler(r.fehler);
+      router.push("/trainer/freigaben");
+    });
+  }
+
   return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        disabled={laeuft}
-        onClick={() =>
-          starten(async () => {
-            setFehler(null);
-            const r = await freigeben(freigabeId, fieldJobId);
-            if (!r.ok) return setFehler(r.fehler);
-            router.push("/trainer/freigaben");
-          })
-        }
-        className={GROSS}
-      >
-        <Check aria-hidden="true" /> {text}
-      </button>
+    <div className="flex flex-col gap-3">
+      {!ablehnen && (
+        <>
+          <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => freigeben(freigabeId, fieldJobId))} className={GROSS}>
+            <Check aria-hidden="true" /> {text}
+          </button>
+          <button type="button" disabled={laeuft} onClick={() => setAblehnen(true)} className={cn(SEKUNDAER, "min-h-12 w-full sm:w-full")}>
+            <Undo2 aria-hidden="true" /> Nicht freigeben
+          </button>
+        </>
+      )}
+      {ablehnen && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="kommentar" className="text-[15px] font-semibold text-ink">
+            Kommentar für die lernende Person (optional)
+          </label>
+          <textarea
+            id="kommentar"
+            rows={3}
+            maxLength={1000}
+            value={kommentar}
+            onChange={(e) => setKommentar(e.target.value)}
+            className={cn(EINGABE, "min-h-24")}
+          />
+          <p className="text-sm text-ink-muted">Was fehlt, klärt ihr vor Ort. Danach schickt die lernende Person neu.</p>
+          <button
+            type="button"
+            disabled={laeuft}
+            onClick={() => ausfuehren(() => nichtFreigeben(freigabeId, fieldJobId, kommentar))}
+            className={GROSS}
+          >
+            <Undo2 aria-hidden="true" /> Nicht freigeben
+          </button>
+          <button type="button" disabled={laeuft} onClick={() => setAblehnen(false)} className={cn(SEKUNDAER, "min-h-12 w-full sm:w-full")}>
+            Abbrechen
+          </button>
+        </div>
+      )}
       <Fehler text={fehler} />
     </div>
   );

@@ -95,6 +95,31 @@ join p on p.learner_id = fj.learner_id
 where fj.datum >= :'ab'::date
 group by 1 order by 1;
 
+\echo === Freigaben im Trainer-Bereich (0105, 0106): Anfragen, Entscheidungen und Wartezeit je Gate
+with p as (
+  select e.learner_id from enrolment e
+  join cohort c on c.id = e.cohort_id and c.name = :'kohorte'
+  join auth.users u on u.id = e.learner_id
+  where e.status = 'aktiv'
+    and u.email not ilike '%@climatejobsacademy.com'
+    and split_part(u.email, '@', 2) not ilike :'traeger'
+    and not exists (select 1 from role_assignment r where r.person_id = e.learner_id and r.rolle in ('trainer', 'afcj_admin'))
+)
+-- Zurückgezogene Anfragen (Plan geändert, Rücksprung) sind gelöscht und zählen nicht.
+select pf.gate, count(*) as anfragen,
+       count(*) filter (where pf.ergebnis = 'freigegeben') as freigegeben,
+       count(*) filter (where pf.ergebnis = 'nicht_freigegeben') as nicht_freigegeben,
+       count(*) filter (where pf.ergebnis = 'nicht_freigegeben' and pf.kommentar is not null) as davon_mit_kommentar,
+       count(*) filter (where pf.entschieden_am is null) as offen,
+       count(distinct pf.field_job_id) as auftraege,
+       round((percentile_cont(0.5) within group (order by extract(epoch from pf.entschieden_am - pf.angefragt_am)) / 60)::numeric, 1) as median_wartezeit_min,
+       round((percentile_cont(0.9) within group (order by extract(epoch from pf.entschieden_am - pf.angefragt_am)) / 60)::numeric, 1) as p90_wartezeit_min
+from praxis_freigabe pf
+join field_job fj on fj.id = pf.field_job_id
+join p on p.learner_id = pf.learner_id
+where fj.datum >= :'ab'::date
+group by pf.gate order by array_position(array['plan', 'zuschalten', 'bewertung'], pf.gate);
+
 \echo === Einstieg in den Praxisauftrag (SR-92, 0072): Öffnungen je Weg
 with p as (
   select e.learner_id from enrolment e

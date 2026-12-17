@@ -784,6 +784,7 @@ export function PraxisflowAblauf({
                     ) : (
                       <FreigabeAnfrage
                         angefragt={daten.angefragt.includes("plan")}
+                        nichtFreigegeben={daten.nichtFreigegeben.plan}
                         buttonText="Zur Freigabe schicken"
                         wartenText="Sie sieht deinen Plan im Trainer-Bereich und gibt ihn frei. Änderst du den Plan noch, schick ihn danach neu."
                         anfragen={async () => {
@@ -1005,6 +1006,7 @@ export function PraxisflowAblauf({
                   <Uebergabe {...k} ton="trainer" icon={KeyRound} frage="Frag deine Trainer:in" hinweis={TEXTE.kontrolle.freigabeText}>
                     <FreigabeAnfrage
                       angefragt={daten.angefragt.includes("zuschalten")}
+                      nichtFreigegeben={daten.nichtFreigegeben.zuschalten}
                       buttonText="Freigabe zum Zuschalten anfragen"
                       wartenText="Sie prüft deine Anlage und gibt das Zuschalten im Trainer-Bereich frei."
                       anfragen={() => freigabeAnfragen(daten.fieldJobId, "zuschalten")}

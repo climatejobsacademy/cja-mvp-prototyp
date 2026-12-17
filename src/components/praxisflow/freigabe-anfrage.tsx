@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Clock, Send } from "lucide-react";
+import { CircleAlert, Clock, Send, Undo2 } from "lucide-react";
 
 import type { AktionErgebnis } from "@/lib/praxisflow-shared";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ export function FreigabeAnfrage({
   anfragen,
   automatisch = false,
   gesperrt = false,
+  nichtFreigegeben = null,
 }: {
   /** Offene Anfrage auf dem Server */
   angefragt: boolean;
@@ -35,6 +36,8 @@ export function FreigabeAnfrage({
   /** Ohne Knopf: beim Anzeigen sofort anfragen (Trainer-Einschätzung) */
   automatisch?: boolean;
   gesperrt?: boolean;
+  /** Letzte Entscheidung war „Nicht freigegeben“ (SR-119); Kommentar optional */
+  nichtFreigegeben?: { kommentar: string | null } | null;
 }) {
   const router = useRouter();
   const [laeuft, setLaeuft] = useState(false);
@@ -82,6 +85,18 @@ export function FreigabeAnfrage({
 
   return (
     <div className="flex flex-col gap-2">
+      {nichtFreigegeben && (
+        <div role="status" className="flex items-start gap-3 rounded-zeile bg-white p-4">
+          <Undo2 className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden="true" />
+          <div className="flex flex-col gap-0.5">
+            <p className="text-[15px] font-bold text-ink">Nicht freigegeben</p>
+            {nichtFreigegeben.kommentar && (
+              <p className="whitespace-pre-line text-[15px] text-ink">„{nichtFreigegeben.kommentar}“</p>
+            )}
+            <p className="text-sm text-ink-muted">Klär das mit deiner Trainer:in vor Ort und schick es danach neu.</p>
+          </div>
+        </div>
+      )}
       <button type="button" disabled={gesperrt || laeuft} onClick={schicken} className={cn(PRIMAER, "min-h-14 w-full text-[17px] sm:w-full")}>
         <Send aria-hidden="true" /> {buttonText}
       </button>

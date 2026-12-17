@@ -34,6 +34,17 @@ export async function freigeben(freigabeId: string, fieldJobId: string): Promise
   return { ok: true, wert: undefined };
 }
 
+/** „Nicht freigeben“ mit optionalem Kommentar (SR-119, 0106). */
+export async function nichtFreigeben(freigabeId: string, fieldJobId: string, kommentar: string): Promise<AktionErgebnis> {
+  await requireCurrentTrainer();
+  if (kommentar.length > 1000) return { ok: false, fehler: "Der Kommentar darf höchstens 1000 Zeichen haben." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fn_praxis_nicht_freigeben", { p_freigabe: freigabeId, p_kommentar: kommentar.trim() || null });
+  if (error) return { ok: false, fehler: meldung(error) };
+  neuLaden(fieldJobId);
+  return { ok: true, wert: undefined };
+}
+
 export async function einschaetzen(fieldJobId: string, eingaben: Record<string, string>): Promise<AktionErgebnis> {
   await requireCurrentTrainer();
   const werte = punkteAusFormular(eingaben, BEWERTUNGSBOGEN_STANDARD);
