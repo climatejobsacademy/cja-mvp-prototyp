@@ -71,7 +71,7 @@ const PHASEN_TEXT: Record<Exclude<(typeof PHASEN)[number]["id"], "reflexion">, R
   planen: "Du schreibst auf, was du brauchst und in welchen Schritten du arbeitest.",
   entscheiden: (
     <>
-      Deine Trainer:in schaut deinen Plan an und gibt ihn mit dem <Ui>Codewort</Ui> frei.
+      Du schickst deinen Plan mit <Ui>Zur Freigabe schicken</Ui> an deine Trainer:in. Sie schaut ihn an und gibt ihn frei.
     </>
   ),
   ausfuehren: "Du führst den Auftrag aus.",

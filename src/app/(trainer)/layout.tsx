@@ -5,6 +5,7 @@ import { KohortenChat } from "@/components/chat/kohorten-chat";
 import { Wortmarke } from "@/components/nav/app-nav";
 import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
 import { getChatUngelesen, requireCurrentTrainer } from "@/lib/queries/trainer-bereich";
+import { getOffeneFreigaben } from "@/lib/queries/trainer-freigaben";
 
 import { TrainerReiter } from "./trainer/reiter";
 
@@ -17,13 +18,15 @@ export default async function TrainerLayout({ children }: { children: React.Reac
   const chatKohorten = await chatKohortenFuerTrainer();
   // SR-117: Zahl neuer Nachrichten am Reiter „Lernende“.
   const { ungelesen } = await getChatUngelesen();
+  // SR-67: offene Freigaben dieser Woche am Reiter „Freigaben“.
+  const freigaben = (await getOffeneFreigaben()).length;
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex h-[60px] max-w-5xl items-center gap-3 px-4 md:px-6">
           <Wortmarke href="/trainer" />
-          <TrainerReiter ungelesen={ungelesen} />
+          <TrainerReiter ungelesen={ungelesen} freigaben={freigaben} />
           <span className="flex-1" />
           <span className="hidden truncate text-sm text-ink-muted sm:inline">{trainer.rufname}</span>
           <form action={signOut}>

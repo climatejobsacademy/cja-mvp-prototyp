@@ -1,0 +1,93 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CircleAlert, Clock, Send } from "lucide-react";
+
+import type { AktionErgebnis } from "@/lib/praxisflow-shared";
+import { cn } from "@/lib/utils";
+
+import { PRIMAER } from "./stile";
+
+// Freigabe im Trainer-Bereich statt Codewort (SR-65, SR-67, SR-89; 0105).
+// Die lernende Person schickt die Anfrage; die Trainer:in entscheidet auf
+// ihrem eigenen Gerät. Solange die Anfrage offen ist, lädt die Seite alle
+// 5 Sekunden den Stand neu (nur bei sichtbarem Tab), damit die Freigabe ohne
+// Zutun erscheint.
+
+const NEU_LADEN_MS = 5000;
+
+export function FreigabeAnfrage({
+  angefragt,
+  buttonText,
+  wartenText,
+  anfragen,
+  automatisch = false,
+  gesperrt = false,
+}: {
+  /** Offene Anfrage auf dem Server */
+  angefragt: boolean;
+  buttonText: string;
+  /** Satz unter „Wartet auf Freigabe“ */
+  wartenText: string;
+  /** Schickt die Anfrage (Server-Aktion); darf vorher z. B. den Plan speichern */
+  anfragen: () => Promise<AktionErgebnis<unknown>>;
+  /** Ohne Knopf: beim Anzeigen sofort anfragen (Trainer-Einschätzung) */
+  automatisch?: boolean;
+  gesperrt?: boolean;
+}) {
+  const router = useRouter();
+  const [laeuft, setLaeuft] = useState(false);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const gestartet = useRef(false);
+
+  async function schicken() {
+    setLaeuft(true);
+    setFehler(null);
+    const r = await anfragen();
+    setLaeuft(false);
+    if (!r.ok) setFehler(r.fehler);
+    else router.refresh();
+  }
+
+  useEffect(() => {
+    if (!automatisch || angefragt || gestartet.current) return;
+    gestartet.current = true;
+    void schicken();
+    // schicken ändert sich je Render; einmal beim Anzeigen genügt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [automatisch, angefragt]);
+
+  useEffect(() => {
+    if (!angefragt) return;
+    const t = window.setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, NEU_LADEN_MS);
+    return () => window.clearInterval(t);
+  }, [angefragt, router]);
+
+  if (angefragt || (automatisch && !fehler)) {
+    return (
+      <div role="status" aria-live="polite" className="flex items-start gap-3 rounded-zeile bg-white p-4">
+        <Clock className="mt-0.5 size-5 shrink-0 text-brand motion-safe:animate-pulse" aria-hidden="true" />
+        <div className="flex flex-col gap-0.5">
+          <p className="text-[15px] font-bold text-ink">Wartet auf deine Trainer:in</p>
+          <p className="text-sm text-ink-muted">{wartenText}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" disabled={gesperrt || laeuft} onClick={schicken} className={cn(PRIMAER, "min-h-14 w-full text-[17px] sm:w-full")}>
+        <Send aria-hidden="true" /> {buttonText}
+      </button>
+      {fehler && (
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
+          <CircleAlert className="size-4 shrink-0" aria-hidden="true" /> {fehler}
+        </p>
+      )}
+    </div>
+  );
+}

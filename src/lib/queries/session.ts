@@ -81,7 +81,7 @@ export const requireCurrentLearner = cache(async (): Promise<CurrentLearner> => 
       .from("role_assignment")
       .select("rolle")
       .eq("person_id", person.id)
-      .eq("rolle", "trainer")
+      .in("rolle", ["trainer", "afcj_admin"])
       .limit(1);
     redirect(zielOhneEinschreibung((rollen ?? []).length > 0));
   }

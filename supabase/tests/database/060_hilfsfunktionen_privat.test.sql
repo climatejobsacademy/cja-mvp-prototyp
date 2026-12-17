@@ -12,7 +12,7 @@ select plan(9);
 
 select is(
   (select count(*)::int from pg_proc where pronamespace = 'privat'::regnamespace),
-  39, '39 Hilfsfunktionen im Schema privat (0096: 29, 0097: +2, 0100: +2, 0102: +3, 0104: +3)');
+  40, '40 Hilfsfunktionen im Schema privat (0096: 29, 0097: +2, 0100: +2, 0102: +3, 0104: +3, 0105: +1)');
 
 select is(
   (select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace

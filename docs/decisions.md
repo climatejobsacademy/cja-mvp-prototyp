@@ -1007,6 +1007,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Migration `0104`. `instructor_id` und `zweit_trainer_id` bleiben die Eingabe für Import und SQL; ein Trigger hält `field_job_trainer` gleich, weitere Trainer:innen ordnet AfCJ admin direkt zu. Lernende sehen in Home, Stundenplan und Praxisauftrag weiter höchstens zwei Namen (erste und zweite Trainer:in). Im bisherigen Ablauf (Version 1) gibt es keine gespeicherte Person; dort steht wie bisher die erste Trainer:in in der Verifizierung. Erste und zweite Trainer:in ändert man über die beiden Spalten; eine dort eingetragene Person nur aus der Tabelle zu löschen, ließe Tabelle und Spalten auseinanderlaufen.
 - **Belegt:** `supabase/migrations/0104_trainer_je_praxistag.sql`, `supabase/tests/database/068_trainer_je_praxistag.test.sql`; Notion SR-03, SR-78, SR-88
 
+## 2026-12-17 – Freigaben im Trainer-Bereich statt Codewort
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Im neuen Ablauf (Version 2) schickt die lernende Person Plan-Freigabe und Zuschalten per Knopf an den Trainer-Bereich; die Trainer-Einschätzung wird beim Erreichen des Schritts automatisch angefragt. Entscheiden und einschätzen dürfen die Trainer:innen des Praxistags und AfCJ admin auf ihrem eigenen Gerät (SR-65, SR-67, SR-89). Das Codewort bleibt nur für Praxisaufträge im bisherigen Ablauf, also die laufenden aus Modul II; seine Tabellen werden gelöscht, wenn diese abgeschlossen sind.
+- **Begründung:** Das Codewort war die Übergangslösung für den Modul-II-Piloten ohne Trainer-Bereich. Ab Modul IV entscheiden die Trainer:innen im Trainer-Bereich; Anfrage und Entscheidung liefern Wartezeiten für die Evaluation.
+- **Folgen:** Migration `0105` mit Tabelle `praxis_freigabe`. Ändert die lernende Person den Plan oder verlässt sie die Phase, wird eine offene Anfrage zurückgezogen. Die Seite der Lernenden lädt bei offener Anfrage alle 5 Sekunden neu, die Übersicht der Trainer:innen alle 15 Sekunden. Die Übersicht zeigt nur Praxistage der laufenden Woche. AfCJ admin kommt in den Trainer-Bereich und sieht dort alle Anfragen; „Heute“ und „Lernende“ zeigen für AfCJ admin keine eigenen Termine. Ein Datenschritt zum Umstellen der Modul-IV-Aufträge ist nicht nötig: Unberührte Praxisaufträge starten beim ersten Öffnen in Version 2. „Nicht freigeben“ und neue Ereignisarten folgen in Schritt C.
+- **Belegt:** `supabase/migrations/0105_freigaben_trainer_bereich.sql`, `supabase/tests/database/069_freigaben_trainer_bereich.test.sql`; Notion SR-65, SR-67, SR-89
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

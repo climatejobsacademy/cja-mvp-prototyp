@@ -40,7 +40,8 @@ SRs ohne Zeile sind im Code nicht umgesetzt.
 | SR-62 | Fortschrittsanzeige auf Teilschritt-Ebene („x / y Lektionen“ bzw. „x / y Praxisaufgaben“) | `src/lib/queries/competencies.ts`, `src/app/(learner)/kompetenzen/page.tsx` |  |
 | SR-63 | AND-Logik auf Teilschritt-Ebene: Teilschritt erst abgeschlossen bei allen zugeordneten Lektionen bzw. Field-Job-Typen | `0022_step_and_logic.sql`, `011_step_and_logic.test.sql`, `src/lib/queries/competencies.ts` |  |
 | SR-64 | Praxisaufgabe in sechs Phasen, Schritte in Reihenfolge, serverseitig | RLS-Test `031_praxisflow_ablauf.test.sql` |  |
-| SR-65 | Trainer-Gate mit Codewort, serverseitig, Hash, Sperre | RLS-Test `033_praxisflow_codewort.test.sql` |  |
+| SR-65 | Trainer-Gate mit Codewort, serverseitig, Hash, Sperre (nur noch bisheriger Ablauf) | RLS-Test `033_praxisflow_codewort.test.sql` |  |
+| SR-65, SR-67, SR-89 (Trainer-Bereich) | Freigaben und Trainer-Einschätzung im Trainer-Bereich statt Codewort: Anfrage, Übersicht „Wartet auf Freigabe“, Fall, nur Trainer:innen des Praxistags oder AfCJ admin, erste Einschätzung gilt | `0105_freigaben_trainer_bereich.sql`, RLS-Test `069_freigaben_trainer_bereich.test.sql`, `059` angepasst; `src/app/(trainer)/trainer/freigaben/`, `src/lib/queries/trainer-freigaben.ts`, `src/components/praxisflow/freigabe-anfrage.tsx` |  |
 | SR-88 | Uploads im Praxisflow für die lernende Person, löschbar bis zum Abschluss; Plan-Dateien und Prüfprotokoll auch für Trainer:innen des Praxistags und AfCJ admin | RLS-Test `032_praxisflow_dateien.test.sql`; `0104_trainer_je_praxistag.sql`, `068_trainer_je_praxistag.test.sql` |  |
 | SR-89 | Selbst-, Peer- und Trainer-Einschätzung, K.-o. nur durch Trainer:in | RLS-Test `034_praxisflow_abschluss.test.sql` |  |
 | SR-65 (Plan-Freigabe) | Drittes Gate: Plan-Freigabe am Ende von Entscheiden, Planen in neuer Reihenfolge | RLS-Test `035_praxisflow_planfreigabe.test.sql`, `031` angepasst |  |
