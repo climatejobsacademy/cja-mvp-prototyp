@@ -18,10 +18,14 @@ export async function getPruefungstrainerStand(
   return data;
 }
 
-/** Tage (YYYY-MM-DD) mit abgeschlossener Runde im Zeitraum (höchstens 63 Tage); leer bei Fehler oder vor 0102. */
-export async function getPruefungstrainerTage(von: string, bis: string): Promise<Set<string>> {
+/**
+ * Prüfungstrainer-Datum der Kohorte (cohort.pruefungstrainer_ab, SR-107/118);
+ * null ohne Datum, vor Migration 0102 oder bei Fehler. Leichte Abfrage für das
+ * Lernenden-Layout (Knopf in der Lernhilfen-Leiste auf jeder Seite).
+ */
+export async function getPruefungstrainerAb(cohortId: string): Promise<string | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("fn_pruefungstrainer_tage", { p_von: von, p_bis: bis });
-  if (error || !data) return new Set();
-  return new Set(data);
+  const { data, error } = await supabase.from("cohort").select("pruefungstrainer_ab").eq("id", cohortId).maybeSingle();
+  if (error || !data) return null;
+  return data.pruefungstrainer_ab ?? null;
 }

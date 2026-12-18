@@ -11,9 +11,7 @@ import { cn } from "@/lib/utils";
 import {
   AbweichungsLabel,
   FlexChip,
-  BLOCK_RAND,
   FlexLeiste,
-  PruefungstrainerChip,
   GanztagsLeiste,
   imRaster,
   SONDER,
@@ -244,39 +242,19 @@ export function WochenAnsicht({
         ))}
       </div>
 
-      {/* Flexibel: Selbstlernen in der ersten Zeile, der Prüfungstrainer in einer eigenen Zeile darunter,
-          damit er an Tagen ohne Selbstlernen (z. B. Feiertag) nicht hochrutscht (Produkt-Lead 16.12.2026). */}
-      {(() => {
-        const mitChips = tage.some((t) => t.chips.length > 0);
-        const mitTrainer = tage.some((t) => t.pruefungstrainer);
-        if (!mitChips && !mitTrainer) return null;
-        return (
-          <>
-            {mitChips && (
-              <div className={raster}>
-                <FlexKopf titel="Flexibel" />
-                {tage.map((t) => (
-                  <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1", mitTrainer ? "pb-1" : "pb-2", heute(t))}>
-                    {t.chips.map((c) => (
-                      <FlexChip key={c.id} chip={c} />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-            {mitTrainer && (
-              <div className={raster}>
-                {mitChips ? <div aria-hidden="true" /> : <FlexKopf titel="Flexibel" />}
-                {tage.map((t) => (
-                  <div key={t.datum} className={cn("flex min-w-0 flex-col px-1.5 pt-1 pb-2", heute(t))}>
-                    {t.pruefungstrainer && <PruefungstrainerChip eintrag={t.pruefungstrainer} />}
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
-        );
-      })()}
+      {/* Flexibel: Selbstlernen (der Prüfungstrainer steht seit 18.12.2026 in der Lernhilfen-Leiste, SR-109). */}
+      {tage.some((t) => t.chips.length > 0) && (
+        <div className={raster}>
+          <FlexKopf titel="Flexibel" />
+          {tage.map((t) => (
+            <div key={t.datum} className={cn("flex min-w-0 flex-col gap-1.5 px-1.5 pt-1 pb-2", heute(t))}>
+              {t.chips.map((c) => (
+                <FlexChip key={c.id} chip={c} />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
     </div>
   );
@@ -385,25 +363,17 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
         <StundenSpalte von={von} bis={bis} hoehe={hoehe} />
         <TagSpalte tag={tag} von={von} bis={bis} hoehe={hoehe} gross={!mobil} jetzt={jetzt} simuliert={simuliert} />
       </div>
-      {(tag.chips.length > 0 || tag.pruefungstrainer) && (
+      {tag.chips.length > 0 && (
         <div className={raster}>
           <FlexKopf titel="Flexibel" />
           <div className="flex min-w-0 flex-col gap-1.5">
             {tag.chips.map((c) => (
               <FlexLeiste key={c.id} chip={c} gross={!mobil} />
             ))}
-            {tag.pruefungstrainer && (
-              <div
-                style={{ marginLeft: (mobil ? BLOCK_RAND.klein : BLOCK_RAND.gross).links, marginRight: (mobil ? BLOCK_RAND.klein : BLOCK_RAND.gross).rechts }}
-                className="flex min-w-0"
-              >
-                <PruefungstrainerChip eintrag={tag.pruefungstrainer} leiste />
-              </div>
-            )}
           </div>
         </div>
       )}
-      {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && !tag.pruefungstrainer && tag.fachsprache.length === 0 && tag.sonder.length === 0 && (
+      {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && tag.sonder.length === 0 && (
         <p className="text-center text-sm text-ink-muted">An diesem Tag ist nichts geplant.</p>
       )}
     </div>
@@ -593,9 +563,6 @@ function zeilenDes(t: TagModell): Zeile[] {
       .sort((a, b) => a.start.localeCompare(b.start))
       .map((b) => ({ id: b.id, zeit: b.start.slice(0, 5), text: b.titel, art: b.art, erledigt: b.status === "erledigt" })),
     ...t.chips.map((c) => ({ id: c.id, zeit: null, text: c.titel, art: "selbst" as const, erledigt: c.erledigt })),
-    ...(t.pruefungstrainer
-      ? [{ id: `pruefungstrainer-${t.datum}`, zeit: null, text: "Prüfungstrainer", art: "selbst" as const, erledigt: t.pruefungstrainer.erledigt }]
-      : []),
   ];
 }
 

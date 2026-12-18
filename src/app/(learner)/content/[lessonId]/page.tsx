@@ -21,8 +21,8 @@ import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
 import { getPruefungStand } from "@/lib/queries/pruefung";
-import { getPruefungstrainerStand } from "@/lib/queries/pruefungstrainer";
-import { PRUEFUNGSTRAINER_PFAD } from "@/lib/pruefungstrainer";
+import { getPruefungstrainerAb } from "@/lib/queries/pruefungstrainer";
+import { PRUEFUNGSTRAINER_PFAD, pruefungstrainerFreigeschaltet } from "@/lib/pruefungstrainer";
 import { getUebungen } from "@/lib/queries/uebung";
 import { getMeineTrainer } from "@/lib/queries/trainer";
 import { begonnenSetzen } from "@/lib/lektion-begonnen";
@@ -130,7 +130,9 @@ export default async function LessonPage({
   // über die Prüfung ab, ohne Knopf „Als abgeschlossen markieren“.
   const pruefung = lesson.contentType === "live" ? null : await getPruefungStand(lesson.id, learner.personId);
   // SR-118: Verweis nach dem Abschlusstest, wenn der Prüfungstrainer für die Kohorte an ist.
-  const pruefungstrainerHref = pruefung && (await getPruefungstrainerStand())?.sichtbar ? PRUEFUNGSTRAINER_PFAD : null;
+  // SR-118: Verweis nach jedem Abschlusstest, sobald der Prüfungstrainer für die Kohorte freigeschaltet ist.
+  const pruefungstrainerHref =
+    pruefung && pruefungstrainerFreigeschaltet(await getPruefungstrainerAb(learner.cohortId), heuteInBerlin()) ? PRUEFUNGSTRAINER_PFAD : null;
   // Übungen (SR-114/115): nur in Selbstlern-Lektionen; zählen nicht für den Abschluss.
   const uebungen = lesson.contentType === "live" ? [] : await getUebungen(lesson.id);
   // Herkunft (Stundenplan/Home) an die verknüpfte Lektion weitergeben.
