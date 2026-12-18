@@ -1,8 +1,8 @@
-import { heuteInBerlin, plusTage } from "@/lib/date";
+import { plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
 import { youtubeId } from "@/lib/youtube";
 import { createClient } from "@/lib/supabase/server";
-import { vorDemPraxistag, zuweisungsTage, type MeinPraxistag } from "@/lib/praxistag-sicht";
+import type { MeinPraxistag } from "@/lib/praxistag-sicht";
 import { getMeinePraxistage } from "./meine-praxistage";
 import type { ContentType, SonderterminArt, UnitProgressStatus } from "@/lib/database.types";
 
@@ -91,10 +91,9 @@ export async function getTagesAgenda(
   cohortId: string,
   enrolmentId: string,
   learnerId: string,
-  datum: string,
-  heute: string = datum
+  datum: string
 ): Promise<TagesAgenda> {
-  const [tag] = await getAgendaZeitraum(organisationId, cohortId, enrolmentId, learnerId, datum, datum, heute);
+  const [tag] = await getAgendaZeitraum(organisationId, cohortId, enrolmentId, learnerId, datum, datum);
   return tag;
 }
 
@@ -103,8 +102,8 @@ export async function getTagesAgenda(
  * in einem Durchgang -- gebündelte Abfragen statt einer Runde je Tag
  * (Stundenplan v2: Woche und Monat).
  *
- * `heute` (Berliner Datum, auf Staging ggf. ?now): Zugewiesene Aufträge
- * (SR-121) erscheinen erst ab ihrem Praxistag.
+ * Je Tag auch der Praxistag der Kohorte (0109), damit ein Praxistag mit
+ * Zuweisung (SR-121) ohne Auftrag im Plan steht.
  */
 export async function getAgendaZeitraum(
   organisationId: string,
@@ -112,8 +111,7 @@ export async function getAgendaZeitraum(
   enrolmentId: string,
   learnerId: string,
   von: string,
-  bis: string,
-  heute: string = heuteInBerlin()
+  bis: string
 ): Promise<TagesAgenda[]> {
   const supabase = await createClient();
   const praxistageLaden = getMeinePraxistage(von, bis);
@@ -142,16 +140,10 @@ export async function getAgendaZeitraum(
     const feld: (FeldEintrag & { datum: string })[] = [];
     if (feldEntries.length > 0) {
       const fieldJobIds = feldEntries.map((r) => r.field_job_id!) as string[];
-      const [{ data: alleJobs }, praxistage] = await Promise.all([
-        supabase
-          .from("field_job")
-          .select("id, datum, praxistag_id, status, standort, start, ende, field_job_type_id, instructor_id, zweit_trainer_id, phase, praxisflow")
-          .in("id", fieldJobIds),
-        praxistageLaden,
-      ]);
-      // SR-121: zugewiesene Aufträge erst ab dem Praxistag.
-      const mitZuweisung = zuweisungsTage(praxistage);
-      const fieldJobs = (alleJobs ?? []).filter((j) => !vorDemPraxistag(j, heute, mitZuweisung));
+      const { data: fieldJobs } = await supabase
+        .from("field_job")
+        .select("id, status, standort, start, ende, field_job_type_id, instructor_id, zweit_trainer_id, phase, praxisflow")
+        .in("id", fieldJobIds);
 
       const typeIds = [...new Set((fieldJobs ?? []).map((j) => j.field_job_type_id))];
       const { data: fieldJobTypes } = await supabase
@@ -384,7 +376,8 @@ export type NaechsterTermin = {
 /**
  * Nächster Stundenplan-Eintrag nach `nachDatum` (Home, Leer-Variante
  * "Heute"). Uhrzeit nur, wenn der Eintrag eine Live-Session ist -- andere
- * Einträge haben kein Zeitfeld.
+ * Einträge haben kein Zeitfeld. Ein Praxistag mit Zuweisung zählt auch ohne
+ * Eintrag, mit seiner Uhrzeit.
  */
 export async function getNaechsterTermin(
   organisationId: string,
@@ -404,6 +397,12 @@ export async function getNaechsterTermin(
     .limit(1)
     .maybeSingle();
 
+  // Praxistag mit Zuweisung (SR-120/121) ist ein fester Termin, auch bevor
+  // ein Auftrag zugewiesen ist; der nächste innerhalb von 6 Wochen.
+  const praxistag = (await getMeinePraxistage(plusTage(nachDatum, 1), plusTage(nachDatum, 42))).find((p) => p.zuweisung);
+  if (praxistag && (!entry || praxistag.datum <= entry.datum)) {
+    return { datum: praxistag.datum, art: "feld", start: praxistag.start };
+  }
   if (!entry) return null;
 
   let start: string | null = null;

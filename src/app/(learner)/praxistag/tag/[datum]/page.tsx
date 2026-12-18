@@ -3,12 +3,11 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, FlaskConical, Wrench } from "lucide-react";
 
 import { FOKUS } from "@/components/praxisflow/stile";
-import { datumLang, heuteInBerlin } from "@/lib/date";
+import { datumLang } from "@/lib/date";
 import { PHASEN } from "@/lib/praxisflow-inhalte";
 import { getMeinePraxistage } from "@/lib/queries/meine-praxistage";
 import { getPraxistag, type PraxistagAuftrag } from "@/lib/queries/praxistag";
 import { requireCurrentLearner } from "@/lib/queries/session";
-import { parseNowParameter } from "@/lib/stundenplan";
 import { cn } from "@/lib/utils";
 import { zurueckZu } from "@/lib/zurueck";
 
@@ -28,23 +27,13 @@ function aktion(a: PraxistagAuftrag): string {
 // Tagesübersicht eines Praxistags (SR-13): alle Praxisaufträge des Tages in
 // fester Reihenfolge (SR-64) mit ihrer Phase. Der nächste offene ist
 // hervorgehoben; nach dem Abschluss führt der Flow selbst zum nächsten.
-// Praxistag mit Zuweisung (SR-121): Aufträge erst ab dem Tag, vorher und
-// solange nichts zugewiesen ist ein Hinweis „Aufträge vor Ort“.
-export default async function PraxistagPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ datum: string }>;
-  searchParams: Promise<{ now?: string }>;
-}) {
+// Praxistag mit Zuweisung (SR-121): Aufträge sind sichtbar, sobald sie
+// zugewiesen sind; bis dahin ein Hinweis.
+export default async function PraxistagPage({ params }: { params: Promise<{ datum: string }> }) {
   const { datum } = await params;
-  const { now } = await searchParams;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) notFound();
-  // Wie Stundenplan: simuliertes "jetzt" zum Testen (?now=…), nie auf Production.
-  const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
-  const heute = simuliert ? simuliert.slice(0, 10) : heuteInBerlin();
   const learner = await requireCurrentLearner();
-  const [auftraege, [praxistag]] = await Promise.all([getPraxistag(learner.personId, datum, heute), getMeinePraxistage(datum, datum)]);
+  const [auftraege, [praxistag]] = await Promise.all([getPraxistag(learner.personId, datum), getMeinePraxistage(datum, datum)]);
   const zuweisung = !!praxistag?.zuweisung;
   if (auftraege.length === 0 && !zuweisung) notFound();
   const naechster = auftraege.find((a) => !a.labor && a.phase !== "abgeschlossen");
@@ -68,9 +57,7 @@ export default async function PraxistagPage({
       </div>
       {zuweisung && auftraege.length === 0 && (
         <p className="rounded-karte bg-praxis-tint p-4 text-[15px] text-ink md:px-6">
-          {datum > heute
-            ? "Deine Aufträge für diesen Praxistag bekommst du vor Ort von deinen Trainer:innen. Ab dem Tag stehen sie hier."
-            : "Deine Trainer:innen weisen dir deine Aufträge vor Ort zu. Sobald es so weit ist, stehen sie hier."}
+          Deine Trainer:innen weisen dir die Aufträge für diesen Praxistag zu. Sobald es so weit ist, stehen sie hier.
         </p>
       )}
       {zuweisung && auftraege.length > 0 && (

@@ -4,8 +4,8 @@
 // praxistag-kachel.test.ts.
 
 /** Fortschritt eines Praxistags: ein Eintrag je Auftrag in fester Reihenfolge. */
-/** Praxistag ohne Auftrag (SR-121): Die Aufträge gibt es am Tag selbst. */
-export const VOR_ORT = "Aufträge vor Ort";
+/** Praxistag ohne Auftrag (SR-121): Die Trainer:innen weisen die Aufträge noch zu. */
+export const VOR_ORT = "Aufträge folgen";
 
 export type PraxistagFortschritt = {
   anzahl: number;
@@ -47,6 +47,6 @@ export function fortschrittMittel(f: Pick<PraxistagFortschritt, "anzahl" | "fert
 
 /** Kurzform für die Monatsansicht: "1/3" */
 export function fortschrittKurz(f: Pick<PraxistagFortschritt, "anzahl" | "fertig">): string {
-  if (f.anzahl === 0) return "vor Ort";
+  if (f.anzahl === 0) return "folgt";
   return `${f.fertig}/${f.anzahl}`;
 }

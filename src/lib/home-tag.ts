@@ -80,7 +80,7 @@ export type TagesAktivitaeten = {
   praxistag?: PraxistagVorOrt | null;
 };
 
-/** Praxistag ohne Auftrag (SR-120): Die Aufträge gibt es vor Ort. */
+/** Praxistag ohne Auftrag (SR-120): Die Aufträge folgen mit der Zuweisung. */
 export type PraxistagVorOrt = {
   start: string | null;
   ende: string | null;
@@ -117,8 +117,8 @@ export type Tageszustand =
       nachholen: NachholLektion | null;
     }
   /**
-   * P – Praxistag mit Zuweisung (SR-121), noch ohne Auftrag: Die Trainer:innen
-   * weisen die Aufträge vor Ort zu. Wie E sonst.
+   * P – Praxistag mit Zuweisung (SR-121), noch ohne Auftrag: Die Aufträge
+   * folgen, sobald die Trainer:innen zuweisen. Wie E sonst.
    */
   | { zustand: "P"; praxistag: PraxistagVorOrt; danach: FlexAktivitaet | null; nachholen: NachholLektion | null }
   /** F – heute nichts geplant; ggf. offene Lektion von früher zum Weiterlernen */

@@ -82,7 +82,7 @@ Jeder Schritt nur nach ausdrücklicher Freigabe der Produkt-Lead, jeweils erst P
 1. Migrationen 0107, 0108 und 0109 auf Production (Abschnitt 3), **bevor** der Code gemergt wird. 0107 legt per Backfill die Praxistage aus den vorhandenen Aufträgen an; der Probelauf nennt deren Zahl.
 2. Code mergen (Abschnitt 4). Ohne `--zuweisung` ändert sich für Lernende nichts: Alle Module bleiben „feste Aufträge aus dem Plan“.
 3. Plan-Import von Modul IV mit `--zuweisung IV` (`docs/import-plan.md`, Abschnitt „Praxistag“): erst Probelauf, Meldungen `zuweisung` lesen, dann der echte Lauf. Der Import stellt das Modul nur auf Zuweisung, nie zurück, und legt die Praxistage mit ihren Trainer:innen an.
-4. Prüfen: In `modul` steht für Modul IV `praxis_zuweisung = true`, die Praxistage von Modul IV haben je mindestens eine Trainer:in. Mit einem Trainer-Konto eines Praxistags erscheint auf „Heute“ an diesem Tag „Aufträge zuweisen“, mit einem Lernenden-Konto steht der Tag als „Praxistag · Aufträge vor Ort“ im Stundenplan.
+4. Prüfen: In `modul` steht für Modul IV `praxis_zuweisung = true`, die Praxistage von Modul IV haben je mindestens eine Trainer:in. Mit einem Trainer-Konto eines Praxistags erscheint auf „Heute“ an diesem Tag „Aufträge zuweisen“, mit einem Lernenden-Konto steht der Tag als „Praxistag · Aufträge folgen“ im Stundenplan.
 
 Die festen Modul-IV-Aufträge aus dem bisherigen Plan bleiben bestehen; um sie kümmert sich eine eigene Karte.
 

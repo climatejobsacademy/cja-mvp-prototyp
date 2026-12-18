@@ -73,8 +73,7 @@ export default async function ProgrammPage({
             learnerId: learner.personId,
           },
           planVon,
-          planBis,
-          heute
+          planBis
         )
       : Promise.resolve([]),
   ]);

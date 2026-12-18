@@ -19,10 +19,10 @@ export type Plantag = TagesAgenda & {
 
 type Ctx = { organisationId: string; cohortId: string; enrolmentId: string; learnerId: string };
 
-/** Alle Tage von `von` bis `bis` (einschließlich). `heute` wie getAgendaZeitraum (SR-121). */
-export async function getStundenplan(ctx: Ctx, von: string, bis: string, heute?: string): Promise<Plantag[]> {
+/** Alle Tage von `von` bis `bis` (einschließlich). */
+export async function getStundenplan(ctx: Ctx, von: string, bis: string): Promise<Plantag[]> {
   const [agenden, trainer] = await Promise.all([
-    getAgendaZeitraum(ctx.organisationId, ctx.cohortId, ctx.enrolmentId, ctx.learnerId, von, bis, heute),
+    getAgendaZeitraum(ctx.organisationId, ctx.cohortId, ctx.enrolmentId, ctx.learnerId, von, bis),
     getMeineTrainer(),
   ]);
   const liveIds = agenden.flatMap((a) => a.theorie.flatMap((e) => (e.liveSession ? [e.liveSession.id] : [])));

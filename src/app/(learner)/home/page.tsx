@@ -132,8 +132,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           learnerId: learner.personId,
         },
         montag,
-        plusTage(montag, 6),
-        heute
+        plusTage(montag, 6)
       ),
       getKohortenStart(learner.cohortId),
       getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute, true),

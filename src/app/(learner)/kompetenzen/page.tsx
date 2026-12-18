@@ -120,8 +120,7 @@ export default async function KompetenzenPage({
           cohortId: learner.cohortId,
           enrolmentId: learner.enrolmentId,
           learnerId: learner.personId,
-        },
-        heute
+        }
       )
     : [];
 

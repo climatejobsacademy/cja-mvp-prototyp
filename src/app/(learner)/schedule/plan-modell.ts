@@ -177,7 +177,7 @@ export function planModell(
     const sammelBloecke: Block[] = [];
     const sammelGanztags: Ganztag[] = [];
     // Praxistag mit Zuweisung ohne (sichtbaren) Auftrag (SR-120/121): gleiche
-    // Kachel mit Zeit, Ort und Trainer:innen des Praxistags, Aufträge vor Ort.
+    // Kachel mit Zeit, Ort und Trainer:innen des Praxistags, Aufträge folgen.
     const vorOrt = leererZuweisungstag(tag.praxistag, auftraege.length);
     if (auftraege.length > 0 || vorOrt) {
       const fortschritt = praxistagFortschritt(auftraege);
@@ -201,7 +201,7 @@ export function planModell(
         sammelBloecke.push({
           ...gemeinsam,
           art: "praxis",
-          volltitel: vorOrt ? "Praxistag, Aufträge vor Ort" : `Praxistag: ${auftraege.map((e) => e.titel).join(", ")}`,
+          volltitel: vorOrt ? "Praxistag, Aufträge folgen" : `Praxistag: ${auftraege.map((e) => e.titel).join(", ")}`,
           datum: tag.datum,
           start: mitZeit.map((e) => e.start).sort()[0],
           ende: mitZeit.map((e) => e.ende).sort().at(-1)!,

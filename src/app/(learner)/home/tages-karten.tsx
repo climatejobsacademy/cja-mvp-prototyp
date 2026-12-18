@@ -460,8 +460,8 @@ export function FokusPraxis({
 }
 
 /**
- * P: Praxistag mit Zuweisung (SR-121), noch ohne Auftrag. Die Trainer:innen
- * weisen die Aufträge vor Ort zu; danach erscheinen sie hier wie bei E.
+ * P: Praxistag mit Zuweisung (SR-121), noch ohne Auftrag. Sobald die
+ * Trainer:innen zuweisen, erscheinen die Aufträge hier wie bei E.
  */
 export function FokusPraxistagVorOrt({
   praxistag,
@@ -487,7 +487,7 @@ export function FokusPraxistagVorOrt({
         {praxistag.standort ? `Praxistag · ${praxistag.standort}` : "Praxistag"}
       </span>
       <h3 className="font-heading text-[32px] leading-none font-normal md:text-[40px]">Heute ist Praxistag</h3>
-      <p className="text-[15px]">Deine Aufträge bekommst du vor Ort von deinen Trainer:innen. Sie erscheinen dann hier.</p>
+      <p className="text-[15px]">Deine Trainer:innen weisen dir deine Aufträge zu. Sobald es so weit ist, erscheinen sie hier.</p>
       <FokusTrainer art="praxis" trainer={trainer} zweite={trainer2} />
     </FokusRahmen>
   );

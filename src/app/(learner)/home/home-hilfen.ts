@@ -9,7 +9,7 @@ import { leererZuweisungstag } from "@/lib/praxistag-sicht";
 
 /** "Praxistag" / "Theorietag ab 13:00" / "Selbstlernen" (getNaechsterTermin liefert nur bei Live eine Uhrzeit). */
 function terminArt(t: NaechsterTermin): string {
-  if (t.art === "feld") return "Praxistag";
+  if (t.art === "feld") return `Praxistag${t.start ? ` ab ${t.start.slice(0, 5)}` : ""}`;
   if (t.art === "live") return `Theorietag${t.start ? ` ab ${t.start.slice(0, 5)}` : ""}`;
   return "Selbstlernen";
 }
