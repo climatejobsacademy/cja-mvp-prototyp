@@ -92,7 +92,7 @@ export default async function FreigabeFallSeite({ params }: { params: Promise<{ 
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/trainer/freigaben" className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
+      <Link href="/trainer/lernende/auftraege" className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
         <ArrowLeft className="size-4" aria-hidden="true" /> Alle Freigaben
       </Link>
       <header className="flex flex-col gap-1">

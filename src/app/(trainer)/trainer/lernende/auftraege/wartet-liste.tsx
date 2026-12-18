@@ -17,7 +17,7 @@ export function WartetListe({ liste, mitDatum = false }: { liste: OffeneFreigabe
       {liste.map((f) => (
         <li key={f.id}>
           <Link
-            href={`/trainer/freigaben/${f.id}`}
+            href={`/trainer/lernende/auftraege/${f.id}`}
             className="flex min-h-[60px] flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-ink/[0.13] bg-white px-3.5 py-2 outline-none hover:bg-brand-tint focus-visible:ring-2 focus-visible:ring-brand"
           >
             <span className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
