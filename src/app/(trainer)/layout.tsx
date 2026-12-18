@@ -1,9 +1,7 @@
 import { LogOut } from "lucide-react";
 
 import { signOut } from "@/app/(learner)/actions";
-import { KohortenChat } from "@/components/chat/kohorten-chat";
 import { Wortmarke } from "@/components/nav/app-nav";
-import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
 import { requireCurrentTrainer } from "@/lib/queries/trainer-bereich";
 import { getRahmenStand } from "@/lib/queries/trainer-rahmen";
 import { bereichReiter } from "@/lib/trainer-navigation";
@@ -22,8 +20,6 @@ function kuerzel(name: string): string {
 
 export default async function TrainerLayout({ children }: { children: React.ReactNode }) {
   const trainer = await requireCurrentTrainer();
-  // Kohorten-Chat (SR-83, PR 3): nur Kohorten mit freigeschaltetem Chat, die die Person moderiert.
-  const chatKohorten = await chatKohortenFuerTrainer();
   // SR-122: Bereiche oben; Zahl an „Lernende“ = offene Freigaben (SR-67) und neue Nachrichten (SR-117).
   const reiter = bereichReiter(await getRahmenStand());
 
@@ -59,7 +55,6 @@ export default async function TrainerLayout({ children }: { children: React.Reac
         </div>
       </header>
       <div className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-5 pb-10 md:px-9 md:pt-7">{children}</div>
-      {chatKohorten.length > 0 && <KohortenChat vorname={trainer.rufname} modus="trainer" kohorten={chatKohorten} />}
     </div>
   );
 }

@@ -7,13 +7,13 @@ import { parseNowParameter } from "@/lib/stundenplan";
 import { praxistagStand, TRAINER_PFADE } from "@/lib/trainer-navigation";
 import { cn } from "@/lib/utils";
 
+import { HAUPTKNOPF, NEBENKNOPF } from "../../knopf";
 import { KohortenEtikett, SeitenKopf } from "../../seiten-kopf";
 
 // Lernende › Praxis › Praxistage (SR-122, SR-120, SR-121): heute und die
 // kommenden Praxistage der Trainer:in (AfCJ admin: alle), je Tag Ort, Stand
 // der Zuweisung und „Zuweisen“. Zuweisen geht auch im Voraus.
 
-const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const zeit = (t: string | null) => (t ? t.slice(0, 5) : null);
 
 function TagZeile({ tag, heute, nowQuery }: { tag: PraxistagZeile; heute: string; nowQuery: string }) {
@@ -35,11 +35,7 @@ function TagZeile({ tag, heute, nowQuery }: { tag: PraxistagZeile; heute: string
       {tag.zuweisung && (
         <Link
           href={`${TRAINER_PFADE.praxistage}/${tag.id}${nowQuery}`}
-          className={cn(
-            "inline-flex min-h-12 shrink-0 items-center justify-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap",
-            offen ? "bg-brand text-white hover:bg-brand/90" : "bg-brand-soft text-brand hover:bg-brand-soft/70",
-            FOKUS
-          )}
+          className={offen ? HAUPTKNOPF : NEBENKNOPF}
         >
           {offen ? "Zuweisen" : "Ansehen und zuweisen"}
           <span className="sr-only">, {datumLang(tag.datum)}, {tag.kohorte}</span>

@@ -25,7 +25,7 @@ import { unterlageEntfernen, unterlagenAnkuendigen, unterlageSpeichern } from ".
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const KNOPF =
-  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-ink hover:bg-subtle has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2";
+  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2";
 
 async function verkleinern(datei: File, typ: string): Promise<Blob> {
   if (!istVerkleinerbar(typ)) return datei;
