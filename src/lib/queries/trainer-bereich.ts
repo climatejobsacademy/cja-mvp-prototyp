@@ -90,7 +90,19 @@ export type PraxisTermin = {
   lernende: { personId: string; name: string; durchgefuehrt: boolean }[];
 };
 
-export type TrainerTag = { live: LiveTermin[]; praxis: PraxisTermin[] };
+/** Eigener Praxistag (SR-120, 0107), auch ohne Auftrag; RLS liefert nur zugeordnete. */
+export type EigenerPraxistag = {
+  id: string;
+  kohorte: string;
+  start: string | null;
+  ende: string | null;
+  standort: string | null;
+  labor: boolean;
+  /** Modul mit Zuweisung aus dem Pool (SR-121) und kein Labortag */
+  zuweisung: boolean;
+};
+
+export type TrainerTag = { live: LiveTermin[]; praxis: PraxisTermin[]; praxistage: EigenerPraxistag[] };
 
 const nachZeit = <T extends { start: string | null; titel: string }>(a: T, b: T) =>
   (a.start ?? "").localeCompare(b.start ?? "") || a.titel.localeCompare(b.titel, "de");
@@ -253,7 +265,36 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
     lernende: p.lernende.sort((a, b) => a.name.localeCompare(b.name, "de")),
   }));
 
-  return { live: live.sort(nachZeit), praxis: praxis.sort(nachZeit) };
+  // ---------- Praxistage (SR-120, 0107) ----------
+  const { data: tage } = await supabase
+    .from("praxistag")
+    .select("id, cohort_id, start, ende, standort, labor, modul_id")
+    .eq("datum", datum);
+  const modulIds = [...new Set((tage ?? []).map((t) => t.modul_id).filter((x): x is string => !!x))];
+  const fehlendeKohorten = [...new Set((tage ?? []).map((t) => t.cohort_id).filter((k) => !kohortenName.has(k)))];
+  const [{ data: module }, { data: weitereKohorten }] = await Promise.all([
+    modulIds.length
+      ? supabase.from("modul").select("id, praxis_zuweisung").in("id", modulIds)
+      : Promise.resolve({ data: [] as { id: string; praxis_zuweisung: boolean }[] }),
+    fehlendeKohorten.length
+      ? supabase.from("cohort").select("id, name").in("id", fehlendeKohorten)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+  ]);
+  for (const k of weitereKohorten ?? []) kohortenName.set(k.id, k.name);
+  const mitZuweisung = new Set((module ?? []).filter((m) => m.praxis_zuweisung).map((m) => m.id));
+  const praxistage: EigenerPraxistag[] = (tage ?? [])
+    .map((t) => ({
+      id: t.id,
+      kohorte: kohortenName.get(t.cohort_id) ?? "",
+      start: t.start,
+      ende: t.ende,
+      standort: t.standort,
+      labor: t.labor,
+      zuweisung: !t.labor && !!t.modul_id && mitZuweisung.has(t.modul_id),
+    }))
+    .sort((a, b) => (a.start ?? "").localeCompare(b.start ?? "") || a.kohorte.localeCompare(b.kohorte, "de"));
+
+  return { live: live.sort(nachZeit), praxis: praxis.sort(nachZeit), praxistage };
 }
 
 /**

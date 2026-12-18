@@ -733,6 +733,22 @@ export type PraxistagTrainerRow = {
   person_id: string;
 };
 
+/** SR-121 (0108): Protokoll der Zuweisungen aus dem Pool, schreiben nur über Funktionen. */
+export type PraxisZuweisungRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  praxistag_id: string;
+  learner_id: string;
+  field_job_type_id: string;
+  field_job_id: string | null;
+  zugewiesen_am: string;
+  zugewiesen_von: string | null;
+  zurueckgenommen_am: string | null;
+  zurueckgenommen_von: string | null;
+};
+
 /** SR-65, SR-67, SR-89 (0105): Freigabe-Anfrage und Entscheidung im Trainer-Bereich. */
 export type PraxisFreigabeRow = {
   id: string;
@@ -1298,6 +1314,7 @@ export type Database = {
       // 0107: schreiben nur AfCJ admin und der Planimport.
       praxistag: Table<PraxistagRow, Record<string, never>, Record<string, never>>;
       praxistag_trainer: Table<PraxistagTrainerRow, Record<string, never>, Record<string, never>>;
+      praxis_zuweisung: Table<PraxisZuweisungRow, Record<string, never>, Record<string, never>>;
       praxis_codewort: Table<PraxisCodewortRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll: Table<PruefprotokollRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll_punkt: Table<PruefprotokollPunktRow, Record<string, never>, Record<string, never>>;
@@ -1656,6 +1673,22 @@ export type Database = {
         Args: { p_job: string; p_materialplan: Record<string, string>[]; p_arbeitsplan: Record<string, string>[] };
         Returns: PraxisFortschritt;
       };
+      // SR-121 (0108): Pool, Zuweisen, Übersicht und Zurücknehmen je Praxistag.
+      fn_praxis_pool: { Args: { p_tag: string }; Returns: { field_job_type_id: string; titel: string; reihenfolge: number }[] };
+      fn_praxis_zuweisen: { Args: { p_tag: string; p_aufgaben: string[]; p_personen?: string[] | null }; Returns: number };
+      fn_praxis_zuweisungen: {
+        Args: { p_tag: string };
+        Returns: {
+          zuweisung_id: string;
+          learner_id: string;
+          field_job_type_id: string;
+          field_job_id: string;
+          reihenfolge: number | null;
+          begonnen: boolean;
+          zugewiesen_am: string;
+        }[];
+      };
+      fn_praxis_zuweisung_zuruecknehmen: { Args: { p_zuweisung: string }; Returns: boolean };
       fn_praxis_freigabe_anfragen: { Args: { p_job: string; p_gate: "plan" | "zuschalten" | "bewertung" }; Returns: string };
       fn_praxis_freigeben: { Args: { p_freigabe: string }; Returns: undefined };
       fn_praxis_nicht_freigeben: { Args: { p_freigabe: string; p_kommentar: string | null }; Returns: undefined };

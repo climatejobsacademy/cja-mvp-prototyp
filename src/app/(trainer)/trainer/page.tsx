@@ -9,6 +9,7 @@ import {
   getSelbstlernen,
   getTrainerTag,
   requireCurrentTrainer,
+  type EigenerPraxistag,
   type LiveTermin,
   type PraxisTermin,
 } from "@/lib/queries/trainer-bereich";
@@ -220,6 +221,42 @@ function PraxisKarte({ termin, zustand }: { termin: PraxisTermin; zustand: Termi
   );
 }
 
+/**
+ * Eigener Praxistag (SR-120): auch ohne Auftrag sichtbar; in Modulen mit
+ * Zuweisung führt der Knopf zum Zuweisen aus dem Pool (SR-121).
+ */
+function PraxistagKarte({ tag, href, zustand }: { tag: EigenerPraxistag; href: string; zustand: TerminZustand }) {
+  return (
+    <section
+      aria-label={`Praxistag ${tag.kohorte}`}
+      className={cn(
+        "flex flex-col gap-3 rounded-[20px] bg-brand-tint px-4 py-5 sm:flex-row sm:items-center sm:justify-between md:px-[22px]",
+        zustand === "jetzt" && "ring-2 ring-lime"
+      )}
+    >
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-brand">
+          {[tag.start ? `${zeit(tag.start)} – ${zeit(tag.ende)}` : "ganztägig", tag.labor ? "Labortag" : "Praxistag", tag.kohorte, tag.standort, "dein Termin"]
+            .filter(Boolean)
+            .join(" · ")}
+          <ZustandsMarke zustand={zustand} />
+        </p>
+        <h2 className="mt-0.5 text-xl leading-snug font-semibold text-ink">
+          {tag.zuweisung ? "Praxisaufträge vor Ort zuweisen" : tag.labor ? "Labortag" : "Praxistag"}
+        </h2>
+      </div>
+      {tag.zuweisung && (
+        <Link
+          href={href}
+          className={cn("inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-[15px] font-semibold whitespace-nowrap text-white hover:bg-brand/90", FOKUS)}
+        >
+          Aufträge zuweisen
+        </Link>
+      )}
+    </section>
+  );
+}
+
 type Ansicht = "uebersicht" | "anwesenheit" | "unterlagen";
 
 export default async function TrainerHeute({
@@ -242,7 +279,9 @@ export default async function TrainerHeute({
   const [naechster, selbstlernen, chat, wartet] =
     ansicht === "uebersicht"
       ? await Promise.all([
-          tag.live.length === 0 && tag.praxis.length === 0 ? getNaechsterLiveTermin(datum, heute) : Promise.resolve(null),
+          tag.live.length === 0 && tag.praxis.length === 0 && tag.praxistage.length === 0
+            ? getNaechsterLiveTermin(datum, heute)
+            : Promise.resolve(null),
           // SR-117: Selbstlernen und Chat zeigen immer den Stand von jetzt, auch an anderen Tagen.
           getSelbstlernen(heute),
           getChatUngelesen(),
@@ -258,7 +297,7 @@ export default async function TrainerHeute({
   const titel = datum === heute ? "Heute" : datum === plusTage(heute, 1) ? "Morgen" : datum === plusTage(heute, -1) ? "Gestern" : "";
 
   // Kohorten des Tages als Etiketten oben (Canvas: Kohorten-Wahl; eine Auswahl gibt es noch nicht).
-  const kohorten = [...new Set([...tag.live, ...tag.praxis].flatMap((t) => t.kohorten))];
+  const kohorten = [...new Set([...[...tag.live, ...tag.praxis].flatMap((t) => t.kohorten), ...tag.praxistage.map((p) => p.kohorte)].filter(Boolean))];
   const kopf = (hinweis: string) => (
     <SeitenKopf
       titel={grossAnfang(datumLang(datum))}
@@ -309,7 +348,10 @@ export default async function TrainerHeute({
   }
 
   // ---------- Übersicht ----------
-  const nurPraxis = tag.live.length === 0 && tag.praxis.length > 0;
+  const nurPraxis = tag.live.length === 0 && (tag.praxis.length > 0 || tag.praxistage.length > 0);
+  // Praxistage mit Zuweisung immer; andere nur, wenn an dem Tag noch kein Auftrag ihrer Kohorte steht (SR-120).
+  const praxistagKarten = tag.praxistage.filter((p) => p.zuweisung || !tag.praxis.some((t) => t.kohorten.includes(p.kohorte)));
+  const zuweisenLink = (id: string) => `/trainer/praxistag/${id}${simuliert && now ? `?now=${encodeURIComponent(now)}` : ""}`;
   const kacheln = heuteKacheln(
     tag.live.map((t) => {
       const { bestaetigt, gesamt } = bestaetigtZaehlen(t.teilnehmende.map((x) => x.anwesenheit));
@@ -394,6 +436,10 @@ export default async function TrainerHeute({
           </ul>
         </section>
       )}
+
+      {praxistagKarten.map((p) => (
+        <PraxistagKarte key={p.id} tag={p} href={zuweisenLink(p.id)} zustand={zustand(p)} />
+      ))}
 
       {tag.praxis.length > 0 && (
         <>
