@@ -1,31 +1,23 @@
 import { cache } from "react";
 
 import { heuteInBerlin, plusTage } from "@/lib/date";
-import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
-import { getChatUngelesen, requireCurrentTrainer } from "@/lib/queries/trainer-bereich";
+import { getChatUngelesen } from "@/lib/queries/trainer-bereich";
 import { getOffeneFreigaben } from "@/lib/queries/trainer-freigaben";
 import { createClient } from "@/lib/supabase/server";
-import { siehtPraxis, type RahmenStand } from "@/lib/trainer-navigation";
+import type { RahmenStand } from "@/lib/trainer-navigation";
 
-// Rahmen des Trainer-Bereichs (SR-122): was Kopf und Leiste brauchen, und die
-// Listen für „Praxis › Praxistage“ und „Inhalte › Praxisaufträge“. Gelesen
+// Rahmen des Trainer-Bereichs (SR-122): Zahlen für Kopf und Leiste und die
+// Listen für „Praxis › Praxistage“ und „Praxis › Praxisaufträge“. Gelesen
 // wird nur über die bestehenden Policies: Trainer:innen sehen ausschließlich
 // Praxistage, denen sie zugeordnet sind (0107), AfCJ admin alle.
 
-/** Mindestens ein zugeordneter Praxistag, egal wann. */
-const getHatPraxistag = cache(async (): Promise<boolean> => {
-  const supabase = await createClient();
-  const { data } = await supabase.from("praxistag").select("id").limit(1);
-  return (data ?? []).length > 0;
-});
-
 export const getRahmenStand = cache(async (): Promise<RahmenStand> => {
-  const trainer = await requireCurrentTrainer();
-  const [hatPraxistag, chat, chatKohorten] = await Promise.all([getHatPraxistag(), getChatUngelesen(), chatKohortenFuerTrainer()]);
-  const praxis = siehtPraxis({ istAdmin: trainer.istAdmin, hatPraxistag });
-  // Freigaben nur laden, wenn die Gruppe „Praxis“ sichtbar ist; ein Fehler soll die Navigation nicht kippen.
-  const freigaben = praxis ? await getOffeneFreigaben().then((l) => l.length, () => 0) : 0;
-  return { istAdmin: trainer.istAdmin, hatPraxistag, freigaben, ungelesen: chat.ungelesen, chatKohorten: chatKohorten.length };
+  const [chat, freigaben] = await Promise.all([
+    getChatUngelesen(),
+    // Ein Fehler beim Laden der Freigaben soll die Navigation nicht kippen.
+    getOffeneFreigaben().then((l) => l.length, () => 0),
+  ]);
+  return { freigaben, ungelesen: chat.ungelesen };
 });
 
 /** So weit reicht die Liste „Praxistage“ nach vorn. */

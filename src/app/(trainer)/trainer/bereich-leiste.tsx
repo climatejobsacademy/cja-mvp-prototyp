@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { ChatOeffnenKnopf } from "@/app/(learner)/content/chat-oeffnen-knopf";
 import { punktAktiv, type NavGruppe, type NavPunkt } from "@/lib/trainer-navigation";
 import { cn } from "@/lib/utils";
 
 // Linke Leiste in „Lernende“ und „Inhalte“ (SR-122, Canvas „Modul IV · Kern“,
 // Rahmen4): Gruppen mit Unterpunkten, Zahl am Unterpunkt. Unter md steht sie
-// als waagrechte Reihe über dem Inhalt. „Chat“ öffnet das Chat-Fenster.
+// als waagrechte Reihe über dem Inhalt.
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
@@ -30,14 +29,6 @@ function Punkt({ punkt, pfad }: { punkt: NavPunkt; pfad: string }) {
     an ? "bg-white font-bold text-brand" : "font-semibold text-ink hover:bg-white/60",
     FOKUS
   );
-  if (!punkt.href) {
-    return (
-      <ChatOeffnenKnopf wunsch={{}} label={punkt.zahl ? `${punkt.text}, ${punkt.zahl} ${punkt.zahlText}` : punkt.text} className={klasse}>
-        <span>{punkt.text}</span>
-        <Zahl punkt={punkt} />
-      </ChatOeffnenKnopf>
-    );
-  }
   return (
     <Link href={punkt.href} aria-current={an ? "page" : undefined} className={klasse}>
       <span>{punkt.text}</span>
