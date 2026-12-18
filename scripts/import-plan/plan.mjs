@@ -90,13 +90,17 @@ function theorietagKennung(modul, wert) {
 
 /**
  * @param {Record<string, Record<string,string>[]>} tabs  Ergebnis von leseXlsx
- * @param {{ module?: string[], ohnePraxis?: string[] }} optionen
+ * @param {{ module?: string[], ohnePraxis?: string[], zuweisung?: string[] }} optionen
  *   module: Module im Umfang (Standard: I, II); ohnePraxis: Module, deren
- *   Praxistermine weggelassen werden (Aufträge und Zuordnungen bleiben)
+ *   Praxistermine weggelassen werden (Aufträge und Zuordnungen bleiben);
+ *   zuweisung: Module, in denen Trainer:innen die Praxisaufträge zuweisen
+ *   (SR-120, SR-121) -- an Praxistagen entsteht nur der Praxistag, Labortage
+ *   behalten ihre festen Aufträge
  */
 export function erstellePlan(tabs, optionen = {}) {
   const umfang = new Set(optionen.module ?? ["I", "II"]);
   const ohnePraxis = new Set(optionen.ohnePraxis ?? []);
+  const zuweisung = new Set(optionen.zuweisung ?? []);
   const meldungen = [];
   const melde = (art, text) => meldungen.push({ art, text });
 
@@ -373,6 +377,10 @@ export function erstellePlan(tabs, optionen = {}) {
     const anzahl = termineRoh.filter((t) => t.modul === m && t.art === "Praxis").length;
     if (anzahl) melde("ohne-praxis", `Modul ${m}: ${anzahl} Praxistermine weggelassen (Option ohne Praxis).`);
   }
+  for (const m of zuweisung) {
+    if (!umfang.has(m)) melde("zuweisung", `Modul ${m} ist nicht im Umfang (--module); Option Zuweisung wirkt nicht.`);
+    if (ohnePraxis.has(m)) melde("zuweisung", `Modul ${m}: ohne Praxis und Zuweisung zugleich -- es entstehen keine Praxistage.`);
+  }
 
   for (const t of termineRoh) {
     const basis = { kennung: t.kennung, datum: t.datum, start: t.start, ende: t.ende, trainer: t.trainer };
@@ -387,11 +395,19 @@ export function erstellePlan(tabs, optionen = {}) {
       termine.push({ ...basis, art: "begleit", begleitkurs: t.kurstitel });
     } else if (t.art === "Praxis") {
       if (ohnePraxis.has(t.modul)) continue;
+      if (zuweisung.has(t.modul) && !t.labor) {
+        // SR-120: nur der Praxistag; die Aufträge weisen die Trainer:innen aus dem Pool zu (SR-121).
+        if (t.auftraege.length) {
+          melde("zuweisung", `${t.kennung}: Auftragsnummern ignoriert (${t.auftraege.join(", ")}), Modul ${t.modul} weist zu.`);
+        }
+        termine.push({ ...basis, art: "praxis", modul: t.modul, zuweisung: true, auftraege: [], ort: t.ort, labor: false, trainer2: t.trainer2 });
+        continue;
+      }
       if (!t.auftraege.length) {
         melde("praxis", `${t.kennung} übersprungen: keine Auftragsnummer.`);
         continue;
       }
-      termine.push({ ...basis, art: "praxis", auftraege: t.auftraege, ort: t.ort, labor: t.labor, trainer2: t.trainer2 });
+      termine.push({ ...basis, art: "praxis", modul: t.modul, zuweisung: false, auftraege: t.auftraege, ort: t.ort, labor: t.labor, trainer2: t.trainer2 });
     } else if (SONDERTERMIN_ART[t.art]) {
       if (!t.kurstitel) {
         melde("sondertermin", `${t.kennung} übersprungen: Kurstitel fehlt (Titel des Termins).`);
@@ -430,6 +446,7 @@ export function erstellePlan(tabs, optionen = {}) {
 
   return {
     module: moduleImUmfang,
+    zuweisung: [...zuweisung].filter((m) => umfang.has(m)),
     wochen,
     trainer,
     trainerAlle,
