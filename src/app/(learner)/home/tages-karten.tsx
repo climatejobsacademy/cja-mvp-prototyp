@@ -5,7 +5,7 @@ import { unterlagenHref } from "@/lib/materialien";
 import { FRAGEN_THREAD, PRAXISAUFGABE_LINK } from "@/lib/schalter";
 import { ArrowRight, BookOpen, CalendarDays, Check, Download, FlaskConical, Video, Wrench } from "lucide-react";
 
-import { zeitspanne, type ErledigtEintrag, type HeuteNochEintrag, type LiveAktivitaet, type PraxisAktivitaet } from "@/lib/home-tag";
+import { zeitspanne, type ErledigtEintrag, type HeuteNochEintrag, type LiveAktivitaet, type PraxisAktivitaet, type PraxistagVorOrt } from "@/lib/home-tag";
 import { PHASEN } from "@/lib/praxisflow-inhalte";
 import type { TrainerAnzeige } from "@/lib/queries/trainer";
 import { Ring } from "@/components/fortschritts-ring";
@@ -455,6 +455,40 @@ export function FokusPraxis({
           {praxis.labor ? "Unterlagen öffnen" : praxis.phase === "informieren" ? "Praxisauftrag starten" : "Praxisauftrag fortsetzen"}
         </PrimaerAktion>
       )}
+    </FokusRahmen>
+  );
+}
+
+/**
+ * P: Praxistag mit Zuweisung (SR-121), noch ohne Auftrag. Die Trainer:innen
+ * weisen die Aufträge vor Ort zu; danach erscheinen sie hier wie bei E.
+ */
+export function FokusPraxistagVorOrt({
+  praxistag,
+  trainer,
+  trainer2,
+}: {
+  praxistag: PraxistagVorOrt;
+  trainer?: TrainerAnzeige | null;
+  trainer2?: TrainerAnzeige | null;
+}) {
+  return (
+    <FokusRahmen
+      praxis
+      links={
+        <>
+          <LimePill>Für heute</LimePill>
+          <span className={GROSS}>{praxistag.start ? hhmm(praxistag.start) : "Heute"}</span>
+        </>
+      }
+    >
+      <span className="inline-flex items-center gap-2 text-sm text-ink">
+        <Wrench className="size-4 flex-none" aria-hidden="true" />
+        {praxistag.standort ? `Praxistag · ${praxistag.standort}` : "Praxistag"}
+      </span>
+      <h3 className="font-heading text-[32px] leading-none font-normal md:text-[40px]">Heute ist Praxistag</h3>
+      <p className="text-[15px]">Deine Aufträge bekommst du vor Ort von deinen Trainer:innen. Sie erscheinen dann hier.</p>
+      <FokusTrainer art="praxis" trainer={trainer} zweite={trainer2} />
     </FokusRahmen>
   );
 }

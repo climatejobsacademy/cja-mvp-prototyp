@@ -1,7 +1,9 @@
+import { heuteInBerlin } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
 import { createClient } from "@/lib/supabase/server";
 
 import { erledigteLektionIds } from "./lektionen-erledigt";
+import { verborgeneAuftraege } from "./meine-praxistage";
 
 // Kompetenzseite v1 (SR-61, SR-62, SR-63, SR-73): "Hier lernst du das" und
 // "heute dran". Nur lesend. Ohne die Modul-Ebene von demo (Modul-Reiter folgen
@@ -35,7 +37,8 @@ export type Lernaktivitaet = {
  */
 export async function getLernaktivitaeten(
   stepIds: string[],
-  ctx: { organisationId: string; cohortId: string; enrolmentId: string; learnerId: string }
+  ctx: { organisationId: string; cohortId: string; enrolmentId: string; learnerId: string },
+  heute: string = heuteInBerlin()
 ): Promise<Lernaktivitaet[]> {
   if (stepIds.length === 0) return [];
   const supabase = await createClient();
@@ -59,7 +62,7 @@ export async function getLernaktivitaeten(
   const typIds = [...new Set((praxis ?? []).map((m) => m.field_job_type_id))];
 
   const leer = Promise.resolve({ data: [] as never[] });
-  const [{ data: lessons }, { data: liveSessions }, { data: asyncPlan }, erledigteLektionen, { data: typen }, { data: jobs }] =
+  const [{ data: lessons }, { data: liveSessions }, { data: asyncPlan }, erledigteLektionen, { data: typen }, { data: alleJobs }] =
     await Promise.all([
       lessonIds.length ? supabase.from("lesson").select("id, name, thema, content_type").in("id", lessonIds) : leer,
       lessonIds.length
@@ -78,11 +81,14 @@ export async function getLernaktivitaeten(
       typIds.length
         ? supabase
             .from("field_job")
-            .select("id, field_job_type_id, datum, status")
+            .select("id, field_job_type_id, datum, status, praxistag_id")
             .eq("learner_id", ctx.learnerId)
             .in("field_job_type_id", typIds)
         : leer,
     ]);
+  // SR-121: zugewiesene Aufträge erst ab dem Praxistag.
+  const verborgen = await verborgeneAuftraege(alleJobs ?? [], heute);
+  const jobs = (alleJobs ?? []).filter((j) => !verborgen.has(j.id));
 
   // Live-Termine nur, wenn sie im eigenen Stundenplan stehen. Gleichzeitig
   // die Selbstlern-Lektionen, die zu den Live-Lektionen gehören (Wissen

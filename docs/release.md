@@ -75,6 +75,17 @@ Erst nach den Migrationen (der Import braucht mindestens 0030). Aus dem Release-
 - Lernende: Login-Konten im Dashboard, dann `scripts/lernende-anlegen.mjs` mit `--plan-datei` (`docs/lernende-anlegen.md`). Es legt Profil, Mitgliedschaft, Rolle und Einschreibung an und startet den Plan-Import erneut, damit jede Lernende ihre Praxistage bekommt. Reihenfolge: erster Plan-Import (Kohorte) → Trainer:innen → Lernende. **Keine** Einladungsmail per `scripts/invite-learner.mjs`, deren Links in der App nicht funktionieren. Lernende melden sich selbst per Magic Link an.
 - Danach veröffentlichen (Lektionen `published`, Fachsprache `veroeffentlicht`) und mit dem Testkonto prüfen.
 
+### Praxistage und Zuweisung aus dem Pool (SR-120, SR-121; Ziel 15.01.2027)
+
+Jeder Schritt nur nach ausdrücklicher Freigabe der Produkt-Lead, jeweils erst Probelauf:
+
+1. Migrationen 0107, 0108 und 0109 auf Production (Abschnitt 3), **bevor** der Code gemergt wird. 0107 legt per Backfill die Praxistage aus den vorhandenen Aufträgen an; der Probelauf nennt deren Zahl.
+2. Code mergen (Abschnitt 4). Ohne `--zuweisung` ändert sich für Lernende nichts: Alle Module bleiben „feste Aufträge aus dem Plan“.
+3. Plan-Import von Modul IV mit `--zuweisung IV` (`docs/import-plan.md`, Abschnitt „Praxistag“): erst Probelauf, Meldungen `zuweisung` lesen, dann der echte Lauf. Der Import stellt das Modul nur auf Zuweisung, nie zurück, und legt die Praxistage mit ihren Trainer:innen an.
+4. Prüfen: In `modul` steht für Modul IV `praxis_zuweisung = true`, die Praxistage von Modul IV haben je mindestens eine Trainer:in. Mit einem Trainer-Konto eines Praxistags erscheint auf „Heute“ an diesem Tag „Aufträge zuweisen“, mit einem Lernenden-Konto steht der Tag als „Praxistag · Aufträge vor Ort“ im Stundenplan.
+
+Die festen Modul-IV-Aufträge aus dem bisherigen Plan bleiben bestehen; um sie kümmert sich eine eigene Karte.
+
 ## Zurück, wenn etwas schiefgeht
 
 - **Nur die App ist kaputt, keine Migration im Release:** Vercel → Deployments → letztes funktionierendes Production-Deployment → „Instant Rollback“. **Danach gehen neue Merges nicht mehr automatisch live.** Ist der Fehler behoben: beim Production-Deployment „Undo Rollback“ (bzw. die richtige Version per „Promote“) wählen.

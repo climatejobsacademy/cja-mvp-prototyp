@@ -20,6 +20,7 @@ import {
   FokusFlex,
   FokusLive,
   FokusPraxis,
+  FokusPraxistagVorOrt,
   FokusRuhig,
   HeuteErledigtLeiste,
   HeuteNochKarte,
@@ -114,6 +115,24 @@ function karten(
             trainer={person(zustand.praxis.trainerId)}
             trainer2={person(zustand.praxis.zweitTrainerId ?? null)}
             stil={stil}
+          />
+        ),
+        flex: zustand.danach ? (
+          <FlexLeiste kompakt lektion={zustand.danach} festigt={zustand.danach.festigt} />
+        ) : (
+          zustand.nachholen && (
+            <FlexLeiste kompakt lektion={zustand.nachholen} kopf={nochOffenText(zustand.nachholen.datum, heute)} />
+          )
+        ),
+        erledigt: null,
+      };
+    case "P":
+      return {
+        fokus: (
+          <FokusPraxistagVorOrt
+            praxistag={zustand.praxistag}
+            trainer={person(zustand.praxistag.trainerId)}
+            trainer2={person(zustand.praxistag.zweitTrainerId)}
           />
         ),
         flex: zustand.danach ? (

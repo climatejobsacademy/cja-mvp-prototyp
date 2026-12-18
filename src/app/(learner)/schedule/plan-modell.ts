@@ -4,6 +4,7 @@
 
 import type { EinstiegEintrag } from "@/lib/fachsprache-einstiege";
 import { praxisaufgabeHref, praxistagHref } from "@/lib/schalter";
+import { leererZuweisungstag } from "@/lib/praxistag-sicht";
 import type { SonderEintrag } from "@/lib/queries/schedule";
 import type { Plantag } from "@/lib/queries/stundenplan";
 import type { TrainerAnzeige } from "@/lib/queries/trainer";
@@ -75,7 +76,8 @@ export type Ganztag = {
   status: BlockStatus;
   /** Praxisaufgabe; null, wenn der Link ausgeschaltet ist (PRAXISAUFGABE_LINK) */
   href: string | null;
-  fieldJobId: string;
+  /** null = Praxistag ohne Auftrag (SR-120) */
+  fieldJobId: string | null;
   /** "Praxis mit …" (SR-78), null = niemand eingetragen */
   trainer: TrainerAnzeige | null;
   /** Zweite begleitende Trainer:in (SR-78, 0071) */
@@ -174,19 +176,24 @@ export function planModell(
     const einzeln = tag.feld.filter((e) => e.labor);
     const sammelBloecke: Block[] = [];
     const sammelGanztags: Ganztag[] = [];
-    if (auftraege.length > 0) {
+    // Praxistag mit Zuweisung ohne (sichtbaren) Auftrag (SR-120/121): gleiche
+    // Kachel mit Zeit, Ort und Trainer:innen des Praxistags, Aufträge vor Ort.
+    const vorOrt = leererZuweisungstag(tag.praxistag, auftraege.length);
+    if (auftraege.length > 0 || vorOrt) {
       const fortschritt = praxistagFortschritt(auftraege);
       const einer = auftraege.length === 1 ? auftraege[0] : null;
-      const mitZeit = auftraege.filter(hatUhrzeit);
+      const mitZeit: { start: string; ende: string }[] = vorOrt
+        ? vorOrt.start && vorOrt.ende ? [{ start: vorOrt.start, ende: vorOrt.ende }] : []
+        : auftraege.filter(hatUhrzeit);
       const mitTrainer = auftraege.find((e) => e.trainerId) ?? auftraege[0];
       const gemeinsam = {
         id: einer ? einer.scheduleEntryId : `praxistag-${tag.datum}`,
         titel: praxistagTitel(auftraege),
-        ort: auftraege.find((e) => e.standort)?.standort ?? null,
-        status: (fortschritt.fertig === fortschritt.anzahl ? "erledigt" : tag.datum < heute ? "vorbei" : "offen") as BlockStatus,
+        ort: vorOrt ? vorOrt.standort : (auftraege.find((e) => e.standort)?.standort ?? null),
+        status: (fortschritt.anzahl > 0 && fortschritt.fertig === fortschritt.anzahl ? "erledigt" : tag.datum < heute ? "vorbei" : "offen") as BlockStatus,
         href: einer ? praxisaufgabeHref(einer.fieldJobId, "stundenplan") : praxistagHref(tag.datum),
-        trainer: trainerVon(mitTrainer.trainerId),
-        trainer2: trainerVon(mitTrainer.zweitTrainerId),
+        trainer: trainerVon(vorOrt ? (vorOrt.trainerIds[0] ?? null) : mitTrainer.trainerId),
+        trainer2: trainerVon(vorOrt ? (vorOrt.trainerIds[1] ?? null) : mitTrainer.zweitTrainerId),
         labor: false,
         sammel: fortschritt,
       };
@@ -194,7 +201,7 @@ export function planModell(
         sammelBloecke.push({
           ...gemeinsam,
           art: "praxis",
-          volltitel: `Praxistag: ${auftraege.map((e) => e.titel).join(", ")}`,
+          volltitel: vorOrt ? "Praxistag, Aufträge vor Ort" : `Praxistag: ${auftraege.map((e) => e.titel).join(", ")}`,
           datum: tag.datum,
           start: mitZeit.map((e) => e.start).sort()[0],
           ende: mitZeit.map((e) => e.ende).sort().at(-1)!,
@@ -206,7 +213,7 @@ export function planModell(
           fieldJobId: einer ? einer.fieldJobId : null,
         });
       } else {
-        sammelGanztags.push({ ...gemeinsam, fieldJobId: auftraege[0].fieldJobId });
+        sammelGanztags.push({ ...gemeinsam, fieldJobId: auftraege[0]?.fieldJobId ?? null });
       }
     }
 

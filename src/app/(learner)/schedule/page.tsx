@@ -85,7 +85,7 @@ export default async function SchedulePage({
     learnerId: learner.personId,
   };
   const [plan, kohortenStart, modulListe, pruefungsStand, geuebt] = await Promise.all([
-    getStundenplan(ctx, von, bis),
+    getStundenplan(ctx, von, bis, heute),
     getKohortenStart(learner.cohortId),
     getModuleDerKohorte(learner.programmeId, learner.cohortId, heute),
     // Prüfungstrainer (SR-118): sichtbar ab Schalter der Kohorte und Fragen im Pool; simuliertes Datum nur mit Testschalter (Staging).
@@ -102,9 +102,13 @@ export default async function SchedulePage({
   const einstiege = mitReiterHeute(await getEinstiegeJeTag(plan, "stundenplan"), heute, modulHeute?.id ?? null);
   const pruefungstrainerLink = pruefungstrainerHref(null, simuliert ? (now ?? null) : null);
   const werktage = new Set(monatsMontage.flatMap((m) => [0, 1, 2, 3, 4].map((i) => plusTage(m, i))));
+  // Testzeit (?now) in die Tagesübersicht mitnehmen: Sie zeigt zugewiesene Aufträge erst ab dem Praxistag (SR-121).
+  const mitNow = <T extends { href: string | null }>(x: T): T =>
+    simuliert && now && x.href?.startsWith("/praxistag/tag/") ? { ...x, href: `${x.href}?now=${encodeURIComponent(now)}` } : x;
   const modelle = planModell(plan, heute, jetzt, einstiege).map((t) => {
     const p = pruefungsStand?.sichtbar ? pruefungstrainerAmTag(t.datum, heute, werktage.has(t.datum), geuebt) : null;
-    return p ? { ...t, pruefungstrainer: { ...p, href: pruefungstrainerLink } } : t;
+    const mitTest = { ...t, bloecke: t.bloecke.map(mitNow), ganztags: t.ganztags.map(mitNow) };
+    return p ? { ...mitTest, pruefungstrainer: { ...p, href: pruefungstrainerLink } } : mitTest;
   });
   const wochenTage = modelle.filter((t) => woche.includes(t.datum));
   const tag = modelle.find((t) => t.datum === datum)!;

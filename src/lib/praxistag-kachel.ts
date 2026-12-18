@@ -4,6 +4,9 @@
 // praxistag-kachel.test.ts.
 
 /** Fortschritt eines Praxistags: ein Eintrag je Auftrag in fester Reihenfolge. */
+/** Praxistag ohne Auftrag (SR-121): Die Aufträge gibt es am Tag selbst. */
+export const VOR_ORT = "Aufträge vor Ort";
+
 export type PraxistagFortschritt = {
   anzahl: number;
   fertig: number;
@@ -25,20 +28,25 @@ export function praxistagFortschritt(auftraege: Pick<Auftrag, "phase" | "status"
 
 /** Titel der Kachel: immer die Zahl, "1 Praxisauftrag" bzw. "3 Praxisaufträge". */
 export function praxistagTitel(auftraege: unknown[]): string {
+  // Praxistag mit Zuweisung, noch ohne Auftrag (SR-120/121)
+  if (auftraege.length === 0) return "Praxistag";
   return auftraege.length === 1 ? "1 Praxisauftrag" : `${auftraege.length} Praxisaufträge`;
 }
 
 /** "1 von 3 erledigt" */
 export function fortschrittText(f: Pick<PraxistagFortschritt, "anzahl" | "fertig">): string {
+  if (f.anzahl === 0) return VOR_ORT;
   return `${f.fertig} von ${f.anzahl} erledigt`;
 }
 
 /** Kurzform für die Wochenansicht: "1 von 3" */
 export function fortschrittMittel(f: Pick<PraxistagFortschritt, "anzahl" | "fertig">): string {
+  if (f.anzahl === 0) return VOR_ORT;
   return `${f.fertig} von ${f.anzahl}`;
 }
 
 /** Kurzform für die Monatsansicht: "1/3" */
 export function fortschrittKurz(f: Pick<PraxistagFortschritt, "anzahl" | "fertig">): string {
+  if (f.anzahl === 0) return "vor Ort";
   return `${f.fertig}/${f.anzahl}`;
 }

@@ -1,7 +1,9 @@
-import { plusTage } from "@/lib/date";
+import { heuteInBerlin, plusTage } from "@/lib/date";
 import { lektionTitel } from "@/lib/lektion-titel";
 import { youtubeId } from "@/lib/youtube";
 import { createClient } from "@/lib/supabase/server";
+import { vorDemPraxistag, zuweisungsTage, type MeinPraxistag } from "@/lib/praxistag-sicht";
+import { getMeinePraxistage } from "./meine-praxistage";
 import type { ContentType, SonderterminArt, UnitProgressStatus } from "@/lib/database.types";
 
 export type FeldEintrag = {
@@ -74,6 +76,8 @@ export type TagesAgenda = {
   theorie: TheorieEintrag[];
   /** Sondertermine der Kohorte (0087), nach Uhrzeit, ganztägige zuerst */
   sonder: SonderEintrag[];
+  /** Praxistag der Kohorte an diesem Tag (0109), auch ohne Auftrag; sonst null */
+  praxistag?: MeinPraxistag | null;
 };
 
 /**
@@ -87,9 +91,10 @@ export async function getTagesAgenda(
   cohortId: string,
   enrolmentId: string,
   learnerId: string,
-  datum: string
+  datum: string,
+  heute: string = datum
 ): Promise<TagesAgenda> {
-  const [tag] = await getAgendaZeitraum(organisationId, cohortId, enrolmentId, learnerId, datum, datum);
+  const [tag] = await getAgendaZeitraum(organisationId, cohortId, enrolmentId, learnerId, datum, datum, heute);
   return tag;
 }
 
@@ -97,6 +102,9 @@ export async function getTagesAgenda(
  * Wie getTagesAgenda, aber für jeden Tag von `von` bis `bis` (einschließlich)
  * in einem Durchgang -- gebündelte Abfragen statt einer Runde je Tag
  * (Stundenplan v2: Woche und Monat).
+ *
+ * `heute` (Berliner Datum, auf Staging ggf. ?now): Zugewiesene Aufträge
+ * (SR-121) erscheinen erst ab ihrem Praxistag.
  */
 export async function getAgendaZeitraum(
   organisationId: string,
@@ -104,9 +112,11 @@ export async function getAgendaZeitraum(
   enrolmentId: string,
   learnerId: string,
   von: string,
-  bis: string
+  bis: string,
+  heute: string = heuteInBerlin()
 ): Promise<TagesAgenda[]> {
   const supabase = await createClient();
+  const praxistageLaden = getMeinePraxistage(von, bis);
 
   // Kein Filter auf den Betrieb (Geschäftsführung 2026-10-20): Kohorten-Termine hängen
   // am Betrieb der Kohorte, Team-Testkonten sind in einem eigenen Betrieb
@@ -132,10 +142,16 @@ export async function getAgendaZeitraum(
     const feld: (FeldEintrag & { datum: string })[] = [];
     if (feldEntries.length > 0) {
       const fieldJobIds = feldEntries.map((r) => r.field_job_id!) as string[];
-      const { data: fieldJobs } = await supabase
-        .from("field_job")
-        .select("id, status, standort, start, ende, field_job_type_id, instructor_id, zweit_trainer_id, phase, praxisflow")
-        .in("id", fieldJobIds);
+      const [{ data: alleJobs }, praxistage] = await Promise.all([
+        supabase
+          .from("field_job")
+          .select("id, datum, praxistag_id, status, standort, start, ende, field_job_type_id, instructor_id, zweit_trainer_id, phase, praxisflow")
+          .in("id", fieldJobIds),
+        praxistageLaden,
+      ]);
+      // SR-121: zugewiesene Aufträge erst ab dem Praxistag.
+      const mitZuweisung = zuweisungsTage(praxistage);
+      const fieldJobs = (alleJobs ?? []).filter((j) => !vorDemPraxistag(j, heute, mitZuweisung));
 
       const typeIds = [...new Set((fieldJobs ?? []).map((j) => j.field_job_type_id))];
       const { data: fieldJobTypes } = await supabase
@@ -334,7 +350,7 @@ export async function getAgendaZeitraum(
       .order("start", { ascending: true, nullsFirst: true });
     return data ?? [];
   };
-  const [feld, theorie, sonder] = await Promise.all([ladeFeld(), ladeTheorie(), ladeSonder()]);
+  const [feld, theorie, sonder, praxistage] = await Promise.all([ladeFeld(), ladeTheorie(), ladeSonder(), praxistageLaden]);
 
   const ohneDatum = <T extends { datum: string }>(eintrag: T): Omit<T, "datum"> => {
     const kopie: Partial<T> = { ...eintrag };
@@ -344,12 +360,15 @@ export async function getAgendaZeitraum(
   const tage: TagesAgenda[] = [];
   for (let d = von; d <= bis; d = plusTage(d, 1)) {
     const tagFeld = feld.filter((e) => e.datum === d).map(ohneDatum);
+    const praxistag = praxistage.find((p) => p.datum === d) ?? null;
     tage.push({
       datum: d,
-      istPraxistag: tagFeld.length > 0,
+      // Ein Praxistag mit Zuweisung zählt auch ohne Auftrag (SR-120).
+      istPraxistag: tagFeld.length > 0 || !!praxistag?.zuweisung,
       feld: tagFeld,
       theorie: theorie.filter((e) => e.datum === d).map(ohneDatum),
       sonder: sonder.filter((e) => e.datum === d).map(ohneDatum),
+      praxistag,
     });
   }
   return tage;
