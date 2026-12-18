@@ -4,8 +4,6 @@ import { ModulZeichen } from "@/components/modul-zeichen";
 import { ProgrammZeile } from "@/components/programm-zeile";
 import { datumKurz, datumLang, heuteInBerlin, jetztInBerlin, montagDerWoche, plusTage } from "@/lib/date";
 import { getEinstiegeJeTag } from "@/lib/queries/fachsprache";
-import { pruefungstrainerAmTag, pruefungstrainerHref } from "@/lib/pruefungstrainer";
-import { getPruefungstrainerStand, getPruefungstrainerTage } from "@/lib/queries/pruefungstrainer";
 import { mitReiterHeute } from "@/lib/sprachtrainer";
 import { getModuleDerKohorte } from "@/lib/queries/modul";
 import { requireCurrentLearner } from "@/lib/queries/session";
@@ -84,13 +82,10 @@ export default async function SchedulePage({
     enrolmentId: learner.enrolmentId,
     learnerId: learner.personId,
   };
-  const [plan, kohortenStart, modulListe, pruefungsStand, geuebt] = await Promise.all([
+  const [plan, kohortenStart, modulListe] = await Promise.all([
     getStundenplan(ctx, von, bis),
     getKohortenStart(learner.cohortId),
     getModuleDerKohorte(learner.programmeId, learner.cohortId, heute),
-    // Prüfungstrainer (SR-118): sichtbar ab Schalter der Kohorte und Fragen im Pool; simuliertes Datum nur mit Testschalter (Staging).
-    getPruefungstrainerStand(null, simuliert ? heute : null),
-    getPruefungstrainerTage(von, bis),
   ]);
   // Module der gezeigten Woche (Geschäftsführung 2026-10-12: eigene Zeile unter der
   // Überschrift): Module, deren Zeitraum im Stundenplan der Kohorte
@@ -100,12 +95,8 @@ export default async function SchedulePage({
   // SR-109: das heutige Warm-up („Wörter von heute“) öffnet den Sprachtrainer auf dem Reiter „Heute“.
   const modulHeute = modulListe.find((m) => m.von && m.bis && m.von <= heute && m.bis >= heute);
   const einstiege = mitReiterHeute(await getEinstiegeJeTag(plan, "stundenplan"), heute, modulHeute?.id ?? null);
-  const pruefungstrainerLink = pruefungstrainerHref(null, simuliert ? (now ?? null) : null);
-  const werktage = new Set(monatsMontage.flatMap((m) => [0, 1, 2, 3, 4].map((i) => plusTage(m, i))));
-  const modelle = planModell(plan, heute, jetzt, einstiege).map((t) => {
-    const p = pruefungsStand?.sichtbar ? pruefungstrainerAmTag(t.datum, heute, werktage.has(t.datum), geuebt) : null;
-    return p ? { ...t, pruefungstrainer: { ...p, href: pruefungstrainerLink } } : t;
-  });
+  // Prüfungstrainer seit 18.12.2026 nicht mehr im Stundenplan, sondern in der Lernhilfen-Leiste (SR-109/118).
+  const modelle = planModell(plan, heute, jetzt, einstiege);
   const wochenTage = modelle.filter((t) => woche.includes(t.datum));
   const tag = modelle.find((t) => t.datum === datum)!;
 

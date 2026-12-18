@@ -10,11 +10,41 @@ export const PRUEFUNGSTRAINER_PFAD = "/pruefungstrainer";
 
 /** Adresse der Trainer-Seite, optional auf ein Modul gefiltert; now = simuliertes Datum beim Testen. */
 export function pruefungstrainerHref(modulId: string | null = null, now: string | null = null): string {
+  // modulId darf auch ALLE_MODULE sein.
   const teile = [modulId ? `modul=${encodeURIComponent(modulId)}` : null, now ? `now=${encodeURIComponent(now)}` : null].filter(Boolean);
   return teile.length > 0 ? `${PRUEFUNGSTRAINER_PFAD}?${teile.join("&")}` : PRUEFUNGSTRAINER_PFAD;
 }
 
-/** Nur eine UUID gilt als Modul-Filter; alles andere = alle Module. */
+/** Parameter für „alle Module“ (seit der Einstieg das aktuelle Modul öffnet, 18.12.2026). */
+export const ALLE_MODULE = "alle";
+
+/**
+ * Freigeschaltet (SR-107/118): ab dem Prüfungstrainer-Datum der Kohorte
+ * (cohort.pruefungstrainer_ab) an jedem Tag, auch ohne Fragen im Pool.
+ */
+export function pruefungstrainerFreigeschaltet(ab: string | null, heute: string): boolean {
+  return ab !== null && ab <= heute;
+}
+
+/**
+ * Welches Modul die Seite zeigt (SR-118): „alle“ aus der Adresse = alle Module;
+ * ein bekanntes Modul aus der Adresse; sonst das aktuelle Modul (das der zuletzt
+ * geplanten Lektion mit Fragen, aus fn_pruefungstrainer_stand), aber nur, wenn es
+ * mindestens zwei Module mit Fragen gibt -- sonst gibt es keinen Filter.
+ */
+export function gewaehltesModul(
+  wert: string | string[] | undefined,
+  module: readonly { id: string }[],
+  aktuelles: string | null
+): string | null {
+  const v = Array.isArray(wert) ? wert[0] : wert;
+  if (v === ALLE_MODULE || module.length < 2) return null;
+  const id = modulAusParameter(v);
+  if (id && module.some((m) => m.id === id)) return id;
+  return aktuelles && module.some((m) => m.id === aktuelles) ? aktuelles : null;
+}
+
+/** Nur eine UUID gilt als Modul-Filter; alles andere = kein Modul. */
 export function modulAusParameter(wert: string | string[] | undefined): string | null {
   const v = Array.isArray(wert) ? wert[0] : wert;
   return v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : null;
@@ -65,18 +95,3 @@ export function rundenFazit(richtig: number, gesamt: number): string {
   return "Gut, dass du übst. Die Fragen kommen wieder.";
 }
 
-/**
- * Prüfungstrainer im Stundenplan (SR-118, Canvas 16.12.2026): ein Eintrag unter
- * „Flexibel“ an Werktagen ab heute; vergangene Tage nur, wenn dort eine Runde
- * abgeschlossen wurde (mit Haken), damit keine Spur verpasster Tage entsteht.
- */
-export function pruefungstrainerAmTag(
-  datum: string,
-  heute: string,
-  arbeitstag: boolean,
-  geuebt: ReadonlySet<string>
-): { erledigt: boolean } | null {
-  if (geuebt.has(datum)) return { erledigt: true };
-  if (!arbeitstag || datum < heute) return null;
-  return { erledigt: false };
-}

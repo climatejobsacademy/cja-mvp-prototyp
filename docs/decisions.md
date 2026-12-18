@@ -1021,6 +1021,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead, SR-119) An den Gates Plan und Zuschalten kann die Trainer:in des Praxistags oder AfCJ admin „Nicht freigeben“ wählen, optional mit Kommentar; geklärt wird vor Ort. Der Praxisauftrag bleibt, wo er ist: In Entscheiden ist der Plan weiter bearbeitbar, beim Zuschalten bleibt die lernende Person am Gate. Sie sieht „Nicht freigegeben“ und den Kommentar und fragt neu an. Trainer:innen ändern den Plan nicht.
 - **Folgen:** Migration `0106`: `fn_praxis_nicht_freigeben`, Trigger macht entschiedene Anfragen unveränderlich (auch für den Superuser), Ereignisse `freigabe_angefragt`, `freigabe_erteilt`, `freigabe_nicht_erteilt` (nur Gate und Phase, kein Kommentar, SR-92). Wartezeit und Nicht-Freigaben je Gate stehen aggregiert in `scripts/sql/praxis_auswertung.sql`. Zurückgezogene Anfragen werden weiter gelöscht und zählen dort nicht. Test `070_nicht_freigeben`.
 
+## 2026-12-18 – Prüfungstrainer in die Lernhilfen-Leiste, Sprachtrainer ohne Knopf
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-107 bis 110 und 118) Der Prüfungstrainer übernimmt den grünen Knopf neben dem Chat (Doktorhut, ohne Zahl), ab `cohort.pruefungstrainer_ab` an jedem Tag, nicht in Lektionen (`/content/<id>`). Keine Prüfungstrainer-Kachel auf Home und keine Zeile im Stundenplan mehr; der Verweis nach jedem Abschlusstest bleibt. Ohne Fragen zeigt die Seite einen Hinweis statt 404; ohne Wahl öffnet sie das aktuelle Modul (das der zuletzt geplanten Lektion mit Fragen). Der Sprachtrainer bleibt über „Wörter von heute“, die Einladung am freien Tag (wieder da) und den Vokabelklick erreichbar. „Wissen festigen“ gilt auf Home wie im Stundenplan nur zur Live-Lektion desselben Tages. Pilotkohorte auf Production ab 04.01.2027.
+- **Folgen:** Einstiegsart `leiste` im Ereignis „Prüfungstrainer geöffnet“. Weil 0103 noch nicht auf Production lief, ist `leiste` direkt in `0103` ergänzt; `0110` bringt Staging idempotent nach (läuft auf Production später ohne Wirkung mit). Ältere Einstiege `home` und `stundenplan` bleiben gültig. Das Layout fragt statt Modul und offenen Wörtern nur noch das Datum der Kohorte ab.
+- **Belegt:** `supabase/migrations/0103_lern_ereignis_pruefungstrainer.sql`, `supabase/migrations/0110_pruefungstrainer_leiste.sql`, `supabase/tests/database/067_lern_ereignis_pruefungstrainer.test.sql`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

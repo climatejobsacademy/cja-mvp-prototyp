@@ -147,7 +147,7 @@ export default async function ProgrammPage({
 
   // Beim Öffnen ist das Modul aus der Adresse aufgeklappt, sonst das aktuelle;
   // nach Programmende das letzte, vor dem Start das erste (Brief 2.3, SR-111;
-  // wie uebungsModulIndex, SR-108).
+  // SR-108).
   const startId =
     wegModule.find((m) => m.id === modulParam)?.id ??
     wegModule.find((m) => m.status === "aktuell")?.id ??
