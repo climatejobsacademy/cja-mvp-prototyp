@@ -1,17 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { Dumbbell, MessageCircle } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { GraduationCap, MessageCircle } from "lucide-react";
 
+import { PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 import { useChatStand } from "@/components/lernhilfen/chat-hinweis-kontext";
 import { CHAT_OEFFNEN_EREIGNIS } from "@/lib/kohorten-chat";
-import { badgeZahl, chatKnopfLabel, sprachtrainerLabel } from "@/lib/lernhilfen";
+import { badgeZahl, chatKnopfLabel, inLektion } from "@/lib/lernhilfen";
+import { PRUEFUNGSTRAINER_PFAD, PRUEFUNGSTRAINER_TITEL } from "@/lib/pruefungstrainer";
 import { cn } from "@/lib/utils";
 
 // Lernhilfen (SR-107, Entwurf „Richtung Jetzt-Karte“, Produkt-Lead 10.12.2026):
 // zwei runde Knöpfe unten rechts auf allen Lernenden-Seiten (nicht auf den
-// Fokus-Seiten der Lektion, siehe Layout). Grün: Sprachtrainer mit allen
-// Wörtern des aktuellen Moduls; Lila: Kohorten-Chat (öffnet das Seitenpanel).
+// Fokus-Seiten der Lektion, siehe Layout). Seit 18.12.2026 (Karte „Prüfungstrainer
+// in die Lernhilfen-Leiste“): Prüfungstrainer statt Sprachtrainer, ohne Zahl, nicht
+// in Lektionen; Kohorten-Chat (öffnet das Seitenpanel).
 // Sie ersetzen die frühere Pill-Leiste und den runden Chat-Knopf. Zahl rot
 // wie bei Benachrichtigungen; für Screenreader steht sie im aria-label.
 // Beide 56 px (15.12.2026: zu groß; Chat wieder kleiner und dunkler wie vor dem 10.12.).
@@ -35,20 +38,20 @@ function Zahl({ wert }: { wert: number }) {
 }
 
 export function LernhilfenKnoepfe({
-  sprachtrainerHref,
-  woerterOffen,
+  pruefungstrainer,
   chat,
 }: {
-  /** Sprachtrainer des aktuellen Moduls (alle Wörter); null = kein Modul oder Fachsprache aus */
-  sprachtrainerHref: string | null;
-  /** Wörter im heutigen Warm-up, solange es nicht erledigt ist; sonst 0 */
-  woerterOffen: number;
+  /** Prüfungstrainer freigeschaltet (Datum der Kohorte erreicht, SR-107/118) */
+  pruefungstrainer: boolean;
   /** Kohorten-Chat für die Kohorte freigeschaltet */
   chat: boolean;
 }) {
   const stand = useChatStand() ?? { hinweis: { art: "ruhig" as const }, gesamt: 0 };
 
-  if (!sprachtrainerHref && !chat) return null;
+  const pfad = usePathname();
+  const mitTrainer = pruefungstrainer && !inLektion(pfad);
+
+  if (!mitTrainer && !chat) return null;
 
   function chatOeffnen() {
     const detail = stand.hinweis.art === "ankuendigung" ? { kanal: "ankuendigungen" } : {};
@@ -61,13 +64,17 @@ export function LernhilfenKnoepfe({
       aria-label="Lernhilfen"
       className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex gap-3 md:right-8 md:bottom-7"
     >
-      {sprachtrainerHref && (
-        <Link href={sprachtrainerHref} aria-label={sprachtrainerLabel(woerterOffen)} className={cn("rounded-full", FOKUS)}>
+      {mitTrainer && (
+        <PruefungstrainerLink
+          einstieg="leiste"
+          href={PRUEFUNGSTRAINER_PFAD}
+          aria-label={PRUEFUNGSTRAINER_TITEL}
+          className={cn("rounded-full", FOKUS)}
+        >
           <span className={cn(KREIS, "bg-self")}>
-            <Dumbbell className="size-6" strokeWidth={2.2} aria-hidden="true" />
-            <Zahl wert={woerterOffen} />
+            <GraduationCap className="size-6" strokeWidth={2.2} aria-hidden="true" />
           </span>
-        </Link>
+        </PruefungstrainerLink>
       )}
       {chat && (
         <button

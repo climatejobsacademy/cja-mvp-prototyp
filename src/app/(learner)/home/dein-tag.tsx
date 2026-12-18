@@ -12,7 +12,6 @@ import { woerterVonHeute } from "@/lib/sprachtrainer";
 import { cn } from "@/lib/utils";
 
 import { naechsterTagText, naechsterTerminText, nochOffenText } from "./home-hilfen";
-import { PruefungstrainerKachel, type PruefungstrainerEinstieg } from "./pruefungstrainer-kachel";
 import {
   ErledigtLeiste,
   FlexLeiste,
@@ -147,7 +146,6 @@ export function DeinTag({
   abends,
   heuteNoch,
   woerter,
-  pruefungstrainer,
   wocheHref,
 }: {
   zustand: Tageszustand;
@@ -165,8 +163,6 @@ export function DeinTag({
   heuteNoch: HeuteNochEintrag[];
   /** „Wörter von heute“ (SR-109): Fachsprache-Einstiege des Tages */
   woerter: EinstiegEintrag[];
-  /** Prüfungstrainer (SR-118), null = für die Kohorte aus oder noch keine Fragen */
-  pruefungstrainer: PruefungstrainerEinstieg | null;
   /** Wochenansicht im Stundenplan (mit simuliertem Datum beim Testen) */
   wocheHref: string;
 }) {
@@ -174,13 +170,14 @@ export function DeinTag({
   // Layout „Richtung Jetzt-Karte“ (Produkt-Lead 10.12.2026), überarbeitet im
   // Canvas Prüfungstrainer (16.12.2026): Überschriften „Dein Tag“ und
   // „Flexibel“ in einer Zeile und gleich groß; links Jetzt-Karte, „Heute noch“
-  // und rechtsbündig „Deine Woche ansehen“; rechts die Kacheln Sprachtrainer,
-  // Selbstlernen und Prüfungstrainer ohne Untertitel, zusammen so hoch wie die
+  // und rechtsbündig „Deine Woche ansehen“; rechts die Kacheln Sprachtrainer
+  // und Selbstlernen ohne Untertitel (Prüfungstrainer seit 18.12.2026 in der
+  // Lernhilfen-Leiste, SR-109), zusammen so hoch wie die
   // Jetzt-Karte. Mobil steht „Flexibel“ unter dem Tag. Nichts von morgen außer
   // dem, was die Jetzt-Karte selbst sagt.
   const { warmup, einheiten } = woerterVonHeute(woerter);
   const mitWoertern = !!warmup || einheiten.length > 0;
-  const rechts = mitWoertern || !!flex || !!pruefungstrainer;
+  const rechts = mitWoertern || !!flex;
   return (
     <section
       aria-labelledby="dein-tag"
@@ -220,7 +217,6 @@ export function DeinTag({
           >
             {mitWoertern && <WoerterVonHeute einheiten={woerter} />}
             {flex}
-            {pruefungstrainer && <PruefungstrainerKachel einstieg={pruefungstrainer} />}
           </div>
         </>
       )}

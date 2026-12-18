@@ -5,8 +5,10 @@ import { test } from "node:test";
 
 import {
   alsFrageZeile,
+  ALLE_MODULE,
+  gewaehltesModul,
   modulAusParameter,
-  pruefungstrainerAmTag,
+  pruefungstrainerFreigeschaltet,
   pruefungstrainerHref,
   rundenFazit,
   sicherProzent,
@@ -62,13 +64,25 @@ test("Frage der Runde ist offen und behält Programm und Bild", () => {
   assert.equal(z.bild, "a.png");
 });
 
-test("Stundenplan: Werktage ab heute, vorher nur mit Runde", () => {
-  const geuebt = new Set(["2027-01-05", "2027-01-09"]);
-  assert.deepEqual(pruefungstrainerAmTag("2027-01-04", "2027-01-06", true, geuebt), null);
-  assert.deepEqual(pruefungstrainerAmTag("2027-01-05", "2027-01-06", true, geuebt), { erledigt: true });
-  assert.deepEqual(pruefungstrainerAmTag("2027-01-06", "2027-01-06", true, geuebt), { erledigt: false });
-  assert.deepEqual(pruefungstrainerAmTag("2027-01-08", "2027-01-06", true, geuebt), { erledigt: false });
-  // Wochenende: nur mit Runde
-  assert.deepEqual(pruefungstrainerAmTag("2027-01-09", "2027-01-06", false, geuebt), { erledigt: true });
-  assert.deepEqual(pruefungstrainerAmTag("2027-01-10", "2027-01-06", false, geuebt), null);
+test("SR-107/118: freigeschaltet ab dem Datum der Kohorte, auch ohne Fragen", () => {
+  assert.equal(pruefungstrainerFreigeschaltet(null, "2027-01-04"), false);
+  assert.equal(pruefungstrainerFreigeschaltet("2027-01-04", "2027-01-03"), false);
+  assert.equal(pruefungstrainerFreigeschaltet("2027-01-04", "2027-01-04"), true);
+  assert.equal(pruefungstrainerFreigeschaltet("2027-01-04", "2027-01-09"), true);
+});
+
+test("SR-118: Einstieg öffnet das aktuelle Modul, „alle“ und Filter aus der Adresse gehen vor", () => {
+  const A = "00000000-0000-0000-0000-00000000000a";
+  const B = "00000000-0000-0000-0000-00000000000b";
+  const zwei = [{ id: A }, { id: B }];
+  assert.equal(gewaehltesModul(undefined, zwei, B), B);
+  assert.equal(gewaehltesModul(ALLE_MODULE, zwei, B), null);
+  assert.equal(gewaehltesModul(A, zwei, B), A);
+  // unbekanntes Modul in der Adresse: aktuelles Modul
+  assert.equal(gewaehltesModul("00000000-0000-0000-0000-00000000000c", zwei, B), B);
+  // ohne aktuelles Modul oder nur ein Modul: kein Filter
+  assert.equal(gewaehltesModul(undefined, zwei, null), null);
+  assert.equal(gewaehltesModul(undefined, [{ id: A }], A), null);
+  assert.equal(gewaehltesModul(undefined, [], null), null);
+  assert.equal(pruefungstrainerHref(ALLE_MODULE), "/pruefungstrainer?modul=alle");
 });

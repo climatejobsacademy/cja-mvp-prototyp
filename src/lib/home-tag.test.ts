@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { begruessungText, getDayState, heuteNoch, istAbend, istWochenende, zeitspanne, type TagesAktivitaeten } from "./home-tag.ts";
+import { begruessungText, festigtAmTag, getDayState, heuteNoch, istAbend, istWochenende, zeitspanne, type TagesAktivitaeten } from "./home-tag.ts";
 
 const DATUM = "2026-10-09";
 const jetzt = (hhmm: string) => `${DATUM}T${hhmm}:00`;
@@ -145,4 +145,12 @@ test("Heute noch (10.12.2026): nur kommende feste Termine ohne den Fokus, nach U
   assert.deepEqual(ids("2027-01-04T13:30:00", "l1"), ["p1", "l2"]);
   assert.deepEqual(ids("2027-01-04T16:00:00", null), []);
   assert.equal(zeitspanne("13:00:00", "14:30:00"), "13:00 – 14:30");
+});
+
+test("SR-109 „Wissen festigen“: nur zur Live-Lektion desselben Tages (wie im Stundenplan)", () => {
+  const heute = new Set(["live-a"]);
+  assert.equal(festigtAmTag("live-a", heute), true);
+  assert.equal(festigtAmTag("live-b", heute), false);
+  assert.equal(festigtAmTag(null, heute), false);
+  assert.equal(festigtAmTag("live-a", new Set()), false);
 });

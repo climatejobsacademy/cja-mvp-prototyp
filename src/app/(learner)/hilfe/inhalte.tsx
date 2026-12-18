@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Dumbbell, EllipsisVertical, MessageCircle, Share, Volume2 } from "lucide-react";
+import { EllipsisVertical, GraduationCap, MessageCircle, Share, Volume2 } from "lucide-react";
 
 import { REAKTIONEN } from "@/lib/kohorten-chat";
 import { NAV_BEREICHE } from "@/lib/nav-bereiche";
@@ -335,10 +335,13 @@ export const HILFE: HilfeGruppe[] = [
               </li>
               <li>Danach folgen ein kurzes Quiz und Übungen mit Sätzen.</li>
               <li>
-                Mit dem runden grünen Knopf <Knopf icon={Dumbbell} name="Sprachtrainer" klasse="bg-self" /> unten
-                rechts öffnest du den <Ui>Sprachtrainer</Ui> mit allen Wörtern deines Moduls, sortiert nach{" "}
-                <Ui>Heute</Ui>, <Ui>Diese Woche</Ui> und <Ui>Modul</Ui>. Die Zahl am Knopf zeigt, wie viele Wörter von
-                heute noch offen sind.
+                Den <Ui>Sprachtrainer</Ui> öffnest du auf Home oder im Stundenplan über die Wörter von heute, oder über
+                ein gepunktetes Wort in der Lektion. Dort findest du die Wörter nach <Ui>Heute</Ui>,{" "}
+                <Ui>Diese Woche</Ui> und <Ui>Modul</Ui>.
+              </li>
+              <li>
+                Mit dem runden grünen Knopf <Knopf icon={GraduationCap} name="Prüfungstrainer" klasse="bg-self" /> unten
+                rechts übst du jeden Tag Prüfungsfragen aus deinen Lektionen.
               </li>
             </ul>
           </>

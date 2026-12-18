@@ -5,13 +5,13 @@ import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getHeutigeKompetenzen, getNachholLektion } from "@/lib/queries/home";
 import { getAktuellesModul, getModulKompetenzen } from "@/lib/queries/modul";
 import { getEinstiegeHeute, getTagesAgendaHeute } from "@/lib/queries/heute";
-import { getPruefungstrainerStand } from "@/lib/queries/pruefungstrainer";
 import { getNaechsterTermin } from "@/lib/queries/schedule";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { getKohortenStart, getStundenplan } from "@/lib/queries/stundenplan";
 import { getMeineTrainer } from "@/lib/queries/trainer";
-import { pruefungstrainerHref } from "@/lib/pruefungstrainer";
-import { mitReiterHeute } from "@/lib/sprachtrainer";
+import { mitReiterHeute, reiterHref } from "@/lib/sprachtrainer";
+import { getSprachtrainerWoerter } from "@/lib/queries/sprachtrainer";
+import { WochenWoerter } from "@/components/fachsprache/einstieg-kaestchen";
 import { parseNowParameter } from "@/lib/stundenplan";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,6 @@ import { AlleKompetenzen, FreiKarte, FreiZeilen, SonderKarte } from "./freier-ta
 import { SONDER, SonderLeiste } from "../schedule/plan-bausteine";
 import { aktivitaeten } from "./home-hilfen";
 import { ModulFortschritt, type RingKompetenz } from "./kompetenz-bereich";
-import { PruefungstrainerKachel, type PruefungstrainerEinstieg } from "./pruefungstrainer-kachel";
 import { FokusFlex, type GestaerkteKompetenz } from "./tages-karten";
 
 // Home (docs/design_handoff_home_v6; SR-73): lädt die Daten und setzt
@@ -44,19 +43,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const heute = simuliert ? simuliert.slice(0, 10) : heuteInBerlin();
   const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
 
-  const [tag, naechster, modul, alleKompetenzen, nachholen, trainer, pruefungsStand] = await Promise.all([
+  const [tag, naechster, modul, alleKompetenzen, nachholen, trainer] = await Promise.all([
     getTagesAgendaHeute(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
     getNaechsterTermin(learner.organisationId, learner.cohortId, learner.enrolmentId, heute),
     getAktuellesModul(learner.programmeId, learner.cohortId, heute),
     getKompetenzFortschritt(learner.personId, learner.programmeId),
     getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
     getMeineTrainer(),
-    // Prüfungstrainer (SR-118): Stand für die Kachel unter „Flexibel“; simuliertes Datum gilt nur mit Testschalter (Staging).
-    getPruefungstrainerStand(null, simuliert ? heute : null),
   ]);
-  const pruefungstrainer: PruefungstrainerEinstieg | null = pruefungsStand?.sichtbar
-    ? { href: pruefungstrainerHref(null, simuliert ? (now ?? null) : null), heuteGeuebt: pruefungsStand.runde_heute }
-    : null;
   const heuteAktiv = { ...aktivitaeten(tag), nachholen };
   const zustand = getDayState(jetzt, heuteAktiv);
   const [modulKompetenzen, heutige, fachsprache] = await Promise.all([
@@ -138,6 +132,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute, true),
     ]);
     const rueckblick = wochenrueckblick(plan, heute);
+    // SR-109: Einladung nur, wenn die Woche Wörter des aktuellen Moduls hat -- wie
+    // der Reiter „Diese Woche“ (ohne Bildlinks, nur die Zahl zählt).
+    const imModul = modul ? plan.filter((t) => (!modul.von || t.datum >= modul.von) && (!modul.bis || t.datum <= modul.bis)) : [];
+    const wochenWoerter = imModul.length > 0 ? (await getSprachtrainerWoerter(imModul, heute, false)).vokabeln.length : 0;
     // SR-93: Am Wochenende zuerst offene Selbstlern-Lektionen der vorangegangenen Woche.
     const wochenende = istWochenende(heute);
     const offenAusDerWoche =
@@ -174,9 +172,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 etikett={anlass ?? (wochenende ? "Wochenende" : "Heute frei")}
               />
             )}
-            {/* SR-118: auch an freien Tagen und am Wochenende üben */}
-            {pruefungstrainer && <PruefungstrainerKachel einstieg={pruefungstrainer} />}
-            {/* Lernhilfen 10.12.2026: Wörter der Woche über den Sprachtrainer-Knopf, nichts von morgen auf Home. */}
+            {modul && wochenWoerter > 0 && (
+              <WochenWoerter href={reiterHref(modul.id, "woche", undefined, nowZusatz)} listeHref={reiterHref(modul.id, "woche", "liste", nowZusatz)} />
+            )}
+            {/* Nichts von morgen auf Home (Lernhilfen 10.12.2026). */}
             <FreiZeilen naechster={null} offen={aeltesteOffene} heute={heute} />
           </section>
           {modul && ringe.length > 0 && <AlleKompetenzen modul={modul} kompetenzen={ringe} />}
@@ -211,7 +210,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         heuteNoch={heuteNoch(jetzt, heuteAktiv, fokusId(zustand))}
         // SR-109: „Wörter von heute“ unter „Ohne feste Zeit“; „Üben“ öffnet den Reiter „Heute“.
         woerter={mitReiterHeute(fachsprache, tag.datum, modul?.id ?? null, nowZusatz).get(tag.datum) ?? []}
-        pruefungstrainer={pruefungstrainer}
         wocheHref={`/schedule?ansicht=woche${nowZusatz}`}
       />
       {modul && <ModulFortschritt modul={modul} kompetenzen={ringe} />}

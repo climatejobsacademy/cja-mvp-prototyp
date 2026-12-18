@@ -98,8 +98,6 @@ export type TagModell = {
   sonder: SonderEintrag[];
   /** Fachsprache-Einheiten zu den Live-Lektionen des Tages (veröffentlicht, Schalter an), sonst leer */
   fachsprache: EinstiegEintrag[];
-  /** Prüfungstrainer unter „Flexibel“ (SR-118), null = an diesem Tag nicht zeigen; setzt die Seite */
-  pruefungstrainer: { erledigt: boolean; href: string } | null;
 };
 
 const hhmm = (zeit: string) => zeit.slice(0, 5);
@@ -283,7 +281,6 @@ export function planModell(
       chips,
       sonder: tag.sonder ?? [],
       fachsprache: einstiege?.get(tag.datum) ?? [],
-      pruefungstrainer: null,
     };
   });
 
