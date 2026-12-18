@@ -5,10 +5,11 @@
 import { datumKurz, tageZwischen, wochentagLang } from "@/lib/date";
 import type { TagesAktivitaeten } from "@/lib/home-tag";
 import type { NaechsterTermin, TagesAgenda } from "@/lib/queries/schedule";
+import { leererZuweisungstag } from "@/lib/praxistag-sicht";
 
 /** "Praxistag" / "Theorietag ab 13:00" / "Selbstlernen" (getNaechsterTermin liefert nur bei Live eine Uhrzeit). */
 function terminArt(t: NaechsterTermin): string {
-  if (t.art === "feld") return "Praxistag";
+  if (t.art === "feld") return `Praxistag${t.start ? ` ab ${t.start.slice(0, 5)}` : ""}`;
   if (t.art === "live") return `Theorietag${t.start ? ` ab ${t.start.slice(0, 5)}` : ""}`;
   return "Selbstlernen";
 }
@@ -59,6 +60,7 @@ export function istOnline(tag: TagesAgenda): boolean {
 
 /** Tagesagenda → Eingabe für getDayState (Live mit Uhrzeit, Selbstlernen, Praxis). */
 export function aktivitaeten(tag: TagesAgenda): TagesAktivitaeten {
+  const vorOrt = leererZuweisungstag(tag.praxistag, tag.feld.filter((e) => !e.labor).length);
   return {
     datum: tag.datum,
     live: tag.theorie.flatMap((e) =>
@@ -108,5 +110,14 @@ export function aktivitaeten(tag: TagesAgenda): TagesAktivitaeten {
       ergebnis: e.ergebnis,
       labor: e.labor,
     })),
+    praxistag: vorOrt
+      ? {
+          start: vorOrt.start,
+          ende: vorOrt.ende,
+          standort: vorOrt.standort,
+          trainerId: vorOrt.trainerIds[0] ?? null,
+          zweitTrainerId: vorOrt.trainerIds[1] ?? null,
+        }
+      : null,
   };
 }

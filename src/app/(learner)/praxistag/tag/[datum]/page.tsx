@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, FlaskConical, Wrench } from "lucide-react
 import { FOKUS } from "@/components/praxisflow/stile";
 import { datumLang } from "@/lib/date";
 import { PHASEN } from "@/lib/praxisflow-inhalte";
+import { getMeinePraxistage } from "@/lib/queries/meine-praxistage";
 import { getPraxistag, type PraxistagAuftrag } from "@/lib/queries/praxistag";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { cn } from "@/lib/utils";
@@ -26,12 +27,15 @@ function aktion(a: PraxistagAuftrag): string {
 // Tagesübersicht eines Praxistags (SR-13): alle Praxisaufträge des Tages in
 // fester Reihenfolge (SR-64) mit ihrer Phase. Der nächste offene ist
 // hervorgehoben; nach dem Abschluss führt der Flow selbst zum nächsten.
+// Praxistag mit Zuweisung (SR-121): Aufträge sind sichtbar, sobald sie
+// zugewiesen sind; bis dahin ein Hinweis.
 export default async function PraxistagPage({ params }: { params: Promise<{ datum: string }> }) {
   const { datum } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) notFound();
   const learner = await requireCurrentLearner();
-  const auftraege = await getPraxistag(learner.personId, datum);
-  if (auftraege.length === 0) notFound();
+  const [auftraege, [praxistag]] = await Promise.all([getPraxistag(learner.personId, datum), getMeinePraxistage(datum, datum)]);
+  const zuweisung = !!praxistag?.zuweisung;
+  if (auftraege.length === 0 && !zuweisung) notFound();
   const naechster = auftraege.find((a) => !a.labor && a.phase !== "abgeschlossen");
   const fertig = auftraege.filter((a) => !a.labor && a.phase === "abgeschlossen").length;
   const anzahl = auftraege.filter((a) => !a.labor).length;
@@ -45,10 +49,20 @@ export default async function PraxistagPage({ params }: { params: Promise<{ datu
           <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
         </Link>
         <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">Praxistag · {datumLang(datum)}</h1>
-        <p className="text-[15px] text-ink-muted">
-          {anzahl} Praxisaufträge · {fertig} erledigt
-        </p>
+        {anzahl > 0 && (
+          <p className="text-[15px] text-ink-muted">
+            {anzahl} Praxisaufträge · {fertig} erledigt
+          </p>
+        )}
       </div>
+      {zuweisung && auftraege.length === 0 && (
+        <p className="rounded-karte bg-praxis-tint p-4 text-[15px] text-ink md:px-6">
+          Deine Trainer:innen weisen dir die Aufträge für diesen Praxistag zu. Sobald es so weit ist, stehen sie hier.
+        </p>
+      )}
+      {zuweisung && auftraege.length > 0 && (
+        <p className="text-[15px] text-ink-muted">Diese Aufträge haben dir deine Trainer:innen für diesen Praxistag zugewiesen, in dieser Reihenfolge.</p>
+      )}
       <ol className="flex flex-col gap-3">
         {auftraege.map((a, i) => {
           const istNaechster = a.fieldJobId === naechster?.fieldJobId;

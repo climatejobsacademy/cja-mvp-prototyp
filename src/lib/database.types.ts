@@ -1674,6 +1674,19 @@ export type Database = {
         Returns: PraxisFortschritt;
       };
       // SR-121 (0108): Pool, Zuweisen, Übersicht und Zurücknehmen je Praxistag.
+      fn_meine_praxistage: {
+        Args: { p_von: string; p_bis: string };
+        Returns: {
+          id: string;
+          datum: string;
+          start: string | null;
+          ende: string | null;
+          standort: string | null;
+          labor: boolean;
+          zuweisung: boolean;
+          trainer_ids: string[];
+        }[];
+      };
       fn_praxis_pool: { Args: { p_tag: string }; Returns: { field_job_type_id: string; titel: string; reihenfolge: number }[] };
       fn_praxis_zuweisen: { Args: { p_tag: string; p_aufgaben: string[]; p_personen?: string[] | null }; Returns: number };
       fn_praxis_zuweisungen: {
