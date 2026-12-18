@@ -16,7 +16,7 @@ function meldung(error: { code?: string; message: string }): string {
 
 function neuLaden(tagId: string) {
   revalidatePath("/trainer", "layout");
-  revalidatePath(`/trainer/praxistag/${tagId}`);
+  revalidatePath(`/trainer/lernende/praxistage/${tagId}`);
 }
 
 /**

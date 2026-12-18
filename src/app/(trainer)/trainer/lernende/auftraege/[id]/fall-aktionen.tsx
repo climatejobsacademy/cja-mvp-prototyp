@@ -37,7 +37,7 @@ export function FreigebenKnopf({ freigabeId, fieldJobId, text }: { freigabeId: s
       setFehler(null);
       const r = await aktion();
       if (!r.ok) return setFehler(r.fehler);
-      router.push("/trainer/freigaben");
+      router.push("/trainer/lernende/auftraege");
     });
   }
 
@@ -117,7 +117,7 @@ export function EinschaetzungFormular({
           setFehler(null);
           const r = await einschaetzen(fieldJobId, werte);
           if (!r.ok) return setFehler(r.fehler);
-          router.push("/trainer/freigaben");
+          router.push("/trainer/lernende/auftraege");
         });
       }}
     >

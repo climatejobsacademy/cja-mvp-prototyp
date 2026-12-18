@@ -4,8 +4,9 @@ import { signOut } from "@/app/(learner)/actions";
 import { KohortenChat } from "@/components/chat/kohorten-chat";
 import { Wortmarke } from "@/components/nav/app-nav";
 import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
-import { getChatUngelesen, requireCurrentTrainer } from "@/lib/queries/trainer-bereich";
-import { getOffeneFreigaben } from "@/lib/queries/trainer-freigaben";
+import { requireCurrentTrainer } from "@/lib/queries/trainer-bereich";
+import { getRahmenStand } from "@/lib/queries/trainer-rahmen";
+import { bereichReiter } from "@/lib/trainer-navigation";
 
 import { TrainerReiter } from "./trainer/reiter";
 
@@ -23,10 +24,8 @@ export default async function TrainerLayout({ children }: { children: React.Reac
   const trainer = await requireCurrentTrainer();
   // Kohorten-Chat (SR-83, PR 3): nur Kohorten mit freigeschaltetem Chat, die die Person moderiert.
   const chatKohorten = await chatKohortenFuerTrainer();
-  // SR-117: Zahl neuer Nachrichten am Reiter „Lernende“.
-  const { ungelesen } = await getChatUngelesen();
-  // SR-67: offene Freigaben dieser Woche am Reiter „Freigaben“.
-  const freigaben = (await getOffeneFreigaben()).length;
+  // SR-122: Bereiche oben; Zahl an „Lernende“ = offene Freigaben (SR-67) und neue Nachrichten (SR-117).
+  const reiter = bereichReiter(await getRahmenStand());
 
   return (
     <div className="backend flex min-h-full flex-1 flex-col bg-page">
@@ -35,7 +34,7 @@ export default async function TrainerLayout({ children }: { children: React.Reac
         <div className="flex min-h-[68px] flex-wrap items-center gap-x-3 px-4 sm:gap-x-6 md:px-6">
           <Wortmarke href="/trainer" />
           <div className="order-last w-full pb-2 sm:order-none sm:w-auto sm:pb-0">
-            <TrainerReiter ungelesen={ungelesen} freigaben={freigaben} />
+            <TrainerReiter reiter={reiter} />
           </div>
           <span className="flex-1" />
           <span className="hidden min-w-0 text-right sm:block">

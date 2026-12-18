@@ -26,11 +26,12 @@ import {
 } from "@/lib/trainer-tag";
 import { chatKachel, selbstlernKachel, selbstlernKachelFehler } from "@/lib/trainer-lernende";
 import { ankuendigungText } from "@/lib/trainer-unterlagen";
+import { TRAINER_PFADE } from "@/lib/trainer-navigation";
 import { cn } from "@/lib/utils";
 
 import { AnwesenheitListe } from "./anwesenheit-liste";
-import { NeuLaden } from "./freigaben/neu-laden";
-import { WartetListe } from "./freigaben/wartet-liste";
+import { NeuLaden } from "./lernende/auftraege/neu-laden";
+import { WartetListe } from "./lernende/auftraege/wartet-liste";
 import { KachelKarte } from "./kachel";
 import { SeitenKopf, TagPfeil } from "./seiten-kopf";
 import { UnterlagenBereich } from "./unterlagen-bereich";
@@ -351,7 +352,7 @@ export default async function TrainerHeute({
   const nurPraxis = tag.live.length === 0 && (tag.praxis.length > 0 || tag.praxistage.length > 0);
   // Praxistage mit Zuweisung immer; andere nur, wenn an dem Tag noch kein Auftrag ihrer Kohorte steht (SR-120).
   const praxistagKarten = tag.praxistage.filter((p) => p.zuweisung || !tag.praxis.some((t) => t.kohorten.includes(p.kohorte)));
-  const zuweisenLink = (id: string) => `/trainer/praxistag/${id}${simuliert && now ? `?now=${encodeURIComponent(now)}` : ""}`;
+  const zuweisenLink = (id: string) => `/trainer/lernende/praxistage/${id}${simuliert && now ? `?now=${encodeURIComponent(now)}` : ""}`;
   const kacheln = heuteKacheln(
     tag.live.map((t) => {
       const { bestaetigt, gesamt } = bestaetigtZaehlen(t.teilnehmende.map((x) => x.anwesenheit));
@@ -403,6 +404,9 @@ export default async function TrainerHeute({
             <span className="min-w-5 rounded-full bg-wartet px-[7px] text-center text-xs leading-5 font-bold text-white">{wartet.length}</span>
           </h2>
           <WartetListe liste={wartet} />
+          <Link href={TRAINER_PFADE.auftraege} className={cn("mt-1 w-fit rounded text-[15px] font-semibold text-brand underline-offset-4 hover:underline", FOKUS)}>
+            Alle Aufträge und Freigaben
+          </Link>
         </section>
       )}
 
@@ -440,6 +444,11 @@ export default async function TrainerHeute({
       {praxistagKarten.map((p) => (
         <PraxistagKarte key={p.id} tag={p} href={zuweisenLink(p.id)} zustand={zustand(p)} />
       ))}
+      {praxistagKarten.length > 0 && (
+        <Link href={TRAINER_PFADE.praxistage} className={cn("-mt-2 w-fit rounded text-[15px] font-semibold text-brand underline-offset-4 hover:underline", FOKUS)}>
+          Alle deine Praxistage
+        </Link>
+      )}
 
       {tag.praxis.length > 0 && (
         <>

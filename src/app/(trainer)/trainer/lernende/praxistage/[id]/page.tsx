@@ -7,7 +7,7 @@ import { requireCurrentTrainer } from "@/lib/queries/trainer-bereich";
 import { getZuweisungSeite } from "@/lib/queries/trainer-zuweisung";
 import { cn } from "@/lib/utils";
 
-import { SeitenKopf } from "../../seiten-kopf";
+import { SeitenKopf } from "../../../seiten-kopf";
 import { ZuruecknehmenKnopf, ZuweisenFormular } from "./zuweisen-formular";
 
 // Praxistag im Trainer-Bereich (SR-120, SR-121; 0107, 0108): Aufgaben aus dem
@@ -30,13 +30,13 @@ export default async function PraxistagZuweisen({
   if (!seite) notFound();
 
   const vorbei = seite.datum < heuteInBerlin();
-  const zurueck = `/trainer?datum=${seite.datum}${now && process.env.VERCEL_ENV !== "production" ? `&now=${encodeURIComponent(now)}` : ""}`;
+  const zurueck = `/trainer/lernende/praxistage${now && process.env.VERCEL_ENV !== "production" ? `?now=${encodeURIComponent(now)}` : ""}`;
   const zugewiesen = seite.personen.filter((p) => seite.bestehend.has(p.id));
 
   return (
     <div className="flex flex-col gap-5">
       <Link href={zurueck} className={cn("inline-flex w-fit items-center gap-1.5 rounded text-[15px] font-semibold text-brand hover:underline", FOKUS)}>
-        <ArrowLeft className="size-4" aria-hidden="true" /> Zurück zu Heute
+        <ArrowLeft className="size-4" aria-hidden="true" /> Alle Praxistage
       </Link>
       <SeitenKopf
         titel="Aufträge zuweisen"
