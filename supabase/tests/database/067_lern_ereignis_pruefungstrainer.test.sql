@@ -1,5 +1,5 @@
 -- 067_lern_ereignis_pruefungstrainer.test.sql
--- SR-118 (Migration 0103): „Prüfungstrainer geöffnet“ mit Einstieg, ohne Inhalte.
+-- SR-118 (Migration 0103, Einstieg „leiste“ seit 0110): „Prüfungstrainer geöffnet“ mit Einstieg, ohne Inhalte.
 -- Geprüft: Melden mit Einstieg, Doppelklick zählt einmal, Lernende lesen
 -- nichts, unbekannter Einstieg abgelehnt, Kohorte ohne Prüfungstrainer und
 -- Team ohne Speichern, Löschweg mit der Person.
@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap schema extensions;
 
-select plan(8);
+select plan(9);
 
 -- ------------------------------------------------------------
 -- Fixtures (als Superuser), Kennungen …067xxx
@@ -67,6 +67,7 @@ select set_config('request.jwt.claims',
 select lives_ok($$select fn_lern_ereignis_pruefungstrainer('home')$$, 'Prüfungstrainer geöffnet: L1 meldet Einstieg Home');
 select lives_ok($$select fn_lern_ereignis_pruefungstrainer('home')$$, 'Prüfungstrainer geöffnet: Doppelklick ist kein Fehler');
 select lives_ok($$select fn_lern_ereignis_pruefungstrainer('abschlusstest')$$, 'Prüfungstrainer geöffnet: anderer Einstieg zählt');
+select lives_ok($$select fn_lern_ereignis_pruefungstrainer('leiste')$$, 'Prüfungstrainer geöffnet: Einstieg Lernhilfen-Leiste (SR-107)');
 select is_empty($$select 1 from lern_ereignis$$, 'Prüfungstrainer geöffnet: Lernende lesen keine Ereignisse');
 select throws_ok($$select fn_lern_ereignis_pruefungstrainer('Startseite mit Text')$$,
   '22023', null, 'Prüfungstrainer geöffnet: unbekannter Einstieg wird abgelehnt');
@@ -81,9 +82,11 @@ select fn_lern_ereignis_pruefungstrainer('stundenplan');
 
 reset role;
 select results_eq(
-  $$select learner_id::text, ziel from lern_ereignis where art = 'pruefungstrainer_geoeffnet' order by ziel$$,
-  $$values ('00000000-0000-0000-0000-000000067001', 'abschlusstest'), ('00000000-0000-0000-0000-000000067001', 'home')$$,
-  'Prüfungstrainer geöffnet: genau zwei Zeilen von L1, keine ohne Prüfungstrainer, keine vom Team');
+  $$select learner_id::text, ziel from lern_ereignis
+    where art = 'pruefungstrainer_geoeffnet' and learner_id::text like '00000000-0000-0000-0000-000000067%' order by ziel$$,
+  $$values ('00000000-0000-0000-0000-000000067001', 'abschlusstest'), ('00000000-0000-0000-0000-000000067001', 'home'),
+           ('00000000-0000-0000-0000-000000067001', 'leiste')$$,
+  'Prüfungstrainer geöffnet: genau drei Zeilen von L1, keine ohne Prüfungstrainer, keine vom Team');
 
 select throws_ok(
   $$insert into lern_ereignis (organisation_id, learner_id, art, ziel)

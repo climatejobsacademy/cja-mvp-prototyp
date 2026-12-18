@@ -3,7 +3,9 @@
 -- 16.12.2026): viertes Ereignis ohne Inhalte, über welchen Einstieg jemand
 -- den Prüfungstrainer öffnet:
 --   - pruefungstrainer_geoeffnet: Ziel = Einstieg ("home", "stundenplan",
---     "abschlusstest"); keine Lektion, kein Modul, kein Wort.
+--     "abschlusstest", "leiste"); keine Lektion, kein Modul, kein Wort.
+-- Ergänzt 18.12.2026 um "leiste" (Knopf in der Lernhilfen-Leiste, SR-107),
+-- bevor 0103 auf Production lief; Staging bekommt dieselbe Änderung über 0110.
 -- Nur für Lernende einer Kohorte mit Prüfungstrainer. Lesen nur AfCJ admin,
 -- Auswertung nur zusammengefasst (scripts/sql/lern_ereignis_auswertung.sql).
 -- Löschweg: on delete cascade an person, wie 0090.
@@ -18,7 +20,7 @@ alter table lern_ereignis add constraint lern_ereignis_check check (
   or (art = 'empfehlung_geklickt' and lesson_id is not null and modul_id is null and vokabel_id is null)
   or (art = 'vokabel_geoeffnet' and vokabel_id is not null and lesson_id is null and modul_id is null)
   or (art = 'pruefungstrainer_geoeffnet' and vokabel_id is null and lesson_id is null and modul_id is null
-      and ziel in ('home', 'stundenplan', 'abschlusstest'))
+      and ziel in ('home', 'stundenplan', 'abschlusstest', 'leiste'))
 );
 
 comment on table lern_ereignis is
@@ -36,7 +38,7 @@ begin
   if auth.uid() is null then
     raise exception 'Nicht angemeldet' using errcode = '42501';
   end if;
-  if p_einstieg is null or p_einstieg not in ('home', 'stundenplan', 'abschlusstest') then
+  if p_einstieg is null or p_einstieg not in ('home', 'stundenplan', 'abschlusstest', 'leiste') then
     raise exception 'Lern-Ereignis: Einstieg ungültig' using errcode = '22023';
   end if;
 
@@ -72,7 +74,7 @@ end;
 $$;
 
 comment on function fn_lern_ereignis_pruefungstrainer(text) is
-  'SR-118 (0103): „Prüfungstrainer geöffnet“ mit Einstieg (home, stundenplan, abschlusstest) für Lernende einer Kohorte mit Prüfungstrainer; sonst still nichts; gleicher Einstieg höchstens alle 3 Sekunden.';
+  'SR-118 (0103): „Prüfungstrainer geöffnet“ mit Einstieg (home, stundenplan, abschlusstest, leiste) für Lernende einer Kohorte mit Prüfungstrainer; sonst still nichts; gleicher Einstieg höchstens alle 3 Sekunden.';
 
 revoke execute on function fn_lern_ereignis_pruefungstrainer(text) from public, anon;
 grant execute on function fn_lern_ereignis_pruefungstrainer(text) to authenticated;

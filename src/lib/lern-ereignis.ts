@@ -6,8 +6,12 @@ export type LernEreignis =
   | { art: "vokabel_geoeffnet"; vokabelId: string; ziel: VokabelOrt }
   | { art: "pruefungstrainer_geoeffnet"; ziel: PruefungstrainerEinstieg };
 
-/** Über welchen Einstieg der Prüfungstrainer geöffnet wurde (SR-118, 0103). */
-export const PRUEFUNGSTRAINER_EINSTIEGE = ["home", "stundenplan", "abschlusstest"] as const;
+/**
+ * Über welchen Einstieg der Prüfungstrainer geöffnet wurde (SR-118, 0103/0110).
+ * Seit 18.12.2026 nur noch „leiste“ und „abschlusstest“; „home“ und „stundenplan“
+ * bleiben gültig, damit ältere Einträge lesbar bleiben.
+ */
+export const PRUEFUNGSTRAINER_EINSTIEGE = ["home", "stundenplan", "abschlusstest", "leiste"] as const;
 export type PruefungstrainerEinstieg = (typeof PRUEFUNGSTRAINER_EINSTIEGE)[number];
 
 /** Wo ein Fachwort geöffnet wurde (SR-24 Ergänzung A, 0092). */
