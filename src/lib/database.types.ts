@@ -339,6 +339,8 @@ type ModulRow = Flatten<
     ueberzeile: string;
     name: string;
     reihenfolge: number;
+    /** SR-120, SR-121 (0107): true = Aufträge per Zuweisung, false = feste Aufträge aus dem Plan */
+    praxis_zuweisung: boolean;
   }
 >;
 
@@ -657,6 +659,8 @@ type FieldJobRow = Flatten<
     praxisflow: PraxisFortschritt;
     // 0067 (SR-91): Prüfprotokoll-Variante, beim Anlegen vom Typ übernommen.
     pruefprotokoll_id: string | null;
+    /** SR-120 (0107): Praxistag dieses Auftrags */
+    praxistag_id: string | null;
   }
 >;
 
@@ -701,6 +705,31 @@ export type FieldJobTrainerRow = {
   updated_at: string;
   organisation_id: string;
   field_job_id: string;
+  person_id: string;
+};
+
+/** SR-120 (0107): Praxistag einer Kohorte, auch ohne Praxisauftrag; einer je Kohorte und Datum. */
+export type PraxistagRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  cohort_id: string;
+  datum: string;
+  start: string | null;
+  ende: string | null;
+  standort: string | null;
+  modul_id: string | null;
+  labor: boolean;
+};
+
+/** SR-120, SR-78 (0107): Trainer:innen eines Praxistags, Quelle für field_job_trainer. */
+export type PraxistagTrainerRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  praxistag_id: string;
   person_id: string;
 };
 
@@ -1266,6 +1295,9 @@ export type Database = {
         { field_job_id: string; person_id: string; organisation_id?: string },
         Record<string, never>
       >;
+      // 0107: schreiben nur AfCJ admin und der Planimport.
+      praxistag: Table<PraxistagRow, Record<string, never>, Record<string, never>>;
+      praxistag_trainer: Table<PraxistagTrainerRow, Record<string, never>, Record<string, never>>;
       praxis_codewort: Table<PraxisCodewortRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll: Table<PruefprotokollRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll_punkt: Table<PruefprotokollPunktRow, Record<string, never>, Record<string, never>>;

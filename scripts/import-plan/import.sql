@@ -162,6 +162,8 @@ declare
   v_trainer2 uuid;
   v_pos int;
   v_job uuid;
+  v_tag uuid;
+  v_mit_praxistag boolean := to_regclass('public.praxistag') is not null;
   a text;
 begin
   -- ========== Voraussetzungen ==========
@@ -627,6 +629,25 @@ begin
     perform pg_temp.melde(p_lauf, 'zusätzlich', v_text);
   end loop;
 
+  -- ========== Praxis: feste Aufträge oder Zuweisung (SR-120, 0107) ==========
+  -- Der Import schaltet ein Modul nur auf Zuweisung, nie zurück (das macht AfCJ admin).
+  if jsonb_array_length(coalesce(p->'zuweisung', '[]'::jsonb)) > 0 and not v_mit_praxistag then
+    raise exception 'Abbruch: --zuweisung braucht Migration 0107 (Tabelle praxistag).';
+  end if;
+  if v_mit_praxistag then
+    for r in select * from jsonb_array_elements(coalesce(p->'zuweisung', '[]'::jsonb)) loop
+      update modul set praxis_zuweisung = true
+       where id = (select id from _modul where modul = r #>> '{}') and not praxis_zuweisung;
+      get diagnostics v_n = row_count;
+      perform pg_temp.zaehle(p_lauf, 'modul (Zuweisung)', case when v_n > 0 then 'geändert' else 'unverändert' end);
+    end loop;
+    for r in select to_jsonb(m.modul) from _modul m join modul x on x.id = m.id
+              where x.praxis_zuweisung
+                and not coalesce(p->'zuweisung', '[]'::jsonb) ? m.modul loop
+      perform pg_temp.melde(p_lauf, 'zuweisung', format('Modul %s steht in der Datenbank auf Zuweisung, im Lauf ohne --zuweisung: Praxistage ohne feste Aufträge.', r #>> '{}'));
+    end loop;
+  end if;
+
   -- ========== Termine je Kohorte ==========
   for k in select * from jsonb_array_elements(p_kohorten) loop
     select * into v_kohorte from cohort where name = k->>'name' and programme_id = v_prog;
@@ -692,6 +713,42 @@ begin
         end if;
 
       elsif t->>'art' = 'praxis' then
+        -- Praxistag der Kohorte (SR-120): einer je Kohorte und Datum. Trainer:innen
+        -- kommen nur dazu, der Import entfernt keine (Richtung des Abgleichs: 0107).
+        v_tag := null;
+        if not v_mit_praxistag then
+          raise exception 'Abbruch: Praxistermine brauchen Migration 0107 (Tabelle praxistag).';
+        end if;
+        if v_mit_praxistag then
+          select id into v_tag from praxistag where cohort_id = v_kohorte.id and datum = v_datum;
+          if v_tag is null then
+            insert into praxistag (organisation_id, cohort_id, datum, start, ende, standort, modul_id, labor)
+            values (v_org, v_kohorte.id, v_datum, (t->>'start')::time, (t->>'ende')::time, t->>'ort',
+                    (select id from _modul where modul = t->>'modul'), coalesce((t->>'labor')::boolean, false))
+            returning id into v_tag;
+            perform pg_temp.zaehle(p_lauf, 'praxistag', 'neu');
+          else
+            update praxistag
+               set start = (t->>'start')::time, ende = (t->>'ende')::time,
+                   standort = coalesce(t->>'ort', standort),
+                   modul_id = coalesce((select id from _modul where modul = t->>'modul'), modul_id),
+                   labor = coalesce((t->>'labor')::boolean, false)
+             where id = v_tag
+               and (start is distinct from (t->>'start')::time or ende is distinct from (t->>'ende')::time
+                 or (t->>'ort' is not null and standort is distinct from t->>'ort')
+                 or modul_id is distinct from coalesce((select id from _modul where modul = t->>'modul'), modul_id)
+                 or labor is distinct from coalesce((t->>'labor')::boolean, false));
+            get diagnostics v_n = row_count;
+            perform pg_temp.zaehle(p_lauf, 'praxistag', case when v_n > 0 then 'geändert' else 'unverändert' end);
+          end if;
+          insert into praxistag_trainer (organisation_id, praxistag_id, person_id)
+          select v_org, v_tag, x.p from unnest(array[v_trainer, v_trainer2]) as x(p) where x.p is not null
+          on conflict do nothing;
+          get diagnostics v_n = row_count;
+          perform pg_temp.zaehle(p_lauf, 'praxistag_trainer', case when v_n > 0 then 'neu' else 'unverändert' end);
+        end if;
+
+        -- Module mit Zuweisung: keine festen Aufträge (die Liste ist leer, siehe plan.mjs).
         for v_enr in select * from enrolment where cohort_id = v_kohorte.id and status = 'aktiv' loop
           -- Feste Reihenfolge der Aufträge eines Tages (SR-64): Position in der Spalte Auftragsnummer
           for a, v_pos in select x.a, x.nr::int from jsonb_array_elements_text(t->'auftraege') with ordinality as x(a, nr) loop
@@ -699,8 +756,8 @@ begin
             v_job := null;
             select id into v_job from field_job where learner_id = v_enr.learner_id and field_job_type_id = v_id and datum = v_datum;
             if v_job is null then
-              insert into field_job (organisation_id, datum, standort, field_job_type_id, learner_id, instructor_id, zweit_trainer_id, start, ende)
-              values (v_enr.organisation_id, v_datum, t->>'ort', v_id, v_enr.learner_id, v_trainer, v_trainer2, (t->>'start')::time, (t->>'ende')::time)
+              insert into field_job (organisation_id, datum, standort, field_job_type_id, learner_id, instructor_id, zweit_trainer_id, start, ende, praxistag_id)
+              values (v_enr.organisation_id, v_datum, t->>'ort', v_id, v_enr.learner_id, v_trainer, v_trainer2, (t->>'start')::time, (t->>'ende')::time, v_tag)
               returning id into v_job;
               perform pg_temp.zaehle(p_lauf, 'field_job', 'neu');
             else
@@ -708,9 +765,11 @@ begin
                  set start = (t->>'start')::time, ende = (t->>'ende')::time,
                      instructor_id = coalesce(instructor_id, v_trainer),
                      zweit_trainer_id = coalesce(v_trainer2, zweit_trainer_id),
-                     standort = coalesce(standort, t->>'ort')
+                     standort = coalesce(standort, t->>'ort'),
+                     praxistag_id = coalesce(praxistag_id, v_tag)
                where id = v_job
                  and (start is distinct from (t->>'start')::time or ende is distinct from (t->>'ende')::time
+                   or (praxistag_id is null and v_tag is not null)
                    or (instructor_id is null and v_trainer is not null)
                    or (v_trainer2 is not null and zweit_trainer_id is distinct from v_trainer2)
                    or (standort is null and t->>'ort' is not null));
