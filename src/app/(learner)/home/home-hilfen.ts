@@ -3,7 +3,7 @@
 // Tagesagenda in die Eingabe von getDayState().
 
 import { datumKurz, tageZwischen, wochentagLang } from "@/lib/date";
-import type { TagesAktivitaeten } from "@/lib/home-tag";
+import { festigtAmTag, type TagesAktivitaeten } from "@/lib/home-tag";
 import type { NaechsterTermin, TagesAgenda } from "@/lib/queries/schedule";
 
 /** "Praxistag" / "Theorietag ab 13:00" / "Selbstlernen" (getNaechsterTermin liefert nur bei Live eine Uhrzeit). */
@@ -59,6 +59,7 @@ export function istOnline(tag: TagesAgenda): boolean {
 
 /** Tagesagenda → Eingabe für getDayState (Live mit Uhrzeit, Selbstlernen, Praxis). */
 export function aktivitaeten(tag: TagesAgenda): TagesAktivitaeten {
+  const liveLektionen = new Set(tag.theorie.flatMap((e) => (e.art === "live" && e.lessonId ? [e.lessonId] : [])));
   return {
     datum: tag.datum,
     live: tag.theorie.flatMap((e) =>
@@ -88,7 +89,9 @@ export function aktivitaeten(tag: TagesAgenda): TagesAktivitaeten {
               lessonId: e.lessonId,
               erledigt: e.unitProgressStatus === "abgeschlossen",
               begonnen: e.unitProgressStatus === "in Bearbeitung",
-              festigt: e.liveLektionId !== null,
+              // „Wissen festigen“ nur zur Live-Lektion desselben Tages, gleiche Regel
+              // wie im Stundenplan (plan-modell.ts, SR-109 geändert 18.12.2026).
+              festigt: festigtAmTag(e.liveLektionId, liveLektionen),
               hatUnterlagen: e.hatUnterlagen,
             },
           ]

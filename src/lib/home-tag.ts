@@ -212,3 +212,8 @@ export function heuteNoch(jetzt: string, tag: TagesAktivitaeten, fokusId: string
 export function zeitspanne(start: string, ende: string): string {
   return `${start.slice(0, 5)} – ${ende.slice(0, 5)}`;
 }
+
+/** „Wissen festigen“ (SR-109): Die Live-Lektion der Selbstlern-Lektion findet am selben Tag statt. */
+export function festigtAmTag(liveLektionId: string | null, liveLektionenDesTages: ReadonlySet<string>): boolean {
+  return liveLektionId !== null && liveLektionenDesTages.has(liveLektionId);
+}

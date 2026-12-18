@@ -496,8 +496,11 @@ export function FlexLeiste({
   lektion,
   kopf,
   festigt = true,
+  kompakt = false,
 }: {
   lektion: OffeneLektion;
+  /** Kachel unter „Flexibel“ (16.12.2026): nur der Titel, Lektion nur für Screenreader */
+  kompakt?: boolean;
   /** Gesetzt = Lektion von einem früheren Tag ("Noch offen von …"). */
   kopf?: string;
   /** Gehört zu einer Live-Lektion ("Wissen festigen") */
@@ -509,7 +512,7 @@ export function FlexLeiste({
       <BookOpen className="size-[22px] flex-none text-self" aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[17px] font-semibold">{titel}</span>
-        <span className="line-clamp-2 text-sm text-ink-muted">
+        <span className={kompakt ? "sr-only" : "line-clamp-2 text-sm text-ink-muted"}>
           {kopf ? `${kopf} · ` : ""}
           {lektion.titel}
           <span className="sr-only">. {lektion.begonnen ? "Weiterlernen" : "Starten"}</span>

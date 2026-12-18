@@ -1,9 +1,18 @@
-// Evaluation Modul IV (0090–0092): drei Klicks als Ereignisse ohne Inhalte.
+// Evaluation Modul IV (0090–0092, 0103): vier Klicks als Ereignisse ohne Inhalte.
 
 export type LernEreignis =
   | { art: "sprachtrainer_geoeffnet"; modulId: string; ziel: string }
   | { art: "empfehlung_geklickt"; lessonId: string; ziel: string }
-  | { art: "vokabel_geoeffnet"; vokabelId: string; ziel: VokabelOrt };
+  | { art: "vokabel_geoeffnet"; vokabelId: string; ziel: VokabelOrt }
+  | { art: "pruefungstrainer_geoeffnet"; ziel: PruefungstrainerEinstieg };
+
+/**
+ * Über welchen Einstieg der Prüfungstrainer geöffnet wurde (SR-118, 0103/0110).
+ * Seit 18.12.2026 nur noch „leiste“ und „abschlusstest“; „home“ und „stundenplan“
+ * bleiben gültig, damit ältere Einträge lesbar bleiben.
+ */
+export const PRUEFUNGSTRAINER_EINSTIEGE = ["home", "stundenplan", "abschlusstest", "leiste"] as const;
+export type PruefungstrainerEinstieg = (typeof PRUEFUNGSTRAINER_EINSTIEGE)[number];
 
 /** Wo ein Fachwort geöffnet wurde (SR-24 Ergänzung A, 0092). */
 export const VOKABEL_ORTE = ["lektion", "uebung", "wissens_check", "hilfe", "chat", "video", "teilschritt", "kompetenz"] as const;
@@ -25,6 +34,9 @@ export function lernEreignisPruefen(e: unknown): LernEreignis | null {
   }
   if (o.art === "vokabel_geoeffnet" && typeof o.vokabelId === "string" && UUID.test(o.vokabelId) && (VOKABEL_ORTE as readonly string[]).includes(o.ziel)) {
     return { art: o.art, vokabelId: o.vokabelId, ziel: o.ziel as VokabelOrt };
+  }
+  if (o.art === "pruefungstrainer_geoeffnet" && (PRUEFUNGSTRAINER_EINSTIEGE as readonly string[]).includes(o.ziel)) {
+    return { art: o.art, ziel: o.ziel as PruefungstrainerEinstieg };
   }
   return null;
 }

@@ -9,7 +9,9 @@ import { getNaechsterTermin } from "@/lib/queries/schedule";
 import { requireCurrentLearner } from "@/lib/queries/session";
 import { getKohortenStart, getStundenplan } from "@/lib/queries/stundenplan";
 import { getMeineTrainer } from "@/lib/queries/trainer";
-import { mitReiterHeute } from "@/lib/sprachtrainer";
+import { mitReiterHeute, reiterHref } from "@/lib/sprachtrainer";
+import { getSprachtrainerWoerter } from "@/lib/queries/sprachtrainer";
+import { WochenWoerter } from "@/components/fachsprache/einstieg-kaestchen";
 import { parseNowParameter } from "@/lib/stundenplan";
 import { cn } from "@/lib/utils";
 
@@ -130,6 +132,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       getNachholLektion(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute, true),
     ]);
     const rueckblick = wochenrueckblick(plan, heute);
+    // SR-109: Einladung nur, wenn die Woche Wörter des aktuellen Moduls hat -- wie
+    // der Reiter „Diese Woche“ (ohne Bildlinks, nur die Zahl zählt).
+    const imModul = modul ? plan.filter((t) => (!modul.von || t.datum >= modul.von) && (!modul.bis || t.datum <= modul.bis)) : [];
+    const wochenWoerter = imModul.length > 0 ? (await getSprachtrainerWoerter(imModul, heute, false)).vokabeln.length : 0;
     // SR-93: Am Wochenende zuerst offene Selbstlern-Lektionen der vorangegangenen Woche.
     const wochenende = istWochenende(heute);
     const offenAusDerWoche =
@@ -166,7 +172,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 etikett={anlass ?? (wochenende ? "Wochenende" : "Heute frei")}
               />
             )}
-            {/* Lernhilfen 10.12.2026: Wörter der Woche über den Sprachtrainer-Knopf, nichts von morgen auf Home. */}
+            {modul && wochenWoerter > 0 && (
+              <WochenWoerter href={reiterHref(modul.id, "woche", undefined, nowZusatz)} listeHref={reiterHref(modul.id, "woche", "liste", nowZusatz)} />
+            )}
+            {/* Nichts von morgen auf Home (Lernhilfen 10.12.2026). */}
             <FreiZeilen naechster={null} offen={aeltesteOffene} heute={heute} />
           </section>
           {modul && ringe.length > 0 && <AlleKompetenzen modul={modul} kompetenzen={ringe} />}
@@ -201,6 +210,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         heuteNoch={heuteNoch(jetzt, heuteAktiv, fokusId(zustand))}
         // SR-109: „Wörter von heute“ unter „Ohne feste Zeit“; „Üben“ öffnet den Reiter „Heute“.
         woerter={mitReiterHeute(fachsprache, tag.datum, modul?.id ?? null, nowZusatz).get(tag.datum) ?? []}
+        wocheHref={`/schedule?ansicht=woche${nowZusatz}`}
       />
       {modul && <ModulFortschritt modul={modul} kompetenzen={ringe} />}
     </div>

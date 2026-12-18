@@ -34,9 +34,13 @@ export default function DatenschutzPage() {
   // nicht rechtlich geprüft): Sprachtrainer geöffnet, Empfehlung geklickt.
   // 2026-12-14 (Vokabelklick B2, 0092, Entwurf Produkt-Lead mit Claude, nicht
   // rechtlich geprüft): Fachwort geöffnet (welches Wort und wo).
+  // 2026-12-16 (Prüfungstrainer, 0103, SR-118, Entwurf Produkt-Lead mit Claude,
+  // nicht rechtlich geprüft): Einstieg in den Prüfungstrainer.
   // 2026-12-16 (Trainer-Bereich, 0098/0099, SR-81/SR-117, Entwurf Produkt-Lead
   // mit Claude, nicht rechtlich geprüft): Notiz zur Anwesenheit, Kennzahlen
   // zum Selbstlernen für Trainer:innen; Prüfungsfragen-Satz angepasst.
+  // 2026-12-16 (Prüfungstrainer, 0102, SR-118, Entwurf Produkt-Lead mit
+  // Claude, nicht rechtlich geprüft): Antworten und Runden im Prüfungstrainer.
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -171,6 +175,18 @@ export default function DatenschutzPage() {
         Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für die zusammengefasste
         Auswertung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der
         Verbesserung der Qualifizierung).
+      </p>
+      <p>
+        Im Prüfungstrainer können Sie die Prüfungsfragen der Lektionen, die
+        schon dran waren, freiwillig üben. Wir speichern jede Ihrer Antworten
+        mit Frage, gewählter Antwort, Ergebnis (richtig oder falsch) und
+        Zeitpunkt, außerdem je Runde die Fragen und die Zahl der richtigen
+        Antworten. Daraus und aus Ihren Antworten in den Abschlusstests zeigt
+        Ihnen die Plattform, welche Fragen Sie sicher beherrschen und welche
+        Sie wiederholen sollten. Die Antworten im Prüfungstrainer sehen nur Sie
+        selbst und berechtigtes Personal der Akademie für Klimajobs;
+        Trainerinnen und Trainer sehen sie nicht. Sie zählen nicht für die
+        Prüfung der Lektion und sind kein Kompetenznachweis.
       </p>
 
       <h2>Übungen in Lektionen</h2>
@@ -487,12 +503,14 @@ export default function DatenschutzPage() {
         Vorgaben dieser Anbieter. Eigene Zugriffsprotokolle führen wir nicht;
         im Praxisablauf speichern wir die oben unter „Praxisaufträge“
         beschriebenen Nutzungsereignisse ohne Inhalte. Außerdem speichern wir
-        drei Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
+        vier Nutzungsereignisse ohne Inhalte, um die Plattform im Pilot
         auszuwerten: wann Sie den Sprachtrainer eines Moduls öffnen (mit dem
         gewählten Reiter), wann Sie nach einem nicht bestandenen
         Abschlusstest auf eine Empfehlung klicken (zum Beispiel „Video 2“) und
         wann Sie die Erklärung zu einem Fachwort öffnen (welches Wort und wo,
-        zum Beispiel in einer Übung). Was Sie schreiben oder antworten,
+        zum Beispiel in einer Übung) und über welchen Weg Sie den
+        Prüfungstrainer öffnen (Startseite, Stundenplan oder nach dem
+        Abschlusstest). Was Sie schreiben oder antworten,
         speichern wir dabei nicht.
         Diese Ereignisse sehen weder Sie noch Ihre Trainerinnen und Trainer,
         nur berechtigtes Personal der Akademie, und wir werten sie nur
@@ -550,15 +568,16 @@ export default function DatenschutzPage() {
       </p>
       <p>
         Die Nutzungsereignisse aus dem Praxisablauf und die Ereignisse zu
-        Sprachtrainer, Empfehlungen und Fachwörtern (ohne Inhalte) löschen wir
+        Sprachtrainer, Empfehlungen, Fachwörtern und zum Prüfungstrainer (ohne Inhalte) löschen wir
         nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate nach
         dem Ende Ihrer Qualifizierung. Ihre Eingaben und Dateien in
         Praxisaufträgen gehören zu Ihren Nachweisen und werden wie diese
         aufbewahrt.
       </p>
       <p>
-        Ihre einzelnen Antworten auf Prüfungsfragen und die Durchgänge löschen
-        wir nach Abschluss der Auswertung des Pilots, spätestens zwölf Monate
+        Ihre einzelnen Antworten auf Prüfungsfragen, die Durchgänge und Ihre
+        Runden im Prüfungstrainer löschen wir nach Abschluss der Auswertung
+        des Pilots, spätestens zwölf Monate
         nach dem Ende Ihrer Qualifizierung. Der Abschluss der Lektion gehört zu
         Ihren Nachweisen und wird wie diese aufbewahrt. Ihre Versuche in
         Übungen löschen wir ebenso nach Abschluss der Auswertung des Pilots,

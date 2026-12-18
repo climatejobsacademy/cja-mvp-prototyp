@@ -206,6 +206,29 @@ type WarmupVokabelRow = Flatten<
 // Antworten nur über die Funktionen unten.
 export type Fragetyp = "wissen_begriffe" | "rechnen" | "verstaendnis_ablauf" | "anwendung";
 
+// Prüfungstrainer (0102, SR-118)
+export type PruefungstrainerStand = {
+  sichtbar: boolean;
+  gesamt: number;
+  sicher: number;
+  wiederholen: number;
+  aktuelles_modul: string | null;
+  module: { id: string; name: string; gesamt: number }[];
+  runde_heute: boolean;
+};
+
+export type PruefungstrainerFrage = {
+  position: number;
+  frage_id: string;
+  programme_id: string;
+  fragetyp: Fragetyp;
+  fragetext: string;
+  bild: string | null;
+  bild_alt: string | null;
+  bild_quelle: string | null;
+  optionen: { nr: number; text: string; bild?: string | null; bild_alt?: string | null; bild_quelle?: string | null }[];
+};
+
 type PruefungRow = Flatten<
   Timestamps & {
     id: string;
@@ -540,6 +563,8 @@ type CohortRow = Flatten<
     end_datum: string | null;
     // Kohorten-Chat freigeschaltet (0050, SR-83), Standard false
     chat_aktiv: boolean;
+    // Prüfungstrainer sichtbar ab (0102, SR-118), null = aus
+    pruefungstrainer_ab: string | null;
   }
 >;
 
@@ -1031,7 +1056,7 @@ export type Database = {
           updated_at: string;
           organisation_id: string;
           learner_id: string;
-          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt" | "vokabel_geoeffnet";
+          art: "sprachtrainer_geoeffnet" | "empfehlung_geklickt" | "vokabel_geoeffnet" | "pruefungstrainer_geoeffnet";
           lesson_id: string | null;
           modul_id: string | null;
           vokabel_id: string | null;
@@ -1446,6 +1471,7 @@ export type Database = {
       fn_lern_ereignis_melden: { Args: { p_art: string; p_lesson: string | null; p_modul: string | null; p_ziel: string }; Returns: undefined };
       // SR-24 Ergänzung A (0092): „Vokabel geöffnet“ mit Wort und Ort, ohne Inhalte.
       fn_lern_ereignis_vokabel: { Args: { p_vokabel: string; p_ort: string }; Returns: undefined };
+      fn_lern_ereignis_pruefungstrainer: { Args: { p_einstieg: string }; Returns: undefined };
       // Lektionslayout (0086): Videos und Übungen zu den Teilschritten falscher Fragen im letzten eigenen Durchgang.
       fn_lektion_empfehlung: { Args: { p_lesson: string }; Returns: { art: "video" | "uebung"; ziel_id: string; falsche: number }[] };
       // Empfehlungen nach Prüfungsfragen (0089): je Teilschritt gefragte und falsche Fragen des letzten eigenen Durchgangs.
@@ -1482,6 +1508,31 @@ export type Database = {
           loesungsweg: string | null;
           quelle: string | null;
           gespeichert: boolean;
+        };
+      };
+      // Prüfungstrainer (0102, SR-118)
+      fn_pruefungstrainer_stand: {
+        Args: { p_modul?: string | null; p_heute?: string | null };
+        Returns: PruefungstrainerStand | null;
+      };
+      fn_pruefungstrainer_tage: { Args: { p_von: string; p_bis: string }; Returns: string[] };
+      fn_pruefungstrainer_runde_starten: {
+        Args: { p_modul?: string | null; p_heute?: string | null };
+        Returns: { runde_id: string; fragen: PruefungstrainerFrage[] };
+      };
+      fn_pruefungstrainer_antworten: {
+        Args: { p_runde: string; p_frage: string; p_option: number };
+        Returns: {
+          richtig: boolean;
+          richtige_option: number;
+          erklaerung_richtig: string;
+          erklaerung_gewaehlt: string | null;
+          loesungsweg: string | null;
+          quelle: string | null;
+          runde_fertig: boolean;
+          beantwortet: number;
+          richtig_gesamt: number;
+          anzahl: number;
         };
       };
       fn_pruefung_starten: { Args: { p_lesson: string }; Returns: string };

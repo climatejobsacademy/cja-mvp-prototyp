@@ -3,12 +3,10 @@ import { LernhilfenProvider } from "@/components/lernhilfen/chat-hinweis-kontext
 import { LernhilfenKnoepfe } from "@/components/lernhilfen/lernhilfen-knoepfe";
 import { AppNav } from "@/components/nav/app-nav";
 import { heuteInBerlin } from "@/lib/date";
-import { getWoerterHeuteOffen } from "@/lib/queries/heute";
 import { chatSichtbar } from "@/lib/queries/kohorten-chat";
-import { getUebungsModul } from "@/lib/queries/modul";
+import { getPruefungstrainerAb } from "@/lib/queries/pruefungstrainer";
 import { requireCurrentLearner } from "@/lib/queries/session";
-import { fachspracheEinheitAn } from "@/lib/schalter";
-import { sprachtrainerHref } from "@/lib/sprachtrainer";
+import { pruefungstrainerFreigeschaltet } from "@/lib/pruefungstrainer";
 
 export default async function LearnerLayout({
   children,
@@ -20,19 +18,11 @@ export default async function LearnerLayout({
   const learner = await requireCurrentLearner();
   // Kohorten-Chat (SR-83): nur, wenn er für die Kohorte freigeschaltet ist
   // (cohort.chat_aktiv) und die Person ihn lesen darf -- gleiche Regel wie die Policy.
-  // Lernhilfen (SR-107/108, Knöpfe seit 10.12.2026): Der Sprachtrainer-Knopf
-  // öffnet alle Wörter des aktuellen Moduls, nach Programmende des letzten;
-  // ohne geplantes Modul oder bei ausgeschalteter Fachsprache entfällt er.
-  // Seine Zahl: Wörter im heutigen Warm-up, solange es nicht erledigt ist.
-  const heute = heuteInBerlin();
-  const sprache = fachspracheEinheitAn();
-  const [chat, modul, woerterOffen] = await Promise.all([
-    chatSichtbar(learner.cohortId),
-    sprache ? getUebungsModul(learner.programmeId, learner.cohortId, heute) : Promise.resolve(null),
-    sprache
-      ? getWoerterHeuteOffen(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute)
-      : Promise.resolve(0),
-  ]);
+  // Lernhilfen (SR-107, Knöpfe seit 10.12.2026; Prüfungstrainer statt
+  // Sprachtrainer seit 18.12.2026): Der Prüfungstrainer-Knopf erscheint ab dem
+  // Prüfungstrainer-Datum der Kohorte, auch ohne Fragen (dann Hinweis auf der Seite).
+  const [chat, pruefungstrainerAb] = await Promise.all([chatSichtbar(learner.cohortId), getPruefungstrainerAb(learner.cohortId)]);
+  const pruefungstrainer = pruefungstrainerFreigeschaltet(pruefungstrainerAb, heuteInBerlin());
 
   return (
     <LernhilfenProvider>
@@ -59,7 +49,7 @@ export default async function LearnerLayout({
           {children}
         </div>
         <div className="contents print:hidden group-has-[[data-fokus]]/lernen:hidden">
-          <LernhilfenKnoepfe sprachtrainerHref={modul ? sprachtrainerHref(modul.id) : null} woerterOffen={woerterOffen} chat={chat} />
+          <LernhilfenKnoepfe pruefungstrainer={pruefungstrainer} chat={chat} />
         </div>
         {chat && (
           <div className="print:hidden">

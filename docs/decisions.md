@@ -991,6 +991,21 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Hinweis zum Nachtragen, Tagesansicht und Anwesenheitsliste zählen ab jetzt nur Personen, die am Termintag schon eingeschrieben waren (`zumTerminEingeschrieben`); sonst bliebe der Begleitkurs vom 24.10. dauerhaft offen. Korrekturen gehen wie immer per Storno-Zeile.
 - **Belegt:** `src/lib/trainer-tag.ts`, `src/lib/queries/trainer-bereich.ts`; Release-Notiz in Asana
 
+## 2026-12-16 – Prüfungstrainer: Pool ab dem Tag der Lektion, sicher nach zwei richtigen Antworten
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Der Prüfungstrainer (SR-118, Migration `0102`) übt mit den Prüfungsfragen der Lektionen, die laut Stundenplan der Kohorte bis heute dran waren, ab dem Tag der Lektion, nicht erst nach dem eigenen Abschlusstest. Eine Frage ist „sicher“, wenn die letzten zwei Antworten richtig waren; Antworten aus dem Abschlusstest zählen mit, der Wissens-Check nicht. Sichtbar je Kohorte ab `cohort.pruefungstrainer_ab` (Pilotkohorte ab 15.01.2027, per SQL).
+- **Begründung:** Täglich kurz üben soll ab dem ersten Tag möglich sein. Dass man vor einem Wiederholungsdurchgang alle Fragen einer Lektion samt Lösung üben kann, ist bewusst in Kauf genommen (anders als beim Wissens-Check, der am 09.12. auf fünf feste Fragen begrenzt wurde).
+- **Folgen:** Die öffentlichen Funktionen nehmen kein Datum entgegen (heute = Europe/Berlin), damit niemand Fragen künftiger Lektionen abruft. Trainer:innen sehen die Trainingsantworten im ersten Schritt nicht.
+- **Belegt:** `supabase/migrations/0102_pruefungstrainer.sql`, `supabase/tests/database/066_pruefungstrainer.test.sql`
+
+## 2026-12-18 – Prüfungstrainer in die Lernhilfen-Leiste, Sprachtrainer ohne Knopf
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-107 bis 110 und 118) Der Prüfungstrainer übernimmt den grünen Knopf neben dem Chat (Doktorhut, ohne Zahl), ab `cohort.pruefungstrainer_ab` an jedem Tag, nicht in Lektionen (`/content/<id>`). Keine Prüfungstrainer-Kachel auf Home und keine Zeile im Stundenplan mehr; der Verweis nach jedem Abschlusstest bleibt. Ohne Fragen zeigt die Seite einen Hinweis statt 404; ohne Wahl öffnet sie das aktuelle Modul (das der zuletzt geplanten Lektion mit Fragen). Der Sprachtrainer bleibt über „Wörter von heute“, die Einladung am freien Tag (wieder da) und den Vokabelklick erreichbar. „Wissen festigen“ gilt auf Home wie im Stundenplan nur zur Live-Lektion desselben Tages. Pilotkohorte auf Production ab 04.01.2027.
+- **Folgen:** Einstiegsart `leiste` im Ereignis „Prüfungstrainer geöffnet“. Weil 0103 noch nicht auf Production lief, ist `leiste` direkt in `0103` ergänzt; `0110` bringt Staging idempotent nach (läuft auf Production später ohne Wirkung mit). Ältere Einstiege `home` und `stundenplan` bleiben gültig. Das Layout fragt statt Modul und offenen Wörtern nur noch das Datum der Kohorte ab.
+- **Belegt:** `supabase/migrations/0103_lern_ereignis_pruefungstrainer.sql`, `supabase/migrations/0110_pruefungstrainer_leiste.sql`, `supabase/tests/database/067_lern_ereignis_pruefungstrainer.test.sql`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

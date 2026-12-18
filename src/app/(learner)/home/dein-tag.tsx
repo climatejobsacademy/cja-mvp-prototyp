@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArrowRight, CalendarDays } from "lucide-react";
 
 import { WoerterVonHeute } from "@/components/fachsprache/einstieg-kaestchen";
 import type { EinstiegEintrag } from "@/lib/fachsprache-einstiege";
@@ -55,7 +56,7 @@ function karten(
             stil={stil}
           />
         ),
-        flex: zustand.danach && <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />,
+        flex: zustand.danach && <FlexLeiste kompakt lektion={zustand.danach} festigt={zustand.danach.festigt} />,
         erledigt: null,
       };
     case "B":
@@ -69,7 +70,7 @@ function karten(
             stil={stil}
           />
         ),
-        flex: zustand.danach && <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />,
+        flex: zustand.danach && <FlexLeiste kompakt lektion={zustand.danach} festigt={zustand.danach.festigt} />,
         erledigt: null,
       };
     case "C": {
@@ -115,10 +116,10 @@ function karten(
           />
         ),
         flex: zustand.danach ? (
-          <FlexLeiste lektion={zustand.danach} festigt={zustand.danach.festigt} />
+          <FlexLeiste kompakt lektion={zustand.danach} festigt={zustand.danach.festigt} />
         ) : (
           zustand.nachholen && (
-            <FlexLeiste lektion={zustand.nachholen} kopf={nochOffenText(zustand.nachholen.datum, heute)} />
+            <FlexLeiste kompakt lektion={zustand.nachholen} kopf={nochOffenText(zustand.nachholen.datum, heute)} />
           )
         ),
         erledigt: null,
@@ -127,7 +128,7 @@ function karten(
       return {
         fokus: <FokusRuhig naechsterTermin={naechster ? naechsterTerminText(naechster) : null} />,
         flex: zustand.nachholen && (
-          <FlexLeiste lektion={zustand.nachholen} kopf={nochOffenText(zustand.nachholen.datum, heute)} />
+          <FlexLeiste kompakt lektion={zustand.nachholen} kopf={nochOffenText(zustand.nachholen.datum, heute)} />
         ),
         erledigt: null,
       };
@@ -145,6 +146,7 @@ export function DeinTag({
   abends,
   heuteNoch,
   woerter,
+  wocheHref,
 }: {
   zustand: Tageszustand;
   heute: string;
@@ -161,42 +163,63 @@ export function DeinTag({
   heuteNoch: HeuteNochEintrag[];
   /** „Wörter von heute“ (SR-109): Fachsprache-Einstiege des Tages */
   woerter: EinstiegEintrag[];
+  /** Wochenansicht im Stundenplan (mit simuliertem Datum beim Testen) */
+  wocheHref: string;
 }) {
   const { fokus, flex, erledigt } = karten(zustand, heute, naechster, staerkt, gestaerkt, trainer, stil, abends);
-  // Layout „Richtung Jetzt-Karte“ (Produkt-Lead 10.12.2026): links die
-  // Jetzt-Karte und „Heute noch“, rechts (mobil darunter) „Ohne feste Zeit“
-  // mit „Wörter von heute“ und der Selbstlern-Karte. Nichts von morgen außer
+  // Layout „Richtung Jetzt-Karte“ (Produkt-Lead 10.12.2026), überarbeitet im
+  // Canvas Prüfungstrainer (16.12.2026): Überschriften „Dein Tag“ und
+  // „Flexibel“ in einer Zeile und gleich groß; links Jetzt-Karte, „Heute noch“
+  // und rechtsbündig „Deine Woche ansehen“; rechts die Kacheln Sprachtrainer
+  // und Selbstlernen ohne Untertitel (Prüfungstrainer seit 18.12.2026 in der
+  // Lernhilfen-Leiste, SR-109), zusammen so hoch wie die
+  // Jetzt-Karte. Mobil steht „Flexibel“ unter dem Tag. Nichts von morgen außer
   // dem, was die Jetzt-Karte selbst sagt.
   const { warmup, einheiten } = woerterVonHeute(woerter);
   const mitWoertern = !!warmup || einheiten.length > 0;
   const rechts = mitWoertern || !!flex;
   return (
-    <section aria-labelledby="dein-tag" className="flex min-w-0 flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="dein-tag" className="text-lg font-bold text-ink">
-          Dein Tag
-        </h2>
+    <section
+      aria-labelledby="dein-tag"
+      className={cn(
+        "grid min-w-0 gap-x-5 gap-y-3 [grid-template-areas:'kopf''fokus''rest']",
+        rechts &&
+          "[grid-template-areas:'kopf''fokus''rest''flexkopf''flex'] min-[960px]:grid-cols-[2fr_1fr] min-[960px]:[grid-template-areas:'kopf_flexkopf''fokus_flex''rest_.']"
+      )}
+    >
+      <h2 id="dein-tag" className="text-lg font-bold text-ink [grid-area:kopf]">
+        Dein Tag
+      </h2>
+      {/* Sind die Kacheln höher, wächst die Jetzt-Karte mit statt Leerraum darunter. */}
+      <div className="flex min-w-0 flex-col [grid-area:fokus] min-[960px]:[&>*]:flex-1">{fokus}</div>
+      <div className="flex min-w-0 flex-col gap-3 [grid-area:rest]">
+        <HeuteNochKarte eintraege={heuteNoch} trainer={trainer} />
+        {erledigt}
         <Link
-          href="/schedule?ansicht=woche"
-          className="rounded-sm text-sm font-semibold text-ink outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
+          href={wocheHref}
+          className="flex min-h-11 items-center gap-3 self-end rounded-sm text-base font-bold text-ink outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
         >
-          Woche ansehen →
+          <CalendarDays className="size-[22px] text-brand" aria-hidden="true" />
+          Deine Woche ansehen
+          <ArrowRight className="size-[17px]" aria-hidden="true" />
         </Link>
       </div>
-      <div className={cn("grid items-start gap-5", rechts && "min-[960px]:grid-cols-[2fr_1fr]")}>
-        <div className="flex min-w-0 flex-col gap-3">
-          {fokus}
-          <HeuteNochKarte eintraege={heuteNoch} trainer={trainer} />
-          {erledigt}
-        </div>
-        {rechts && (
-          <div className="flex min-w-0 flex-col gap-3">
-            <h3 className="text-[15px] font-bold text-ink-muted">Flexibel</h3>
+      {rechts && (
+        <>
+          <h2 id="flexibel" className="mt-4 text-lg font-bold text-ink [grid-area:flexkopf] min-[960px]:mt-0">
+            Flexibel
+          </h2>
+          {/* Desktop: gleich hohe Zeilen, die sich die Höhe der Jetzt-Karte teilen (Produkt-Lead 16.12.2026). */}
+          <div
+            aria-labelledby="flexibel"
+            role="group"
+            className="flex min-w-0 flex-col gap-3 [grid-area:flex] min-[960px]:grid min-[960px]:auto-rows-fr"
+          >
             {mitWoertern && <WoerterVonHeute einheiten={woerter} />}
             {flex}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </section>
   );
 }

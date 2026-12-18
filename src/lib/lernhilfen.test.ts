@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { badgeZahl, chatHinweis, chatKnopfLabel, sprachtrainerLabel, sprachtrainerZahl, ungelesenGesamt, vorname } from "./lernhilfen.ts";
+import { badgeZahl, chatHinweis, chatKnopfLabel, inLektion, ungelesenGesamt, vorname } from "./lernhilfen.ts";
 
 test("SR-107 vorname: erstes Wort ohne Punkt", () => {
   assert.equal(vorname("Mia K."), "Mia");
@@ -48,13 +48,13 @@ test("Lernhilfen 10.12.2026 chatKnopfLabel: Zahl und Ankündigung in Worten", ()
   );
 });
 
-test("Lernhilfen 10.12.2026 Sprachtrainer: Zahl nur für offene Wörter von heute", () => {
-  assert.equal(sprachtrainerZahl(null), 0);
-  assert.equal(sprachtrainerZahl({ woerter: 10, erledigt: false }), 10);
-  assert.equal(sprachtrainerZahl({ woerter: 10, erledigt: true }), 0);
-  assert.equal(sprachtrainerLabel(0), "Sprachtrainer, alle Wörter des Moduls");
-  assert.equal(sprachtrainerLabel(1), "Sprachtrainer, alle Wörter des Moduls, 1 Wort von heute offen");
-  assert.equal(sprachtrainerLabel(10), "Sprachtrainer, alle Wörter des Moduls, 10 Wörter von heute offen");
+test("SR-107: Prüfungstrainer-Knopf nicht in Lektionen", () => {
+  assert.equal(inLektion("/content/00000000-0000-0000-0000-000000000001"), true);
+  assert.equal(inLektion("/content/00000000-0000-0000-0000-000000000001/test"), true);
+  assert.equal(inLektion("/content"), false);
+  assert.equal(inLektion("/home"), false);
+  assert.equal(inLektion("/pruefungstrainer"), false);
+  assert.equal(inLektion(null), false);
 });
 
 test("SR-107 badgeZahl: ab 100 gekürzt", () => {

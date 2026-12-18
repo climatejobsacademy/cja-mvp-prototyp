@@ -114,7 +114,8 @@
     114,
     115,
     116,
-    117
+    117,
+    118
   ],
   "legacyFiles": [
     "supabase/migrations/**"

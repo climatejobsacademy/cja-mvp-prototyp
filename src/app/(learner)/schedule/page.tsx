@@ -95,6 +95,7 @@ export default async function SchedulePage({
   // SR-109: das heutige Warm-up („Wörter von heute“) öffnet den Sprachtrainer auf dem Reiter „Heute“.
   const modulHeute = modulListe.find((m) => m.von && m.bis && m.von <= heute && m.bis >= heute);
   const einstiege = mitReiterHeute(await getEinstiegeJeTag(plan, "stundenplan"), heute, modulHeute?.id ?? null);
+  // Prüfungstrainer seit 18.12.2026 nicht mehr im Stundenplan, sondern in der Lernhilfen-Leiste (SR-109/118).
   const modelle = planModell(plan, heute, jetzt, einstiege);
   const wochenTage = modelle.filter((t) => woche.includes(t.datum));
   const tag = modelle.find((t) => t.datum === datum)!;

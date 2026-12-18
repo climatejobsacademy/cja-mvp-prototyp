@@ -53,16 +53,12 @@ export function chatKnopfLabel(hinweis: ChatHinweis, gesamt: number): string {
   return hinweis.anzahl >= gesamt ? `Chat, ${ankuendigung}` : `Chat, ${nachrichten}, davon ${ankuendigung}`;
 }
 
-/** Zugänglicher Name des Sprachtrainer-Knopfs; `offen` = Wörter von heute, die noch nicht geübt sind. */
-export function sprachtrainerLabel(offen: number): string {
-  const basis = "Sprachtrainer, alle Wörter des Moduls";
-  if (offen <= 0) return basis;
-  return `${basis}, ${offen === 1 ? "1 Wort" : `${offen} Wörter`} von heute offen`;
-}
-
-/** Zahl am Sprachtrainer: Wörter im heutigen Warm-up, solange es nicht erledigt ist; sonst 0. */
-export function sprachtrainerZahl(warmup: { woerter: number; erledigt: boolean } | null): number {
-  return warmup && !warmup.erledigt ? warmup.woerter : 0;
+/**
+ * In einer Lektion (/content/<id> und darunter): dort kein Prüfungstrainer-Knopf
+ * (SR-107, 18.12.2026); nach dem Abschlusstest führt der Verweis in der Lektion hin.
+ */
+export function inLektion(pfad: string | null): boolean {
+  return !!pfad && /^\/content\/[^/]+/.test(pfad);
 }
 
 /** Zahl im Badge: ab 100 "99+". */

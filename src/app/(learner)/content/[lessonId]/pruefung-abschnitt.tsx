@@ -8,9 +8,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, ClipboardCheck, Maximize2, X } from "lucide-react";
+import { ArrowRight, Check, ClipboardCheck, GraduationCap, Maximize2, X } from "lucide-react";
 
 import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
+import { PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 import { ZoomFenster } from "@/components/bild-zoom";
 import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { FormelText } from "@/components/formel-text";
@@ -49,7 +50,16 @@ const DANEBEN: Meldung[] = [
 
 type Lauf = { durchgangId: string; fragen: Frage[]; index: number };
 
-export function PruefungAbschnitt({ lessonId, stand }: { lessonId: string; stand: PruefungStand }) {
+export function PruefungAbschnitt({
+  lessonId,
+  stand,
+  pruefungstrainerHref = null,
+}: {
+  lessonId: string;
+  stand: PruefungStand;
+  /** Prüfungstrainer (SR-118): nach jedem abgeschlossenen Durchgang ein Verweis, wenn er für die Kohorte an ist */
+  pruefungstrainerHref?: string | null;
+}) {
   const router = useRouter();
   const [lauf, setLauf] = useState<Lauf | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -105,6 +115,7 @@ export function PruefungAbschnitt({ lessonId, stand }: { lessonId: string; stand
           laedt={laedt}
           onStart={starten}
           fehler={fehler}
+          pruefungstrainerHref={pruefungstrainerHref}
         />
       )}
     </section>
@@ -123,7 +134,9 @@ function Uebersicht({
   laedt,
   onStart,
   fehler,
+  pruefungstrainerHref,
 }: {
+  pruefungstrainerHref: string | null;
   alle: Durchgang[];
   ziehgroesse: number;
   offeneFragen: Frage[] | null;
@@ -215,6 +228,21 @@ function Uebersicht({
         <p className="text-sm text-destructive" role="alert">
           {fehler}
         </p>
+      )}
+      {/* SR-118 (Produkt-Lead 16.12.2026): nach jedem Ergebnis, bestanden oder nicht, immer derselbe Verweis. */}
+      {letzter && pruefungstrainerHref && (
+        <PruefungstrainerLink
+          einstieg="abschlusstest"
+          href={pruefungstrainerHref}
+          className={cn(
+            "flex min-h-11 items-center gap-3 self-start rounded-full bg-white px-4 py-2 text-[15px] font-semibold text-ink transition-[box-shadow] hover:shadow-card motion-reduce:transition-none",
+            FOKUS
+          )}
+        >
+          <GraduationCap className="size-5 flex-none text-self" aria-hidden="true" />
+          Im Prüfungstrainer übst du die Fragen weiter
+          <ArrowRight className="size-[17px] flex-none" aria-hidden="true" />
+        </PruefungstrainerLink>
       )}
     </div>
   );
