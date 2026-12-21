@@ -96,7 +96,7 @@ export type PoolModul = {
   titel: string;
   /** true = Aufträge per Zuweisung, false = feste Aufträge aus dem Plan */
   zuweisung: boolean;
-  wochen: { id: string; name: string; aufgaben: { id: string; titel: string; labor: boolean }[] }[];
+  wochen: { id: string; name: string; aufgaben: { id: string; titel: string; labor: boolean; gefuehrt: boolean }[] }[];
 };
 
 /**
@@ -138,7 +138,7 @@ export async function getPraxisaufgabenJeModul(): Promise<PoolModul[] | null> {
           aufgaben: (aufgaben ?? [])
             .filter((a) => a.module_id === w.id)
             .sort((a, b) => (a.reihenfolge ?? 0) - (b.reihenfolge ?? 0) || a.titel.localeCompare(b.titel, "de"))
-            .map((a) => ({ id: a.id, titel: a.titel, labor: a.ablauf === "labor" })),
+            .map((a) => ({ id: a.id, titel: a.titel, labor: a.ablauf === "labor", gefuehrt: a.ablauf === "gefuehrt" })),
         }))
         .filter((w) => w.aufgaben.length > 0),
     }));
