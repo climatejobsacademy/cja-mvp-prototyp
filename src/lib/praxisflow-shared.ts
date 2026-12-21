@@ -36,7 +36,8 @@ export type PraxisflowDaten = {
   /** Zweite Trainer:in des Praxistags (SR-78, 0071), gleichrangig seit 0104 */
   trainer2: { name: string; fotoUrl: string | null } | null;
   /** Prüfliste des Auftrags (SR-91): Variante aus der Datenbank, sonst Standard */
-  pruefliste: { spannungsfrei: Pruefpunkt[]; unterSpannung: Pruefpunkt[] };
+  /** SR-123: Kontrollschritte des Auftrags; ohnePruefung bei der Vorlage „Ohne Prüfung“ (leere Liste). */
+  pruefliste: { spannungsfrei: Pruefpunkt[]; unterSpannung: Pruefpunkt[]; ohnePruefung?: boolean };
   /**
    * Ablauf des Auftrags (0094): "v2" neuer Zuschnitt, "neu" noch unberührt (startet in v2),
    * "alt" nach dem bisherigen Ablauf begonnen oder fertig (nur noch lesbar bzw. Zusammenfassung).

@@ -2,7 +2,7 @@ import { cache } from "react";
 
 import type { PraxisFortschritt, PraxisPhase, PraxisFreigabeRow } from "@/lib/database.types";
 import { heuteInBerlin, montagDerWoche, plusTage } from "@/lib/date";
-import { PRUEFLISTE_STANDARD, type Pruefpunkt } from "@/lib/praxisflow-inhalte";
+import { prueflisteAusFassung, type Pruefpunkt } from "@/lib/praxisflow-inhalte";
 import type { FreigabeGate, PraxisDatei } from "@/lib/praxisflow-shared";
 import { createClient } from "@/lib/supabase/server";
 
@@ -137,19 +137,9 @@ export async function getFreigabeFall(id: string): Promise<FreigabeFall | null> 
     for (const e of data ?? []) if (e.path && e.signedUrl && !e.error) links.set(e.path, e.signedUrl);
   }
 
-  let pruefliste = PRUEFLISTE_STANDARD;
-  if (job.pruefprotokoll_id) {
-    const { data: punkte } = await supabase
-      .from("pruefprotokoll_punkt")
-      .select("kennung, nr, teil, titel, text")
-      .eq("pruefprotokoll_id", job.pruefprotokoll_id)
-      .order("nr", { ascending: true });
-    const zu = (p: NonNullable<typeof punkte>[number]): Pruefpunkt => ({ id: p.kennung, titel: p.titel, text: p.text ?? "" });
-    pruefliste = {
-      spannungsfrei: (punkte ?? []).filter((p) => p.teil === "spannungsfrei").map(zu),
-      unterSpannung: (punkte ?? []).filter((p) => p.teil === "unter_spannung").map(zu),
-    };
-  }
+  // Kontrollschritte des Auftrags (0111); Trainer:innen des Praxistags dürfen sie lesen.
+  const { data: fassung } = await supabase.rpc("fn_praxis_kontrollschritte", { p_job: job.id });
+  const pruefliste = prueflisteAusFassung(fassung);
 
   return {
     anfrage: {
