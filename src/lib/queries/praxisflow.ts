@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPraxisaufgabeHilfen } from "@/lib/queries/praxisaufgabe-hilfen";
 import { getPraxistag, naechsterOffener, type PraxistagAuftrag } from "@/lib/queries/praxistag";
 import { getMeineTrainer } from "@/lib/queries/trainer";
-import { PRUEFLISTE_STANDARD, type Pruefpunkt } from "@/lib/praxisflow-inhalte";
+import { prueflisteAusFassung } from "@/lib/praxisflow-inhalte";
 import type { FreigabeGate, PraxisflowDaten } from "@/lib/praxisflow-shared";
 
 // Geführter Praxisflow (SR-64, SR-88, SR-89, SR-90). Liest nur mit der
@@ -48,27 +48,11 @@ export async function getPraxisflow(fieldJobId: string, learnerId: string): Prom
     for (const e of data ?? []) if (e.path && e.signedUrl && !e.error) links.set(e.path, e.signedUrl);
   }
 
-  // Prüfliste der Variante (SR-91); ohne Zuordnung die Standardliste.
-  let pruefliste = PRUEFLISTE_STANDARD;
-  if (job.pruefprotokoll_id) {
-    const { data: punkte, error: punktFehler } = await supabase
-      .from("pruefprotokoll_punkt")
-      .select("kennung, nr, teil, titel, text, hinweis, punkte")
-      .eq("pruefprotokoll_id", job.pruefprotokoll_id)
-      .order("nr", { ascending: true });
-    if (punktFehler) throw new Error("Prüfprotokoll konnte nicht geladen werden");
-    const zu = (p: NonNullable<typeof punkte>[number]): Pruefpunkt => ({
-      id: p.kennung,
-      titel: p.titel,
-      text: p.text ?? "",
-      ...(p.punkte?.length ? { punkte: p.punkte } : {}),
-      ...(p.hinweis ? { hinweis: p.hinweis } : {}),
-    });
-    pruefliste = {
-      spannungsfrei: (punkte ?? []).filter((p) => p.teil === "spannungsfrei").map(zu),
-      unterSpannung: (punkte ?? []).filter((p) => p.teil === "unter_spannung").map(zu),
-    };
-  }
+  // Kontrollschritte des Auftrags (SR-91, SR-123, 0111): festgehaltene Fassung oder
+  // die geprüften Schritte der Aufgabe; sonst die Standardliste.
+  const { data: fassung, error: fassungFehler } = await supabase.rpc("fn_praxis_kontrollschritte", { p_job: job.id });
+  if (fassungFehler) throw new Error("Kontrollschritte konnten nicht geladen werden");
+  const pruefliste = prueflisteAusFassung(fassung);
 
   // Hilfsunterlagen von AfCJ zur Praxisaufgabe (SR-68), vor den eigenen.
   const hilfen = await getPraxisaufgabeHilfen(job.field_job_type_id);

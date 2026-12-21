@@ -11,6 +11,7 @@ import {
   PHASEN,
   PRUEFLISTE_STANDARD,
   dateiTyp,
+  prueflisteAusFassung,
   punkteVeraenderung,
   // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 } from "./praxisflow-inhalte.ts";
@@ -55,4 +56,24 @@ test("Veränderung der Punkte gegenüber dem K.-o.-Durchlauf (SR-90)", () => {
   assert.equal(punkteVeraenderung(7, 7), "±0");
   assert.equal(punkteVeraenderung(undefined, 7), null);
   assert.equal(punkteVeraenderung(7, undefined), null);
+});
+
+test("Kontrollschritte aus der Fassung (0111): Standard, Aufgabe, Ohne Prüfung", () => {
+  assert.equal(prueflisteAusFassung({ art: "standard", schritte: [{ id: "a1", teil: "spannungsfrei", nr: 1 }] }), PRUEFLISTE_STANDARD);
+  assert.equal(prueflisteAusFassung(null), PRUEFLISTE_STANDARD);
+  assert.deepEqual(prueflisteAusFassung({ art: "ohne_pruefung", schritte: [] }), {
+    spannungsfrei: [],
+    unterSpannung: [],
+    ohnePruefung: true,
+  });
+  const l = prueflisteAusFassung({
+    art: "aufgabe",
+    schritte: [
+      { id: "k2", teil: "unter_spannung", nr: 2, titel: "RCD", text: "", hinweis: null, punkte: [] },
+      { id: "k1", teil: "spannungsfrei", nr: 1, titel: "Besichtigen", text: "Sicht", hinweis: "Achtung", punkte: ["A", " "] },
+    ],
+  });
+  assert.deepEqual(l.spannungsfrei, [{ id: "k1", titel: "Besichtigen", text: "Sicht", punkte: ["A"], hinweis: "Achtung" }]);
+  assert.deepEqual(l.unterSpannung, [{ id: "k2", titel: "RCD", text: "" }]);
+  assert.equal(l.ohnePruefung, undefined);
 });
