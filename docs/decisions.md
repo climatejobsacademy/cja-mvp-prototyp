@@ -1028,6 +1028,15 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Einstiegsart `leiste` im Ereignis „Prüfungstrainer geöffnet“. Weil 0103 noch nicht auf Production lief, ist `leiste` direkt in `0103` ergänzt; `0110` bringt Staging idempotent nach (läuft auf Production später ohne Wirkung mit). Ältere Einstiege `home` und `stundenplan` bleiben gültig. Das Layout fragt statt Modul und offenen Wörtern nur noch das Datum der Kohorte ab.
 - **Belegt:** `supabase/migrations/0103_lern_ereignis_pruefungstrainer.sql`, `supabase/migrations/0110_pruefungstrainer_leiste.sql`, `supabase/tests/database/067_lern_ereignis_pruefungstrainer.test.sql`
 
+## 2026-12-21 – Ausnahme: Trainer:innen pflegen Kontrollschritte und Dateien ihrer Praxisaufgaben im Backend
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-123, SR-124, SR-91, SR-88) Inhalte und Dateien pflegt grundsätzlich nur AfCJ (Eintrag zu `lernmaterialien-upload.md`). Dafür gilt eine eng gefasste Ausnahme: Trainer:innen pflegen im Trainer-Bereich (Inhalte › Praxis) je Praxisaufgabe die Kontrollschritte (Vorlage wählen, anlegen, bearbeiten, ausblenden, sortieren, prüfen) sowie Auftragsblatt, Hilfsmittel und Dateien je Kontrollschritt. Berechtigt sind Trainer:innen, denen ein Praxistag einer Kohorte des Programms zugeordnet ist, und AfCJ admin. Eine Änderung gilt für die Aufgabe im Programm und damit für alle Kohorten. Alles andere an Inhalten bleibt bei AfCJ.
+- **Begründung:** Die Trainer:innen kennen die Prüfabläufe und die Grenzwert-Tabellen. Ohne diese Ausnahme müsste jede Änderung über AfCJ laufen und käme zu spät in die Praxisphase.
+- **Absicherung:** Pflege nur über `fn_kontrollschritt_*` (kein direkter Schreibzugriff), jede Änderung mit Person und Zeitstempel in `kontrollschritt_protokoll`; Lernende sehen nur Schritte mit Status „geprüft“, und „geprüft“ setzt nur das ausdrückliche Prüfen. Laufende Praxisaufträge behalten die Fassung vom Eintritt in die Messphase. Dateien (PR 3) liegen in einem privaten Bucket und dürfen keine personenbezogenen Daten enthalten.
+- **Folgen:** Migration `0111` (PR 1); Trainer-Seite (PR 2) und Dateien (PR 3) folgen bis 13.01.2027. Zugriffsmatrix und Datenmodell sind nachgezogen.
+- **Belegt:** `supabase/migrations/0111_kontrollschritte.sql`, `supabase/tests/database/074_kontrollschritte.test.sql`, `docs/access-matrix.md`, `docs/data-model.md`, Pull Request 413
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
