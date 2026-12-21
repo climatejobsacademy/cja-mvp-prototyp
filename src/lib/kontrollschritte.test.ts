@@ -6,10 +6,12 @@ import {
   aufgabeDateiPfad,
   fehlerText,
   gruppiere,
+  offeneEntwuerfe,
   standAufgabe,
   unterpunkteAusText,
   unterpunkteText,
   verschiebe,
+  zaehle,
   // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 } from "./kontrollschritte.ts";
 
@@ -76,4 +78,24 @@ test("SR-124: Speicherpfad im Ordner der Aufgabe, Endung bereinigt", () => {
   assert.equal(aufgabeDateiPfad(a, "Grenzwerte.XLSX", "id1"), `aufgabe/${a}/id1.xlsx`);
   assert.equal(aufgabeDateiPfad(a, "ohne", "id2"), `aufgabe/${a}/id2`);
   assert.equal(aufgabeDateiPfad(a, "../x.p/df", "id3"), `aufgabe/${a}/id3.pdf`);
+});
+
+test("SR-123: zaehle trennt geprüft, Entwurf und ausgeblendet", () => {
+  const liste = [
+    schritt({ id: "a", status: "geprueft" }),
+    schritt({ id: "b" }),
+    schritt({ id: "c", status: "geprueft", ausgeblendet: true }),
+  ];
+  assert.deepEqual(zaehle(liste), { sichtbar: 2, geprueft: 1, entwuerfe: 1, ausgeblendet: 1 });
+  assert.deepEqual(zaehle([]), { sichtbar: 0, geprueft: 0, entwuerfe: 0, ausgeblendet: 0 });
+});
+
+test("SR-123: offeneEntwuerfe in Seitenreihenfolge, ohne ausgeblendete", () => {
+  const liste = [
+    schritt({ id: "u1", teil: "unter_spannung", nr: 1 }),
+    schritt({ id: "s2", nr: 2 }),
+    schritt({ id: "s1", nr: 1, status: "geprueft" }),
+    schritt({ id: "x", nr: 3, ausgeblendet: true }),
+  ];
+  assert.deepEqual(offeneEntwuerfe(liste).map((s) => s.id), ["s2", "u1"]);
 });

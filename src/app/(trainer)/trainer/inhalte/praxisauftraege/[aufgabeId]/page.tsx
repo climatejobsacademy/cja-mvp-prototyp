@@ -6,7 +6,8 @@ import { getAufgabeKontrollschritte } from "@/lib/queries/trainer-kontrollschrit
 import { SeitenKopf } from "../../../seiten-kopf";
 import { KontrollschritteEditor } from "./kontrollschritte-editor";
 
-// Inhalte › Praxisaufträge › Aufgabe (SR-123): Kontrollschritte pflegen.
+// Inhalte › Praxisaufträge › Aufgabe (SR-123, SR-124): Kontrollschritte und
+// Unterlagen pflegen (Canvas „Praxisaufträge pflegen“, Variante A).
 // Trainer:innen ohne Praxistag im Programm der Aufgabe lesen nichts (Policy
 // 0111) und bekommen „nicht gefunden“.
 
@@ -21,9 +22,9 @@ export default async function KontrollschrittePflegen({ params }: { params: Prom
   return (
     <div className="flex flex-col gap-5">
       <Link href="/trainer/inhalte/praxisauftraege" className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
-        Zurück zu den Praxisaufträgen
+        ‹ Praxisaufträge
       </Link>
-      <SeitenKopf titel={daten.aufgabe.titel} hinweis="Kontrollschritte" />
+      <SeitenKopf titel={daten.aufgabe.titel} hinweis={daten.aufgabe.ort ? `${daten.aufgabe.ort} · Pool` : "Pool"} />
       {daten.aufgabe.gefuehrt ? (
         <KontrollschritteEditor
           aufgabeId={daten.aufgabe.id}

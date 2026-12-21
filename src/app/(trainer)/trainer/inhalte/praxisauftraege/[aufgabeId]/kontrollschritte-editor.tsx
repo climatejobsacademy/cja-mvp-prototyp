@@ -2,27 +2,18 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, CircleAlert, Eye, EyeOff, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import { Check, ChevronDown, ChevronRight, CircleAlert, CircleMinus, GripVertical, Paperclip, Plus } from "lucide-react";
 
-import {
-  type KontrollTeil,
-  type SchrittAnsicht,
-  STAND_TEXT,
-  TEIL_TEXT,
-  gruppiere,
-  standAufgabe,
-  unterpunkteAusText,
-  unterpunkteText,
-  verschiebe,
-} from "@/lib/kontrollschritte";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { type KontrollTeil, OHNE_PRUEFUNG, type SchrittAnsicht, TEIL_TEXT, gruppiere, offeneEntwuerfe, standAufgabe, verschiebe, zaehle } from "@/lib/kontrollschritte";
 import type { AufgabeDatei, Vorlage } from "@/lib/queries/trainer-kontrollschritte";
 import { cn } from "@/lib/utils";
 
 import { HAUPTKNOPF, NEBENKNOPF } from "../../../knopf";
-import { AufgabeDateien } from "./aufgabe-dateien";
 import {
   type Ergebnis,
-  type SchrittEingabe,
   schrittAnlegen,
   schrittAusblenden,
   schrittPruefen,
@@ -30,16 +21,25 @@ import {
   schritteSortieren,
   vorlageWaehlen,
 } from "../kontrollschritte-actions";
+import { Abzeichen, type Ton } from "../stand-abzeichen";
+import { AufgabeDateien } from "./aufgabe-dateien";
+import { type PanelZiel, SchrittPanel } from "./schritt-panel";
 
-// Inhalte › Praxisaufträge › Aufgabe (SR-123): Vorlage wählen und die
-// Kontrollschritte pflegen. Die Datenbank entscheidet über Berechtigung,
-// Status „geprüft“ und Reihenfolge; hier steht nur die Bedienung. Eine
-// Änderung gilt für die Aufgabe im Programm und damit für alle Kohorten.
+// Inhalte › Praxisaufträge › Aufgabe (SR-123, SR-124), Oberfläche nach Canvas
+// „Praxisaufträge pflegen“, Variante A: Kopf mit Stand und einer Hauptaktion,
+// Reiter für Kontrollschritte und Unterlagen, Schritte als Zeilen, Bearbeiten
+// in der Seitenleiste. Regeln (Berechtigung, „geprüft“, Reihenfolge) prüft die
+// Datenbank (0111, 0112); hier steht nur die Bedienung.
 
-const KASTEN = "flex flex-col gap-3 rounded-[20px] bg-brand-tint px-4 py-5 md:px-[22px]";
+const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
+const KLEIN =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-brand outline-none hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50";
 const FELD =
-  "min-h-11 w-full rounded-xl border border-ink/[0.13] bg-white px-3 py-2 text-[15px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand";
-const KLEIN = "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-brand outline-none hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50";
+  "min-h-12 w-full rounded-xl border border-ink/[0.13] bg-white px-3 text-[15px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand";
+const REITER =
+  "inline-flex min-h-12 items-center gap-2 border-b-[3px] border-transparent px-4 text-[15px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand data-active:border-brand data-active:font-bold data-active:text-brand";
+
+type Panel = { art: "neu"; teil: KontrollTeil } | { art: "schritt"; id: string } | null;
 
 function Fehler({ text }: { text: string | null }) {
   if (!text) return null;
@@ -50,215 +50,8 @@ function Fehler({ text }: { text: string | null }) {
   );
 }
 
-type Ausfuehren = (aufruf: () => Promise<Ergebnis>, danach?: () => void) => void;
-
-function StepForm({
-  start,
-  speichernText,
-  laeuft,
-  onSpeichern,
-  onAbbrechen,
-}: {
-  start: SchrittEingabe;
-  speichernText: string;
-  laeuft: boolean;
-  onSpeichern: (e: SchrittEingabe) => void;
-  onAbbrechen: () => void;
-}) {
-  const id = useId();
-  const [teil, setTeil] = useState<KontrollTeil>(start.teil);
-  const [titel, setTitel] = useState(start.titel);
-  const [anweisung, setAnweisung] = useState(start.anweisung);
-  const [unterpunkte, setUnterpunkte] = useState(unterpunkteText(start.unterpunkte));
-  const [hinweis, setHinweis] = useState(start.hinweis);
-
-  return (
-    <form
-      className="flex flex-col gap-3 rounded-xl bg-white p-3.5"
-      onSubmit={(ev) => {
-        ev.preventDefault();
-        onSpeichern({ teil, titel, anweisung, unterpunkte: unterpunkteAusText(unterpunkte), hinweis });
-      }}
-    >
-      <label htmlFor={`${id}-titel`} className="flex flex-col gap-1 text-sm font-semibold text-ink">
-        Titel
-        <input id={`${id}-titel`} className={FELD} value={titel} maxLength={200} required onChange={(e) => setTitel(e.target.value)} />
-      </label>
-      <label htmlFor={`${id}-teil`} className="flex flex-col gap-1 text-sm font-semibold text-ink">
-        Teil
-        <select id={`${id}-teil`} className={FELD} value={teil} onChange={(e) => setTeil(e.target.value as KontrollTeil)}>
-          <option value="spannungsfrei">{TEIL_TEXT.spannungsfrei}</option>
-          <option value="unter_spannung">{TEIL_TEXT.unter_spannung}</option>
-        </select>
-      </label>
-      <label htmlFor={`${id}-anweisung`} className="flex flex-col gap-1 text-sm font-semibold text-ink">
-        Anweisung: was ist zu tun?
-        <textarea id={`${id}-anweisung`} className={cn(FELD, "min-h-24")} value={anweisung} maxLength={2000} onChange={(e) => setAnweisung(e.target.value)} />
-      </label>
-      <label htmlFor={`${id}-unter`} className="flex flex-col gap-1 text-sm font-semibold text-ink">
-        Unterpunkte (eine Zeile je Punkt)
-        <textarea id={`${id}-unter`} className={cn(FELD, "min-h-20")} value={unterpunkte} onChange={(e) => setUnterpunkte(e.target.value)} />
-      </label>
-      <label htmlFor={`${id}-hinweis`} className="flex flex-col gap-1 text-sm font-semibold text-ink">
-        Hinweis (Kasten unter der Anweisung)
-        <textarea id={`${id}-hinweis`} className={cn(FELD, "min-h-16")} value={hinweis} maxLength={2000} onChange={(e) => setHinweis(e.target.value)} />
-      </label>
-      <p className="text-sm text-ink-muted">Grenzwerte schlagen Lernende später in den Dateien des Schritts nach. Bitte hier keine festen Zahlen als Vorgabe eintragen.</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={laeuft || !titel.trim()} className={HAUPTKNOPF}>
-          {speichernText}
-        </button>
-        <button type="button" onClick={onAbbrechen} className={NEBENKNOPF}>
-          Abbrechen
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function SchrittKarte({
-  schritt,
-  aufgabeId,
-  ids,
-  laeuft,
-  ausfuehren,
-  dateien,
-}: {
-  schritt: SchrittAnsicht;
-  aufgabeId: string;
-  ids: string[];
-  laeuft: boolean;
-  ausfuehren: Ausfuehren;
-  dateien: AufgabeDatei[];
-}) {
-  const [bearbeiten, setBearbeiten] = useState(false);
-  const nummer = ids.indexOf(schritt.id) + 1;
-
-  if (bearbeiten) {
-    return (
-      <li className="list-none">
-        <StepForm
-          start={{ teil: schritt.teil, titel: schritt.titel, anweisung: schritt.anweisung ?? "", unterpunkte: schritt.unterpunkte, hinweis: schritt.hinweis ?? "" }}
-          speichernText="Speichern"
-          laeuft={laeuft}
-          onSpeichern={(e) => ausfuehren(() => schrittSpeichern(aufgabeId, schritt.id, e), () => setBearbeiten(false))}
-          onAbbrechen={() => setBearbeiten(false)}
-        />
-      </li>
-    );
-  }
-
-  function verschieben(richtung: -1 | 1) {
-    const neu = verschiebe(ids, schritt.id, richtung);
-    if (neu) ausfuehren(() => schritteSortieren(aufgabeId, schritt.teil, neu));
-  }
-
-  return (
-    <li className="flex list-none flex-col gap-2 rounded-xl bg-white p-3.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-[15px] font-semibold text-ink">
-          {schritt.ausgeblendet ? "" : `${nummer}. `}
-          {schritt.titel}
-        </h4>
-        <span className="flex flex-wrap gap-1.5 text-[13px] text-ink-muted">
-          <span className="rounded-full bg-brand-tint px-2.5 py-0.5">{schritt.herkunft === "hand" ? "Von Hand" : "Aus Vorlage"}</span>
-          <span className={cn("rounded-full px-2.5 py-0.5", schritt.status === "geprueft" ? "bg-brand-soft font-semibold text-brand" : "bg-achtung-tint text-ink")}>
-            {schritt.status === "geprueft" ? "Geprüft" : "Entwurf"}
-          </span>
-        </span>
-      </div>
-      {schritt.anweisung && <p className="whitespace-pre-line text-[15px] text-ink">{schritt.anweisung}</p>}
-      {schritt.unterpunkte.length > 0 && (
-        <ul className="list-disc pl-5 text-[15px] text-ink">
-          {schritt.unterpunkte.map((u, i) => (
-            <li key={i}>{u}</li>
-          ))}
-        </ul>
-      )}
-      {schritt.hinweis && <p className="rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink">{schritt.hinweis}</p>}
-      {!schritt.ausgeblendet && (
-        <div className="flex flex-col gap-1.5 rounded-lg bg-brand-tint/60 p-2.5">
-          <span className="text-sm font-semibold text-ink">Dateien zum Schritt</span>
-          <AufgabeDateien
-            aufgabeId={aufgabeId}
-            art="kontrollschritt"
-            schrittId={schritt.id}
-            dateien={dateien.filter((d) => d.kontrollschrittId === schritt.id)}
-            waehlenText="Grenzwert-Tabelle oder Bild"
-          />
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {!schritt.ausgeblendet && (
-          <>
-            <button type="button" className={KLEIN} onClick={() => setBearbeiten(true)} disabled={laeuft}>
-              <Pencil className="size-4" aria-hidden="true" /> Bearbeiten
-            </button>
-            {schritt.status === "entwurf" && (
-              <button type="button" className={KLEIN} disabled={laeuft} onClick={() => ausfuehren(() => schrittPruefen(aufgabeId, schritt.id))}>
-                <ShieldCheck className="size-4" aria-hidden="true" /> Prüfen
-              </button>
-            )}
-            <button type="button" className={KLEIN} disabled={laeuft || nummer <= 1} aria-label={`${schritt.titel} nach oben`} onClick={() => verschieben(-1)}>
-              <ArrowUp className="size-4" aria-hidden="true" />
-            </button>
-            <button type="button" className={KLEIN} disabled={laeuft || nummer >= ids.length} aria-label={`${schritt.titel} nach unten`} onClick={() => verschieben(1)}>
-              <ArrowDown className="size-4" aria-hidden="true" />
-            </button>
-          </>
-        )}
-        <button type="button" className={KLEIN} disabled={laeuft} onClick={() => ausfuehren(() => schrittAusblenden(aufgabeId, schritt.id, !schritt.ausgeblendet))}>
-          {schritt.ausgeblendet ? <Eye className="size-4" aria-hidden="true" /> : <EyeOff className="size-4" aria-hidden="true" />}
-          {schritt.ausgeblendet ? "Einblenden" : "Ausblenden"}
-        </button>
-      </div>
-    </li>
-  );
-}
-
-function TeilAbschnitt({
-  teil,
-  schritte,
-  aufgabeId,
-  laeuft,
-  ausfuehren,
-  dateien,
-}: {
-  teil: KontrollTeil;
-  schritte: SchrittAnsicht[];
-  aufgabeId: string;
-  laeuft: boolean;
-  ausfuehren: Ausfuehren;
-  dateien: AufgabeDatei[];
-}) {
-  const [neu, setNeu] = useState<string | null>(null);
-  const ids = schritte.map((s) => s.id);
-  return (
-    <section aria-label={TEIL_TEXT[teil]} className={KASTEN}>
-      <h3 className="text-xl font-semibold text-ink">{TEIL_TEXT[teil]}</h3>
-      {schritte.length === 0 && neu === null && <p className="text-[15px] text-ink-muted">Noch kein Schritt in diesem Teil.</p>}
-      <ol className="flex flex-col gap-2">
-        {schritte.map((s) => (
-          <SchrittKarte key={s.id} schritt={s} aufgabeId={aufgabeId} ids={ids} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
-        ))}
-      </ol>
-      {neu !== null ? (
-        <StepForm
-          start={{ teil, titel: "", anweisung: "", unterpunkte: [], hinweis: "" }}
-          speichernText="Schritt anlegen"
-          laeuft={laeuft}
-          onSpeichern={(e) => ausfuehren(() => schrittAnlegen(aufgabeId, neu, e), () => setNeu(null))}
-          onAbbrechen={() => setNeu(null)}
-        />
-      ) : (
-        <div>
-          <button type="button" className={NEBENKNOPF} disabled={laeuft} onClick={() => setNeu(crypto.randomUUID())}>
-            <Plus className="size-4" aria-hidden="true" /> Schritt hinzufügen
-          </button>
-        </div>
-      )}
-    </section>
-  );
+function entwuerfeText(n: number): string {
+  return n === 1 ? "1 Entwurf" : `${n} Entwürfe`;
 }
 
 export function KontrollschritteEditor({
@@ -280,92 +73,489 @@ export function KontrollschritteEditor({
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState<string | null>(null);
   const [erfolg, setErfolg] = useState<string | null>(null);
-  const [gewaehlt, setGewaehlt] = useState<string>(vorlageId ?? "");
-  const wahlId = useId();
+  const [panel, setPanel] = useState<Panel>(null);
+  const [panelFehler, setPanelFehler] = useState<string | null>(null);
+  const [alleFrage, setAlleFrage] = useState(false);
+  const [vorlageOffen, setVorlageOffen] = useState<"" | "wahl" | "ohne">("");
+  const id = useId();
 
   const g = gruppiere(schritte);
+  const z = zaehle(schritte);
   const stand = standAufgabe(schritte, ohnePruefung);
-  const hatSchritte = g.spannungsfrei.length + g.unterSpannung.length > 0;
+  const entwuerfe = offeneEntwuerfe(schritte);
+  const blatt = dateien.some((d) => d.art === "auftragsblatt");
+  const hilfen = dateien.filter((d) => d.art === "hilfe").length;
+  const ohneVorlage = vorlagen.find((v) => v.kennung === OHNE_PRUEFUNG) ?? null;
+  const echteVorlagen = vorlagen.filter((v) => v.kennung !== OHNE_PRUEFUNG);
 
-  const ausfuehren: Ausfuehren = (aufruf, danach) => {
+  function ausfuehren(aufruf: () => Promise<Ergebnis>, danach?: () => void, imPanel = false) {
     starten(async () => {
       setFehler(null);
+      setPanelFehler(null);
       setErfolg(null);
       const r = await aufruf();
-      if (!r.ok) return setFehler(r.fehler);
+      if (!r.ok) return imPanel ? setPanelFehler(r.fehler) : setFehler(r.fehler);
       danach?.();
       router.refresh();
     });
-  };
-
-  function vorlageUebernehmen() {
-    if (!gewaehlt) return;
-    if (hatSchritte && !window.confirm("Die bisherigen Schritte werden ausgeblendet, die Schritte der Vorlage entstehen als Entwurf. Bis du einen Schritt geprüft hast, gilt für Lernende die Standardliste. Fortfahren?")) return;
-    ausfuehren(() => vorlageWaehlen(aufgabeId, gewaehlt), () => setErfolg("Vorlage übernommen. Die Schritte sind noch Entwürfe: prüfe sie, damit Lernende sie sehen."));
   }
+
+  /** Mehrere Aufrufe nacheinander; der erste Fehler bricht ab. */
+  function nacheinander(aufrufe: (() => Promise<Ergebnis>)[]): () => Promise<Ergebnis> {
+    return async () => {
+      for (const a of aufrufe) {
+        const r = await a();
+        if (!r.ok) return r;
+      }
+      return { ok: true };
+    };
+  }
+
+  // Panel-Ziel immer aus den aktuellen Daten, damit Nummer und Reihenfolge nach dem Verschieben stimmen.
+  let ziel: PanelZiel | null = null;
+  if (panel?.art === "neu") ziel = panel;
+  if (panel?.art === "schritt") {
+    const s = schritte.find((x) => x.id === panel.id);
+    if (s) {
+      const ids = (s.teil === "spannungsfrei" ? g.spannungsfrei : g.unterSpannung).map((x) => x.id);
+      ziel = { art: "schritt", schritt: s, ids, nr: s.ausgeblendet ? 0 : ids.indexOf(s.id) + 1 + (s.teil === "unter_spannung" ? g.spannungsfrei.length : 0) };
+    }
+  }
+
+  const chips: { ton: Ton; text: string }[] = [];
+  if (stand === "ohne_pruefung") chips.push({ ton: "rand", text: "Ohne Prüfung" });
+  else if (z.sichtbar === 0) chips.push({ ton: "neutral", text: "Noch keine Kontrollschritte" });
+  else {
+    chips.push({ ton: z.geprueft === z.sichtbar ? "ok" : "neutral", text: z.geprueft === z.sichtbar ? `Alle ${z.sichtbar} Schritte geprüft` : `${z.geprueft} von ${z.sichtbar} geprüft` });
+    if (z.entwuerfe > 0) chips.push({ ton: "entwurf", text: entwuerfeText(z.entwuerfe) });
+  }
+  if (!blatt) chips.push({ ton: "warn", text: "Auftragsblatt fehlt" });
+  const lead =
+    stand === "ohne_pruefung"
+      ? "Lernende machen nur den Rückblick."
+      : stand === "geprueft"
+        ? `Lernende sehen ${z.geprueft === 1 ? "1 Schritt" : `${z.geprueft} Schritte`}.`
+        : "Lernende sehen die Standardliste.";
+
+  function teilAbschnitt(teil: KontrollTeil, liste: SchrittAnsicht[], start: number) {
+    const geprueft = liste.filter((s) => s.status === "geprueft").length;
+    return (
+      <section aria-labelledby={`${id}-${teil}`} className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id={`${id}-${teil}`} className="text-lg font-bold text-ink">
+            {TEIL_TEXT[teil]}
+          </h2>
+          {liste.length > 0 && (
+            <span className="text-sm text-ink-muted">
+              {geprueft} von {liste.length} geprüft
+            </span>
+          )}
+        </div>
+        {liste.length > 0 && (
+          <ol className="flex flex-col gap-1.5">
+            {liste.map((s, i) => {
+              const n = dateien.filter((d) => d.kontrollschrittId === s.id).length;
+              const entwurf = s.status === "entwurf";
+              return (
+                <li key={s.id} className="flex min-h-14 items-center gap-1 rounded-xl border border-line bg-white pr-2 pl-1">
+                  <GripVertical className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => setPanel({ art: "schritt", id: s.id })}
+                    className={cn("flex min-h-13 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left text-[15px] text-ink hover:bg-brand-tint", FOKUS)}
+                  >
+                    <span className="w-6 shrink-0 font-bold text-brand">{start + i + 1}</span>
+                    <span className="min-w-0 flex-1 font-semibold">{s.titel}</span>
+                    <span className="hidden shrink-0 text-[13px] text-ink-muted sm:inline">{s.herkunft === "hand" ? "Von Hand" : "Vorlage"}</span>
+                    <span className="hidden w-10 shrink-0 items-center gap-1 text-[13px] text-ink-muted sm:inline-flex">
+                      <Paperclip className="size-3.5" aria-hidden="true" />
+                      {n}
+                      <span className="sr-only">{n === 1 ? "Datei" : "Dateien"}</span>
+                    </span>
+                    <Abzeichen ton={entwurf ? "entwurf" : "ok"} klein>
+                      {entwurf ? "Entwurf" : "Geprüft"}
+                    </Abzeichen>
+                    <ChevronRight className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                  </button>
+                  {entwurf && (
+                    <button
+                      type="button"
+                      className={KLEIN}
+                      disabled={laeuft}
+                      onClick={() => ausfuehren(() => schrittPruefen(aufgabeId, s.id))}
+                      aria-label={`${s.titel} prüfen`}
+                    >
+                      Prüfen
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <button
+          type="button"
+          onClick={() => setPanel({ art: "neu", teil })}
+          className={cn("inline-flex min-h-11 items-center gap-1.5 self-start rounded-full px-3 text-[15px] font-semibold text-brand hover:bg-brand-soft", FOKUS)}
+        >
+          <Plus className="size-4" aria-hidden="true" /> Schritt hinzufügen
+        </button>
+      </section>
+    );
+  }
+
+  const hatSchritte = z.sichtbar > 0;
 
   return (
     <div className="flex flex-col gap-5">
-      <section aria-labelledby={`${wahlId}-unterlagen`} className={KASTEN}>
-        <h2 id={`${wahlId}-unterlagen`} className="text-xl font-semibold text-ink">
-          Auftragsblatt und Hilfsmittel
-        </h2>
-        <p className="text-[15px] text-ink-muted">
-          Lernende sehen sie in Informieren. Ist ein Auftragsblatt da, müssen sie keinen eigenen Arbeitsauftrag hochladen.
-        </p>
-        <h3 className="text-sm font-semibold text-ink">Auftragsblatt</h3>
-        <AufgabeDateien aufgabeId={aufgabeId} art="auftragsblatt" einzeln dateien={dateien.filter((d) => d.art === "auftragsblatt")} waehlenText="Auftragsblatt hochladen" />
-        <h3 className="text-sm font-semibold text-ink">Hilfsmittel</h3>
-        <AufgabeDateien aufgabeId={aufgabeId} art="hilfe" dateien={dateien.filter((d) => d.art === "hilfe")} waehlenText="Hilfsmittel hochladen" />
+      <section aria-label="Stand der Aufgabe" className="flex flex-wrap items-center gap-4 rounded-[20px] bg-brand-tint px-4 py-4 md:px-5">
+        <div className="flex min-w-64 flex-1 flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            {chips.map((c) => (
+              <Abzeichen key={c.text} ton={c.ton}>
+                {c.text}
+              </Abzeichen>
+            ))}
+          </div>
+          <p className="text-[15px] text-ink">{lead}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {entwuerfe.length > 0 && !ohnePruefung && (
+            <button type="button" className={HAUPTKNOPF} disabled={laeuft} onClick={() => setAlleFrage(true)}>
+              <Check className="size-[18px]" aria-hidden="true" /> {entwuerfeText(entwuerfe.length)} prüfen
+            </button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger className={NEBENKNOPF}>
+              Mehr <ChevronDown className="size-4" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72 p-1.5">
+              <DropdownMenuItem className="min-h-11 px-3 text-[15px] font-semibold" onClick={() => setVorlageOffen("wahl")}>
+                {vorlageId && !ohnePruefung ? "Andere Vorlage wählen …" : "Vorlage wählen …"}
+              </DropdownMenuItem>
+              {ohneVorlage && !ohnePruefung && (
+                <DropdownMenuItem className="min-h-11 px-3 text-[15px] font-semibold" onClick={() => setVorlageOffen("ohne")}>
+                  Ohne Prüfung festlegen …
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {(fehler || erfolg) && (
+          <div className="w-full">
+            <Fehler text={fehler} />
+            {erfolg && (
+              <p role="status" className="text-sm font-semibold text-brand">
+                {erfolg}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
-      <section aria-labelledby={`${wahlId}-kopf`} className={KASTEN}>
-        <h2 id={`${wahlId}-kopf`} className="text-xl font-semibold text-ink">
-          Prüfprotokoll-Vorlage
-        </h2>
-        <p className="text-[15px] text-ink-muted">
-          Stand für Lernende: <strong className="text-ink">{STAND_TEXT[stand]}</strong>. Sie sehen nur geprüfte Schritte. Eine Änderung gilt für diese Aufgabe in allen Kohorten, laufende Aufträge behalten die Liste, mit der sie das Messen begonnen haben.
-        </p>
-        <div className="flex flex-wrap items-end gap-2">
-          <label htmlFor={wahlId} className="flex min-w-60 flex-1 flex-col gap-1 text-sm font-semibold text-ink">
+      <TabsPrimitive.Root defaultValue="schritte" className="flex flex-col gap-5">
+        <TabsPrimitive.List aria-label="Bereiche der Aufgabe" className="flex flex-wrap gap-1 border-b border-line">
+          <TabsPrimitive.Tab value="schritte" className={REITER}>
+            Kontrollschritte
+            {hatSchritte && !ohnePruefung && <span className="rounded-full bg-brand-tint px-2 text-[13px] font-bold text-brand">{z.sichtbar}</span>}
+          </TabsPrimitive.Tab>
+          <TabsPrimitive.Tab value="unterlagen" className={REITER}>
+            Auftragsblatt &amp; Hilfsmittel
+            {blatt ? (
+              <span className="rounded-full bg-brand-tint px-2 text-[13px] font-bold text-brand">{hilfen + 1}</span>
+            ) : (
+              <span className="rounded-full bg-achtung-tint px-2 text-[13px] font-bold text-coral-text">! fehlt</span>
+            )}
+          </TabsPrimitive.Tab>
+        </TabsPrimitive.List>
+
+        <TabsPrimitive.Panel value="schritte" className="flex flex-col gap-6 outline-none">
+          {ohnePruefung ? (
+            <section className="flex items-start gap-4 rounded-[20px] bg-brand-tint p-5">
+              <CircleMinus className="mt-0.5 size-7 shrink-0 text-brand" aria-hidden="true" />
+              <div className="flex flex-col gap-2">
+                <h2 className="text-xl font-bold text-ink">Diese Aufgabe hat keine Prüfung</h2>
+                <p className="text-[15px] text-ink-muted">Kein Messen, keine Freigabe, kein Prüfprotokoll.</p>
+                <button type="button" className={cn(NEBENKNOPF, "self-start")} onClick={() => setVorlageOffen("wahl")}>
+                  Doch prüfen: Vorlage wählen
+                </button>
+              </div>
+            </section>
+          ) : !hatSchritte ? (
+            <Start
+              vorlagen={echteVorlagen}
+              laeuft={laeuft}
+              onVorlage={(v) =>
+                ausfuehren(
+                  () => vorlageWaehlen(aufgabeId, v),
+                  () => setErfolg("Vorlage übernommen. Die Schritte sind Entwürfe."),
+                )
+              }
+              onNeu={() => setPanel({ art: "neu", teil: "spannungsfrei" })}
+              onOhne={ohneVorlage ? () => ausfuehren(() => vorlageWaehlen(aufgabeId, ohneVorlage.id)) : null}
+            />
+          ) : (
+            <>
+              {teilAbschnitt("spannungsfrei", g.spannungsfrei, 0)}
+              {teilAbschnitt("unter_spannung", g.unterSpannung, g.spannungsfrei.length)}
+            </>
+          )}
+          {g.ausgeblendet.length > 0 && (
+            <details className="border-t border-line pt-2">
+              <summary className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded text-[15px] font-semibold text-ink-muted", FOKUS)}>
+                Ausgeblendet ({g.ausgeblendet.length})
+              </summary>
+              <ul className="mt-1.5 flex flex-col gap-1.5">
+                {g.ausgeblendet.map((s) => (
+                  <li key={s.id} className="flex min-h-13 items-center gap-3 rounded-xl border border-dashed border-ink/25 pr-2 pl-4 text-ink-muted">
+                    <span className="flex-1">
+                      {s.titel} · {s.herkunft === "hand" ? "Von Hand" : "Vorlage"}
+                    </span>
+                    <button type="button" className={KLEIN} disabled={laeuft} onClick={() => ausfuehren(() => schrittAusblenden(aufgabeId, s.id, false))}>
+                      Einblenden
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </TabsPrimitive.Panel>
+
+        <TabsPrimitive.Panel value="unterlagen" className="flex flex-col gap-6 outline-none">
+          <section aria-labelledby={`${id}-blatt`} className="flex flex-col gap-2">
+            <h2 id={`${id}-blatt`} className="text-lg font-bold text-ink">
+              Auftragsblatt
+            </h2>
+            <AufgabeDateien aufgabeId={aufgabeId} art="auftragsblatt" einzeln dateien={dateien.filter((d) => d.art === "auftragsblatt")} waehlenText="Auftragsblatt hochladen" />
+          </section>
+          <section aria-labelledby={`${id}-hilfen`} className="flex flex-col gap-2">
+            <h2 id={`${id}-hilfen`} className="text-lg font-bold text-ink">
+              Hilfsmittel
+            </h2>
+            <AufgabeDateien aufgabeId={aufgabeId} art="hilfe" dateien={dateien.filter((d) => d.art === "hilfe")} waehlenText="Hilfsmittel hochladen" />
+          </section>
+        </TabsPrimitive.Panel>
+      </TabsPrimitive.Root>
+
+      <SchrittPanel
+        ziel={ziel}
+        aufgabeId={aufgabeId}
+        dateien={dateien}
+        laeuft={laeuft}
+        fehler={panelFehler}
+        onClose={() => {
+          setPanel(null);
+          setPanelFehler(null);
+        }}
+        aktionen={{
+          speichern: (e, pruefen) => {
+            if (ziel?.art === "schritt") {
+              const sid = ziel.schritt.id;
+              const aufrufe = [() => schrittSpeichern(aufgabeId, sid, e)];
+              if (pruefen) aufrufe.push(() => schrittPruefen(aufgabeId, sid));
+              ausfuehren(nacheinander(aufrufe), () => setPanel(null), true);
+            } else {
+              const neu = crypto.randomUUID();
+              const aufrufe = [() => schrittAnlegen(aufgabeId, neu, e)];
+              if (pruefen) aufrufe.push(() => schrittPruefen(aufgabeId, neu));
+              ausfuehren(nacheinander(aufrufe), () => setPanel(null), true);
+            }
+          },
+          verschieben: (richtung) => {
+            if (ziel?.art !== "schritt") return;
+            const neu = verschiebe(ziel.ids, ziel.schritt.id, richtung);
+            if (neu) ausfuehren(() => schritteSortieren(aufgabeId, ziel.schritt.teil, neu), undefined, true);
+          },
+          ausblenden: () => {
+            if (ziel?.art !== "schritt") return;
+            const s = ziel.schritt;
+            ausfuehren(() => schrittAusblenden(aufgabeId, s.id, !s.ausgeblendet), () => setPanel(null), true);
+          },
+        }}
+      />
+
+      <Dialog open={alleFrage} onOpenChange={setAlleFrage}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-ink">{entwuerfeText(entwuerfe.length)} prüfen?</DialogTitle>
+            <DialogDescription>Danach für Lernende sichtbar, in allen Kohorten.</DialogDescription>
+          </DialogHeader>
+          <ul className="list-disc pl-5 text-[15px] text-ink">
+            {entwuerfe.map((s) => (
+              <li key={s.id}>{s.titel}</li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <button type="button" className={NEBENKNOPF} onClick={() => setAlleFrage(false)}>
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              className={HAUPTKNOPF}
+              disabled={laeuft}
+              onClick={() => {
+                const ids = entwuerfe.map((s) => s.id);
+                setAlleFrage(false);
+                ausfuehren(nacheinander(ids.map((sid) => () => schrittPruefen(aufgabeId, sid))));
+              }}
+            >
+              Ja, prüfen
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <VorlageDialog
+        offen={vorlageOffen}
+        vorlagen={echteVorlagen}
+        ohneId={ohneVorlage?.id ?? null}
+        aktuell={vorlageId}
+        hatSchritte={hatSchritte}
+        laeuft={laeuft}
+        onClose={() => setVorlageOffen("")}
+        onWahl={(v) => {
+          setVorlageOffen("");
+          ausfuehren(
+            () => vorlageWaehlen(aufgabeId, v),
+            () => setErfolg(v === ohneVorlage?.id ? null : "Vorlage übernommen. Die Schritte sind Entwürfe."),
+          );
+        }}
+      />
+    </div>
+  );
+}
+
+function Start({
+  vorlagen,
+  laeuft,
+  onVorlage,
+  onNeu,
+  onOhne,
+}: {
+  vorlagen: Vorlage[];
+  laeuft: boolean;
+  onVorlage: (id: string) => void;
+  onNeu: () => void;
+  onOhne: (() => void) | null;
+}) {
+  const id = useId();
+  const [gewaehlt, setGewaehlt] = useState(vorlagen[0]?.id ?? "");
+  return (
+    <section aria-labelledby={`${id}-start`} className="flex flex-col gap-3">
+      <h2 id={`${id}-start`} className="text-xl font-bold text-ink">
+        Noch keine Kontrollschritte
+      </h2>
+      {vorlagen.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-[20px] bg-brand-tint p-5">
+          <h3 className="text-[17px] font-bold text-ink">Mit einer Vorlage starten</h3>
+          <div className="flex flex-wrap items-end gap-2">
+            <label htmlFor={id} className="flex min-w-60 flex-1 flex-col gap-1 text-sm font-semibold text-ink">
+              Vorlage
+              <select id={id} className={FELD} value={gewaehlt} onChange={(e) => setGewaehlt(e.target.value)}>
+                {vorlagen.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.titel}
+                    {v.norm ? ` (${v.norm})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className={HAUPTKNOPF} disabled={laeuft || !gewaehlt} onClick={() => onVorlage(gewaehlt)}>
+              Vorlage übernehmen
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={NEBENKNOPF} disabled={laeuft} onClick={onNeu}>
+          Ersten Schritt anlegen
+        </button>
+        {onOhne && (
+          <button type="button" className={NEBENKNOPF} disabled={laeuft} onClick={onOhne}>
+            Ohne Prüfung festlegen
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function VorlageDialog({
+  offen,
+  vorlagen,
+  ohneId,
+  aktuell,
+  hatSchritte,
+  laeuft,
+  onClose,
+  onWahl,
+}: {
+  offen: "" | "wahl" | "ohne";
+  vorlagen: Vorlage[];
+  ohneId: string | null;
+  aktuell: string | null;
+  hatSchritte: boolean;
+  laeuft: boolean;
+  onClose: () => void;
+  onWahl: (id: string) => void;
+}) {
+  const id = useId();
+  const [gewaehlt, setGewaehlt] = useState("");
+  const ohne = offen === "ohne";
+  const wert = gewaehlt || (vorlagen.find((v) => v.id !== aktuell)?.id ?? "");
+  return (
+    <Dialog
+      open={offen !== ""}
+      onOpenChange={(o) => {
+        if (!o) {
+          setGewaehlt("");
+          onClose();
+        }
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-ink">{ohne ? "Ohne Prüfung festlegen?" : "Vorlage wählen"}</DialogTitle>
+          <DialogDescription>
+            {ohne
+              ? "Kein Messen, keine Freigabe, kein Prüfprotokoll. Bisherige Schritte werden ausgeblendet."
+              : hatSchritte
+                ? "Bisherige Schritte werden ausgeblendet, die neuen kommen als Entwurf."
+                : "Die Schritte kommen als Entwurf."}
+          </DialogDescription>
+        </DialogHeader>
+        {!ohne && (
+          <label htmlFor={id} className="flex flex-col gap-1 text-sm font-semibold text-ink">
             Vorlage
-            <select id={wahlId} className={FELD} value={gewaehlt} onChange={(e) => setGewaehlt(e.target.value)}>
-              <option value="">Bitte wählen</option>
+            <select id={id} className={FELD} value={wert} onChange={(e) => setGewaehlt(e.target.value)}>
               {vorlagen.map((v) => (
-                <option key={v.id} value={v.id}>
+                <option key={v.id} value={v.id} disabled={v.id === aktuell}>
                   {v.titel}
                   {v.norm ? ` (${v.norm})` : ""}
+                  {v.id === aktuell ? " · aktuell" : ""}
                 </option>
               ))}
             </select>
           </label>
-          <button type="button" className={HAUPTKNOPF} disabled={laeuft || !gewaehlt || gewaehlt === vorlageId} onClick={vorlageUebernehmen}>
-            Vorlage übernehmen
-          </button>
-        </div>
-        {ohnePruefung && <p className="rounded-lg bg-white px-3 py-2 text-sm text-ink">Bei „Ohne Prüfung“ gibt es kein Messen, keine Freigabe zum Zuschalten und kein Prüfprotokoll, nur den Rückblick.</p>}
-        <Fehler text={fehler} />
-        {erfolg && (
-          <p role="status" className="text-sm font-semibold text-brand">
-            {erfolg}
-          </p>
         )}
-      </section>
-
-      <TeilAbschnitt teil="spannungsfrei" schritte={g.spannungsfrei} aufgabeId={aufgabeId} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
-      <TeilAbschnitt teil="unter_spannung" schritte={g.unterSpannung} aufgabeId={aufgabeId} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
-
-      {g.ausgeblendet.length > 0 && (
-        <section aria-label="Ausgeblendete Schritte" className={KASTEN}>
-          <h3 className="text-xl font-semibold text-ink">Ausgeblendet</h3>
-          <p className="text-[15px] text-ink-muted">Lernende sehen diese Schritte nicht. Gespeicherte Antworten bleiben erhalten.</p>
-          <ul className="flex flex-col gap-2">
-            {g.ausgeblendet.map((s) => (
-              <SchrittKarte key={s.id} schritt={s} aufgabeId={aufgabeId} ids={[]} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+        <DialogFooter>
+          <button type="button" className={NEBENKNOPF} onClick={onClose}>
+            Abbrechen
+          </button>
+          <button
+            type="button"
+            className={HAUPTKNOPF}
+            disabled={laeuft || (ohne ? !ohneId : !wert || wert === aktuell)}
+            onClick={() => {
+              const ziel = ohne ? ohneId : wert;
+              setGewaehlt("");
+              if (ziel) onWahl(ziel);
+            }}
+          >
+            {ohne ? "Festlegen" : "Übernehmen"}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
