@@ -185,7 +185,7 @@ function startPosition2(d: PraxisflowDaten): string {
   const liste = d.pruefliste;
   switch (d.phase) {
     case "informieren":
-      return d.dateien.some((x) => x.art === "auftrag") ? "hilfen" : "auftrag";
+      return d.dateien.some((x) => x.art === "auftrag" && !x.vonAfcj) ? "hilfen" : "auftrag";
     case "planen":
       return "plaene";
     case "entscheiden":
@@ -228,7 +228,7 @@ function startPosition(d: PraxisflowDaten): string {
   const liste = d.pruefliste;
   switch (d.phase) {
     case "informieren":
-      return d.dateien.some((x) => x.art === "auftrag") ? "hilfen" : "auftrag";
+      return d.dateien.some((x) => x.art === "auftrag" && !x.vonAfcj) ? "hilfen" : "auftrag";
     case "planen":
       return "plaene";
     case "entscheiden":
@@ -672,9 +672,15 @@ export function PraxisflowAblauf({
             // ----- Informieren
             if (art === "auftrag") {
               const hat = daten.dateien.some((x) => x.art === "auftrag");
+              // SR-124, SR-88 (0112): Auftragsblatt der Aufgabe ersetzt den eigenen Upload.
+              const blatt = daten.dateien.filter((x) => x.art === "auftrag" && x.vonAfcj);
               return (
-                <Karte {...k} frage="Hast du deinen Auftrag bekommen?" hinweis={TEXTE.analyse.auftragText}>
-                  <DateiUpload id="upload-auftrag" art="auftrag" fieldJobId={daten.fieldJobId} learnerId={daten.learnerId} organisationId={daten.organisationId} dateien={daten.dateien} offen={offen} />
+                <Karte {...k} frage="Hast du deinen Auftrag bekommen?" hinweis={blatt.length > 0 ? TEXTE.analyse.auftragsblattText : TEXTE.analyse.auftragText}>
+                  {blatt.length > 0 ? (
+                    <AfcjHilfen dateien={blatt} links={[]} titel="Dein Auftragsblatt" />
+                  ) : (
+                    <DateiUpload id="upload-auftrag" art="auftrag" fieldJobId={daten.fieldJobId} learnerId={daten.learnerId} organisationId={daten.organisationId} dateien={daten.dateien} offen={offen} />
+                  )}
                   <button type="button" disabled={!hat || laeuft} onClick={() => gehe("hilfen")} className={GROSS}>
                     Auftrag angenommen <ArrowRight aria-hidden="true" />
                   </button>
@@ -685,7 +691,7 @@ export function PraxisflowAblauf({
               return (
                 <Karte {...k} frage="Deine Hilfsunterlagen" hinweis="Damit planst du dein Material und deine Arbeit.">
                   {daten.beschreibung && <p className="rounded-zeile bg-subtle p-4 text-[15px] text-ink">{daten.beschreibung}</p>}
-                  <AfcjHilfen dateien={daten.dateien} links={daten.hilfeLinks} />
+                  <AfcjHilfen dateien={daten.dateien.filter((x) => x.art === "hilfe")} links={daten.hilfeLinks} />
                   <div className="flex flex-col gap-2">
                     <span className="text-[15px] font-semibold text-ink">Hast du noch etwas, das dir hilft?</span>
                     <span className="text-sm text-ink-muted">Lade es hier dazu, zum Beispiel das Handbuch eines Schalters. Das ist freiwillig.</span>
@@ -985,6 +991,13 @@ export function PraxisflowAblauf({
                     </ul>
                   )}
                   {p?.hinweis && <p className="rounded-zeile bg-subtle p-3 text-sm text-ink">{p.hinweis}</p>}
+                  {p?.dateien && p.dateien.length > 0 && (
+                    <AfcjHilfen
+                      titel="Zum Nachschlagen"
+                      links={[]}
+                      dateien={p.dateien.map((d) => ({ id: d.id, art: "hilfe", dateiname: d.titel, mimeType: "", storagePfad: "", url: d.url, vonAfcj: true }))}
+                    />
+                  )}
                   <p className="text-sm text-ink-muted">{art === "a" ? TEXTE.kontrolle.spannungsfreiText : TEXTE.kontrolle.unterSpannungText}</p>
                   <button
                     type="button"

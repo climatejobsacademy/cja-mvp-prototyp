@@ -65,7 +65,10 @@ export const DIKTAT_AN = false;
 /** Punkteskala der Bewertung (keine Schulnoten). */
 export const PUNKTE_SKALA = [10, 9, 7, 5, 3, 0] as const;
 
-export type Pruefpunkt = { id: string; titel: string; text: string; punkte?: string[]; hinweis?: string };
+/** Datei zu einem Kontrollschritt (SR-124, 0112), z. B. Grenzwert-Tabelle; Link kurz gültig. */
+export type PruefpunktDatei = { id: string; titel: string; url: string | null };
+
+export type Pruefpunkt = { id: string; titel: string; text: string; punkte?: string[]; hinweis?: string; dateien?: PruefpunktDatei[] };
 
 export const PRUEFLISTE_STANDARD: { spannungsfrei: Pruefpunkt[]; unterSpannung: Pruefpunkt[] } = {
   spannungsfrei: [
@@ -171,6 +174,8 @@ export const TEXTE = {
     auftragTitel: "Auftrag erhalten",
     auftragText:
       "Foto oder Scan des unterschriebenen Arbeitsauftrags hochladen.",
+    // SR-124, SR-88 (0112): Auftragsblatt von der Trainer:in statt eigenem Upload
+    auftragsblattText: "Hier ist dein Auftragsblatt. Lies es in Ruhe durch.",
     ausgabe: "Ausgegeben",
     frist: "Abgabe bis",
     auftragWeiter: "Auftrag angenommen",

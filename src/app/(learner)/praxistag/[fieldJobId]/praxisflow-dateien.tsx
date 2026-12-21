@@ -185,14 +185,22 @@ export function DateiUpload({
  * Hilfsunterlagen von AfCJ zur Praxisaufgabe (SR-68): Dateien und Links,
  * nur ansehen. Gleiche Zeilen wie die eigenen Dateien, öffnen im neuen Tab.
  */
-export function AfcjHilfen({ dateien, links }: { dateien: PraxisDatei[]; links: { id: string; titel: string; url: string }[] }) {
+export function AfcjHilfen({
+  dateien,
+  links,
+  titel = "Unterlagen zu deinem Auftrag",
+}: {
+  dateien: PraxisDatei[];
+  links: { id: string; titel: string; url: string }[];
+  titel?: string;
+}) {
   const afcj = dateien.filter((d) => d.vonAfcj);
   if (afcj.length === 0 && links.length === 0) return null;
   const zeile = "flex items-center gap-3 rounded-zeile bg-subtle px-4 py-2.5 text-[15px] text-ink";
   const link = cn("min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS);
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[15px] font-semibold text-ink">Unterlagen zu deinem Auftrag</span>
+      <span className="text-[15px] font-semibold text-ink">{titel}</span>
       <ul className="flex flex-col gap-2">
         {afcj.map((d) => (
           <li key={d.id} className={zeile}>

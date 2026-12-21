@@ -15,10 +15,11 @@ import {
   unterpunkteText,
   verschiebe,
 } from "@/lib/kontrollschritte";
-import type { Vorlage } from "@/lib/queries/trainer-kontrollschritte";
+import type { AufgabeDatei, Vorlage } from "@/lib/queries/trainer-kontrollschritte";
 import { cn } from "@/lib/utils";
 
 import { HAUPTKNOPF, NEBENKNOPF } from "../../../knopf";
+import { AufgabeDateien } from "./aufgabe-dateien";
 import {
   type Ergebnis,
   type SchrittEingabe,
@@ -121,12 +122,14 @@ function SchrittKarte({
   ids,
   laeuft,
   ausfuehren,
+  dateien,
 }: {
   schritt: SchrittAnsicht;
   aufgabeId: string;
   ids: string[];
   laeuft: boolean;
   ausfuehren: Ausfuehren;
+  dateien: AufgabeDatei[];
 }) {
   const [bearbeiten, setBearbeiten] = useState(false);
   const nummer = ids.indexOf(schritt.id) + 1;
@@ -173,6 +176,18 @@ function SchrittKarte({
         </ul>
       )}
       {schritt.hinweis && <p className="rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink">{schritt.hinweis}</p>}
+      {!schritt.ausgeblendet && (
+        <div className="flex flex-col gap-1.5 rounded-lg bg-brand-tint/60 p-2.5">
+          <span className="text-sm font-semibold text-ink">Dateien zum Schritt</span>
+          <AufgabeDateien
+            aufgabeId={aufgabeId}
+            art="kontrollschritt"
+            schrittId={schritt.id}
+            dateien={dateien.filter((d) => d.kontrollschrittId === schritt.id)}
+            waehlenText="Grenzwert-Tabelle oder Bild"
+          />
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         {!schritt.ausgeblendet && (
           <>
@@ -207,12 +222,14 @@ function TeilAbschnitt({
   aufgabeId,
   laeuft,
   ausfuehren,
+  dateien,
 }: {
   teil: KontrollTeil;
   schritte: SchrittAnsicht[];
   aufgabeId: string;
   laeuft: boolean;
   ausfuehren: Ausfuehren;
+  dateien: AufgabeDatei[];
 }) {
   const [neu, setNeu] = useState<string | null>(null);
   const ids = schritte.map((s) => s.id);
@@ -222,7 +239,7 @@ function TeilAbschnitt({
       {schritte.length === 0 && neu === null && <p className="text-[15px] text-ink-muted">Noch kein Schritt in diesem Teil.</p>}
       <ol className="flex flex-col gap-2">
         {schritte.map((s) => (
-          <SchrittKarte key={s.id} schritt={s} aufgabeId={aufgabeId} ids={ids} laeuft={laeuft} ausfuehren={ausfuehren} />
+          <SchrittKarte key={s.id} schritt={s} aufgabeId={aufgabeId} ids={ids} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
         ))}
       </ol>
       {neu !== null ? (
@@ -250,12 +267,14 @@ export function KontrollschritteEditor({
   vorlagen,
   vorlageId,
   ohnePruefung,
+  dateien,
 }: {
   aufgabeId: string;
   schritte: SchrittAnsicht[];
   vorlagen: Vorlage[];
   vorlageId: string | null;
   ohnePruefung: boolean;
+  dateien: AufgabeDatei[];
 }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
@@ -287,6 +306,19 @@ export function KontrollschritteEditor({
 
   return (
     <div className="flex flex-col gap-5">
+      <section aria-labelledby={`${wahlId}-unterlagen`} className={KASTEN}>
+        <h2 id={`${wahlId}-unterlagen`} className="text-xl font-semibold text-ink">
+          Auftragsblatt und Hilfsmittel
+        </h2>
+        <p className="text-[15px] text-ink-muted">
+          Lernende sehen sie in Informieren. Ist ein Auftragsblatt da, müssen sie keinen eigenen Arbeitsauftrag hochladen.
+        </p>
+        <h3 className="text-sm font-semibold text-ink">Auftragsblatt</h3>
+        <AufgabeDateien aufgabeId={aufgabeId} art="auftragsblatt" einzeln dateien={dateien.filter((d) => d.art === "auftragsblatt")} waehlenText="Auftragsblatt hochladen" />
+        <h3 className="text-sm font-semibold text-ink">Hilfsmittel</h3>
+        <AufgabeDateien aufgabeId={aufgabeId} art="hilfe" dateien={dateien.filter((d) => d.art === "hilfe")} waehlenText="Hilfsmittel hochladen" />
+      </section>
+
       <section aria-labelledby={`${wahlId}-kopf`} className={KASTEN}>
         <h2 id={`${wahlId}-kopf`} className="text-xl font-semibold text-ink">
           Prüfprotokoll-Vorlage
@@ -320,8 +352,8 @@ export function KontrollschritteEditor({
         )}
       </section>
 
-      <TeilAbschnitt teil="spannungsfrei" schritte={g.spannungsfrei} aufgabeId={aufgabeId} laeuft={laeuft} ausfuehren={ausfuehren} />
-      <TeilAbschnitt teil="unter_spannung" schritte={g.unterSpannung} aufgabeId={aufgabeId} laeuft={laeuft} ausfuehren={ausfuehren} />
+      <TeilAbschnitt teil="spannungsfrei" schritte={g.spannungsfrei} aufgabeId={aufgabeId} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
+      <TeilAbschnitt teil="unter_spannung" schritte={g.unterSpannung} aufgabeId={aufgabeId} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
 
       {g.ausgeblendet.length > 0 && (
         <section aria-label="Ausgeblendete Schritte" className={KASTEN}>
@@ -329,7 +361,7 @@ export function KontrollschritteEditor({
           <p className="text-[15px] text-ink-muted">Lernende sehen diese Schritte nicht. Gespeicherte Antworten bleiben erhalten.</p>
           <ul className="flex flex-col gap-2">
             {g.ausgeblendet.map((s) => (
-              <SchrittKarte key={s.id} schritt={s} aufgabeId={aufgabeId} ids={[]} laeuft={laeuft} ausfuehren={ausfuehren} />
+              <SchrittKarte key={s.id} schritt={s} aufgabeId={aufgabeId} ids={[]} laeuft={laeuft} ausfuehren={ausfuehren} dateien={dateien} />
             ))}
           </ul>
         </section>

@@ -502,6 +502,9 @@ type FieldJobTypeResourceRow = Flatten<
     titel: string;
     file_asset_id: string | null;
     external_url: string | null;
+    // 0112 (SR-124)
+    art: "hilfe" | "auftragsblatt" | "kontrollschritt";
+    kontrollschritt_id: string | null;
   }
 >;
 
@@ -1625,6 +1628,20 @@ export type Database = {
         Args: { p_aufgabe: string; p_teil: "spannungsfrei" | "unter_spannung"; p_ids: string[] };
         Returns: undefined;
       };
+      // 0112 (SR-124): Dateien je Praxisaufgabe und Kontrollschritt
+      fn_aufgabe_datei_anlegen: {
+        Args: {
+          p_aufgabe: string;
+          p_art: "hilfe" | "auftragsblatt" | "kontrollschritt";
+          p_kontrollschritt: string | null;
+          p_pfad: string;
+          p_dateiname: string;
+          p_dateityp: string;
+        };
+        Returns: string | null;
+      };
+      fn_aufgabe_datei_entfernen: { Args: { p_id: string }; Returns: undefined };
+      fn_praxis_kontrollschritt_dateien: { Args: { p_job: string }; Returns: { kennung: string; unterlage_id: string }[] };
       fn_praxis_deutung_speichern: { Args: { p_job: string; p_punkt: string; p_text: string }; Returns: PraxisFortschritt };
       // 0073 (SR-64): Rückblick auf die vollständige Handlung in Bewerten.
       fn_praxis_rueckblick_speichern: { Args: { p_job: string; p_phasen: string[] }; Returns: PraxisFortschritt };
