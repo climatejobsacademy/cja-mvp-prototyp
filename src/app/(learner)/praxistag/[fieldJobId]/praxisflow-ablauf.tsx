@@ -1186,7 +1186,7 @@ export function PraxisflowAblauf({
               const alleJa = zeilen.every((z) => rueckblick[z.phase] === true);
               const bestaetigt = zeilen.filter((z) => rueckblick[z.phase] === true).length;
               return (
-                <Karte {...k} frage={TEXTE.rueckblick.titel} hinweis={TEXTE.rueckblick.hinweis}>
+                <Karte {...k} frage={TEXTE.rueckblick.titel} hinweis={v2 ? TEXTE.rueckblick.hinweisV2 : TEXTE.rueckblick.hinweis}>
                   <ol className="flex flex-col gap-3">
                     {zeilen.map((z, i) => {
                       const wert = rueckblick[z.phase];
@@ -1304,7 +1304,12 @@ export function PraxisflowAblauf({
                     }
                     className={GROSS}
                   >
-                    {TEXTE.rueckblick.weiter} <ArrowRight aria-hidden="true" />
+                    {v2
+                      ? phaseNr(daten.phase) > phaseNr("kontrollieren")
+                        ? TEXTE.rueckblick.weiterV2Ansehen
+                        : TEXTE.rueckblick.weiterV2
+                      : TEXTE.rueckblick.weiter}{" "}
+                    <ArrowRight aria-hidden="true" />
                   </button>
                 </Karte>
               );
