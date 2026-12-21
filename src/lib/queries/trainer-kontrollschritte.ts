@@ -21,7 +21,7 @@ export type AufgabeDatei = {
 };
 
 export type AufgabeKontrollschritte = {
-  aufgabe: { id: string; titel: string; gefuehrt: boolean; vorlageId: string | null };
+  aufgabe: { id: string; titel: string; gefuehrt: boolean; vorlageId: string | null; ort: string | null };
   schritte: SchrittAnsicht[];
   vorlagen: Vorlage[];
   ohnePruefung: boolean;
@@ -60,6 +60,18 @@ async function ladeDateien(aufgabeId: string): Promise<AufgabeDatei[]> {
       link: z.typ === "link" ? z.external_url : null,
     };
   });
+}
+
+/** „Modul IV · Woche 2“ für die Zeile über dem Titel; null, wenn nicht lesbar. */
+async function ladeOrt(wocheId: string | null): Promise<string | null> {
+  if (!wocheId) return null;
+  const supabase = await createClient();
+  const { data: woche } = await supabase.from("module").select("name, modul_id").eq("id", wocheId).maybeSingle();
+  if (!woche) return null;
+  const { data: modul } = woche.modul_id
+    ? await supabase.from("modul").select("ueberzeile, name").eq("id", woche.modul_id).maybeSingle()
+    : { data: null };
+  return [modul?.ueberzeile ?? modul?.name, woche.name].filter(Boolean).join(" · ") || null;
 }
 
 export const OHNE_PRUEFUNG = "ohne-pruefung";
@@ -106,7 +118,7 @@ async function ladeVorlagen(): Promise<Vorlage[] | null> {
 export async function getAufgabeKontrollschritte(aufgabeId: string): Promise<AufgabeKontrollschritte | null> {
   const supabase = await createClient();
   const [{ data: aufgabe }, { data: schritte, error }, vorlagen, dateien] = await Promise.all([
-    supabase.from("field_job_type").select("id, titel, ablauf, pruefprotokoll_id").eq("id", aufgabeId).maybeSingle(),
+    supabase.from("field_job_type").select("id, titel, ablauf, pruefprotokoll_id, module_id").eq("id", aufgabeId).maybeSingle(),
     supabase.from("kontrollschritt").select(SCHRITT_SPALTEN).eq("field_job_type_id", aufgabeId),
     ladeVorlagen(),
     ladeDateien(aufgabeId),
@@ -114,7 +126,13 @@ export async function getAufgabeKontrollschritte(aufgabeId: string): Promise<Auf
   if (!aufgabe || error || !vorlagen) return null;
   const ohne = vorlagen.find((v) => v.kennung === OHNE_PRUEFUNG);
   return {
-    aufgabe: { id: aufgabe.id, titel: aufgabe.titel, gefuehrt: aufgabe.ablauf === "gefuehrt", vorlageId: aufgabe.pruefprotokoll_id },
+    aufgabe: {
+      id: aufgabe.id,
+      titel: aufgabe.titel,
+      gefuehrt: aufgabe.ablauf === "gefuehrt",
+      vorlageId: aufgabe.pruefprotokoll_id,
+      ort: await ladeOrt(aufgabe.module_id),
+    },
     schritte: (schritte ?? []).map(alsAnsicht),
     vorlagen,
     ohnePruefung: !!ohne && aufgabe.pruefprotokoll_id === ohne.id,
@@ -122,24 +140,48 @@ export async function getAufgabeKontrollschritte(aufgabeId: string): Promise<Auf
   };
 }
 
-/** Stand je Aufgabe für die Liste. Fehlt ein Eintrag, ist die Aufgabe nicht lesbar oder die Abfrage schlug fehl. */
-export async function getKontrollschrittStand(aufgabeIds: string[]): Promise<Map<string, AufgabenStand> | null> {
+/** Eine Zeile der Übersicht (Inhalte › Praxisaufträge): was Lernende bekommen und was noch fehlt. */
+export type AufgabeUeberblick = {
+  stand: AufgabenStand;
+  sichtbar: number;
+  geprueft: number;
+  entwuerfe: number;
+  auftragsblatt: boolean;
+  /** Letzte Änderung an Schritten oder Dateien (ISO), null wenn nichts da ist */
+  zuletzt: string | null;
+};
+
+/** Überblick je geführter Aufgabe. Null bei Fehler; fehlt ein Eintrag, ist die Aufgabe nicht lesbar. */
+export async function getAufgabenUeberblick(aufgabeIds: string[]): Promise<Map<string, AufgabeUeberblick> | null> {
   if (!aufgabeIds.length) return new Map();
   const supabase = await createClient();
-  const [{ data: aufgaben, error: e1 }, { data: schritte, error: e2 }, vorlagen] = await Promise.all([
+  const [{ data: aufgaben, error: e1 }, { data: schritte, error: e2 }, { data: dateien, error: e3 }, vorlagen] = await Promise.all([
     supabase.from("field_job_type").select("id, pruefprotokoll_id").in("id", aufgabeIds),
-    supabase.from("kontrollschritt").select(SCHRITT_SPALTEN).in("field_job_type_id", aufgabeIds),
+    supabase.from("kontrollschritt").select(`${SCHRITT_SPALTEN}, updated_at`).in("field_job_type_id", aufgabeIds),
+    supabase.from("field_job_type_resource").select("field_job_type_id, art, updated_at").in("field_job_type_id", aufgabeIds),
     ladeVorlagen(),
   ]);
-  if (e1 || e2 || !vorlagen) return null;
+  if (e1 || e2 || e3 || !vorlagen) return null;
   const ohneId = vorlagen.find((v) => v.kennung === OHNE_PRUEFUNG)?.id;
-  const jeAufgabe = new Map<string, SchrittAnsicht[]>();
-  for (const z of schritte ?? []) {
-    const liste = jeAufgabe.get(z.field_job_type_id) ?? [];
-    liste.push(alsAnsicht(z));
-    jeAufgabe.set(z.field_job_type_id, liste);
+  const spaeter = (a: string | null, b: string) => (a && a > b ? a : b);
+  const ergebnis = new Map<string, AufgabeUeberblick>();
+  for (const a of aufgaben ?? []) {
+    const eigene = (schritte ?? []).filter((z) => z.field_job_type_id === a.id);
+    const ansicht = eigene.map(alsAnsicht);
+    const sichtbar = ansicht.filter((s) => !s.ausgeblendet);
+    const geprueft = sichtbar.filter((s) => s.status === "geprueft").length;
+    const eigeneDateien = (dateien ?? []).filter((d) => d.field_job_type_id === a.id);
+    let zuletzt: string | null = null;
+    for (const z of eigene) zuletzt = spaeter(zuletzt, z.updated_at);
+    for (const d of eigeneDateien) zuletzt = spaeter(zuletzt, d.updated_at);
+    ergebnis.set(a.id, {
+      stand: standAufgabe(ansicht, !!ohneId && a.pruefprotokoll_id === ohneId),
+      sichtbar: sichtbar.length,
+      geprueft,
+      entwuerfe: sichtbar.length - geprueft,
+      auftragsblatt: eigeneDateien.some((d) => d.art === "auftragsblatt"),
+      zuletzt,
+    });
   }
-  return new Map(
-    (aufgaben ?? []).map((a) => [a.id, standAufgabe(jeAufgabe.get(a.id) ?? [], !!ohneId && a.pruefprotokoll_id === ohneId)] as const),
-  );
+  return ergebnis;
 }
