@@ -152,14 +152,20 @@ function alleSchritte2(liste: Pruefliste): Schritt[] {
     ...s("planen", ["plaene", "materialplan", "arbeitsplan"]),
     ...s("entscheiden", ["plan-pruefen"]),
     ...s("ausfuehren", ["durchfuehren"]),
-    ...s("kontrollieren", [
-      "start-kontrolle",
-      ...liste.spannungsfrei.map((p) => `a:${p.id}`),
-      ...(liste.unterSpannung.length > 0 ? ["freigabe"] : []),
-      ...liste.unterSpannung.map((p) => `c:${p.id}`),
-      "protokoll",
-      "handlung",
-    ]),
+    // „Ohne Prüfung“ (SR-123, 0111): kein Messen, keine Freigabe, kein Prüfprotokoll, nur der Rückblick.
+    ...s(
+      "kontrollieren",
+      liste.ohnePruefung
+        ? ["handlung"]
+        : [
+            "start-kontrolle",
+            ...liste.spannungsfrei.map((p) => `a:${p.id}`),
+            ...(liste.unterSpannung.length > 0 ? ["freigabe"] : []),
+            ...liste.unterSpannung.map((p) => `c:${p.id}`),
+            "protokoll",
+            "handlung",
+          ]
+    ),
     ...s("bewerten", ["start-deuten", ...allePunkte(liste).map((p) => `deuten:${p.id}`)]),
     ...s("reflexion", [
       "uebergabe-selbst",
@@ -187,6 +193,7 @@ function startPosition2(d: PraxisflowDaten): string {
     case "ausfuehren":
       return "durchfuehren";
     case "kontrollieren": {
+      if (liste.ohnePruefung) return "handlung";
       if (kontrolle.size === 0) return "start-kontrolle";
       const a = liste.spannungsfrei.find((p) => !kontrolle.has(p.id));
       if (a) return `a:${a.id}`;
@@ -808,7 +815,7 @@ export function PraxisflowAblauf({
                 <Karte {...k} frage="Arbeite nach deinem Plan" hinweis="Das ist dein ganzer Plan. Wenn du fertig bist, geht es zum Messen.">
                   {planDateien.length > 0 && <DateiVorschau dateien={planDateien} />}
                   <PlanLesen material={f.materialplan ?? []} arbeit={f.arbeitsplan ?? []} />
-                  <button type="button" disabled={laeuft} onClick={() => phaseAbschliessen("ausfuehren", "start-kontrolle")} className={GROSS}>
+                  <button type="button" disabled={laeuft} onClick={() => phaseAbschliessen("ausfuehren", daten.pruefliste.ohnePruefung ? "handlung" : "start-kontrolle")} className={GROSS}>
                     <Check aria-hidden="true" /> Durchführung abgeschlossen
                   </button>
                 </Karte>
@@ -1043,6 +1050,22 @@ export function PraxisflowAblauf({
 
             // ----- Kontrollieren: Messwerte deuten (Variante B)
             if (art === "start-deuten") {
+              if (v2 && PUNKTE.length === 0) {
+                // „Ohne Prüfung“: nichts zu deuten, Bewerten endet hier (SR-123).
+                const vorbei = phaseNr(daten.phase) > phaseNr("bewerten");
+                return (
+                  <Uebergabe {...k} ton="weiss" icon={ClipboardCheck} frage={TEXTE.deuten.ohnePruefungTitel} hinweis={TEXTE.deuten.ohnePruefungText}>
+                    <button
+                      type="button"
+                      disabled={laeuft}
+                      onClick={() => (vorbei ? gehe("uebergabe-selbst") : phaseAbschliessen("bewerten", "uebergabe-selbst"))}
+                      className={cn(GROSS, "mt-4")}
+                    >
+                      {TEXTE.deuten.ohnePruefungButton} <ArrowRight aria-hidden="true" />
+                    </button>
+                  </Uebergabe>
+                );
+              }
               return (
                 <Uebergabe {...k} ton="weiss" icon={ClipboardCheck} frage={TEXTE.deuten.startTitel} hinweis={TEXTE.deuten.startText}>
                   <button type="button" onClick={() => gehe(naechster())} className={cn(GROSS, "mt-4")}>
@@ -1175,11 +1198,13 @@ export function PraxisflowAblauf({
                 { phase: "ausfuehren", punkte: [{ text: "Nach Plan durchgeführt", ok: true }], ziel: "durchfuehren" },
                 {
                   phase: "kontrollieren",
-                  punkte: [
-                    { text: `${geprueft} von ${PUNKTE.length} Prüfpunkten gemessen`, ok: geprueft >= PUNKTE.length },
-                    { text: anzahl("protokoll") > 0 ? "Prüfprotokoll hochgeladen" : "Kein Prüfprotokoll hochgeladen", ok: anzahl("protokoll") > 0 },
-                  ],
-                  ziel: "start-kontrolle",
+                  punkte: daten.pruefliste.ohnePruefung
+                    ? [{ text: TEXTE.deuten.ohnePruefungZeile, ok: true }]
+                    : [
+                        { text: `${geprueft} von ${PUNKTE.length} Prüfpunkten gemessen`, ok: geprueft >= PUNKTE.length },
+                        { text: anzahl("protokoll") > 0 ? "Prüfprotokoll hochgeladen" : "Kein Prüfprotokoll hochgeladen", ok: anzahl("protokoll") > 0 },
+                      ],
+                  ziel: daten.pruefliste.ohnePruefung ? "handlung" : "start-kontrolle",
                 },
               ];
               const zeilen = v2 ? zeilenV2 : zeilenV1;

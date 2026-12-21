@@ -42,7 +42,7 @@ Bestätigungen sind unveränderlich; eine Korrektur ist ein neuer Storno-Eintrag
 ## Dateien, Prüfprotokolle, Ereignisse
 
 - **Dateien** (Arbeitsauftrag, Plan, Prüfprotokoll) lädt nur die lernende Person zum eigenen Auftrag hoch und sieht nur sie; bis zum Abschluss kann sie sie löschen (`field_job_datei`, `0059`).
-- **Prüfprotokolle:** Jede Praxisaufgabe hat eine Variante mit eigener Prüfliste; ohne Zuordnung gilt die Standardliste (`0067`, `import-pruefprotokolle.md`).
+- **Kontrollschritte** (SR-123, `0111`): Jede Praxisaufgabe hat Kontrollschritte aus einer Vorlage oder von Hand, mit Herkunft und Status; Lernende sehen nur geprüfte. Welche Liste gilt: festgehaltene Fassung des Auftrags, sonst „Ohne Prüfung“ (leer), sonst die geprüften Schritte der Aufgabe, sonst (Aufgabe noch ohne Kontrollschritte) die importierte Variante des Auftrags (`0067`, `import-pruefprotokolle.md`), sonst die Standardliste. Beim Eintritt in die Messphase (Version 2: Kontrollieren, bisheriger Ablauf: Ausführen) hält der Auftrag seine Fassung fest; spätere Änderungen wirken nur für Aufträge davor. Fällt ein Auftrag davor zurück (K.-o.), wird die Fassung beim nächsten Eintritt neu festgehalten. Ohne Schritt unter Spannung gibt es keine Freigabe zum Zuschalten; bei „Ohne Prüfung“ entfallen Messen, Freigabe, Prüfprotokoll und Deutungen.
 - **Hilfen** je Praxisaufgabe sind Unterlagen zum Nachlesen (`0069`, `praxis-hilfen-einspielen.md`).
 - **Ereignisse:** Der Ablauf speichert Interaktionen ohne Inhalte (`praxis_ereignis`, `0064`); ausgewertet wird nur zusammengefasst (`scripts/sql/praxis_auswertung.sql`).
 

@@ -230,6 +230,11 @@ export const TEXTE = {
     frage:
       "Messwert, Grenzwert, eingehalten? Sonst: Worauf kommt es an?",
     leer: "Schreib ein, zwei Sätze, dann geht es weiter.",
+    // „Ohne Prüfung“ (SR-123, 0111)
+    ohnePruefungTitel: "Hier gibt es nichts zu messen",
+    ohnePruefungText: "Bei diesem Praxisauftrag misst du nicht. Deshalb gibt es auch keine Messwerte zu deuten.",
+    ohnePruefungButton: "Bewerten abschließen",
+    ohnePruefungZeile: "Ohne Messung und ohne Prüfprotokoll",
   },
   // Bewerten (SR-64, geändert 13.11.2026): Rückblick auf die vollständige Handlung.
   rueckblick: {
@@ -302,4 +307,37 @@ export function punkteVeraenderung(vorher: number | undefined, jetzt: number | u
   if (vorher === undefined || jetzt === undefined) return null;
   const d = jetzt - vorher;
   return d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0";
+}
+
+/**
+ * SR-123, SR-91: Kontrollschritte eines Auftrags aus fn_praxis_kontrollschritte (0111).
+ * art „standard“: Standardliste (Texte hier in der App), „aufgabe“: Schritte mit Inhalt,
+ * „ohne_pruefung“: leer, kein Messen und kein Prüfprotokoll. Unbekanntes: Standardliste.
+ */
+export function prueflisteAusFassung(fassung: unknown): {
+  spannungsfrei: Pruefpunkt[];
+  unterSpannung: Pruefpunkt[];
+  ohnePruefung?: boolean;
+} {
+  const f = (fassung ?? {}) as { art?: string; schritte?: unknown };
+  if (f.art === "ohne_pruefung") return { spannungsfrei: [], unterSpannung: [], ohnePruefung: true };
+  if (f.art !== "aufgabe" || !Array.isArray(f.schritte)) return PRUEFLISTE_STANDARD;
+  type Roh = { id?: unknown; teil?: unknown; nr?: unknown; titel?: unknown; text?: unknown; hinweis?: unknown; punkte?: unknown };
+  const schritte = (f.schritte as Roh[])
+    .filter((x) => typeof x?.id === "string" && typeof x?.titel === "string")
+    .sort((a, b) => Number(a.nr ?? 0) - Number(b.nr ?? 0));
+  const zu = (x: Roh): Pruefpunkt => {
+    const punkte = Array.isArray(x.punkte) ? x.punkte.filter((p): p is string => typeof p === "string" && p.trim() !== "") : [];
+    return {
+      id: x.id as string,
+      titel: x.titel as string,
+      text: typeof x.text === "string" ? x.text : "",
+      ...(punkte.length ? { punkte } : {}),
+      ...(typeof x.hinweis === "string" && x.hinweis ? { hinweis: x.hinweis } : {}),
+    };
+  };
+  return {
+    spannungsfrei: schritte.filter((x) => x.teil === "spannungsfrei").map(zu),
+    unterSpannung: schritte.filter((x) => x.teil === "unter_spannung").map(zu),
+  };
 }
