@@ -1,16 +1,21 @@
+import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 
+import { STAND_TEXT } from "@/lib/kontrollschritte";
+import { getKontrollschrittStand } from "@/lib/queries/trainer-kontrollschritte";
 import { getPraxisaufgabenJeModul } from "@/lib/queries/trainer-rahmen";
 
 import { SeitenKopf } from "../../seiten-kopf";
 
 // Inhalte › Praxisaufträge (SR-122): die veröffentlichten Praxisaufgaben der
 // Module, in denen die Trainer:in Praxistage hat (AfCJ admin: alle), nach
-// Woche. Nur lesen; Auftragsblatt und Kontrollschritte pflegen folgt als
-// eigene Story an dieser Stelle.
+// Woche. Je geführter Aufgabe der Stand der Kontrollschritte und der Weg zur
+// Pflege (SR-123); Auftragsblatt und Dateien folgen an derselben Stelle.
 
 export default async function InhaltePraxisauftraege() {
   const liste = await getPraxisaufgabenJeModul();
+  const gefuehrte = (liste ?? []).flatMap((m) => m.wochen.flatMap((w) => w.aufgaben.filter((a) => a.gefuehrt).map((a) => a.id)));
+  const stand = await getKontrollschrittStand(gefuehrte);
 
   return (
     <div className="flex flex-col gap-5">
@@ -44,6 +49,15 @@ export default async function InhaltePraxisauftraege() {
                       <li key={a.id} className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-white px-3.5 text-[15px] text-ink">
                         <span className="min-w-0">{a.titel}</span>
                         {a.labor && <span className="shrink-0 text-[13px] text-ink-muted">Labortag, nicht im Pool</span>}
+                        {a.gefuehrt && (
+                          <Link
+                            href={`/trainer/inhalte/praxisauftraege/${a.id}`}
+                            className="flex min-h-11 shrink-0 items-center gap-2 rounded-full px-2 text-[13px] font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand"
+                          >
+                            <span className="text-ink-muted">{stand ? STAND_TEXT[stand.get(a.id) ?? "keine"] : "Stand unbekannt"}</span>
+                            Kontrollschritte
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
