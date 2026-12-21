@@ -11,8 +11,8 @@ Gilt für die Lernplattform learn.climatejobsacademy.com (Production, Supabase F
 | Verantwortliche Stelle | Akademie für Klimajobs UG (haftungsbeschränkt), vertreten durch die Geschäftsführung; Anschrift und Kontakt siehe Impressum |
 | Gemeinsam Verantwortliche | keine für die Plattform; für Microsoft Teams ggf. der Partner (Art. 26 DSGVO, zu klären, siehe Tätigkeit 9) |
 | Datenschutzbeauftragte:r | keine:r benannt; nicht verpflichtend, weil weniger als 20 Personen ständig mit der Verarbeitung personenbezogener Daten beschäftigt sind (§ 38 BDSG, Bestätigung Geschäftsführung 18.10.2026) |
-| Auftragsverarbeiter (Art. 28 DSGVO) | Supabase Pte. Ltd., Singapur (Datenbank, Login, Dateispeicher; Server in der EU, Frankfurt; DPA Version 1 vom 01.08.2026, gilt ohne gesonderte Unterschrift), Vercel Inc., USA (Hosting; Funktionen in Frankfurt, weltweites Netzwerk), Brevo GmbH, Berlin (Versand der Login-Mails; Hosting laut Unterauftragnehmerliste bei OVH in Frankreich und Deutschland und Google Cloud in Belgien, abgeglichen mit der Notion-Seite „Wie wir es betreiben“ am 27.11.2026) |
-| Drittlandübermittlung (Art. 30 Abs. 1 lit. e) | **Vercel Inc. (USA):** zertifiziert nach dem EU-US Data Privacy Framework, also Angemessenheitsbeschluss (Art. 45 DSGVO); zusätzlich Standardvertragsklauseln im DPA. **Supabase:** Daten auf Servern in Frankfurt; mögliche Zugriffe aus dem Drittland abgesichert über Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO, Durchführungsbeschluss (EU) 2021/914) im DPA; Risikoanalyse (Transfer Impact Assessment) in `docs/tia-supabase.md`. **Unterauftragsverarbeiter von Brevo:** Standardvertragsklauseln bzw. Data Privacy Framework laut Brevo. |
+| Auftragsverarbeiter (Art. 28 DSGVO) | Supabase Pte. Ltd., Singapur (Datenbank, Login, Dateispeicher; Server in der EU, Frankfurt; DPA Version 1 vom 01.08.2026, gilt ohne gesonderte Unterschrift), Vercel Inc., USA (Hosting; Funktionen in Frankfurt, weltweites Netzwerk), Brevo GmbH, Berlin (Versand der Login-Mails; Hosting laut Unterauftragnehmerliste bei OVH in Frankreich und Deutschland und Google Cloud in Belgien, abgeglichen mit der Notion-Seite „Wie wir es betreiben“ am 27.11.2026), Anthropic Ireland, Limited, Irland (KI-Dienst Claude, Tätigkeit 3e; Speicherung in den USA; DPA Fassung vom 24.02.2025, Teil der Commercial Terms, gilt ohne gesonderte Unterschrift; Unterauftragsverarbeiter: trust.anthropic.com/subprocessors; geprüft 21.12.2026) |
+| Drittlandübermittlung (Art. 30 Abs. 1 lit. e) | **Vercel Inc. (USA):** zertifiziert nach dem EU-US Data Privacy Framework, also Angemessenheitsbeschluss (Art. 45 DSGVO); zusätzlich Standardvertragsklauseln im DPA. **Supabase:** Daten auf Servern in Frankfurt; mögliche Zugriffe aus dem Drittland abgesichert über Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO, Durchführungsbeschluss (EU) 2021/914) im DPA; Risikoanalyse (Transfer Impact Assessment) in `docs/tia-supabase.md`. **Unterauftragsverarbeiter von Brevo:** Standardvertragsklauseln bzw. Data Privacy Framework laut Brevo. **Anthropic (USA):** Speicherung in den USA; abgesichert über Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO, Module 2 und 3) im DPA; eine Zertifizierung nach dem Data Privacy Framework ist nicht belegt (Stand 21.12.2026). Übermittelt werden nur Auftragstexte ohne Personenbezug (Tätigkeit 3e); Risikoanalyse (TIA) offen. |
 | Technische und organisatorische Maßnahmen | siehe Abschnitt „TOM“ am Ende |
 
 ## Tätigkeiten
@@ -110,6 +110,19 @@ Seit Migration 0090 (Evaluation Modul IV, Entscheidung Produkt-Lead 10.12.2026).
 - **Speicherort:** Supabase, Frankfurt (wie oben).
 - **Löschfrist:** wie die Ereignisse im Praxisflow (3a): nach Abschluss der Pilotauswertung, spätestens zwölf Monate nach Ende der Qualifizierung; von Hand (`loeschweg.md`). Beim Löschen des Kontos, der Lektion oder des Moduls werden die Zeilen mitgelöscht.
 
+### 3e. KI-Vorschläge für Kontrollschritte (Claude-API)
+
+Stand 21.12.2026: **Erprobung**, noch nicht in der Plattform. Ein internes Testskript schickt Musteraufträge (Namen entfernt) an die Claude-API und prüft, ob das passende Prüfprotokoll erkannt wird; dabei werden keine personenbezogenen Daten verarbeitet. Geplant ist ein Knopf „Vorschlag erstellen“ im Trainer-Bereich (Inhalte › Praxisaufträge). Mit dessen Release wird die Datenschutzerklärung ergänzt; bis dahin gilt dort „keine KI-Dienste“. Technischer Stand, rechtlich nicht geprüft; Entwurf und offene Fragen in Asana (Karte „Automatische Zuordnung von Prüfungsprotokollen zu Aufträgen“, Unteraufgabe Datenschutz).
+
+- **Zweck:** Trainer:innen beim Anlegen der Kontrollschritte einer Praxisaufgabe unterstützen. Die KI liest Merkmale aus dem Auftragstext, die Plattform wählt das Prüfprotokoll nach festen Regeln, die KI formuliert Entwürfe der Schritte. Eine Trainer:in prüft jeden Schritt, bevor Lernende ihn sehen.
+- **Betroffene:** Trainer:innen (wer einen Vorschlag erstellt und prüft). Lernende sind nicht betroffen.
+- **Daten an Anthropic:** Titel, Beschreibung und Text des Auftragsblatts einer Praxisaufgabe, Namen vorher entfernt. Keine Daten von Lernenden, keine Konto- oder Kennungsdaten.
+- **Daten bei uns:** Kontrollschritte mit Herkunft „KI-Vorschlag“, Person und Zeitpunkt des Erstellens und Prüfens (`kontrollschritt`, `kontrollschritt_protokoll`, siehe 3a).
+- **Rechtsgrundlage (Vorschlag, nicht geprüft):** für die Daten der Trainer:innen Art. 6 Abs. 1 lit. b DSGVO (externe Trainer:innen) bzw. § 26 BDSG (Beschäftigte); für die Auftragstexte keine, da ohne Personenbezug.
+- **Empfänger:** Anthropic Ireland, Limited (Auftragsverarbeiter), Speicherung in den USA (siehe Drittlandübermittlung); keine Nutzung zum Training (Commercial Terms). Intern: Trainer:innen mit Praxistag im Programm, Team der Akademie.
+- **Löschfrist:** bei Anthropic innerhalb von 30 Tagen, bei Verdacht auf Verstoß gegen die Nutzungsrichtlinie bis 2 Jahre (Anbieterangabe). Bei uns wie die Kontrollschritte der Aufgabe.
+- **Automatisierte Entscheidung:** keine (Art. 22 DSGVO). Die KI bewertet keine Lernenden; alle Vorschläge sind Entwürfe, die ein Mensch prüft.
+
 ### 4. Profilfoto und Kohortenansicht
 
 - **Zweck:** Gruppe kennt sich, gemeinsames Lernen.
@@ -196,6 +209,7 @@ Der Fragen-Thread je Lektion ist auf Production abgeschaltet (`umgebungen.md`); 
 - **Verschlüsselung:** Übertragung per HTTPS; Verschlüsselung der gespeicherten Daten durch Supabase (Anbieterangabe, nicht geprüft).
 - **Backups:** täglich, 7 Tage (`docs/runbook.md`).
 - **Änderungen:** Datenbank nur über geprüfte Migrationen, Release mit Probelauf, getippter Freigabe, automatischen Tests (Pflicht-Checks auf `main`) und Prüfung auf Staging; eine Zweitfreigabe durch eine zweite Person ist vorerst keine Pflicht (`docs/release.md`, `docs/decisions.md` 2026-11-04).
+- **KI-Dienst (3e):** Aufruf nur über den Server; der API-Schlüssel liegt als geheime Umgebungsvariable bei Vercel (bisher nur Preview) und erscheint nie im Browser; Ausgabenlimit in der Claude Console; Namen werden vor jeder Übermittlung entfernt, übermittelt werden nur Auftragstexte.
 - **Zugänge des Teams:** eigene Konten in Supabase und GitHub; Vercel und Brevo als geteilte Konten (Zwei-Faktor-Anmeldung für Brevo nach dem Start).
 
 ## Offene Aufgaben
@@ -208,3 +222,4 @@ Die Aufgaben selbst stehen in Asana; hier nur der Verweis.
 - Aufbewahrungspflichten (AZAV) für Nachweise: Asana-Karte „Rechtliche Fragen klären“.
 - Rechtliche Prüfinstanz für Datenschutzerklärung, Einwilligung und Löschweg: Asana-Karte „Rechtliche Fragen klären“.
 - Automatische Löschung der Praxisflow-Ereignisse nach zwölf Monaten (Tätigkeit 3a): Asana-Karte „Datenschutz: Praxisflow-Ereignisse nach 12 Monaten automatisch löschen (nach dem Start)“.
+- Anthropic (Tätigkeit 3e): DPA und Liste der Unterauftragsverarbeiter als PDF ablegen, Risikoanalyse zur Übermittlung in die USA (TIA) analog `docs/tia-supabase.md`, Entscheidung über Zero Data Retention: Asana-Unteraufgabe „Datenschutz: Anthropic als Auftragsverarbeiter (AVV, Verarbeitungsverzeichnis)“.
