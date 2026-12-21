@@ -251,6 +251,11 @@ export const TEXTE = {
     nein: "Noch nicht",
     neinHinweis: "Schau dir die Phase noch einmal an. Dateien kannst du dort noch hochladen.",
     weiter: "Vollständige Handlung abschließen",
+    // Version 2 (0094): Der Rückblick schließt Kontrollieren ab, danach folgt
+    // noch Bewerten. Vom Ende der vollständigen Handlung erst nach Bewerten.
+    hinweisV2: "Hast du in jeder Phase bis hier alles gemacht? Bestätige jede Phase, dann geht es weiter zu Bewerten.",
+    weiterV2: "Kontrollieren abschließen",
+    weiterV2Ansehen: "Weiter zu Bewerten",
     ansehen: "Du schaust dir diese Phase noch einmal an. Plan und Deutungen bleiben, wie sie freigegeben sind; Dateien kannst du noch hochladen.",
     zurueckZuBewerten: "Zurück zu Bewerten",
     momentTitel: "Vollständige Handlung geschafft!",

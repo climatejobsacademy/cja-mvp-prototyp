@@ -10,6 +10,7 @@ import {
   BEWERTUNGSBOGEN_STANDARD,
   PHASEN,
   PRUEFLISTE_STANDARD,
+  TEXTE,
   dateiTyp,
   prueflisteAusFassung,
   punkteVeraenderung,
@@ -56,6 +57,16 @@ test("Veränderung der Punkte gegenüber dem K.-o.-Durchlauf (SR-90)", () => {
   assert.equal(punkteVeraenderung(7, 7), "±0");
   assert.equal(punkteVeraenderung(undefined, 7), null);
   assert.equal(punkteVeraenderung(7, undefined), null);
+});
+
+test("Version 2: Rückblick in Kontrollieren spricht nicht vom Ende der vollständigen Handlung", () => {
+  const vorBewerten = [TEXTE.rueckblick.hinweisV2, TEXTE.rueckblick.weiterV2, TEXTE.rueckblick.weiterV2Ansehen];
+  for (const t of vorBewerten) {
+    assert.doesNotMatch(t, /vollständige Handlung|abgeschlossen ist|geschafft/i);
+  }
+  assert.match(TEXTE.rueckblick.hinweisV2, /Bewerten/);
+  // Das Ende kommt erst nach Bewerten (Moment nach der letzten Deutung).
+  assert.match(TEXTE.rueckblick.momentTitel, /Vollständige Handlung/);
 });
 
 test("Kontrollschritte aus der Fassung (0111): Standard, Aufgabe, Ohne Prüfung", () => {
