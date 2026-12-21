@@ -259,7 +259,7 @@ returns table (id text, teil text, nr int)
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, privat
 as $$
   select x.id, x.teil, x.nr
     from jsonb_to_recordset(
@@ -351,7 +351,7 @@ create or replace function fn_praxis_pruefe_kontrollieren(v field_job)
 returns void
 language plpgsql
 stable
-set search_path = public
+set search_path = public, privat
 as $$
 begin
   if fn_praxis_v2(v) then
