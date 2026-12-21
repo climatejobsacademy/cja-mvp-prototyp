@@ -661,12 +661,69 @@ type FieldJobRow = Flatten<
     pruefprotokoll_id: string | null;
     /** SR-120 (0107): Praxistag dieses Auftrags */
     praxistag_id: string | null;
+    /** SR-123 (0111): Kontrollschritte beim Eintritt in die Messphase, setzt nur der Trigger */
+    kontrollschritte_fassung: KontrollschritteFassung | null;
   }
 >;
 
+/** SR-123 (0111): Fassung bzw. aktuelle Liste der Kontrollschritte eines Auftrags. */
+export type KontrollschritteFassung = {
+  art: "standard" | "aufgabe" | "ohne_pruefung";
+  schritte: {
+    id: string;
+    teil: "spannungsfrei" | "unter_spannung";
+    nr: number;
+    titel?: string;
+    text?: string;
+    hinweis?: string | null;
+    punkte?: string[];
+  }[];
+};
+
+// 0111 (SR-123): Kontrollschritte je Aufgabe; schreiben nur über fn_kontrollschritt_*.
+type KontrollschrittRow = Flatten<
+  Timestamps & {
+    id: string;
+    field_job_type_id: string;
+    kennung: string;
+    nr: number;
+    teil: "spannungsfrei" | "unter_spannung";
+    titel: string;
+    anweisung: string | null;
+    unterpunkte: string[];
+    hinweis: string | null;
+    herkunft: "vorlage" | "hand";
+    vorlage_id: string | null;
+    status: "entwurf" | "geprueft";
+    ausgeblendet_am: string | null;
+    erstellt_von: string | null;
+    geaendert_am: string | null;
+    geaendert_von: string | null;
+    geprueft_am: string | null;
+    geprueft_von: string | null;
+  }
+>;
+type KontrollschrittProtokollRow = Flatten<{
+  id: string;
+  am: string;
+  field_job_type_id: string;
+  kontrollschritt_id: string | null;
+  aktion: "angelegt" | "geaendert" | "geprueft" | "ausgeblendet" | "eingeblendet" | "sortiert" | "vorlage_gewaehlt" | "bestand";
+  person_id: string | null;
+  daten: Record<string, unknown> | null;
+}>;
+
 // 0067 (SR-91): Prüfprotokoll-Varianten und ihre Punkte (AfCJ pflegt, Lernende lesen veröffentlichte).
 type PruefprotokollRow = Flatten<
-  Timestamps & { id: string; kennung: string; titel: string; beschreibung: string | null; status: "published" | "unpublished" }
+  Timestamps & {
+    id: string;
+    kennung: string;
+    titel: string;
+    beschreibung: string | null;
+    status: "published" | "unpublished";
+    /** 0111 (SR-123) */
+    norm: string | null;
+  }
 >;
 type PruefprotokollPunktRow = Flatten<
   Timestamps & {
@@ -1318,6 +1375,8 @@ export type Database = {
       praxis_codewort: Table<PraxisCodewortRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll: Table<PruefprotokollRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll_punkt: Table<PruefprotokollPunktRow, Record<string, never>, Record<string, never>>;
+      kontrollschritt: Table<KontrollschrittRow, Record<string, never>, Record<string, never>>;
+      kontrollschritt_protokoll: Table<KontrollschrittProtokollRow, Record<string, never>, Record<string, never>>;
       field_job_type_resource: Table<FieldJobTypeResourceRow, Record<string, never>, Record<string, never>>;
       praxis_freigabe: Table<PraxisFreigabeRow, Record<string, never>, Record<string, never>>;
       praxis_codewort_versuch: Table<PraxisCodewortVersuchRow, Record<string, never>, Record<string, never>>;
@@ -1533,6 +1592,39 @@ export type Database = {
       // 0060 (SR-65): Prüfpunkte abhaken, Trainer-Gate mit Codewort. Hilfsfunktionen der
       // Zugriffsregeln (z. B. Codewort setzen) liegen seit 0096 im Schema privat, nicht in der API.
       fn_praxis_kontrolle_abhaken: { Args: { p_job: string; p_punkt: string }; Returns: PraxisFortschritt };
+      // 0111 (SR-91, SR-123): Kontrollschritte eines Auftrags (lernende Person, Trainer:innen des Praxistags, admin).
+      fn_praxis_kontrollschritte: { Args: { p_job: string }; Returns: KontrollschritteFassung };
+      // 0111 (SR-123): Pflege der Kontrollschritte (Trainer:innen mit Praxistag im Programm, admin).
+      fn_kontrollschritt_vorlage_waehlen: { Args: { p_aufgabe: string; p_vorlage: string }; Returns: number };
+      fn_kontrollschritt_anlegen: {
+        Args: {
+          p_id: string;
+          p_aufgabe: string;
+          p_teil: "spannungsfrei" | "unter_spannung";
+          p_titel: string;
+          p_anweisung?: string | null;
+          p_unterpunkte?: string[];
+          p_hinweis?: string | null;
+        };
+        Returns: string;
+      };
+      fn_kontrollschritt_speichern: {
+        Args: {
+          p_id: string;
+          p_teil: "spannungsfrei" | "unter_spannung";
+          p_titel: string;
+          p_anweisung?: string | null;
+          p_unterpunkte?: string[];
+          p_hinweis?: string | null;
+        };
+        Returns: "entwurf" | "geprueft";
+      };
+      fn_kontrollschritt_pruefen: { Args: { p_id: string }; Returns: undefined };
+      fn_kontrollschritt_ausblenden: { Args: { p_id: string; p_ausblenden?: boolean }; Returns: undefined };
+      fn_kontrollschritt_sortieren: {
+        Args: { p_aufgabe: string; p_teil: "spannungsfrei" | "unter_spannung"; p_ids: string[] };
+        Returns: undefined;
+      };
       fn_praxis_deutung_speichern: { Args: { p_job: string; p_punkt: string; p_text: string }; Returns: PraxisFortschritt };
       // 0073 (SR-64): Rückblick auf die vollständige Handlung in Bewerten.
       fn_praxis_rueckblick_speichern: { Args: { p_job: string; p_phasen: string[] }; Returns: PraxisFortschritt };
