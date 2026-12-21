@@ -6,14 +6,8 @@ import { Camera, FileText, FileUp } from "lucide-react";
 
 import type { TrainerUnterlage } from "@/lib/queries/trainer-bereich";
 import { createClient } from "@/lib/supabase/client";
-import {
-  UNTERLAGEN_ACCEPT,
-  UNTERLAGEN_MAX_BYTES,
-  istVerkleinerbar,
-  unterlagePfad,
-  unterlageTyp,
-  zielGroesse,
-} from "@/lib/trainer-unterlagen";
+import { verkleinern } from "@/lib/foto-verkleinern";
+import { UNTERLAGEN_ACCEPT, UNTERLAGEN_MAX_BYTES, unterlagePfad, unterlageTyp } from "@/lib/trainer-unterlagen";
 import { cn } from "@/lib/utils";
 
 import { unterlageEntfernen, unterlagenAnkuendigen, unterlageSpeichern } from "./unterlagen-actions";
@@ -26,23 +20,6 @@ import { unterlageEntfernen, unterlagenAnkuendigen, unterlageSpeichern } from ".
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 const KNOPF =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2";
-
-async function verkleinern(datei: File, typ: string): Promise<Blob> {
-  if (!istVerkleinerbar(typ)) return datei;
-  try {
-    const bild = await createImageBitmap(datei);
-    const ziel = zielGroesse(bild.width, bild.height);
-    if (!ziel) return datei;
-    const leinwand = document.createElement("canvas");
-    leinwand.width = ziel.breite;
-    leinwand.height = ziel.hoehe;
-    leinwand.getContext("2d")?.drawImage(bild, 0, 0, ziel.breite, ziel.hoehe);
-    const blob = await new Promise<Blob | null>((ok) => leinwand.toBlob(ok, typ, 0.85));
-    return blob && blob.size < datei.size ? blob : datei;
-  } catch {
-    return datei;
-  }
-}
 
 export function UnterlagenBereich({
   liveSessionId,

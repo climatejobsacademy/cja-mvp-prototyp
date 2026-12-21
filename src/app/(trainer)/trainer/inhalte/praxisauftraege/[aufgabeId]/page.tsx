@@ -31,6 +31,7 @@ export default async function KontrollschrittePflegen({ params }: { params: Prom
           vorlagen={daten.vorlagen}
           vorlageId={daten.aufgabe.vorlageId}
           ohnePruefung={daten.ohnePruefung}
+          dateien={daten.dateien}
         />
       ) : (
         <p className="rounded-2xl bg-brand-tint p-5 text-[15px] text-ink-muted">Diese Aufgabe hat keinen geführten Ablauf und damit keine Kontrollschritte.</p>

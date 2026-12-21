@@ -72,6 +72,16 @@ export function verschiebe(ids: string[], id: string, richtung: -1 | 1): string[
   return neu;
 }
 
+/** Speicherpfad im Ordner der Aufgabe (Policy 0112: aufgabe/<field_job_type_id>/…). */
+export function aufgabeDateiPfad(aufgabeId: string, dateiname: string, id: string): string {
+  const teil = dateiname.toLowerCase().split(".");
+  const e = teil.length > 1 ? teil[teil.length - 1].replace(/[^a-z0-9]/g, "") : "";
+  return `aufgabe/${aufgabeId}/${id}${e ? `.${e}` : ""}`;
+}
+
+/** Art einer Unterlage der Aufgabe (0112). */
+export type UnterlagenArt = "hilfe" | "auftragsblatt" | "kontrollschritt";
+
 /** Unterpunkte: eine Zeile je Punkt, leere Zeilen entfallen. */
 export function unterpunkteAusText(text: string): string[] {
   return text

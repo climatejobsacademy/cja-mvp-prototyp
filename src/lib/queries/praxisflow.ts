@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPraxisaufgabeHilfen } from "@/lib/queries/praxisaufgabe-hilfen";
 import { getPraxistag, naechsterOffener, type PraxistagAuftrag } from "@/lib/queries/praxistag";
 import { getMeineTrainer } from "@/lib/queries/trainer";
-import { prueflisteAusFassung } from "@/lib/praxisflow-inhalte";
+import { type PruefpunktDatei, prueflisteAusFassung } from "@/lib/praxisflow-inhalte";
 import type { FreigabeGate, PraxisflowDaten } from "@/lib/praxisflow-shared";
 
 // Geführter Praxisflow (SR-64, SR-88, SR-89, SR-90). Liest nur mit der
@@ -52,10 +52,27 @@ export async function getPraxisflow(fieldJobId: string, learnerId: string): Prom
   // die geprüften Schritte der Aufgabe; sonst die Standardliste.
   const { data: fassung, error: fassungFehler } = await supabase.rpc("fn_praxis_kontrollschritte", { p_job: job.id });
   if (fassungFehler) throw new Error("Kontrollschritte konnten nicht geladen werden");
-  const pruefliste = prueflisteAusFassung(fassung);
+  let pruefliste = prueflisteAusFassung(fassung);
 
-  // Hilfsunterlagen von AfCJ zur Praxisaufgabe (SR-68), vor den eigenen.
+  // Hilfsunterlagen und Auftragsblatt zur Praxisaufgabe (SR-68, SR-124), vor den eigenen.
   const hilfen = await getPraxisaufgabeHilfen(job.field_job_type_id);
+
+  // Dateien der geprüften Kontrollschritte (SR-124, 0112) an die Prüfpunkte
+  // hängen. Fehler blenden nur die Dateien aus.
+  if (hilfen.schrittDateien.size > 0) {
+    const { data: zuordnung } = await supabase.rpc("fn_praxis_kontrollschritt_dateien", { p_job: job.id });
+    const jeSchritt = new Map<string, PruefpunktDatei[]>();
+    for (const z of zuordnung ?? []) {
+      const d = hilfen.schrittDateien.get(z.unterlage_id);
+      if (!d) continue;
+      jeSchritt.set(z.kennung, [...(jeSchritt.get(z.kennung) ?? []), { id: z.unterlage_id, ...d }]);
+    }
+    // Neue Listen statt Änderung: die Standardliste ist eine geteilte Konstante.
+    const mitDateien = (punkte: typeof pruefliste.spannungsfrei) => punkte.map((p) => (jeSchritt.has(p.id) ? { ...p, dateien: jeSchritt.get(p.id) } : p));
+    if (jeSchritt.size > 0) {
+      pruefliste = { ...pruefliste, spannungsfrei: mitDateien(pruefliste.spannungsfrei), unterSpannung: mitDateien(pruefliste.unterSpannung) };
+    }
+  }
 
   const trainerListe = await getMeineTrainer();
   const trainer = job.instructor_id ? (trainerListe.get(job.instructor_id) ?? null) : null;
