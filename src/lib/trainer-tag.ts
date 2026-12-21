@@ -118,8 +118,8 @@ export type Kachel = {
   knopf: { text: string; ziel: KachelZiel } | null;
   /** erledigt oder ohne Handlungsbedarf: ruhig darstellen (weißer Knopf) */
   fertig: boolean;
-  /** „achtung“ hebt fehlende Unterlagen hervor, „ruhig“ graut aus */
-  ton: "offen" | "fertig" | "achtung" | "ruhig";
+  /** „achtung“ hebt fehlende Unterlagen hervor (braun), „neu“ = Neuigkeit (grün, Chat), „ruhig“ graut aus */
+  ton: "offen" | "fertig" | "achtung" | "neu" | "ruhig";
 };
 
 export type HeuteKacheln = { anwesenheit: Kachel; unterlagen: Kachel; allesErledigt: boolean };

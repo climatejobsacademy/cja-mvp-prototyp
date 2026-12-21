@@ -1,7 +1,8 @@
 -- scripts/sql/lern_ereignis_auswertung.sql
--- Team-Auswertung der Lern-Ereignisse (Evaluation Modul IV, 0090–0092), nur
+-- Team-Auswertung der Lern-Ereignisse (Evaluation Modul IV, 0090–0092, 0103), nur
 -- lesend und nur aggregiert: Sprachtrainer geöffnet, Empfehlung geklickt,
--- Vokabel geöffnet. Keine
+-- Vokabel geöffnet, Prüfungstrainer geöffnet (Einstieg) und Runden im
+-- Prüfungstrainer (0102, Hypothese „Lernende kommen freiwillig zurück“). Keine
 -- Personen in der Ausgabe. Aufruf und Filter wie scripts/sql/pruefung_auswertung.sql:
 --   PGPASSWORD="$(security find-generic-password -s cja-db-irl -w)" psql \
 --     "host=<Session-Pooler> port=5432 dbname=postgres user=postgres.keijrwvegmwgpvprpoxa sslmode=require" \
@@ -32,6 +33,12 @@ create temp view p as
 create temp view ev as
   select le.* from lern_ereignis le join p on p.learner_id = le.learner_id
   where (le.created_at at time zone 'Europe/Berlin')::date >= :'ab'::date;
+
+-- Runden im Prüfungstrainer (0102): begonnen = angelegt, abgeschlossen = alle Fragen beantwortet.
+create temp view r as
+  select pr.learner_id, pr.abgeschlossen_am, (pr.created_at at time zone 'Europe/Berlin')::date as tag
+  from pruefungstraining_runde pr join p on p.learner_id = pr.learner_id
+  where (pr.created_at at time zone 'Europe/Berlin')::date >= :'ab'::date;
 
 create function pg_temp.k(n bigint) returns text language sql as
   $$ select case when n < 5 then '<5' else n::text end $$;
@@ -123,3 +130,36 @@ select ziel as einstieg,
        count(*) as oeffnungen
 from ev where art = 'pruefungstrainer_geoeffnet'
 group by ziel order by count(distinct learner_id) desc;
+
+-- Seit 18.12.2026: Einstiege nur noch „leiste“ (Lernhilfen-Leiste) und
+-- „abschlusstest“; „home“ und „stundenplan“ kommen nur in älteren Daten vor.
+\echo === Prüfungstrainer: Personen je Woche (Montag), geöffnet und mit Runde
+select w.woche,
+       pg_temp.k(count(distinct w.learner_id) filter (where w.quelle = 'geoeffnet')) as geoeffnet,
+       pg_temp.k(count(distinct w.learner_id) filter (where w.quelle = 'runde')) as mit_runde
+from (
+  select date_trunc('week', created_at at time zone 'Europe/Berlin')::date as woche, learner_id, 'geoeffnet' as quelle
+  from ev where art = 'pruefungstrainer_geoeffnet'
+  union all
+  select date_trunc('week', tag)::date, learner_id, 'runde' from r
+) w
+group by 1 order by 1;
+
+\echo === Prüfungstrainer: vom Öffnen zum Üben (Personen, die ihn geöffnet haben, davon mit Runde)
+select (select pg_temp.k(count(*)) from p) as teilnehmende,
+       pg_temp.k(count(distinct ev.learner_id)) as geoeffnet,
+       pg_temp.k(count(distinct ev.learner_id) filter (where exists (select 1 from r where r.learner_id = ev.learner_id))) as davon_mit_runde
+from ev where ev.art = 'pruefungstrainer_geoeffnet';
+
+\echo === Prüfungstrainer: Runden je Person (begonnen, abgeschlossen; Mittel und höchstens über Personen mit Runde)
+select pg_temp.k(count(*)) as personen_mit_runde,
+       round(avg(begonnen), 1) as begonnen_mittel,
+       max(begonnen) as begonnen_hoechstens,
+       round(avg(abgeschlossen), 1) as abgeschlossen_mittel
+from (select learner_id, count(*) as begonnen, count(abgeschlossen_am) as abgeschlossen from r group by learner_id) t;
+
+\echo === Prüfungstrainer: Wiederkommen (Personen nach Zahl der verschiedenen Tage mit Runde)
+select case when tage >= 5 then '5 und mehr' else tage::text end as tage_mit_runde,
+       pg_temp.k(count(*)) as personen
+from (select learner_id, count(distinct tag) as tage from r group by learner_id) t
+group by 1 order by min(tage);

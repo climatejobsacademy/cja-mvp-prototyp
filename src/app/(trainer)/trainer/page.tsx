@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Video, Wrench } from "lucide-react";
+import { redirect } from "next/navigation";
+import { CheckCircle2 } from "lucide-react";
 
-import { PageHeader } from "@/components/page-header";
-import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, tagRelativ, wochentagLang } from "@/lib/date";
+import { datumLang, heuteInBerlin, jetztInBerlin, plusTage, wochentagLang } from "@/lib/date";
 import {
   getChatUngelesen,
   getNachtragOffen,
@@ -10,9 +10,11 @@ import {
   getSelbstlernen,
   getTrainerTag,
   requireCurrentTrainer,
+  type EigenerPraxistag,
   type LiveTermin,
   type PraxisTermin,
 } from "@/lib/queries/trainer-bereich";
+import { getOffeneFreigaben } from "@/lib/queries/trainer-freigaben";
 import { parseNowParameter } from "@/lib/stundenplan";
 import {
   bestaetigtZaehlen,
@@ -24,88 +26,26 @@ import {
   type TerminZustand,
 } from "@/lib/trainer-tag";
 import { chatKachel, selbstlernKachel, selbstlernKachelFehler } from "@/lib/trainer-lernende";
-import { ankuendigungText } from "@/lib/trainer-unterlagen";
+import { TRAINER_PFADE } from "@/lib/trainer-navigation";
 import { cn } from "@/lib/utils";
 
-import { AnwesenheitListe } from "./anwesenheit-liste";
+import { NeuLaden } from "./lernende/auftraege/neu-laden";
+import { WartetListe } from "./lernende/auftraege/wartet-liste";
 import { KachelKarte } from "./kachel";
-import { UnterlagenBereich } from "./unterlagen-bereich";
+import { HAUPTKNOPF } from "./knopf";
+import { SeitenKopf, TagPfeil } from "./seiten-kopf";
+import { zeit, ZustandsMarke } from "./termin-karten";
 
 // Trainer:innen "Heute" (SR-81, Paket G2; ergänzt 16.12.2026): Übersicht mit
 // Kacheln „Anwesenheit“ und „Unterlagen“, Terminliste und Praxistagen der
-// eigenen Kohorten an einem Tag, blätterbar. Jede Kachel führt in eine
-// Detailansicht (?ansicht=anwesenheit bzw. unterlagen). Praxisberichte prüfen
+// eigenen Kohorten an einem Tag, blätterbar. Jede Kachel führt auf eine
+// eigene Seite (SR-122, 18.12.2026); alte Links mit ?ansicht= leiten dorthin
+// weiter. Praxisberichte prüfen
 // (SR-82) entfällt; die Rechte aus 0032 bleiben für die geplante
 // Trainer-Übersicht (docs/decisions.md, 2026-11-30).
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
-const zeit = (t: string | null) => (t ? t.slice(0, 5) : null);
 const grossAnfang = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-function ZustandsMarke({ zustand }: { zustand: TerminZustand }) {
-  if (zustand !== "jetzt") return null;
-  return (
-    <span className="rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-on-lime shadow-glow-charge-sm">jetzt</span>
-  );
-}
-
-function LiveKarte({ termin, zustand }: { termin: LiveTermin; zustand: TerminZustand }) {
-  const { bestaetigt, gesamt } = bestaetigtZaehlen(termin.teilnehmende.map((t) => t.anwesenheit));
-  return (
-    <section
-      id={`termin-${termin.id}`}
-      aria-label={`Live-Unterricht ${termin.titel}, ${zeit(termin.start)} bis ${zeit(termin.ende)} Uhr`}
-      className={cn(
-        "scroll-mt-4 rounded-karte border-l-[3px] border-l-brand-2 bg-brand-tint p-4 md:p-5",
-        zustand === "jetzt" && "ring-2 ring-lime",
-        zustand === "vorbei" && "bg-card"
-      )}
-    >
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-        <Video className="size-[13px] text-brand" aria-hidden="true" />
-        {zeit(termin.start)}–{zeit(termin.ende)} · Live-Unterricht
-        <ZustandsMarke zustand={zustand} />
-      </div>
-      <h2 className="mt-2 text-base leading-snug font-semibold text-ink">{termin.titel}</h2>
-      {termin.thema && <p className="text-sm text-ink-muted">{termin.thema}</p>}
-      <p className="mt-1 text-xs text-ink-muted">
-        {[termin.kohorten.join(", "), termin.eigener ? "dein Termin" : null].filter(Boolean).join(" · ")}
-      </p>
-      <p className="mt-3 text-sm font-semibold text-ink">
-        Anwesenheit: {bestaetigt} von {gesamt} bestätigt
-      </p>
-      <AnwesenheitListe liveSessionId={termin.id} teilnehmende={termin.teilnehmende} />
-    </section>
-  );
-}
-
-/** Unterlagen eines Live-Termins (Detailansicht „Unterlagen“). */
-function UnterlagenKarte({ termin, datum }: { termin: LiveTermin; datum: string }) {
-  return (
-    <section
-      id={`termin-${termin.id}`}
-      aria-label={`Unterlagen zu ${termin.titel}, ${zeit(termin.start)} Uhr`}
-      className="scroll-mt-4 rounded-karte border-l-[3px] border-l-brand-2 bg-brand-tint p-4 md:p-5"
-    >
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-        <Video className="size-[13px] text-brand" aria-hidden="true" />
-        {zeit(termin.start)}–{zeit(termin.ende)} · Live-Unterricht
-      </div>
-      <h2 className="mt-2 text-base leading-snug font-semibold text-ink">{termin.titel}</h2>
-      {termin.lessonId ? (
-        <UnterlagenBereich
-          liveSessionId={termin.id}
-          lessonId={termin.lessonId}
-          unterlagen={termin.unterlagen}
-          chatAktiv={termin.chatAktiv}
-          ankuendigung={ankuendigungText(termin.titel, datumLang(datum))}
-        />
-      ) : (
-        <p className="mt-2 text-sm text-ink-muted">Zu diesem Termin gibt es keinen Platz für Unterlagen.</p>
-      )}
-    </section>
-  );
-}
 
 /** Zeile in „Termine heute“: Uhrzeit, Titel, Stand von Unterlagen und Anwesenheit. */
 function TerminZeile({ termin, zustand, href }: { termin: LiveTermin; zustand: TerminZustand; href: string }) {
@@ -123,15 +63,15 @@ function TerminZeile({ termin, zustand, href }: { termin: LiveTermin; zustand: T
     <li>
       <Link
         href={href}
-        className={cn("flex min-h-14 flex-col gap-0.5 rounded-zeile bg-white px-4 py-2 hover:bg-subtle sm:flex-row sm:items-center sm:gap-4", FOKUS)}
+        className={cn("flex min-h-14 flex-col gap-0.5 rounded-xl bg-white px-3.5 py-1.5 text-[15px] hover:bg-brand-soft/50 sm:flex-row sm:items-center sm:gap-4", FOKUS)}
       >
-        <span className="w-28 shrink-0 text-sm font-semibold text-brand">
+        <span className="w-[120px] shrink-0 font-bold text-brand">
           {zeit(termin.start)} – {zeit(termin.ende)}
         </span>
-        <span className="min-w-0 flex-1 text-sm text-ink">
+        <span className="min-w-0 flex-1 text-ink">
           {termin.titel} <ZustandsMarke zustand={zustand} />
         </span>
-        <span className={cn("text-xs", fehlt ? "text-coral-text" : "text-ink-muted")}>{[unterlagen, anwesenheit].filter(Boolean).join(" · ")}</span>
+        <span className={cn("text-sm", fehlt ? "text-achtung" : "text-ink-muted")}>{[unterlagen, anwesenheit].filter(Boolean).join(" · ")}</span>
       </Link>
     </li>
   );
@@ -143,13 +83,16 @@ function NachtragHinweis({ stand, href }: { stand: NachtragStand; href: string }
   return (
     <section
       aria-label="Anwesenheit nachtragen"
-      className="flex flex-col gap-3 rounded-karte border-l-[3px] border-l-coral bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between md:p-5"
+      className="flex flex-col gap-3 rounded-2xl bg-achtung-tint px-[18px] py-3.5 sm:flex-row sm:items-center sm:gap-4"
     >
-      <div className="min-w-0">
-        <h2 className="text-base font-semibold text-ink">
+      <span aria-hidden="true" className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-achtung text-lg font-bold text-white sm:flex">
+        !
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-bold text-achtung">
           {stand.anzahl === 1 ? "Anwesenheit fehlt noch" : `Anwesenheit fehlt noch bei ${stand.anzahl} Terminen`}
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="text-[15px] text-ink">
           {stand.anzahl > 1 && "Der älteste: "}
           {datumLang(t.datum)}
           {t.start && ` · ${zeit(t.start)}`} {t.titel} · {t.erfasst} von {t.gesamt} erfasst
@@ -157,7 +100,7 @@ function NachtragHinweis({ stand, href }: { stand: NachtragStand; href: string }
       </div>
       <Link
         href={href}
-        className={cn("inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90", FOKUS)}
+        className={cn("inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-achtung px-5 text-[15px] font-semibold whitespace-nowrap text-white hover:bg-achtung/90", FOKUS)}
       >
         Jetzt nachtragen
       </Link>
@@ -169,26 +112,22 @@ function PraxisKarte({ termin, zustand }: { termin: PraxisTermin; zustand: Termi
   return (
     <section
       aria-label={`Praxisauftrag ${termin.titel}`}
-      className={cn(
-        "rounded-karte border-l-[3px] border-l-praxis bg-praxis-tint p-4 md:p-5",
-        zustand === "jetzt" && "ring-2 ring-lime",
-        zustand === "vorbei" && "bg-card"
-      )}
+      className={cn("flex flex-col gap-2.5 rounded-[20px] bg-brand-tint px-4 py-5 md:px-[22px]", zustand === "jetzt" && "ring-2 ring-lime")}
     >
-      <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-        <Wrench className="size-[13px] text-praxis-text" aria-hidden="true" />
-        {termin.start ? `${zeit(termin.start)}–${zeit(termin.ende)}` : "ganztägig"} · Praxisauftrag
-        <ZustandsMarke zustand={zustand} />
+      <div>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-brand">
+          {[termin.start ? `${zeit(termin.start)} – ${zeit(termin.ende)}` : "ganztägig", "Praxistag", termin.kohorten.join(", "), termin.eigener ? "dein Termin" : null]
+            .filter(Boolean)
+            .join(" · ")}
+          <ZustandsMarke zustand={zustand} />
+        </p>
+        <h2 className="mt-0.5 text-xl leading-snug font-semibold text-ink">{termin.titel}</h2>
       </div>
-      <h2 className="mt-2 text-base leading-snug font-semibold text-ink">{termin.titel}</h2>
-      <p className="mt-1 text-xs text-ink-muted">
-        {[termin.kohorten.join(", "), termin.eigener ? "dein Termin" : null].filter(Boolean).join(" · ")}
-      </p>
-      <ul className="mt-3 divide-y divide-line rounded-zeile bg-white">
+      <ul className="grid rounded-xl bg-white px-3.5 py-1 sm:grid-cols-2 sm:gap-x-7">
         {termin.lernende.map((l) => (
-          <li key={l.personId} className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm text-ink">
+          <li key={l.personId} className="flex min-h-11 items-center justify-between gap-3 border-b border-line text-[15px] text-ink">
             <span className="min-w-0 truncate">{l.name}</span>
-            <span className={cn("shrink-0 text-xs", l.durchgefuehrt ? "font-semibold text-progress" : "text-ink-muted")}>
+            <span className={cn("shrink-0 text-[13px]", l.durchgefuehrt ? "font-semibold text-brand" : "text-ink-muted")}>
               {l.durchgefuehrt ? "erledigt" : "geplant"}
             </span>
           </li>
@@ -198,7 +137,41 @@ function PraxisKarte({ termin, zustand }: { termin: PraxisTermin; zustand: Termi
   );
 }
 
-type Ansicht = "uebersicht" | "anwesenheit" | "unterlagen";
+/**
+ * Eigener Praxistag (SR-120): auch ohne Auftrag sichtbar; in Modulen mit
+ * Zuweisung führt der Knopf zum Zuweisen aus dem Pool (SR-121).
+ */
+function PraxistagKarte({ tag, href, zustand }: { tag: EigenerPraxistag; href: string; zustand: TerminZustand }) {
+  return (
+    <section
+      aria-label={`Praxistag ${tag.kohorte}`}
+      className={cn(
+        "flex flex-col gap-3 rounded-[20px] bg-brand-tint px-4 py-5 sm:flex-row sm:items-center sm:justify-between md:px-[22px]",
+        zustand === "jetzt" && "ring-2 ring-lime"
+      )}
+    >
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-brand">
+          {[tag.start ? `${zeit(tag.start)} – ${zeit(tag.ende)}` : "ganztägig", tag.labor ? "Labortag" : "Praxistag", tag.kohorte, tag.standort, "dein Termin"]
+            .filter(Boolean)
+            .join(" · ")}
+          <ZustandsMarke zustand={zustand} />
+        </p>
+        <h2 className="mt-0.5 text-xl leading-snug font-semibold text-ink">
+          {tag.zuweisung ? "Praxisaufträge vor Ort zuweisen" : tag.labor ? "Labortag" : "Praxistag"}
+        </h2>
+      </div>
+      {tag.zuweisung && (
+        <Link
+          href={href}
+          className={HAUPTKNOPF}
+        >
+          Aufträge zuweisen
+        </Link>
+      )}
+    </section>
+  );
+}
 
 export default async function TrainerHeute({
   searchParams,
@@ -212,78 +185,54 @@ export default async function TrainerHeute({
   const jetzt = simuliert ?? jetztInBerlin();
   const heute = jetzt.slice(0, 10) || heuteInBerlin();
   const datum = datumAusParameter(datumParam, heute);
-  const ansicht: Ansicht = ansichtParam === "anwesenheit" || ansichtParam === "unterlagen" ? ansichtParam : "uebersicht";
+  const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
+  // Eigene Seiten für Anwesenheit und Unterlagen (SR-122); alte Detail-Links leiten weiter.
+  const seite = (art: "anwesenheit" | "unterlagen", d: string, anker?: string) =>
+    `${art === "anwesenheit" ? TRAINER_PFADE.anwesenheit : TRAINER_PFADE.unterlagen}?datum=${d}${nowZusatz}${anker ? `#${anker}` : ""}`;
+  if (ansichtParam === "anwesenheit" || ansichtParam === "unterlagen") redirect(seite(ansichtParam, datum));
   const [tag, nachtrag] = await Promise.all([
     getTrainerTag(trainer.personId, datum),
-    datum === heute && ansicht === "uebersicht" ? getNachtragOffen(trainer.personId, heute) : Promise.resolve(null),
+    datum === heute ? getNachtragOffen(trainer.personId, heute) : Promise.resolve(null),
   ]);
-  const [naechster, selbstlernen, chat] =
-    ansicht === "uebersicht"
-      ? await Promise.all([
-          tag.live.length === 0 && tag.praxis.length === 0 ? getNaechsterLiveTermin(datum, heute) : Promise.resolve(null),
-          // SR-117: Selbstlernen und Chat zeigen immer den Stand von jetzt, auch an anderen Tagen.
-          getSelbstlernen(heute),
-          getChatUngelesen(),
-        ])
-      : [null, [], { kohorten: 0, ungelesen: 0 }];
+  const [naechster, selbstlernen, chat, wartet] = await Promise.all([
+    tag.live.length === 0 && tag.praxis.length === 0 && tag.praxistage.length === 0 ? getNaechsterLiveTermin(datum, heute) : Promise.resolve(null),
+    // SR-117: Selbstlernen und Chat zeigen immer den Stand von jetzt, auch an anderen Tagen.
+    getSelbstlernen(heute),
+    getChatUngelesen(),
+    // SR-67: offene Freigaben oben auf „Heute“ (Canvas „Wartet auf dich“), nur am heutigen Tag.
+    datum === heute ? getOffeneFreigaben(heute) : Promise.resolve([]),
+  ]);
 
-  const link = (d: string, a: Ansicht = "uebersicht", anker?: string) =>
-    `/trainer?datum=${d}${a !== "uebersicht" ? `&ansicht=${a}` : ""}${simuliert && now ? `&now=${encodeURIComponent(now)}` : ""}${anker ? `#${anker}` : ""}`;
+  const link = (d: string) => `/trainer?datum=${d}${nowZusatz}`;
   const zustand = (t: { start: string | null; ende: string | null }) => terminZustand(jetzt, datum, t.start, t.ende);
-  const titel = datum === heute ? "Heute" : grossAnfang(tagRelativ(datum, heute));
+  // Kleine Zeile über dem Datum (Canvas): „Heute“, „Morgen“, „Gestern“, sonst nichts.
+  const titel = datum === heute ? "Heute" : datum === plusTage(heute, 1) ? "Morgen" : datum === plusTage(heute, -1) ? "Gestern" : "";
 
-  const tagNavigation = (
-    <nav aria-label="Tag wählen" className="flex items-center justify-between gap-2">
-      <Link href={link(plusTage(datum, -1), ansicht)} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
-        <ChevronLeft className="size-4" aria-hidden="true" />
-        Vortag
-      </Link>
-      <div className="flex flex-col items-center text-center">
-        <span className="text-sm font-semibold text-ink">{datumLang(datum)}</span>
-        {datum !== heute && (
-          <Link href={link(heute, ansicht)} className={cn("rounded text-xs text-brand underline-offset-4 hover:underline", FOKUS)}>
-            zu heute
-          </Link>
-        )}
-      </div>
-      <Link href={link(plusTage(datum, 1), ansicht)} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-ink-muted hover:text-ink", FOKUS)}>
-        Folgetag
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </Link>
-    </nav>
+  // Kohorten des Tages als Etiketten oben (Canvas: Kohorten-Wahl; eine Auswahl gibt es noch nicht).
+  const kohorten = [...new Set([...[...tag.live, ...tag.praxis].flatMap((t) => t.kohorten), ...tag.praxistage.map((p) => p.kohorte)].filter(Boolean))];
+  const kopf = (hinweis: string) => (
+    <SeitenKopf
+      titel={grossAnfang(datumLang(datum))}
+      kohorten={kohorten}
+      hinweis={
+        <>
+          {hinweis && <span>{hinweis}</span>}
+          {datum !== heute && (
+            <Link href={link(heute)} className={cn("rounded text-brand underline-offset-4 hover:underline", FOKUS)}>
+              zu heute
+            </Link>
+          )}
+        </>
+      }
+      vor={<TagPfeil richtung="zurueck" href={link(plusTage(datum, -1))} />}
+      nach={<TagPfeil richtung="vor" href={link(plusTage(datum, 1))} />}
+    />
   );
-
-  // ---------- Detailansichten ----------
-  if (ansicht !== "uebersicht") {
-    return (
-      <div className="flex flex-col gap-5">
-        <Link href={link(datum)} className={cn("flex min-h-11 w-fit items-center gap-1 rounded-lg text-sm text-brand hover:underline", FOKUS)}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Zur Übersicht
-        </Link>
-        <PageHeader title={ansicht === "anwesenheit" ? "Anwesenheit" : "Unterlagen"} />
-        {tagNavigation}
-        {tag.live.length === 0 ? (
-          <p className="rounded-karte bg-subtle p-5 text-sm text-ink-muted">An diesem Tag gibt es in deinen Kohorten keine Live-Termine.</p>
-        ) : ansicht === "anwesenheit" ? (
-          tag.live.map((t) =>
-            zustand(t) === "spaeter" && datum > heute ? (
-              <section key={t.id} id={`termin-${t.id}`} className="rounded-karte bg-subtle p-5 text-sm text-ink-muted">
-                {zeit(t.start)} {t.titel}: Erfassen kannst du die Anwesenheit ab Beginn des Termins.
-              </section>
-            ) : (
-              <LiveKarte key={t.id} termin={t} zustand={zustand(t)} />
-            )
-          )
-        ) : (
-          tag.live.map((t) => <UnterlagenKarte key={t.id} termin={t} datum={datum} />)
-        )}
-      </div>
-    );
-  }
-
   // ---------- Übersicht ----------
-  const nurPraxis = tag.live.length === 0 && tag.praxis.length > 0;
+  const nurPraxis = tag.live.length === 0 && (tag.praxis.length > 0 || tag.praxistage.length > 0);
+  // Praxistage mit Zuweisung immer; andere nur, wenn an dem Tag noch kein Auftrag ihrer Kohorte steht (SR-120).
+  const praxistagKarten = tag.praxistage.filter((p) => p.zuweisung || !tag.praxis.some((t) => t.kohorten.includes(p.kohorte)));
+  const zuweisenLink = (id: string) => `/trainer/lernende/praxistage/${id}${simuliert && now ? `?now=${encodeURIComponent(now)}` : ""}`;
   const kacheln = heuteKacheln(
     tag.live.map((t) => {
       const { bestaetigt, gesamt } = bestaetigtZaehlen(t.teilnehmende.map((x) => x.anwesenheit));
@@ -306,12 +255,12 @@ export default async function TrainerHeute({
       : null
   );
   const ziel = (z: KachelZiel): string | null => {
-    if (z === "anwesenheit") return link(datum, "anwesenheit");
-    if (z === "unterlagen") return link(datum, "unterlagen");
-    if (z === "lernende") return `/trainer/lernende${simuliert && now ? `?now=${encodeURIComponent(now)}` : ""}`;
-    if (z === "chat") return null;
+    if (z === "anwesenheit") return seite("anwesenheit", datum);
+    if (z === "unterlagen") return seite("unterlagen", datum);
+    if (z === "lernende") return TRAINER_PFADE.selbstlernen;
+    if (z === "chat") return TRAINER_PFADE.chat;
     if (!naechster) return null;
-    return z === "naechster" ? link(naechster.datum) : link(naechster.datum, "unterlagen");
+    return z === "naechster" ? link(naechster.datum) : seite("unterlagen", naechster.datum);
   };
 
   // Eine Person in zwei Kohorten zählt einmal.
@@ -319,32 +268,44 @@ export default async function TrainerHeute({
   const slKachel = selbstlernen === null ? selbstlernKachelFehler() : selbstlernKachel(staende, heute);
   const chKachel = chatKachel(chat.kohorten, chat.ungelesen);
   // „Alles erledigt“ erst, wenn auch Selbstlernen und Chat ruhig sind (SR-81, ergänzt 16.12.2026).
-  const alleErledigt = kacheln.allesErledigt && slKachel.fertig && chKachel.fertig;
+  const alleErledigt = kacheln.allesErledigt && slKachel.fertig && chKachel.fertig && wartet.length === 0;
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={titel} />
+      {kopf(titel)}
 
-      {nachtrag && <NachtragHinweis stand={nachtrag} href={link(nachtrag.aeltester.datum, "anwesenheit", `termin-${nachtrag.aeltester.id}`)} />}
+      {nachtrag && <NachtragHinweis stand={nachtrag} href={seite("anwesenheit", nachtrag.aeltester.datum, `termin-${nachtrag.aeltester.id}`)} />}
 
-      {tagNavigation}
+      {wartet.length > 0 && (
+        <section aria-labelledby="wartet-titel" className="flex flex-col gap-2 rounded-[20px] bg-brand-soft px-4 py-5 md:px-[22px]">
+          <NeuLaden sekunden={15} />
+          <h2 id="wartet-titel" className="mb-1 flex items-center gap-2 text-xl font-semibold text-ink">
+            Wartet auf dich
+            <span className="min-w-5 rounded-full bg-wartet px-[7px] text-center text-xs leading-5 font-bold text-white">{wartet.length}</span>
+          </h2>
+          <WartetListe liste={wartet} />
+          <Link href={TRAINER_PFADE.auftraege} className={cn("mt-1 w-fit rounded text-[15px] font-semibold text-brand underline-offset-4 hover:underline", FOKUS)}>
+            Alle Aufträge und Freigaben
+          </Link>
+        </section>
+      )}
 
       {alleErledigt && (
-        <p role="status" className="flex items-center gap-3 rounded-karte bg-brand-tint px-5 py-4 text-base font-semibold text-progress">
-          <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+        <p role="status" className="flex items-center gap-3 rounded-2xl bg-brand-soft px-[18px] py-3.5 text-base font-semibold text-brand">
+          <CheckCircle2 className="size-[22px] shrink-0" aria-hidden="true" />
           {datum === heute ? "Alles erledigt für heute. Danke dir!" : "An diesem Tag ist alles erledigt. Danke dir!"}
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
         {(nurPraxis ? [slKachel, chKachel] : [kacheln.anwesenheit, kacheln.unterlagen, slKachel, chKachel]).map((k) => (
           <KachelKarte key={k.titel} kachel={k} href={k.knopf ? ziel(k.knopf.ziel) : null} />
         ))}
       </div>
 
       {tag.live.length > 0 && (
-        <section aria-labelledby="termine-titel" className="flex flex-col gap-2 rounded-karte bg-brand-tint p-4 md:p-5">
-          <h2 id="termine-titel" className="text-base font-semibold text-ink">
+        <section aria-labelledby="termine-titel" className="flex flex-col gap-2 rounded-[20px] bg-brand-tint px-4 py-5 md:px-[22px]">
+          <h2 id="termine-titel" className="mb-1 text-lg font-semibold text-ink">
             {datum === heute ? "Termine heute" : "Termine an diesem Tag"}
           </h2>
           <ul className="flex flex-col gap-2">
@@ -353,11 +314,20 @@ export default async function TrainerHeute({
                 key={t.id}
                 termin={t}
                 zustand={zustand(t)}
-                href={link(datum, zustand(t) === "spaeter" ? "unterlagen" : "anwesenheit", `termin-${t.id}`)}
+                href={seite(zustand(t) === "spaeter" ? "unterlagen" : "anwesenheit", datum, `termin-${t.id}`)}
               />
             ))}
           </ul>
         </section>
+      )}
+
+      {praxistagKarten.map((p) => (
+        <PraxistagKarte key={p.id} tag={p} href={zuweisenLink(p.id)} zustand={zustand(p)} />
+      ))}
+      {praxistagKarten.length > 0 && (
+        <Link href={TRAINER_PFADE.praxistage} className={cn("-mt-2 w-fit rounded text-[15px] font-semibold text-brand underline-offset-4 hover:underline", FOKUS)}>
+          Alle deine Praxistage
+        </Link>
       )}
 
       {tag.praxis.length > 0 && (
@@ -365,7 +335,6 @@ export default async function TrainerHeute({
           {tag.praxis.map((t) => (
             <PraxisKarte key={t.id} termin={t} zustand={zustand(t)} />
           ))}
-          <p className="text-sm text-ink-muted">Freigaben laufen bis auf Weiteres über das Codewort am Handy der Lernenden.</p>
         </>
       )}
     </div>

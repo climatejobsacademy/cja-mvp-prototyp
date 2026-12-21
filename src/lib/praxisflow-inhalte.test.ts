@@ -10,7 +10,9 @@ import {
   BEWERTUNGSBOGEN_STANDARD,
   PHASEN,
   PRUEFLISTE_STANDARD,
+  TEXTE,
   dateiTyp,
+  prueflisteAusFassung,
   punkteVeraenderung,
   // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 } from "./praxisflow-inhalte.ts";
@@ -55,4 +57,34 @@ test("Veränderung der Punkte gegenüber dem K.-o.-Durchlauf (SR-90)", () => {
   assert.equal(punkteVeraenderung(7, 7), "±0");
   assert.equal(punkteVeraenderung(undefined, 7), null);
   assert.equal(punkteVeraenderung(7, undefined), null);
+});
+
+test("Version 2: Rückblick in Kontrollieren spricht nicht vom Ende der vollständigen Handlung", () => {
+  const vorBewerten = [TEXTE.rueckblick.hinweisV2, TEXTE.rueckblick.weiterV2, TEXTE.rueckblick.weiterV2Ansehen];
+  for (const t of vorBewerten) {
+    assert.doesNotMatch(t, /vollständige Handlung|abgeschlossen ist|geschafft/i);
+  }
+  assert.match(TEXTE.rueckblick.hinweisV2, /Bewerten/);
+  // Das Ende kommt erst nach Bewerten (Moment nach der letzten Deutung).
+  assert.match(TEXTE.rueckblick.momentTitel, /Vollständige Handlung/);
+});
+
+test("Kontrollschritte aus der Fassung (0111): Standard, Aufgabe, Ohne Prüfung", () => {
+  assert.equal(prueflisteAusFassung({ art: "standard", schritte: [{ id: "a1", teil: "spannungsfrei", nr: 1 }] }), PRUEFLISTE_STANDARD);
+  assert.equal(prueflisteAusFassung(null), PRUEFLISTE_STANDARD);
+  assert.deepEqual(prueflisteAusFassung({ art: "ohne_pruefung", schritte: [] }), {
+    spannungsfrei: [],
+    unterSpannung: [],
+    ohnePruefung: true,
+  });
+  const l = prueflisteAusFassung({
+    art: "aufgabe",
+    schritte: [
+      { id: "k2", teil: "unter_spannung", nr: 2, titel: "RCD", text: "", hinweis: null, punkte: [] },
+      { id: "k1", teil: "spannungsfrei", nr: 1, titel: "Besichtigen", text: "Sicht", hinweis: "Achtung", punkte: ["A", " "] },
+    ],
+  });
+  assert.deepEqual(l.spannungsfrei, [{ id: "k1", titel: "Besichtigen", text: "Sicht", punkte: ["A"], hinweis: "Achtung" }]);
+  assert.deepEqual(l.unterSpannung, [{ id: "k2", titel: "RCD", text: "" }]);
+  assert.equal(l.ohnePruefung, undefined);
 });

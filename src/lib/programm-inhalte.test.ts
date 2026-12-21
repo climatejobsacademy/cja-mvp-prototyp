@@ -127,3 +127,35 @@ test("Mehrtägiger Praxisauftrag: eine Zeile mit allen Tagen, erledigt erst nach
   assert.equal(w.aktuell, true);
   assert.equal(zeile.href, "/praxistag/j3?von=programm");
 });
+
+test("SR-120/121: Praxistage mit Zuweisung als eigene Gruppe, „Praxistag“ bis zur Zuweisung, dann Auftragstitel", () => {
+  const tag = { id: "pt", start: "08:00:00", ende: "17:00:00", standort: "Werkstatt", labor: false, zuweisung: true, trainerIds: [] };
+  const praxisPlan = [
+    { datum: "2027-01-18", istPraxistag: true, feld: [], theorie: [], anwesend: new Set(), praxistag: { ...tag, datum: "2027-01-18" } },
+    {
+      datum: "2027-01-19",
+      istPraxistag: true,
+      feld: [{ kind: "feld", scheduleEntryId: "e1", fieldJobId: "j1", titel: "Zählerplatz", status: "geplant", phase: "abgeschlossen", labor: false }],
+      theorie: [],
+      anwesend: new Set(),
+      praxistag: { ...tag, datum: "2027-01-19" },
+    },
+    { datum: "2027-01-25", istPraxistag: true, feld: [], theorie: [], anwesend: new Set(), praxistag: { ...tag, datum: "2027-01-25" } },
+    // Plan-Modul: kein Teil der Gruppe
+    { datum: "2027-01-26", istPraxistag: true, feld: [], theorie: [], anwesend: new Set(), praxistag: { ...tag, datum: "2027-01-26", zuweisung: false } },
+  ];
+  const wochen = panelWochen([] as never, praxisPlan as never, "2027-01-18", "2027-01-18T09:00:00", true, true);
+  assert.equal(wochen.length, 1);
+  const [gruppe] = wochen;
+  assert.equal(gruppe.titel, "Praxistage · vor Ort");
+  assert.equal(gruppe.lektionen, 3);
+  assert.equal(gruppe.themen.length, 2);
+  const [leer, zugewiesen] = gruppe.themen[0].lektionen;
+  assert.equal(leer.label, "Praxistag");
+  assert.equal(leer.status, "heute");
+  assert.match(leer.meta ?? "", /08:00 · Werkstatt$/);
+  assert.equal(leer.href, "/praxistag/tag/2027-01-18");
+  assert.equal(zugewiesen.label, "Zählerplatz");
+  assert.equal(zugewiesen.status, "erledigt");
+  assert.equal(gruppe.offen, true);
+});

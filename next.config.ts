@@ -21,6 +21,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SICHERHEITS_HEADER }];
   },
+  // SR-122 (18.12.2026): Freigaben und Zuweisen liegen jetzt unter „Lernende › Praxis“;
+  // gespeicherte Links auf die alten Adressen führen weiter.
+  async redirects() {
+    return [
+      { source: "/trainer/freigaben", destination: "/trainer/lernende/auftraege", permanent: false },
+      { source: "/trainer/freigaben/:id", destination: "/trainer/lernende/auftraege/:id", permanent: false },
+      { source: "/trainer/praxistag/:id", destination: "/trainer/lernende/praxistage/:id", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

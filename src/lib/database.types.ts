@@ -88,9 +88,12 @@ export type PraxisFortschritt = {
   notizen?: string;
   materialplan?: PraxisMaterialZeile[];
   arbeitsplan?: PraxisArbeitsZeile[];
-  /** Fremdbewertung freigeschaltet (Codewort), mit der gewählten Trainer:in */
+  /** Fremdbewertung freigeschaltet (Codewort, nur Altstand vor 0105) */
   bewertung_freigeschaltet?: { am: string; von: string };
+  /** Wer eingeschätzt bzw. freigegeben hat (0105: Trainer-Bereich) */
   bewertet_von?: string;
+  plan_freigegeben_von?: string;
+  zuschalten_freigegeben_von?: string;
   abgeschlossen_am?: string;
   ergebnis?: PraxisErgebnis;
 };
@@ -336,6 +339,8 @@ type ModulRow = Flatten<
     ueberzeile: string;
     name: string;
     reihenfolge: number;
+    /** SR-120, SR-121 (0107): true = Aufträge per Zuweisung, false = feste Aufträge aus dem Plan */
+    praxis_zuweisung: boolean;
   }
 >;
 
@@ -497,6 +502,9 @@ type FieldJobTypeResourceRow = Flatten<
     titel: string;
     file_asset_id: string | null;
     external_url: string | null;
+    // 0112 (SR-124)
+    art: "hilfe" | "auftragsblatt" | "kontrollschritt";
+    kontrollschritt_id: string | null;
   }
 >;
 
@@ -654,12 +662,71 @@ type FieldJobRow = Flatten<
     praxisflow: PraxisFortschritt;
     // 0067 (SR-91): Prüfprotokoll-Variante, beim Anlegen vom Typ übernommen.
     pruefprotokoll_id: string | null;
+    /** SR-120 (0107): Praxistag dieses Auftrags */
+    praxistag_id: string | null;
+    /** SR-123 (0111): Kontrollschritte beim Eintritt in die Messphase, setzt nur der Trigger */
+    kontrollschritte_fassung: KontrollschritteFassung | null;
   }
 >;
 
+/** SR-123 (0111): Fassung bzw. aktuelle Liste der Kontrollschritte eines Auftrags. */
+export type KontrollschritteFassung = {
+  art: "standard" | "aufgabe" | "ohne_pruefung";
+  schritte: {
+    id: string;
+    teil: "spannungsfrei" | "unter_spannung";
+    nr: number;
+    titel?: string;
+    text?: string;
+    hinweis?: string | null;
+    punkte?: string[];
+  }[];
+};
+
+// 0111 (SR-123): Kontrollschritte je Aufgabe; schreiben nur über fn_kontrollschritt_*.
+type KontrollschrittRow = Flatten<
+  Timestamps & {
+    id: string;
+    field_job_type_id: string;
+    kennung: string;
+    nr: number;
+    teil: "spannungsfrei" | "unter_spannung";
+    titel: string;
+    anweisung: string | null;
+    unterpunkte: string[];
+    hinweis: string | null;
+    herkunft: "vorlage" | "hand";
+    vorlage_id: string | null;
+    status: "entwurf" | "geprueft";
+    ausgeblendet_am: string | null;
+    erstellt_von: string | null;
+    geaendert_am: string | null;
+    geaendert_von: string | null;
+    geprueft_am: string | null;
+    geprueft_von: string | null;
+  }
+>;
+type KontrollschrittProtokollRow = Flatten<{
+  id: string;
+  am: string;
+  field_job_type_id: string;
+  kontrollschritt_id: string | null;
+  aktion: "angelegt" | "geaendert" | "geprueft" | "ausgeblendet" | "eingeblendet" | "sortiert" | "vorlage_gewaehlt" | "bestand";
+  person_id: string | null;
+  daten: Record<string, unknown> | null;
+}>;
+
 // 0067 (SR-91): Prüfprotokoll-Varianten und ihre Punkte (AfCJ pflegt, Lernende lesen veröffentlichte).
 type PruefprotokollRow = Flatten<
-  Timestamps & { id: string; kennung: string; titel: string; beschreibung: string | null; status: "published" | "unpublished" }
+  Timestamps & {
+    id: string;
+    kennung: string;
+    titel: string;
+    beschreibung: string | null;
+    status: "published" | "unpublished";
+    /** 0111 (SR-123) */
+    norm: string | null;
+  }
 >;
 type PruefprotokollPunktRow = Flatten<
   Timestamps & {
@@ -691,6 +758,73 @@ type PraxisCodewortVersuchRow = Flatten<
 >;
 
 // 0059 (SR-88): nur die lernende Person selbst liest, legt an und löscht.
+/** SR-78 (0104): Trainer:innen eines Praxistags, alle gleichrangig. */
+export type FieldJobTrainerRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  field_job_id: string;
+  person_id: string;
+};
+
+/** SR-120 (0107): Praxistag einer Kohorte, auch ohne Praxisauftrag; einer je Kohorte und Datum. */
+export type PraxistagRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  cohort_id: string;
+  datum: string;
+  start: string | null;
+  ende: string | null;
+  standort: string | null;
+  modul_id: string | null;
+  labor: boolean;
+};
+
+/** SR-120, SR-78 (0107): Trainer:innen eines Praxistags, Quelle für field_job_trainer. */
+export type PraxistagTrainerRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  praxistag_id: string;
+  person_id: string;
+};
+
+/** SR-121 (0108): Protokoll der Zuweisungen aus dem Pool, schreiben nur über Funktionen. */
+export type PraxisZuweisungRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  praxistag_id: string;
+  learner_id: string;
+  field_job_type_id: string;
+  field_job_id: string | null;
+  zugewiesen_am: string;
+  zugewiesen_von: string | null;
+  zurueckgenommen_am: string | null;
+  zurueckgenommen_von: string | null;
+};
+
+/** SR-65, SR-67, SR-89 (0105): Freigabe-Anfrage und Entscheidung im Trainer-Bereich. */
+export type PraxisFreigabeRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  organisation_id: string;
+  field_job_id: string;
+  learner_id: string;
+  gate: "plan" | "zuschalten" | "bewertung";
+  angefragt_am: string;
+  entschieden_am: string | null;
+  entschieden_von: string | null;
+  ergebnis: "freigegeben" | "nicht_freigegeben" | null;
+  kommentar: string | null;
+};
+
 type FieldJobDateiRow = Flatten<
   Timestamps & {
     id: string;
@@ -1232,10 +1366,22 @@ export type Database = {
         Flatten<Partial<Timestamps> & Omit<FieldJobDateiRow, "id" | "created_at" | "updated_at"> & { id?: string }>,
         Record<string, never>
       >;
+      field_job_trainer: Table<
+        FieldJobTrainerRow,
+        { field_job_id: string; person_id: string; organisation_id?: string },
+        Record<string, never>
+      >;
+      // 0107: schreiben nur AfCJ admin und der Planimport.
+      praxistag: Table<PraxistagRow, Record<string, never>, Record<string, never>>;
+      praxistag_trainer: Table<PraxistagTrainerRow, Record<string, never>, Record<string, never>>;
+      praxis_zuweisung: Table<PraxisZuweisungRow, Record<string, never>, Record<string, never>>;
       praxis_codewort: Table<PraxisCodewortRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll: Table<PruefprotokollRow, Record<string, never>, Record<string, never>>;
       pruefprotokoll_punkt: Table<PruefprotokollPunktRow, Record<string, never>, Record<string, never>>;
+      kontrollschritt: Table<KontrollschrittRow, Record<string, never>, Record<string, never>>;
+      kontrollschritt_protokoll: Table<KontrollschrittProtokollRow, Record<string, never>, Record<string, never>>;
       field_job_type_resource: Table<FieldJobTypeResourceRow, Record<string, never>, Record<string, never>>;
+      praxis_freigabe: Table<PraxisFreigabeRow, Record<string, never>, Record<string, never>>;
       praxis_codewort_versuch: Table<PraxisCodewortVersuchRow, Record<string, never>, Record<string, never>>;
       schedule_entry: Table<
         ScheduleEntryRow,
@@ -1449,6 +1595,53 @@ export type Database = {
       // 0060 (SR-65): Prüfpunkte abhaken, Trainer-Gate mit Codewort. Hilfsfunktionen der
       // Zugriffsregeln (z. B. Codewort setzen) liegen seit 0096 im Schema privat, nicht in der API.
       fn_praxis_kontrolle_abhaken: { Args: { p_job: string; p_punkt: string }; Returns: PraxisFortschritt };
+      // 0111 (SR-91, SR-123): Kontrollschritte eines Auftrags (lernende Person, Trainer:innen des Praxistags, admin).
+      fn_praxis_kontrollschritte: { Args: { p_job: string }; Returns: KontrollschritteFassung };
+      // 0111 (SR-123): Pflege der Kontrollschritte (Trainer:innen mit Praxistag im Programm, admin).
+      fn_kontrollschritt_vorlage_waehlen: { Args: { p_aufgabe: string; p_vorlage: string }; Returns: number };
+      fn_kontrollschritt_anlegen: {
+        Args: {
+          p_id: string;
+          p_aufgabe: string;
+          p_teil: "spannungsfrei" | "unter_spannung";
+          p_titel: string;
+          p_anweisung?: string | null;
+          p_unterpunkte?: string[];
+          p_hinweis?: string | null;
+        };
+        Returns: string;
+      };
+      fn_kontrollschritt_speichern: {
+        Args: {
+          p_id: string;
+          p_teil: "spannungsfrei" | "unter_spannung";
+          p_titel: string;
+          p_anweisung?: string | null;
+          p_unterpunkte?: string[];
+          p_hinweis?: string | null;
+        };
+        Returns: "entwurf" | "geprueft";
+      };
+      fn_kontrollschritt_pruefen: { Args: { p_id: string }; Returns: undefined };
+      fn_kontrollschritt_ausblenden: { Args: { p_id: string; p_ausblenden?: boolean }; Returns: undefined };
+      fn_kontrollschritt_sortieren: {
+        Args: { p_aufgabe: string; p_teil: "spannungsfrei" | "unter_spannung"; p_ids: string[] };
+        Returns: undefined;
+      };
+      // 0112 (SR-124): Dateien je Praxisaufgabe und Kontrollschritt
+      fn_aufgabe_datei_anlegen: {
+        Args: {
+          p_aufgabe: string;
+          p_art: "hilfe" | "auftragsblatt" | "kontrollschritt";
+          p_kontrollschritt: string | null;
+          p_pfad: string;
+          p_dateiname: string;
+          p_dateityp: string;
+        };
+        Returns: string | null;
+      };
+      fn_aufgabe_datei_entfernen: { Args: { p_id: string }; Returns: undefined };
+      fn_praxis_kontrollschritt_dateien: { Args: { p_job: string }; Returns: { kennung: string; unterlage_id: string }[] };
       fn_praxis_deutung_speichern: { Args: { p_job: string; p_punkt: string; p_text: string }; Returns: PraxisFortschritt };
       // 0073 (SR-64): Rückblick auf die vollständige Handlung in Bewerten.
       fn_praxis_rueckblick_speichern: { Args: { p_job: string; p_phasen: string[] }; Returns: PraxisFortschritt };
@@ -1589,8 +1782,39 @@ export type Database = {
         Args: { p_job: string; p_materialplan: Record<string, string>[]; p_arbeitsplan: Record<string, string>[] };
         Returns: PraxisFortschritt;
       };
-      fn_praxis_trainer_freischalten: { Args: { p_job: string; p_codewort: string; p_trainer: string }; Returns: boolean };
-      fn_praxis_trainer_punkte: { Args: { p_job: string; p_werte: Record<string, number> }; Returns: PraxisFortschritt };
+      // SR-121 (0108): Pool, Zuweisen, Übersicht und Zurücknehmen je Praxistag.
+      fn_meine_praxistage: {
+        Args: { p_von: string; p_bis: string };
+        Returns: {
+          id: string;
+          datum: string;
+          start: string | null;
+          ende: string | null;
+          standort: string | null;
+          labor: boolean;
+          zuweisung: boolean;
+          trainer_ids: string[];
+        }[];
+      };
+      fn_praxis_pool: { Args: { p_tag: string }; Returns: { field_job_type_id: string; titel: string; reihenfolge: number }[] };
+      fn_praxis_zuweisen: { Args: { p_tag: string; p_aufgaben: string[]; p_personen?: string[] | null }; Returns: number };
+      fn_praxis_zuweisungen: {
+        Args: { p_tag: string };
+        Returns: {
+          zuweisung_id: string;
+          learner_id: string;
+          field_job_type_id: string;
+          field_job_id: string;
+          reihenfolge: number | null;
+          begonnen: boolean;
+          zugewiesen_am: string;
+        }[];
+      };
+      fn_praxis_zuweisung_zuruecknehmen: { Args: { p_zuweisung: string }; Returns: boolean };
+      fn_praxis_freigabe_anfragen: { Args: { p_job: string; p_gate: "plan" | "zuschalten" | "bewertung" }; Returns: string };
+      fn_praxis_freigeben: { Args: { p_freigabe: string }; Returns: undefined };
+      fn_praxis_nicht_freigeben: { Args: { p_freigabe: string; p_kommentar: string | null }; Returns: undefined };
+      fn_praxis_trainer_bewerten: { Args: { p_job: string; p_werte: Record<string, number> }; Returns: undefined };
       fn_praxis_abschliessen: { Args: { p_job: string; p_naechstes_mal: string | null }; Returns: PraxisErgebnis };
     };
   };

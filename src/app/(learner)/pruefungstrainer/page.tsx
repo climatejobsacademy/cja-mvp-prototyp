@@ -4,9 +4,17 @@ import { ArrowLeft, Check, CircleCheck, GraduationCap, RotateCcw, Sparkles } fro
 
 import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
 
-import { modulAusParameter, PRUEFUNGSTRAINER_TITEL, pruefungstrainerHref } from "@/lib/pruefungstrainer";
+import { heuteInBerlin } from "@/lib/date";
+import {
+  ALLE_MODULE,
+  gewaehltesModul,
+  PRUEFUNGSTRAINER_TITEL,
+  pruefungstrainerFreigeschaltet,
+  pruefungstrainerHref,
+} from "@/lib/pruefungstrainer";
 import { parseNowParameter } from "@/lib/stundenplan";
-import { getPruefungstrainerStand } from "@/lib/queries/pruefungstrainer";
+import { getPruefungstrainerAb, getPruefungstrainerStand } from "@/lib/queries/pruefungstrainer";
+import { requireCurrentLearner } from "@/lib/queries/session";
 import { cn } from "@/lib/utils";
 
 import { PruefungstrainerRunde } from "./runde";
@@ -14,8 +22,9 @@ import { PruefungstrainerRunde } from "./runde";
 /**
  * Prüfungstrainer (SR-118, Migration 0102): täglich bis zu 10 Prüfungsfragen
  * der Lektionen, die laut Stundenplan schon dran waren; zuerst die zum
- * Wiederholen. Filter nach Modul. Ohne Schalter der Kohorte
- * (cohort.pruefungstrainer_ab) oder vor der Migration: 404. Login und
+ * Wiederholen. Filter nach Modul, ohne Wahl das aktuelle Modul (18.12.2026).
+ * Vor dem Datum der Kohorte (cohort.pruefungstrainer_ab) oder vor der
+ * Migration: 404; ab dem Datum ohne Fragen ein freundlicher Hinweis. Login und
  * Einschreibung prüft das Learner-Layout.
  */
 export default async function PruefungstrainerSeite({
@@ -24,15 +33,15 @@ export default async function PruefungstrainerSeite({
   searchParams: Promise<{ modul?: string | string[]; now?: string }>;
 }) {
   const { modul, now } = await searchParams;
-  const gewaehlt = modulAusParameter(modul);
   // Simuliertes Datum (?now=2027-01-08T09:00) wie auf Home, nie auf Production; die Datenbank
   // übernimmt es nur mit Testschalter (Staging).
   const simuliert = process.env.VERCEL_ENV !== "production" ? parseNowParameter(now) : null;
   const testHeute = simuliert ? simuliert.slice(0, 10) : null;
-  const gesamtStand = await getPruefungstrainerStand(null, testHeute);
-  if (!gesamtStand?.sichtbar) notFound();
-  // Unbekanntes Modul im Link: alle Module zeigen.
-  const modulId = gewaehlt && gesamtStand.module.some((m) => m.id === gewaehlt) ? gewaehlt : null;
+  const learner = await requireCurrentLearner();
+  const [gesamtStand, ab] = await Promise.all([getPruefungstrainerStand(null, testHeute), getPruefungstrainerAb(learner.cohortId)]);
+  // Ab dem Datum der Kohorte erreichbar, auch ohne Fragen (SR-118, geändert 18.12.2026).
+  if (!gesamtStand || (!gesamtStand.sichtbar && !pruefungstrainerFreigeschaltet(ab, testHeute ?? heuteInBerlin()))) notFound();
+  const modulId = gewaehltesModul(modul, gesamtStand.module, gesamtStand.aktuelles_modul);
   const stand = modulId ? ((await getPruefungstrainerStand(modulId, testHeute)) ?? gesamtStand) : gesamtStand;
 
   const neu = Math.max(0, stand.gesamt - stand.sicher - stand.wiederholen);
@@ -59,11 +68,11 @@ export default async function PruefungstrainerSeite({
 
       {gesamtStand.module.length > 1 && (
         <nav aria-label="Modul" className="flex flex-wrap gap-2">
-          {[{ id: null, name: "Alle" }, ...gesamtStand.module].map((m) => {
-            const aktiv = m.id === modulId;
+          {[{ id: ALLE_MODULE, name: "Alle" }, ...gesamtStand.module].map((m) => {
+            const aktiv = m.id === (modulId ?? ALLE_MODULE);
             return (
               <Link
-                key={m.id ?? "alle"}
+                key={m.id}
                 href={pruefungstrainerHref(m.id, simuliert ? now : null)}
                 aria-current={aktiv ? "page" : undefined}
                 className={cn(
@@ -79,7 +88,7 @@ export default async function PruefungstrainerSeite({
       )}
 
       {stand.gesamt === 0 ? (
-        <p className="rounded-karte bg-card p-5 text-[17px] shadow-card">Noch keine Fragen. Sie kommen mit der ersten Lektion.</p>
+        <p className="rounded-karte bg-card p-5 text-[17px] shadow-card">Noch keine Fragen. Sie kommen nach deiner ersten Selbstlern-Lektion.</p>
       ) : (
         <section aria-labelledby="stand-titel" className="flex flex-col gap-4 rounded-karte bg-card p-5 shadow-card md:p-6">
           <div className="flex items-center justify-between gap-3">

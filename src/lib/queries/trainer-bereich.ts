@@ -13,7 +13,7 @@ import { chatKohortenFuerTrainer } from "@/lib/queries/kohorten-chat";
 import type { SelbstlernStand } from "@/lib/trainer-lernende";
 import { type AktuelleAnwesenheit, type AnwesenheitStatus, type NachtragStand, nachtragOffen, trainerZugang, zumTerminEingeschrieben } from "@/lib/trainer-tag";
 
-export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string };
+export type CurrentTrainer = { personId: string; name: string; rufname: string; email: string; istAdmin: boolean };
 
 export const requireCurrentTrainer = cache(async (): Promise<CurrentTrainer> => {
   const supabase = await createClient();
@@ -24,20 +24,27 @@ export const requireCurrentTrainer = cache(async (): Promise<CurrentTrainer> => 
 
   const [{ data: person }, { data: rollen }, { data: einschreibung }] = await Promise.all([
     supabase.from("person").select("id, name, rufname").eq("id", userId).maybeSingle(),
-    supabase.from("role_assignment").select("rolle").eq("person_id", userId).eq("rolle", "trainer").limit(1),
+    supabase.from("role_assignment").select("rolle").eq("person_id", userId).in("rolle", ["trainer", "afcj_admin"]),
     // nur eigene Einschreibungen: Trainer:innen lesen per Policy auch die der Kohorte
     supabase.from("enrolment").select("id").eq("learner_id", userId).eq("status", "aktiv").limit(1),
   ]);
   if (!person) redirect("/login?error=kein-profil");
 
   const zugang = trainerZugang({
+    // AfCJ admin nutzt den Trainer-Bereich mit (SR-67, 0105): Freigaben als Rückfall.
     istTrainer: (rollen ?? []).length > 0,
     hatAktiveEinschreibung: (einschreibung ?? []).length > 0,
   });
   if (!zugang.erlaubt) redirect(zugang.ziel);
 
   const email = anmeldung?.claims.email;
-  return { personId: person.id, name: person.name, rufname: person.rufname, email: typeof email === "string" ? email : "" };
+  return {
+    personId: person.id,
+    name: person.name,
+    rufname: person.rufname,
+    email: typeof email === "string" ? email : "",
+    istAdmin: (rollen ?? []).some((r) => r.rolle === "afcj_admin"),
+  };
 });
 
 export type Teilnehmende = {
@@ -83,7 +90,19 @@ export type PraxisTermin = {
   lernende: { personId: string; name: string; durchgefuehrt: boolean }[];
 };
 
-export type TrainerTag = { live: LiveTermin[]; praxis: PraxisTermin[] };
+/** Eigener Praxistag (SR-120, 0107), auch ohne Auftrag; RLS liefert nur zugeordnete. */
+export type EigenerPraxistag = {
+  id: string;
+  kohorte: string;
+  start: string | null;
+  ende: string | null;
+  standort: string | null;
+  labor: boolean;
+  /** Modul mit Zuweisung aus dem Pool (SR-121) und kein Labortag */
+  zuweisung: boolean;
+};
+
+export type TrainerTag = { live: LiveTermin[]; praxis: PraxisTermin[]; praxistage: EigenerPraxistag[] };
 
 const nachZeit = <T extends { start: string | null; titel: string }>(a: T, b: T) =>
   (a.start ?? "").localeCompare(b.start ?? "") || a.titel.localeCompare(b.titel, "de");
@@ -208,8 +227,13 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
   const feldZeilen = zeilen.filter((z) => z.field_job_id);
   const jobIds = feldZeilen.map((z) => z.field_job_id as string);
   const { data: jobs } = jobIds.length
-    ? await supabase.from("field_job").select("id, learner_id, field_job_type_id, start, ende, status, instructor_id").in("id", jobIds)
-    : { data: [] as { id: string; learner_id: string; field_job_type_id: string; start: string | null; ende: string | null; status: string; instructor_id: string | null }[] };
+    ? await supabase.from("field_job").select("id, learner_id, field_job_type_id, start, ende, status").in("id", jobIds)
+    : { data: [] as { id: string; learner_id: string; field_job_type_id: string; start: string | null; ende: string | null; status: string }[] };
+  // Eigene Praxistage: alle zugeordneten Trainer:innen sind gleichrangig (SR-78, 0104).
+  const { data: eigeneZuordnung } = jobIds.length
+    ? await supabase.from("field_job_trainer").select("field_job_id").eq("person_id", personId).in("field_job_id", jobIds)
+    : { data: [] as { field_job_id: string }[] };
+  const eigeneJobs = new Set((eigeneZuordnung ?? []).map((z) => z.field_job_id));
   const typIds = [...new Set((jobs ?? []).map((j) => j.field_job_type_id))];
   const { data: typen } = typIds.length
     ? await supabase.from("field_job_type").select("id, titel").in("id", typIds)
@@ -231,7 +255,7 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
       lernende: [],
     };
     if (kohorte && !termin.kohorten.includes(kohortenName.get(kohorte) ?? "")) termin.kohorten.push(kohortenName.get(kohorte) ?? "");
-    termin.eigener ||= j.instructor_id === personId;
+    termin.eigener ||= eigeneJobs.has(j.id);
     termin.lernende.push({ personId: j.learner_id, name: person?.name ?? "Lernende:r", durchgefuehrt: j.status === "durchgeführt" });
     praxisMap.set(schluessel, termin);
   }
@@ -241,7 +265,36 @@ export async function getTrainerTag(personId: string, datum: string): Promise<Tr
     lernende: p.lernende.sort((a, b) => a.name.localeCompare(b.name, "de")),
   }));
 
-  return { live: live.sort(nachZeit), praxis: praxis.sort(nachZeit) };
+  // ---------- Praxistage (SR-120, 0107) ----------
+  const { data: tage } = await supabase
+    .from("praxistag")
+    .select("id, cohort_id, start, ende, standort, labor, modul_id")
+    .eq("datum", datum);
+  const modulIds = [...new Set((tage ?? []).map((t) => t.modul_id).filter((x): x is string => !!x))];
+  const fehlendeKohorten = [...new Set((tage ?? []).map((t) => t.cohort_id).filter((k) => !kohortenName.has(k)))];
+  const [{ data: module }, { data: weitereKohorten }] = await Promise.all([
+    modulIds.length
+      ? supabase.from("modul").select("id, praxis_zuweisung").in("id", modulIds)
+      : Promise.resolve({ data: [] as { id: string; praxis_zuweisung: boolean }[] }),
+    fehlendeKohorten.length
+      ? supabase.from("cohort").select("id, name").in("id", fehlendeKohorten)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+  ]);
+  for (const k of weitereKohorten ?? []) kohortenName.set(k.id, k.name);
+  const mitZuweisung = new Set((module ?? []).filter((m) => m.praxis_zuweisung).map((m) => m.id));
+  const praxistage: EigenerPraxistag[] = (tage ?? [])
+    .map((t) => ({
+      id: t.id,
+      kohorte: kohortenName.get(t.cohort_id) ?? "",
+      start: t.start,
+      ende: t.ende,
+      standort: t.standort,
+      labor: t.labor,
+      zuweisung: !t.labor && !!t.modul_id && mitZuweisung.has(t.modul_id),
+    }))
+    .sort((a, b) => (a.start ?? "").localeCompare(b.start ?? "") || a.kohorte.localeCompare(b.kohorte, "de"));
+
+  return { live: live.sort(nachZeit), praxis: praxis.sort(nachZeit), praxistage };
 }
 
 /**

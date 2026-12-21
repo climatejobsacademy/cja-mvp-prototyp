@@ -70,7 +70,7 @@ export async function unterlageSpeichern(liveSessionId: string, pfad: string, da
     return { ok: false, fehler: error.code === "42501" ? KEIN_RECHT : "Speichern hat nicht geklappt." };
   }
 
-  revalidatePath("/trainer");
+  revalidatePath("/trainer", "layout");
   return { ok: true };
 }
 
@@ -90,7 +90,7 @@ export async function unterlageEntfernen(resourceId: string): Promise<Ergebnis> 
   await supabase.from("file_asset").delete().eq("id", ressource.file_asset_id);
   await supabase.storage.from(MATERIAL_BUCKET).remove([asset.storage_pfad]);
 
-  revalidatePath("/trainer");
+  revalidatePath("/trainer", "layout");
   return { ok: true };
 }
 

@@ -2,8 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getPraxisaufgabeHilfen } from "@/lib/queries/praxisaufgabe-hilfen";
 import { getPraxistag, naechsterOffener, type PraxistagAuftrag } from "@/lib/queries/praxistag";
 import { getMeineTrainer } from "@/lib/queries/trainer";
-import { PRUEFLISTE_STANDARD, type Pruefpunkt } from "@/lib/praxisflow-inhalte";
-import type { PraxisflowDaten } from "@/lib/praxisflow-shared";
+import { type PruefpunktDatei, prueflisteAusFassung } from "@/lib/praxisflow-inhalte";
+import type { FreigabeGate, PraxisflowDaten } from "@/lib/praxisflow-shared";
 
 // Geführter Praxisflow (SR-64, SR-88, SR-89, SR-90). Liest nur mit der
 // Session der lernenden Person: field_job (eigene Zeile), field_job_datei
@@ -48,30 +48,31 @@ export async function getPraxisflow(fieldJobId: string, learnerId: string): Prom
     for (const e of data ?? []) if (e.path && e.signedUrl && !e.error) links.set(e.path, e.signedUrl);
   }
 
-  // Prüfliste der Variante (SR-91); ohne Zuordnung die Standardliste.
-  let pruefliste = PRUEFLISTE_STANDARD;
-  if (job.pruefprotokoll_id) {
-    const { data: punkte, error: punktFehler } = await supabase
-      .from("pruefprotokoll_punkt")
-      .select("kennung, nr, teil, titel, text, hinweis, punkte")
-      .eq("pruefprotokoll_id", job.pruefprotokoll_id)
-      .order("nr", { ascending: true });
-    if (punktFehler) throw new Error("Prüfprotokoll konnte nicht geladen werden");
-    const zu = (p: NonNullable<typeof punkte>[number]): Pruefpunkt => ({
-      id: p.kennung,
-      titel: p.titel,
-      text: p.text ?? "",
-      ...(p.punkte?.length ? { punkte: p.punkte } : {}),
-      ...(p.hinweis ? { hinweis: p.hinweis } : {}),
-    });
-    pruefliste = {
-      spannungsfrei: (punkte ?? []).filter((p) => p.teil === "spannungsfrei").map(zu),
-      unterSpannung: (punkte ?? []).filter((p) => p.teil === "unter_spannung").map(zu),
-    };
-  }
+  // Kontrollschritte des Auftrags (SR-91, SR-123, 0111): festgehaltene Fassung oder
+  // die geprüften Schritte der Aufgabe; sonst die Standardliste.
+  const { data: fassung, error: fassungFehler } = await supabase.rpc("fn_praxis_kontrollschritte", { p_job: job.id });
+  if (fassungFehler) throw new Error("Kontrollschritte konnten nicht geladen werden");
+  let pruefliste = prueflisteAusFassung(fassung);
 
-  // Hilfsunterlagen von AfCJ zur Praxisaufgabe (SR-68), vor den eigenen.
+  // Hilfsunterlagen und Auftragsblatt zur Praxisaufgabe (SR-68, SR-124), vor den eigenen.
   const hilfen = await getPraxisaufgabeHilfen(job.field_job_type_id);
+
+  // Dateien der geprüften Kontrollschritte (SR-124, 0112) an die Prüfpunkte
+  // hängen. Fehler blenden nur die Dateien aus.
+  if (hilfen.schrittDateien.size > 0) {
+    const { data: zuordnung } = await supabase.rpc("fn_praxis_kontrollschritt_dateien", { p_job: job.id });
+    const jeSchritt = new Map<string, PruefpunktDatei[]>();
+    for (const z of zuordnung ?? []) {
+      const d = hilfen.schrittDateien.get(z.unterlage_id);
+      if (!d) continue;
+      jeSchritt.set(z.kennung, [...(jeSchritt.get(z.kennung) ?? []), { id: z.unterlage_id, ...d }]);
+    }
+    // Neue Listen statt Änderung: die Standardliste ist eine geteilte Konstante.
+    const mitDateien = (punkte: typeof pruefliste.spannungsfrei) => punkte.map((p) => (jeSchritt.has(p.id) ? { ...p, dateien: jeSchritt.get(p.id) } : p));
+    if (jeSchritt.size > 0) {
+      pruefliste = { ...pruefliste, spannungsfrei: mitDateien(pruefliste.spannungsfrei), unterSpannung: mitDateien(pruefliste.unterSpannung) };
+    }
+  }
 
   const trainerListe = await getMeineTrainer();
   const trainer = job.instructor_id ? (trainerListe.get(job.instructor_id) ?? null) : null;
@@ -90,15 +91,31 @@ export async function getPraxisflow(fieldJobId: string, learnerId: string): Prom
   const BERUEHRT = ["schritte", "werkzeuge", "materialien", "erledigt", "kontrolle", "deutungen", "einschaetzung", "durchlaeufe", "plan_freigegeben_am"];
   const ablauf: PraxisflowDaten["ablauf"] =
     flow.version === 2 ? "v2" : job.phase === "informieren" && !BERUEHRT.some((k) => k in flow) ? "neu" : "alt";
-  // Wer die Fremdbewertung freischalten darf: Trainer:in und Zweittrainer:in des Auftrags, sonst die der Kohorte.
-  const gewaehlt = [job.instructor_id, job.zweit_trainer_id].filter((x): x is string => !!x);
-  const trainerAuswahl = (gewaehlt.length > 0 ? gewaehlt.map((id) => trainerListe.get(id)) : [...trainerListe.values()])
-    .filter((t): t is NonNullable<typeof t> => !!t)
-    .map((t) => ({ id: t.personId, name: t.name }));
+  // Offene Anfragen an den Trainer-Bereich (0105); nur eigene liest die Policy.
+  // Dazu je Gate die letzte Entscheidung: war sie „Nicht freigegeben“ und gibt
+  // es keine neue Anfrage, sieht die lernende Person das mit Kommentar (0106).
+  let angefragt: FreigabeGate[] = [];
+  const nichtFreigegeben: PraxisflowDaten["nichtFreigegeben"] = {};
+  if (ablauf === "v2") {
+    const { data: anfragen, error: anfrageFehler } = await supabase
+      .from("praxis_freigabe")
+      .select("gate, entschieden_am, ergebnis, kommentar")
+      .eq("field_job_id", fieldJobId)
+      .order("entschieden_am", { ascending: false, nullsFirst: true });
+    if (anfrageFehler) throw new Error("Freigaben konnten nicht geladen werden");
+    angefragt = (anfragen ?? []).filter((x) => x.entschieden_am === null).map((x) => x.gate);
+    const gesehen = new Set<FreigabeGate>(angefragt);
+    for (const a of anfragen ?? []) {
+      if (gesehen.has(a.gate)) continue;
+      gesehen.add(a.gate);
+      if (a.ergebnis === "nicht_freigegeben") nichtFreigegeben[a.gate] = { kommentar: a.kommentar };
+    }
+  }
 
   return {
     ablauf,
-    trainerAuswahl,
+    angefragt,
+    nichtFreigegeben,
     fieldJobId: job.id,
     learnerId: job.learner_id,
     organisationId: job.organisation_id,

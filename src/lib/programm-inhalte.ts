@@ -12,7 +12,7 @@ import type { Plantag } from "@/lib/queries/stundenplan";
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig (wie die Tests)
 import { datumKurz, montagDerWoche } from "./date.ts";
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig (wie die Tests)
-import { PRAXISAUFGABE_LINK, praxisaufgabeHref } from "./schalter.ts";
+import { PRAXISAUFGABE_LINK, praxisaufgabeHref, praxistagHref } from "./schalter.ts";
 
 export type LektionsStatus = "offen" | "erledigt" | "heute";
 export type LektionsTyp = "live" | "selbstlern" | "dokument" | "praxis";
@@ -166,6 +166,48 @@ export function panelWochen(
       },
     ];
   });
+
+  // Praxistage mit Zuweisung (SR-120, SR-121): Die Inhaltswochen haben keine
+  // Kalenderdaten, die Praxistage schon. Darum eine eigene Gruppe
+  // „Praxistage · vor Ort“, je Kalenderwoche ein Thema, je Tag eine Zeile:
+  // „Praxistag“, solange nichts zugewiesen ist, sonst die Titel der Aufträge.
+  const praxistage = plan.filter((t) => t.praxistag?.zuweisung && !t.praxistag.labor);
+  if (praxistage.length > 0) {
+    const wochen = new Map<string, PanelLektion[]>();
+    for (const t of praxistage) {
+      const p = t.praxistag!;
+      const auftraege = t.feld.filter((f) => !f.labor);
+      const fertig = auftraege.length > 0 && auftraege.every((f) => f.phase === "abgeschlossen" || f.status === "durchgeführt");
+      const zeile: PanelLektion = {
+        id: `praxistag-${t.datum}`,
+        typ: "praxis",
+        label: auftraege.length > 0 ? auftraege.map((f) => f.titel).join(", ") : "Praxistag",
+        meta: `${metaText(t.datum, p.start)}${p.standort ? ` · ${p.standort}` : ""}`,
+        status: fertig ? "erledigt" : t.datum === heute ? "heute" : "offen",
+        href: praxistagHref(t.datum, praxisLink),
+        extern: false,
+      };
+      const montag = montagDerWoche(t.datum);
+      wochen.set(montag, [...(wochen.get(montag) ?? []), zeile]);
+    }
+    const themen: PanelThema[] = [...wochen.entries()].map(([montag, lektionen]) => ({
+      id: `praxistage-${montag}`,
+      titel: `Woche ab ${datumKurz(montag)}`,
+      lektionen,
+      erledigt: lektionen.filter((l) => l.status === "erledigt").length,
+      offen: false,
+    }));
+    const alle = themen.flatMap((t) => t.lektionen);
+    ergebnis.push({
+      id: `praxistage-${praxistage[0].datum}`,
+      titel: "Praxistage · vor Ort",
+      lektionen: alle.length,
+      erledigt: alle.filter((l) => l.status === "erledigt").length,
+      aktuell: praxistage.some((t) => montagDerWoche(t.datum) === montagDerWoche(heute)),
+      offen: false,
+      themen,
+    });
+  }
 
   // Brief 2.5: beim Öffnen aktuelle Woche und aktuelles Thema aufgeklappt,
   // sonst (anderes Modul oder keine aktuelle Woche) die erste Woche.

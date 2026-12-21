@@ -18,6 +18,9 @@
   --color-coral: var(--coral);
   --color-off-white: var(--off-white);
   --color-coral-text: var(--coral-text);
+  --color-achtung: var(--achtung);
+  --color-achtung-tint: var(--achtung-tint);
+  --color-brand-soft: var(--brand-soft);
   /* Visuelles Update (docs/ux/visual-update, Geschäftsführung 2026-10-11) */
   --color-page: var(--page);
   --color-subtle: var(--subtle);
@@ -28,6 +31,7 @@
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
   --color-brand-tint: var(--brand-tint);
+  --color-wartet: var(--wartet);
   --color-lernhilfe-woerter: var(--lernhilfe-woerter);
   --color-lernhilfe-chat: var(--lernhilfe-chat);
   --color-praxis: var(--praxis);
@@ -266,4 +270,25 @@
   html {
     @apply font-sans;
   }
+}
+/* Trainer-Bereich (Backend-Look, Richtung Canvas „Modul IV · Kern“, 17.12.2026):
+   Grün nur als Akzent (Reiter, Hauptknopf, Fokus), Flächen neutral, damit sich
+   der Bereich vom Lernenden-Frontend (Lylac) abhebt, ohne grün zu wirken.
+   Rot = es wartet etwas. Werte an dieser einen Stelle ändern.
+   Angeglichen an Canvas „Trainer:innen · kleinster Zuschnitt“ (17.12.2026):
+   weiße Fläche, Grün hell für Bereiche, Braun für „fehlt noch“. */
+.backend {
+  --brand: #0b774f;
+  --brand-2: #0a6644;
+  --brand-tint: #f0faf4;
+  --brand-soft: #e3f6eb;      /* Etiketten, „alles erledigt“ */
+  --achtung: #805339;         /* es fehlt etwas (Canvas: braun) */
+  --achtung-tint: #fff2eb;
+  --page: #ffffff;
+  --subtle: #eef0ec;
+  --wartet: #c2372b;
+  /* --primary/--ring zeigen in :root auf das Lila; hier neu setzen, sonst bleiben shadcn-Knöpfe lila (SR-122). */
+  --primary: var(--brand);
+  --ring: var(--brand);
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.05), 0 8px 24px rgb(16 24 20 / 0.05);
 }

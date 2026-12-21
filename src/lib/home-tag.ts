@@ -76,6 +76,17 @@ export type TagesAktivitaeten = {
   praxis: PraxisAktivitaet[];
   /** Zuletzt geplante, noch offene Selbstlern-Lektion vor heute */
   nachholen?: NachholLektion | null;
+  /** Praxistag mit Zuweisung (SR-121), an dem noch kein Auftrag zugewiesen ist */
+  praxistag?: PraxistagVorOrt | null;
+};
+
+/** Praxistag ohne Auftrag (SR-120): Die Aufträge folgen mit der Zuweisung. */
+export type PraxistagVorOrt = {
+  start: string | null;
+  ende: string | null;
+  standort: string | null;
+  trainerId: string | null;
+  zweitTrainerId: string | null;
 };
 
 export type ErledigtEintrag =
@@ -105,6 +116,11 @@ export type Tageszustand =
       danach: FlexAktivitaet | null;
       nachholen: NachholLektion | null;
     }
+  /**
+   * P – Praxistag mit Zuweisung (SR-121), noch ohne Auftrag: Die Aufträge
+   * folgen, sobald die Trainer:innen zuweisen. Wie E sonst.
+   */
+  | { zustand: "P"; praxistag: PraxistagVorOrt; danach: FlexAktivitaet | null; nachholen: NachholLektion | null }
   /** F – heute nichts geplant; ggf. offene Lektion von früher zum Weiterlernen */
   | { zustand: "F"; nachholen: NachholLektion | null };
 
@@ -142,6 +158,9 @@ export function getDayState(jetzt: string, tag: TagesAktivitaeten): Tageszustand
       danach: ersteOffeneFlex,
       nachholen: ersteOffeneFlex ? null : nachholen,
     };
+  }
+  if (tag.praxistag) {
+    return { zustand: "P", praxistag: tag.praxistag, danach: ersteOffeneFlex, nachholen: ersteOffeneFlex ? null : nachholen };
   }
 
   const laufend = live.find((l) => zeit(l.start) <= jetzt && jetzt < zeit(l.ende));
@@ -211,4 +230,9 @@ export function heuteNoch(jetzt: string, tag: TagesAktivitaeten, fokusId: string
 /** "13:00:00", "14:30:00" -> "13:00 – 14:30" */
 export function zeitspanne(start: string, ende: string): string {
   return `${start.slice(0, 5)} – ${ende.slice(0, 5)}`;
+}
+
+/** „Wissen festigen“ (SR-109): Die Live-Lektion der Selbstlern-Lektion findet am selben Tag statt. */
+export function festigtAmTag(liveLektionId: string | null, liveLektionenDesTages: ReadonlySet<string>): boolean {
+  return liveLektionId !== null && liveLektionenDesTages.has(liveLektionId);
 }

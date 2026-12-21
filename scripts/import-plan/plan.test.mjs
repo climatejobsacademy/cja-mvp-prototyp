@@ -133,6 +133,38 @@ test("Option ohnePraxis: Praxistermine des Moduls entfallen, Aufträge bleiben",
   assert.ok(!plan.meldungen.some((m) => m.art === "praxisblock"));
 });
 
+test("Option zuweisung: Praxistage ohne Aufträge, Labortage behalten feste Aufträge (SR-120)", () => {
+  const v = vorlage();
+  v.Stundenplan[3].Auftragsnummer = "M02-A01, M02-A02";
+  v.Stundenplan[4]["Theorie/Praxis"] = "Labor";
+  v.Stundenplan[4].Auftragsnummer = "M02-A03";
+  const plan = erstellePlan(v, { module: ["II"], zuweisung: ["II"] });
+  const praxis = plan.termine.filter((t) => t.art === "praxis");
+  const tag = praxis.find((t) => t.kennung === "M02-S004");
+  assert.equal(tag.zuweisung, true);
+  assert.deepEqual(tag.auftraege, []);
+  assert.equal(tag.trainer2 !== undefined, true);
+  const labor = praxis.find((t) => t.kennung === "M02-S005");
+  assert.equal(labor.zuweisung, false);
+  assert.equal(labor.labor, true);
+  assert.deepEqual(labor.auftraege, ["M02-A03"]);
+  assert.deepEqual(plan.zuweisung, ["II"]);
+  assert.ok(plan.meldungen.some((m) => m.art === "zuweisung" && m.text.startsWith("M02-S004")));
+  assert.equal(plan.auftraege.length, 3);
+});
+
+test("Ohne Option zuweisung bleiben die Aufträge fest", () => {
+  const plan = erstellePlan(vorlage(), { module: ["II"] });
+  assert.ok(plan.termine.filter((t) => t.art === "praxis").every((t) => !t.zuweisung && t.auftraege.length));
+  assert.deepEqual(plan.zuweisung, []);
+});
+
+test("Option zuweisung außerhalb des Umfangs wird gemeldet", () => {
+  const plan = erstellePlan(vorlage(), { module: ["II"], zuweisung: ["IV"] });
+  assert.deepEqual(plan.zuweisung, []);
+  assert.ok(plan.meldungen.some((m) => m.art === "zuweisung" && m.text.includes("IV")));
+});
+
 test("Kann-Satz wird übernommen", () => {
   const v = vorlage();
   v.Kompetenzen[0]["Titel (Kann …)"] = "Kann etwas.";

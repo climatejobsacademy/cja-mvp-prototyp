@@ -25,6 +25,8 @@ Trennzeichen Semikolon, Text in Anführungszeichen, UTF-8. Spalten der Prüfpunk
 
 Hat eine Variante keine Punkte „unter Spannung“, entfällt die Freigabe zum Zuschalten.
 
+Seit `0111` (SR-123) sind die Varianten die Vorlagen, aus denen Trainer:innen im Trainer-Bereich die Kontrollschritte einer Aufgabe erzeugen. Die Zuordnung per Import wirkt nur, solange die Aufgabe noch keine Kontrollschritte hat; danach gelten ihre geprüften Kontrollschritte. Neue Vorlagen (z. B. vom Partner) sind Daten für die Auswahlliste; die Spalte `norm` füllt derzeit nur SQL.
+
 ## Regeln beim Einspielen
 
 - Erst Staging, dann Production, jeweils Probelauf vor dem echten Lauf (`arbeitsweise.md`).

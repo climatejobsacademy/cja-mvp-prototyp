@@ -1007,6 +1007,44 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** `CLAUDE.md` und `arbeitsweise.md` angepasst. Ändert sich ein Acceptance Check beim Bauen, hält die Sitzung an; die Änderung läuft über die Story-Sitzung.
 - **Belegt:** Notion „Wofür wir es bauen“ und „Wie wir arbeiten“ (Definition of Ready)
 
+## 2026-12-17 – Gleichrangige Trainer:innen je Praxistag
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Alle einem Praxistag zugeordneten Trainer:innen sind gleichrangig (SR-78). Der Zugriff auf die Kohorte hängt an der Zuordnung in `field_job_trainer`, nicht mehr nur an `field_job.instructor_id`; damit hat die zweite Trainer:in dieselben Kohortenrechte wie die erste (Lernende, Praxisberichte, Anwesenheit). Freigaben und Einschätzung im Trainer-Bereich folgen derselben Zuordnung. Die automatische Verifizierung speichert die Person, die eingeschätzt hat, auch AfCJ admin (SR-03); ohne zugeordnete Trainer:in wird weiter nicht angerechnet. Plan-Dateien und Prüfprotokoll sehen Trainer:innen des Praxistags und AfCJ admin (SR-88).
+- **Begründung:** Beide Praxistrainer müssen ab Modul IV freigeben und einschätzen können; Grundlage für Freigaben im Trainer-Bereich statt Codewort.
+- **Folgen:** Migration `0104`. `instructor_id` und `zweit_trainer_id` bleiben die Eingabe für Import und SQL; ein Trigger hält `field_job_trainer` gleich, weitere Trainer:innen ordnet AfCJ admin direkt zu. Lernende sehen in Home, Stundenplan und Praxisauftrag weiter höchstens zwei Namen (erste und zweite Trainer:in). Im bisherigen Ablauf (Version 1) gibt es keine gespeicherte Person; dort steht wie bisher die erste Trainer:in in der Verifizierung. Erste und zweite Trainer:in ändert man über die beiden Spalten; eine dort eingetragene Person nur aus der Tabelle zu löschen, ließe Tabelle und Spalten auseinanderlaufen.
+- **Belegt:** `supabase/migrations/0104_trainer_je_praxistag.sql`, `supabase/tests/database/068_trainer_je_praxistag.test.sql`; Notion SR-03, SR-78, SR-88
+
+## 2026-12-17 – Freigaben im Trainer-Bereich statt Codewort
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Im neuen Ablauf (Version 2) schickt die lernende Person Plan-Freigabe und Zuschalten per Knopf an den Trainer-Bereich; die Trainer-Einschätzung wird beim Erreichen des Schritts automatisch angefragt. Entscheiden und einschätzen dürfen die Trainer:innen des Praxistags und AfCJ admin auf ihrem eigenen Gerät (SR-65, SR-67, SR-89). Das Codewort bleibt nur für Praxisaufträge im bisherigen Ablauf, also die laufenden aus Modul II; seine Tabellen werden gelöscht, wenn diese abgeschlossen sind.
+- **Begründung:** Das Codewort war die Übergangslösung für den Modul-II-Piloten ohne Trainer-Bereich. Ab Modul IV entscheiden die Trainer:innen im Trainer-Bereich; Anfrage und Entscheidung liefern Wartezeiten für die Evaluation.
+- **Folgen:** Migration `0105` mit Tabelle `praxis_freigabe`. Ändert die lernende Person den Plan oder verlässt sie die Phase, wird eine offene Anfrage zurückgezogen. Die Seite der Lernenden lädt bei offener Anfrage alle 5 Sekunden neu, die Übersicht der Trainer:innen alle 15 Sekunden. Die Übersicht zeigt nur Praxistage der laufenden Woche. AfCJ admin kommt in den Trainer-Bereich und sieht dort alle Anfragen; „Heute“ und „Lernende“ zeigen für AfCJ admin keine eigenen Termine. Ein Datenschritt zum Umstellen der Modul-IV-Aufträge ist nicht nötig: Unberührte Praxisaufträge starten beim ersten Öffnen in Version 2. „Nicht freigeben“ und neue Ereignisarten folgen in Schritt C.
+- **Belegt:** `supabase/migrations/0105_freigaben_trainer_bereich.sql`, `supabase/tests/database/069_freigaben_trainer_bereich.test.sql`; Notion SR-65, SR-67, SR-89
+
+## 2026-12-17 – „Nicht freigeben“ mit optionalem Kommentar
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-119) An den Gates Plan und Zuschalten kann die Trainer:in des Praxistags oder AfCJ admin „Nicht freigeben“ wählen, optional mit Kommentar; geklärt wird vor Ort. Der Praxisauftrag bleibt, wo er ist: In Entscheiden ist der Plan weiter bearbeitbar, beim Zuschalten bleibt die lernende Person am Gate. Sie sieht „Nicht freigegeben“ und den Kommentar und fragt neu an. Trainer:innen ändern den Plan nicht.
+- **Folgen:** Migration `0106`: `fn_praxis_nicht_freigeben`, Trigger macht entschiedene Anfragen unveränderlich (auch für den Superuser), Ereignisse `freigabe_angefragt`, `freigabe_erteilt`, `freigabe_nicht_erteilt` (nur Gate und Phase, kein Kommentar, SR-92). Wartezeit und Nicht-Freigaben je Gate stehen aggregiert in `scripts/sql/praxis_auswertung.sql`. Zurückgezogene Anfragen werden weiter gelöscht und zählen dort nicht. Test `070_nicht_freigeben`.
+
+## 2026-12-18 – Prüfungstrainer in die Lernhilfen-Leiste, Sprachtrainer ohne Knopf
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-107 bis 110 und 118) Der Prüfungstrainer übernimmt den grünen Knopf neben dem Chat (Doktorhut, ohne Zahl), ab `cohort.pruefungstrainer_ab` an jedem Tag, nicht in Lektionen (`/content/<id>`). Keine Prüfungstrainer-Kachel auf Home und keine Zeile im Stundenplan mehr; der Verweis nach jedem Abschlusstest bleibt. Ohne Fragen zeigt die Seite einen Hinweis statt 404; ohne Wahl öffnet sie das aktuelle Modul (das der zuletzt geplanten Lektion mit Fragen). Der Sprachtrainer bleibt über „Wörter von heute“, die Einladung am freien Tag (wieder da) und den Vokabelklick erreichbar. „Wissen festigen“ gilt auf Home wie im Stundenplan nur zur Live-Lektion desselben Tages. Pilotkohorte auf Production ab 04.01.2027.
+- **Folgen:** Einstiegsart `leiste` im Ereignis „Prüfungstrainer geöffnet“. Weil 0103 noch nicht auf Production lief, ist `leiste` direkt in `0103` ergänzt; `0110` bringt Staging idempotent nach (läuft auf Production später ohne Wirkung mit). Ältere Einstiege `home` und `stundenplan` bleiben gültig. Das Layout fragt statt Modul und offenen Wörtern nur noch das Datum der Kohorte ab.
+- **Belegt:** `supabase/migrations/0103_lern_ereignis_pruefungstrainer.sql`, `supabase/migrations/0110_pruefungstrainer_leiste.sql`, `supabase/tests/database/067_lern_ereignis_pruefungstrainer.test.sql`
+
+## 2026-12-21 – Ausnahme: Trainer:innen pflegen Kontrollschritte und Dateien ihrer Praxisaufgaben im Backend
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-123, SR-124, SR-91, SR-88) Inhalte und Dateien pflegt grundsätzlich nur AfCJ (Eintrag zu `lernmaterialien-upload.md`). Dafür gilt eine eng gefasste Ausnahme: Trainer:innen pflegen im Trainer-Bereich (Inhalte › Praxis) je Praxisaufgabe die Kontrollschritte (Vorlage wählen, anlegen, bearbeiten, ausblenden, sortieren, prüfen) sowie Auftragsblatt, Hilfsmittel und Dateien je Kontrollschritt. Berechtigt sind Trainer:innen, denen ein Praxistag einer Kohorte des Programms zugeordnet ist, und AfCJ admin. Eine Änderung gilt für die Aufgabe im Programm und damit für alle Kohorten. Alles andere an Inhalten bleibt bei AfCJ.
+- **Begründung:** Die Trainer:innen kennen die Prüfabläufe und die Grenzwert-Tabellen. Ohne diese Ausnahme müsste jede Änderung über AfCJ laufen und käme zu spät in die Praxisphase.
+- **Absicherung:** Pflege nur über `fn_kontrollschritt_*` (kein direkter Schreibzugriff), jede Änderung mit Person und Zeitstempel in `kontrollschritt_protokoll`; Lernende sehen nur Schritte mit Status „geprüft“, und „geprüft“ setzt nur das ausdrückliche Prüfen. Laufende Praxisaufträge behalten die Fassung vom Eintritt in die Messphase. Dateien (PR 3) liegen in einem privaten Bucket und dürfen keine personenbezogenen Daten enthalten.
+- **Folgen:** Migration `0111` (PR 1); Trainer-Seite (PR 2) und Dateien (PR 3) folgen bis 13.01.2027. Zugriffsmatrix und Datenmodell sind nachgezogen.
+- **Belegt:** `supabase/migrations/0111_kontrollschritte.sql`, `supabase/tests/database/074_kontrollschritte.test.sql`, `docs/access-matrix.md`, `docs/data-model.md`, Pull Request 413
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

@@ -74,7 +74,7 @@ const NUTZUNG = `Nutzung:
   node scripts/import-plan.mjs --datei <pfad.xlsx> --nur-analyse
   node scripts/import-plan.mjs --datei <pfad.xlsx> --ziel staging|production
        [--trainer-datei <pfad.csv>] [--kohorte "Name" | --kohorte "Name@+7"]...
-       [--module I,II] [--ohne-praxis II] [--production-freigabe]
+       [--module I,II] [--ohne-praxis II] [--zuweisung IV] [--production-freigabe]
        [--ohne-zuordnung-erlauben] [--nur-trainer] [--ausfuehren]
   Fachsprache (Migration 0051): --fachsprache | --nur-fachsprache
        [--fachsprache-datei <pfad.xlsx>] [--bilder-spaeter] [--migration-vorab <0051.sql>]
@@ -98,6 +98,7 @@ const { values: arg } = parseArgs({
     module: { type: "string", default: "I,II" },
     "trainer-datei": { type: "string" },
     "ohne-praxis": { type: "string", default: "" },
+    zuweisung: { type: "string", default: "" },
     "ohne-zuordnung-erlauben": { type: "boolean", default: false },
     "nur-trainer": { type: "boolean", default: false },
     fachsprache: { type: "boolean", default: false },
@@ -133,7 +134,7 @@ let tabsPlan;
 try {
   const kommaListe = (wert) => wert.split(",").map((m) => m.trim()).filter(Boolean);
   tabsPlan = leseXlsx(arg.datei);
-  plan = erstellePlan(tabsPlan, { module: kommaListe(arg.module), ohnePraxis: kommaListe(arg["ohne-praxis"]) });
+  plan = erstellePlan(tabsPlan, { module: kommaListe(arg.module), ohnePraxis: kommaListe(arg["ohne-praxis"]), zuweisung: kommaListe(arg.zuweisung) });
 } catch (fehler) {
   abbruch(`Abbruch beim Lesen der Excel: ${fehler.message}`);
 }

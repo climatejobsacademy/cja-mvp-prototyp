@@ -41,6 +41,11 @@ export default function DatenschutzPage() {
   // zum Selbstlernen für Trainer:innen; Prüfungsfragen-Satz angepasst.
   // 2026-12-16 (Prüfungstrainer, 0102, SR-118, Entwurf Produkt-Lead mit
   // Claude, nicht rechtlich geprüft): Antworten und Runden im Prüfungstrainer.
+  // 2026-12-17 (Freigaben im Trainer-Bereich, 0104/0105, SR-65/SR-67/SR-88/
+  // SR-89, Entwurf Produkt-Lead mit Claude, nicht rechtlich geprüft): Freigabe
+  // und Einschätzung im Trainer-Bereich statt Codewort; was Trainer:innen des
+  // Praxistags sehen; Anfragen und Entscheidungen mit Person und Zeitpunkt;
+  // „Nicht freigeben“ mit optionalem Kommentar (0106, SR-119).
   return (
     <main className="prose mx-auto px-4 py-12">
       <h1>Datenschutzerklärung</h1>
@@ -229,20 +234,31 @@ export default function DatenschutzPage() {
         oder einen Mitlernenden war, nicht von wem.
       </p>
       <p>
-        An drei Stellen gibt Ihre Trainerin oder Ihr Trainer an Ihrem Gerät
-        ein Codewort ein (Freigabe des Plans, Zuschalten der Spannung,
-        Einschätzung). Wir speichern das Codewort nur verschlüsselt (als Hash)
-        und protokollieren jeden Versuch mit Zeitpunkt und Ergebnis, um
-        Missbrauch zu verhindern; nach mehreren Fehlversuchen wird die Freigabe
-        gesperrt.
+        An drei Stellen brauchen Sie Ihre Trainerin oder Ihren Trainer
+        (Freigabe des Plans, Zuschalten der Spannung, Einschätzung). Sie
+        schicken dazu eine Anfrage aus der Plattform; die Trainerinnen und
+        Trainer, die Ihrem Praxistag zugeordnet sind, sehen die Anfrage in
+        ihrem Trainer-Bereich und entscheiden dort. Dafür sehen sie Ihren Plan
+        mit den hochgeladenen Plan-Dateien, Ihre Messungen und Deutungen, Ihr
+        Prüfprotokoll sowie Ihre Selbst- und Peer-Einschätzung. Hochgeladene
+        Arbeitsaufträge und Ihre eigenen Hilfen sehen sie nicht. Trainerinnen
+        und Trainer Ihrer Kohorte können die Angaben zu Ihren Praxisaufträgen
+        (ohne Dateien) auf der Plattform technisch abrufen; angezeigt werden
+        sie nur den Trainerinnen und Trainern Ihres Praxistags. Wir speichern
+        jede Anfrage und jede Entscheidung mit Zeitpunkt und der Person, die
+        entschieden hat. Gibt sie Plan oder Zuschalten nicht frei, kann sie
+        Ihnen einen kurzen Kommentar hinterlassen; er wird mit der
+        Entscheidung gespeichert. Kann keine Trainerin und kein Trainer entscheiden,
+        übernimmt die Academy for Climate Jobs.
       </p>
       <p>
-        Ihre Trainerin oder Ihr Trainer sieht Ihren Plan, Ihre Deutungen und
-        die Einschätzungen an Ihrem Gerät, wenn sie oder er freigibt oder
-        einschätzt. Trainerinnen und Trainer Ihrer Kohorte können diese
-        Angaben auf der Plattform technisch abrufen; die Plattform zeigt sie
-        ihnen derzeit nicht an. Am Ende sehen Sie eine Zusammenfassung, die
-        Sie drucken oder als PDF speichern können.
+        Bei Praxisaufträgen, die Sie noch im bisherigen Ablauf begonnen haben,
+        gibt Ihre Trainerin oder Ihr Trainer stattdessen an Ihrem Gerät ein
+        Codewort ein. Wir speichern das Codewort nur verschlüsselt (als Hash)
+        und protokollieren jeden Versuch mit Zeitpunkt und Ergebnis, um
+        Missbrauch zu verhindern; nach mehreren Fehlversuchen wird die Freigabe
+        gesperrt. Am Ende sehen Sie eine Zusammenfassung, die Sie drucken oder
+        als PDF speichern können.
       </p>
       <p>
         Um den Praxisablauf zu verbessern, speichern wir außerdem, über welchen
@@ -624,7 +640,7 @@ export default function DatenschutzPage() {
         <a href="https://learn.climatejobsacademy.com/">
           https://learn.climatejobsacademy.com/
         </a>{" "}
-        und wurde zuletzt am 16.12.2026 aktualisiert.
+        und wurde zuletzt am 17.12.2026 aktualisiert.
       </p>
     </main>
   );

@@ -16,6 +16,9 @@ export type PraxisDatei = {
   vonAfcj?: boolean;
 };
 
+/** Gates mit Freigabe im Trainer-Bereich (SR-65, SR-89; 0105) */
+export type FreigabeGate = "plan" | "zuschalten" | "bewertung";
+
 export type PraxisflowDaten = {
   fieldJobId: string;
   learnerId: string;
@@ -30,17 +33,20 @@ export type PraxisflowDaten = {
   hilfeLinks: { id: string; titel: string; url: string }[];
   /** Trainer:in des Praxistags (SR-78), null = nicht zugeordnet */
   trainer: { name: string; fotoUrl: string | null } | null;
-  /** Zweite begleitende Trainer:in (SR-78, 0071), nur Anzeige; Freigaben bleiben bei der zuständigen */
+  /** Zweite Trainer:in des Praxistags (SR-78, 0071), gleichrangig seit 0104 */
   trainer2: { name: string; fotoUrl: string | null } | null;
   /** Prüfliste des Auftrags (SR-91): Variante aus der Datenbank, sonst Standard */
-  pruefliste: { spannungsfrei: Pruefpunkt[]; unterSpannung: Pruefpunkt[] };
+  /** SR-123: Kontrollschritte des Auftrags; ohnePruefung bei der Vorlage „Ohne Prüfung“ (leere Liste). */
+  pruefliste: { spannungsfrei: Pruefpunkt[]; unterSpannung: Pruefpunkt[]; ohnePruefung?: boolean };
   /**
    * Ablauf des Auftrags (0094): "v2" neuer Zuschnitt, "neu" noch unberührt (startet in v2),
    * "alt" nach dem bisherigen Ablauf begonnen oder fertig (nur noch lesbar bzw. Zusammenfassung).
    */
   ablauf: "v2" | "neu" | "alt";
-  /** Trainer:innen, die die Fremdbewertung freischalten dürfen (Auftrag, sonst Kohorte) */
-  trainerAuswahl: { id: string; name: string }[];
+  /** Offene Anfragen an den Trainer-Bereich (0105, nur Version 2) */
+  angefragt: FreigabeGate[];
+  /** Letzte Entscheidung „Nicht freigegeben“ je Gate ohne neue Anfrage (SR-119, 0106) */
+  nichtFreigegeben: Partial<Record<FreigabeGate, { kommentar: string | null }>>;
   /** Nächster offener Praxisauftrag desselben Tages (SR-90), null = keiner */
   naechster: { fieldJobId: string; titel: string } | null;
 };

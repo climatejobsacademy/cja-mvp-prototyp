@@ -6,8 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 const LINK_SEKUNDEN = 3600;
 
 export type PraxisaufgabeHilfen = {
-  /** Dateien als Hilfsunterlagen (art hilfe, vonAfcj), mit signiertem Link */
+  /** Hilfsunterlagen (art hilfe, vonAfcj) und Auftragsblatt (art auftrag, vonAfcj), mit signiertem Link */
   dateien: PraxisDatei[];
+  /** Dateien der Kontrollschritte (SR-124, 0112) je Unterlagen-Id; Zuordnung zum Schritt über fn_praxis_kontrollschritt_dateien */
+  schrittDateien: Map<string, { titel: string; url: string | null }>;
   /** Links, nur https */
   links: { id: string; titel: string; url: string }[];
 };
@@ -24,10 +26,10 @@ export async function getPraxisaufgabeHilfen(fieldJobTypeId: string): Promise<Pr
   const supabase = await createClient();
   const { data: ressourcen } = await supabase
     .from("field_job_type_resource")
-    .select("id, reihenfolge, typ, titel, file_asset_id, external_url")
+    .select("id, reihenfolge, typ, titel, file_asset_id, external_url, art")
     .eq("field_job_type_id", fieldJobTypeId)
     .order("reihenfolge", { ascending: true });
-  if (!ressourcen?.length) return { dateien: [], links: [] };
+  if (!ressourcen?.length) return { dateien: [], links: [], schrittDateien: new Map() };
 
   const assetIds = ressourcen.map((r) => r.file_asset_id).filter((id): id is string => id !== null);
   const { data: assets } = assetIds.length
@@ -44,6 +46,7 @@ export async function getPraxisaufgabeHilfen(fieldJobTypeId: string): Promise<Pr
 
   const dateien: PraxisDatei[] = [];
   const links: PraxisaufgabeHilfen["links"] = [];
+  const schrittDateien: PraxisaufgabeHilfen["schrittDateien"] = new Map();
   for (const r of ressourcen) {
     if (r.typ === "link") {
       if (istSichererLink(r.external_url)) links.push({ id: r.id, titel: r.titel, url: r.external_url });
@@ -51,9 +54,13 @@ export async function getPraxisaufgabeHilfen(fieldJobTypeId: string): Promise<Pr
     }
     const asset = r.file_asset_id ? assetById.get(r.file_asset_id) : undefined;
     if (!asset) continue;
+    if (r.art === "kontrollschritt") {
+      schrittDateien.set(r.id, { titel: r.titel, url: signiert.get(asset.storage_pfad) ?? null });
+      continue;
+    }
     dateien.push({
       id: r.id,
-      art: "hilfe",
+      art: r.art === "auftragsblatt" ? "auftrag" : "hilfe",
       dateiname: r.titel,
       mimeType: asset.dateityp,
       storagePfad: asset.storage_pfad,
@@ -61,5 +68,5 @@ export async function getPraxisaufgabeHilfen(fieldJobTypeId: string): Promise<Pr
       vonAfcj: true,
     });
   }
-  return { dateien, links };
+  return { dateien, links, schrittDateien };
 }

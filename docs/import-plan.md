@@ -66,6 +66,7 @@ Das Skript legt **keine Auth-Konten** an und schreibt nie in `auth.users`.
 | `--kohorte "Name"` | Kohorte, die die Termine bekommt; mehrfach möglich. `"Name@+7"` verschiebt alle Termine um 7 Tage. Ohne `--kohorte` werden nur Inhalte und Kompetenzen importiert. |
 | `--trainer-datei <pfad.csv>` | Zuordnung Kennung → E-Mail der Trainer-Konten (siehe oben) |
 | `--module I,II` | Module im Umfang (Standard `I,II`) |
+| `--zuweisung IV` | Module, in denen die Trainer:innen die Praxisaufträge zuweisen (SR-120, SR-121; braucht Migration 0107). An Praxisterminen dieser Module entsteht nur der Praxistag mit Trainer:innen, Auftragsnummern werden mit Meldung `zuweisung` ignoriert; Labortage behalten ihre festen Aufträge. Der Lauf schaltet das Modul auf Zuweisung (`modul.praxis_zuweisung`), nie zurück. |
 | `--ohne-praxis II` | Praxistermine dieser Module weglassen (Aufträge und Zuordnungen werden trotzdem angelegt) |
 | `--ohne-zuordnung-erlauben` | Production trotz Teilschritten ohne Zuordnung |
 | `--ausfuehren` | speichert (COMMIT); ohne läuft nur der Probelauf (ROLLBACK) |
@@ -135,7 +136,14 @@ Die Ausgabe listet, was bewusst nicht in die Datenbank geht, mit Grund (u. a. Mo
 
 - **Mehrere Aufträge an einem Praxistermin** (SR-13, SR-64): Alle Aufträge der Spalte Auftragsnummer liegen an diesem Tag, im Zeitslot des Termins (von, bis), in der Reihenfolge der Spalte (`schedule_entry.reihenfolge`). Der Stundenplan zeigt dafür einen Block „Praxistag“. Die frühere Verteilung auf Blocktage („VORLÄUFIG“) entfällt. Ein neuer Lauf setzt die Reihenfolge schon angelegter Einträge nach. Praxistage, die ein früherer Lauf an anderen Tagen angelegt hat, entfernt das Skript nicht.
 - **Labortag** (SR-94): Spalte Theorie/Praxis = „Labor“. Sonst wie ein Praxistermin, mit Auftragsnummer aus dem Tab Aufträge. Diese Aufträge werden Labortage (`field_job_type.ablauf = labor`, kein Praxisflow). Ein Auftrag steht entweder an Praxis- oder an Labor-Terminen, sonst bricht das Skript ab. Die Unterlagen kommen über `scripts/praxis-hilfen.mjs` (`praxis-hilfen-einspielen.md`).
-- **Zweite Trainer:in** (SR-78): Bei „Trainer:in A, Trainer:in C“ an einem Praxis- oder Labortermin ist A zuständig (Rechte, Freigaben, Anrechnung), C wird nur angezeigt.
+- **Zweite Trainer:in** (SR-78): Bei „Trainer:in A, Trainer:in C“ an einem Praxis- oder Labortermin sind A und C gleichrangig (seit 0104); A steht in `instructor_id`, C in `zweit_trainer_id`.
+
+### Praxistag (SR-120, seit 18.12.2026, Migration 0107)
+
+- Jeder Praxis- und Labortermin legt je Kohorte und Datum einen Praxistag an (`praxistag`) oder gleicht Uhrzeit, Ort, Modul und Labor-Kennzeichen eines bestehenden ab. Feste Aufträge werden mit ihm verknüpft (`field_job.praxistag_id`).
+- Die Trainer:innen des Termins kommen in `praxistag_trainer`. Der Import fügt nur hinzu und entfernt nie; entfernen kann nur AfCJ admin. Die Trainer:innen des Praxistags stehen per Trigger an allen Aufträgen dieses Tags (`field_job_trainer`), nie umgekehrt.
+- Module mit `--zuweisung`: kein fester Auftrag an Praxistagen; zugewiesene Aufträge (SR-121) fasst der Import nie an. Steht ein Modul in der Datenbank auf Zuweisung, der Lauf aber ohne `--zuweisung`, meldet er das (`zuweisung`).
+- Ohne Migration 0107 bricht ein Lauf mit Praxisterminen ab.
 
 ### Prüfung, Feiertag, Puffertag, Veranstaltung (SR-116, seit 08.12.2026, Migration 0087)
 

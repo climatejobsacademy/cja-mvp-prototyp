@@ -146,15 +146,19 @@ export function KohortenChat({
   vorname,
   modus = "lernende",
   kohorten = [],
+  eingebettet = false,
 }: {
   vorname: string;
   modus?: "lernende" | "trainer";
   /** Nur Trainer:innen: Kohorten mit freigeschaltetem Chat, die sie moderieren */
   kohorten?: { id: string; name: string }[];
+  /** SR-117 (18.12.2026): im Trainer-Bereich als eigene Seite statt Fenster -- immer offen, ohne runden Knopf und ohne Schließen. */
+  eingebettet?: boolean;
 }) {
   const trainer = modus === "trainer";
   const [kohorteId, setKohorteId] = useState<string | null>(kohorten[0]?.id ?? null);
-  const [offen, setOffen] = useState(false);
+  const [offenZustand, setOffen] = useState(eingebettet);
+  const offen = eingebettet || offenZustand;
   // Vokabelklick (SR-24 Ergänzung C): Fachwörter erst beim ersten Öffnen laden; Trainer:innen haben kein Programm.
   const [vokabeln, setVokabeln] = useState<Vokabel[] | null>(null);
   useEffect(() => {
@@ -300,7 +304,7 @@ export function KohortenChat({
         setKanal(null);
         setRueckfrage(null);
         setAntwortAuf(null);
-      } else {
+      } else if (!eingebettet) {
         setOffen(false);
         // Nach dem Rendern: der runde Knopf erscheint erst, wenn das Fenster zu ist.
         requestAnimationFrame(fokusZurueck);
@@ -308,7 +312,7 @@ export function KohortenChat({
     };
     window.addEventListener("keydown", taste);
     return () => window.removeEventListener("keydown", taste);
-  }, [offen, kanal]);
+  }, [offen, kanal, eingebettet]);
 
   const ungelesenGesamt = stand?.kanaele.reduce((s, k) => s + k.ungelesen, 0) ?? 0;
   const aktiv = stand?.kanaele.find((k) => k.kanal === kanal) ?? null;
@@ -411,7 +415,7 @@ export function KohortenChat({
 
   return (
     <VokabelBereich vokabeln={vokabeln ?? []} ort="chat">
-      {!offen && !mitLernhilfen && (
+      {!offen && !mitLernhilfen && !eingebettet && (
         <button
           ref={knopfRef}
           type="button"
@@ -433,9 +437,13 @@ export function KohortenChat({
 
       {offen && (
         <section
-          role="dialog"
+          role={eingebettet ? "region" : "dialog"}
           aria-label={aktiv ? `Chat: ${aktiv.titel}` : "Chat"}
-          className="fixed inset-0 z-50 flex flex-col bg-white text-ink md:inset-auto md:right-8 md:bottom-8 md:h-[min(620px,calc(100dvh-64px))] md:w-[400px] md:rounded-2xl md:border md:border-border md:shadow-[0_12px_40px_rgb(35_50_30/0.22)]"
+          className={
+            eingebettet
+              ? "flex h-[min(720px,calc(100dvh-220px))] min-h-[420px] flex-col rounded-2xl border border-border bg-white text-ink"
+              : "fixed inset-0 z-50 flex flex-col bg-white text-ink md:inset-auto md:right-8 md:bottom-8 md:h-[min(620px,calc(100dvh-64px))] md:w-[400px] md:rounded-2xl md:border md:border-border md:shadow-[0_12px_40px_rgb(35_50_30/0.22)]"
+          }
         >
           {/* Kopf */}
           <div className="flex items-center gap-2 border-b border-border px-3 py-3">
@@ -469,6 +477,7 @@ export function KohortenChat({
                     : `Hallo ${vorname}`}
               </span>
             </span>
+            {!eingebettet && (
             <button
               type="button"
               autoFocus
@@ -484,6 +493,7 @@ export function KohortenChat({
             >
               <X className="size-[18px]" aria-hidden="true" />
             </button>
+            )}
           </div>
 
           {/* Kanalliste */}

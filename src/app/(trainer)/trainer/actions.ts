@@ -62,7 +62,7 @@ export async function anwesenheitSpeichern(
     };
   }
 
-  revalidatePath("/trainer");
+  revalidatePath("/trainer", "layout");
   return { ok: true };
 }
 
@@ -80,7 +80,7 @@ export async function notizSpeichern(liveSessionId: string, learnerId: string, e
   if (!text) {
     const { error } = await supabase.from("anwesenheit_notiz").delete().eq("live_session_id", liveSessionId).eq("learner_id", learnerId);
     if (error) return { ok: false, meldung: "Löschen hat nicht geklappt. Bitte noch einmal versuchen." };
-    revalidatePath("/trainer");
+    revalidatePath("/trainer", "layout");
     return { ok: true };
   }
 
@@ -105,6 +105,6 @@ export async function notizSpeichern(liveSessionId: string, learnerId: string, e
   );
   if (error) return { ok: false, meldung: "Speichern hat nicht geklappt. Bitte noch einmal versuchen." };
 
-  revalidatePath("/trainer");
+  revalidatePath("/trainer", "layout");
   return { ok: true };
 }
