@@ -3,7 +3,7 @@
 // Programm der Aufgabe und AfCJ admin sehen die Schritte, alle anderen nichts.
 
 import { createClient } from "@/lib/supabase/server";
-import { type AufgabenStand, type SchrittAnsicht, type UnterlagenArt, standAufgabe } from "@/lib/kontrollschritte";
+import { type AufgabenStand, OHNE_PRUEFUNG, type SchrittAnsicht, type UnterlagenArt, standAufgabe } from "@/lib/kontrollschritte";
 import { MATERIAL_BUCKET } from "@/lib/queries/materialien";
 
 export type Vorlage = { id: string; kennung: string; titel: string; norm: string | null };
@@ -74,7 +74,7 @@ async function ladeOrt(wocheId: string | null): Promise<string | null> {
   return [modul?.ueberzeile ?? modul?.name, woche.name].filter(Boolean).join(" · ") || null;
 }
 
-export const OHNE_PRUEFUNG = "ohne-pruefung";
+export { OHNE_PRUEFUNG };
 
 const SCHRITT_SPALTEN = "id, field_job_type_id, teil, nr, titel, anweisung, unterpunkte, hinweis, herkunft, status, ausgeblendet_am";
 

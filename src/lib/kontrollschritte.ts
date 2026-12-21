@@ -62,6 +62,9 @@ export function standAufgabe(schritte: SchrittAnsicht[], ohnePruefung: boolean):
   return "keine";
 }
 
+/** Kennung der Vorlage „Ohne Prüfung“ (nur Rückblick, kein Prüfprotokoll). */
+export const OHNE_PRUEFUNG = "ohne-pruefung";
+
 /** Zahlen für den Kopf der Seite: sichtbare Schritte, davon geprüft und Entwurf, dazu die ausgeblendeten. */
 export function zaehle(schritte: SchrittAnsicht[]): { sichtbar: number; geprueft: number; entwuerfe: number; ausgeblendet: number } {
   const sichtbar = schritte.filter((s) => !s.ausgeblendet);

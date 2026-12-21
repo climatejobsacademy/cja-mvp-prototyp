@@ -7,8 +7,8 @@ import { Check, ChevronDown, ChevronRight, CircleAlert, CircleMinus, GripVertica
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { type KontrollTeil, type SchrittAnsicht, TEIL_TEXT, gruppiere, offeneEntwuerfe, standAufgabe, verschiebe, zaehle } from "@/lib/kontrollschritte";
-import { type AufgabeDatei, OHNE_PRUEFUNG, type Vorlage } from "@/lib/queries/trainer-kontrollschritte";
+import { type KontrollTeil, OHNE_PRUEFUNG, type SchrittAnsicht, TEIL_TEXT, gruppiere, offeneEntwuerfe, standAufgabe, verschiebe, zaehle } from "@/lib/kontrollschritte";
+import type { AufgabeDatei, Vorlage } from "@/lib/queries/trainer-kontrollschritte";
 import { cn } from "@/lib/utils";
 
 import { HAUPTKNOPF, NEBENKNOPF } from "../../../knopf";
