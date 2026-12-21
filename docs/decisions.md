@@ -999,6 +999,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Die öffentlichen Funktionen nehmen kein Datum entgegen (heute = Europe/Berlin), damit niemand Fragen künftiger Lektionen abruft. Trainer:innen sehen die Trainingsantworten im ersten Schritt nicht.
 - **Belegt:** `supabase/migrations/0102_pruefungstrainer.sql`, `supabase/tests/database/066_pruefungstrainer.test.sql`
 
+## 2026-12-17 – SRs schreibt die Story-Sitzung, Claude Code liest sie nur
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead) Storys schreibt die Story-Sitzung (Claude Cowork mit dem Skill für Storys): Asana-Karte mit Story, Kontext und Entscheidungen, SR-Entwürfe und Änderungen direkt in Notion mit Status „Entwurf“. Die Produkt-Lead setzt „Bestätigt“. Prüfbare Akzeptanzkriterien stehen nur im Acceptance Check der SR; die Karte verweist auf die SR. Die Claude-Code-Sitzung holt sich Karten vom Entwicklungs-Board, liest SRs nur, ändert sie nie und baut erst, wenn die SR auf „Bestätigt“ steht; sonst fragt sie nach.
+- **Begründung:** Eine Quelle für Akzeptanzkriterien und eine Stelle, an der SRs entstehen; Claude Code baut nur gegen bestätigte Anforderungen.
+- **Folgen:** `CLAUDE.md` und `arbeitsweise.md` angepasst. Ändert sich ein Acceptance Check beim Bauen, hält die Sitzung an; die Änderung läuft über die Story-Sitzung.
+- **Belegt:** Notion „Wofür wir es bauen“ und „Wie wir arbeiten“ (Definition of Ready)
+
 ## 2026-12-17 – Gleichrangige Trainer:innen je Praxistag
 
 - **Status:** gültig
