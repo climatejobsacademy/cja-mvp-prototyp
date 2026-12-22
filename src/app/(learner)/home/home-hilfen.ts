@@ -1,61 +1,48 @@
-// Home (docs/design_handoff_home_v6; SR-73): reine Hilfsfunktionen
-// der Home-Seite -- Termin-Texte (Datumsanzeige aus src/lib/date.ts), Tagestyp und die Umwandlung der
-// Tagesagenda in die Eingabe von getDayState().
+// Home: reine Hilfsfunktionen der Seite -- Termin-Texte, Adressen und die
+// Umwandlung der Tagesagenda in die Eingabe von getDayState().
 
-import { datumKurz, tageZwischen, wochentagLang } from "@/lib/date";
-import { festigtAmTag, type TagesAktivitaeten } from "@/lib/home-tag";
-import type { NaechsterTermin, TagesAgenda } from "@/lib/queries/schedule";
+import { tageZwischen, wochentagLang } from "@/lib/date";
+import { festigtAmTag, zeitspanne, type PraxisAktivitaet, type TagesAktivitaeten } from "@/lib/home-tag";
+import { PHASEN } from "@/lib/praxisflow-inhalte";
 import { leererZuweisungstag } from "@/lib/praxistag-sicht";
+import type { NaechsterTermin, TagesAgenda } from "@/lib/queries/schedule";
 
-/** "Praxistag" / "Theorietag ab 13:00" / "Selbstlernen" (getNaechsterTermin liefert nur bei Live eine Uhrzeit). */
-function terminArt(t: NaechsterTermin): string {
-  if (t.art === "feld") return `Praxistag${t.start ? ` ab ${t.start.slice(0, 5)}` : ""}`;
-  if (t.art === "live") return `Theorietag${t.start ? ` ab ${t.start.slice(0, 5)}` : ""}`;
-  return "Selbstlernen";
+export const TERMIN_NAME: Record<NaechsterTermin["art"], string> = {
+  live: "Live-Unterricht",
+  feld: "Praxistag",
+  asynchron: "Selbstlernen",
+};
+
+/** Zeile „Nächster Termin“ (SR-93): "Morgen, 13:00 Uhr", sonst "Donnerstag, 07.01., 13:00 Uhr". */
+export function terminWann(t: NaechsterTermin, heute: string): string {
+  const morgen = tageZwischen(heute, t.datum) === 1;
+  return `${morgen ? "Morgen" : tagMitDatum(t.datum)}${t.start ? `, ${t.start.slice(0, 5)} Uhr` : ""}`;
 }
 
-/** Zustand F: "Mi, 30.09., 13:00" bzw. ohne Uhrzeit. */
-export function naechsterTerminText(t: NaechsterTermin): string {
-  return `${datumKurz(t.datum)}${t.start ? `, ${t.start.slice(0, 5)}` : ""}`;
+/** Derselbe Termin als Satz in der Hauptkarte: "Weiter geht es morgen um 13:00 Uhr mit Live-Unterricht." */
+export function weiterText(t: NaechsterTermin, heute: string): string {
+  const wann = tageZwischen(heute, t.datum) === 1 ? "morgen" : `am ${tagMitDatum(t.datum)}`;
+  const was = t.art === "feld" ? "einem Praxistag" : TERMIN_NAME[t.art];
+  return `Weiter geht es ${wann}${t.start ? ` um ${t.start.slice(0, 5)} Uhr` : ""} mit ${was}.`;
 }
 
-/** Vorschau in Zustand D (Brief 3, SR-93): "Morgen: Praxistag" / "Montag, 16.11.: Theorietag ab 13:00" */
-export function naechsterTagText(t: NaechsterTermin, heute: string): string {
-  return `${wannText(t.datum, heute)}: ${terminArt(t)}`;
+const tagMitDatum = (datum: string) => `${wochentagLang(datum)}, ${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
+
+export const lektionHref = (lessonId: string) => `/content/${lessonId}?von=home`;
+export const praxisHref = (fieldJobId: string) => `/praxistag/${fieldJobId}?von=home`;
+
+/** "08:00 – 16:00, Werkstatt"; null ohne beides. */
+export function zeitUndOrt(start: string | null, ende: string | null, ort: string | null): string | null {
+  const zeit = start && (ende ? zeitspanne(start, ende) : `${start.slice(0, 5)} Uhr`);
+  return [zeit, ort].filter(Boolean).join(", ") || null;
 }
 
-/** SR-93: „Morgen“, sonst Wochentag mit Datum ("Montag, 16.11."). */
-function wannText(datum: string, heute: string): string {
-  return tageZwischen(heute, datum) === 1 ? "Morgen" : `${wochentagLang(datum)}, ${datum.slice(8, 10)}.${datum.slice(5, 7)}.`;
-}
-
-/**
- * Kopf für Offenes von früher (Brief 3, Zustand E): "Noch offen von Freitag"
- * innerhalb der letzten Woche, sonst mit Datum "Noch offen vom Mi, 30.09.".
- */
-export function nochOffenText(datum: string, heute: string): string {
-  const tage = tageZwischen(datum, heute);
-  if (tage === 1) return "Noch offen von gestern";
-  if (tage > 1 && tage < 7) return `Noch offen von ${wochentagLang(datum)}`;
-  return `Noch offen vom ${datumKurz(datum)}`;
-}
-
-export type Tagestyp = "praxis" | "theorie" | null;
-
-/**
- * Brief 2.2: Praxistag, sobald heute ein Field Job geplant ist (hat
- * Vorrang), sonst Theorietag, wenn heute Live-Unterricht stattfindet. Nur
- * Selbstlernen oder nichts geplant: kein Label.
- */
-export function tagestyp(tag: TagesAgenda): Tagestyp {
-  if (tag.istPraxistag) return "praxis";
-  if (tag.theorie.some((e) => e.art === "live")) return "theorie";
-  return null;
-}
-
-/** Home v12: "Theorietag · online", wenn ein heutiger Live-Termin einen Beitritts-Link hat. */
-export function istOnline(tag: TagesAgenda): boolean {
-  return tag.theorie.some((e) => e.art === "live" && !!e.liveSession?.joinLink);
+/** Stand eines Praxisauftrags in Worten (SR-93): "Planen, Phase 2 von 6". */
+export function praxisStand(p: PraxisAktivitaet): string {
+  if (p.labor) return "Labortag";
+  if (p.phase === "abgeschlossen") return p.ergebnis === "angerechnet" ? "Erledigt, angerechnet" : "Erledigt";
+  const nr = PHASEN.findIndex((x) => x.id === p.phase);
+  return nr >= 0 ? `${PHASEN[nr].name}, Phase ${nr + 1} von ${PHASEN.length}` : "Noch nicht begonnen";
 }
 
 /** Tagesagenda → Eingabe für getDayState (Live mit Uhrzeit, Selbstlernen, Praxis). */
@@ -94,11 +81,11 @@ export function aktivitaeten(tag: TagesAgenda): TagesAktivitaeten {
               // „Wissen festigen“ nur zur Live-Lektion desselben Tages, gleiche Regel
               // wie im Stundenplan (plan-modell.ts, SR-109 geändert 18.12.2026).
               festigt: festigtAmTag(e.liveLektionId, liveLektionen),
-              hatUnterlagen: e.hatUnterlagen,
             },
           ]
         : []
     ),
+    sonder: tag.sonder,
     praxis: tag.feld.map((e) => ({
       id: e.scheduleEntryId,
       fieldJobId: e.fieldJobId,

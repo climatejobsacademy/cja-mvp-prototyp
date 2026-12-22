@@ -92,10 +92,10 @@ export default async function SchedulePage({
   // (fn_modul_zeitraum, 0028) die Woche berührt -- keine feste Gliederung.
   const wochenModule = modulListe.filter((m) => m.von && m.bis && m.von <= woche[woche.length - 1] && m.bis >= woche[0]);
   // Fachsprache-Einstiege (SR-84): nur bei Schalter an, veröffentlichter Einheit zu einer Live-Lektion; sonst leer.
-  // SR-109: das heutige Warm-up („Wörter von heute“) öffnet den Sprachtrainer auf dem Reiter „Heute“.
+  // SR-109: das heutige Warm-up öffnet den Sprachtrainer auf dem Reiter „Heute“.
   const modulHeute = modulListe.find((m) => m.von && m.bis && m.von <= heute && m.bis >= heute);
   const einstiege = mitReiterHeute(await getEinstiegeJeTag(plan, "stundenplan"), heute, modulHeute?.id ?? null);
-  // Prüfungstrainer seit 18.12.2026 nicht mehr im Stundenplan, sondern in der Lernhilfen-Leiste (SR-109/118).
+  // Prüfungstrainer nicht im Stundenplan, sondern auf Home (SR-109/118).
   const modelle = planModell(plan, heute, jetzt, einstiege);
   const wochenTage = modelle.filter((t) => woche.includes(t.datum));
   const tag = modelle.find((t) => t.datum === datum)!;

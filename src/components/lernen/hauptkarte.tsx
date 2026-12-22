@@ -14,6 +14,7 @@ export function Hauptkarte({
   angabe,
   ergebnis,
   text,
+  children,
   aktion,
   ton = "jetzt",
 }: {
@@ -25,6 +26,8 @@ export function Hauptkarte({
   /** Groß unter dem Titel, zum Beispiel „8 von 10“ */
   ergebnis?: string;
   text?: ReactNode;
+  /** Weiterer Inhalt zwischen Text und Hauptaktion, sparsam nutzen */
+  children?: ReactNode;
   aktion?: ReactNode;
   ton?: "jetzt" | "nochmal";
 }) {
@@ -44,6 +47,7 @@ export function Hauptkarte({
       </div>
       {ergebnis && <p className="font-heading text-[40px] leading-tight md:text-[48px]">{ergebnis}</p>}
       {text && <Text>{text}</Text>}
+      {children}
       {aktion}
     </div>
   );

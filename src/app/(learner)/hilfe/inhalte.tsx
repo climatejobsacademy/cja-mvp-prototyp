@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
-import { EllipsisVertical, GraduationCap, Megaphone, MessageCircle, Share, Volume2 } from "lucide-react";
+import { EllipsisVertical, Megaphone, MessageCircle, Share, Volume2 } from "lucide-react";
 
 import { REAKTIONEN } from "@/lib/kohorten-chat";
 import { NAV_BEREICHE } from "@/lib/nav-bereiche";
 import { PHASEN } from "@/lib/praxisflow-inhalte";
 import { LIVE_VORLAUF_MIN } from "@/lib/stundenplan";
 import { FEHLVERSUCHE_BIS_LOESUNG } from "@/lib/uebung";
-import { cn } from "@/lib/utils";
 
 // Hilfe-Seite (SR-103, Geschäftsführung 2026-11-01), überarbeitet 15.12.2026: robust gegen
 // Änderungen. Statt Bildern mit Markierungen stehen im Text die echten Symbole der
-// Plattform; Screenshots nur bei sechs Fragen (anmelden, home, stundenplan, praxistag,
+// Plattform; Screenshots nur bei fünf Fragen (anmelden, stundenplan, praxistag,
 // kompetenzen, programm), ohne Markierungen und ohne Namen (verwischt), Dateien in public/hilfe.
 //
 // Aus dem Code gelesen (ändert sich automatisch mit): die vier Bereiche der Navigation (NAV_BEREICHE),
@@ -35,19 +34,6 @@ function Sym({ icon: Icon, name }: { icon: Icon; name: string }) {
   return (
     <span className="mx-0.5 inline-flex items-center align-[-3px]" role="img" aria-label={name}>
       <Icon className="size-[18px] text-ink" aria-hidden="true" />
-    </span>
-  );
-}
-
-/** Runder Knopf wie unten rechts auf der Plattform (Farbe wie im echten Knopf). */
-function Knopf({ icon: Icon, name, klasse }: { icon: Icon; name: string; klasse: string }) {
-  return (
-    <span
-      className={cn("mx-0.5 inline-flex size-6 items-center justify-center rounded-full align-[-6px] text-white", klasse)}
-      role="img"
-      aria-label={name}
-    >
-      <Icon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
     </span>
   );
 }
@@ -127,9 +113,12 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Home zeigt dir, <b>was heute dran ist</b>: oben die große Karte mit deinem nächsten Termin oder deiner
-              Aufgabe für heute und dem passenden Knopf. Ist heute frei, steht dort, wann es weitergeht. Darunter siehst du
-              deine Kompetenzen im aktuellen Modul.
+              Home zeigt dir, <b>was heute dran ist</b>: Ganz oben steht das Wichtigste. Steht noch mehr an, siehst du es darunter bei <Ui>Heute außerdem</Ui>.
+            </p>
+            <p>
+              Unter <Ui>Jeden Tag ein bisschen</Ui> übst du freiwillig: Im <Ui>Prüfungstrainer</Ui> beantwortest du Fragen aus
+              deinen Lektionen, im <Ui>Sprachtrainer</Ui> lernst du Fachwörter. Danach kommen dein nächster Termin und deine
+              Kompetenzen im aktuellen Modul.
             </p>
             <p>
               Die vier Bereiche findest du oben, am Handy unten am Bildschirmrand:{" "}
@@ -143,7 +132,6 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
-        bild: { datei: "home.jpg", breite: 600, hoehe: 265, alt: "Home: links die große Karte mit dem aktuellen Live-Termin und dem Knopf „Jetzt beitreten“, rechts unter „Flexibel“ der Sprachtrainer und „Wissen festigen“" },
       },
       {
         id: "handy",
@@ -179,7 +167,7 @@ export const HILFE: HilfeGruppe[] = [
             <p>Der Live-Unterricht findet online statt. So kommst du hinein:</p>
             <ul>
               <li>
-                <b>Auf Home:</b> Am Tag des Unterrichts zeigt die große Karte <Ui>Zum Live-Unterricht</Ui>.
+                <b>Auf Home:</b> Am Tag des Unterrichts steht oben der Knopf <Ui>Zum Live-Unterricht</Ui>.
               </li>
               <li>
                 <b>Im Stundenplan:</b> Ab {LIVE_VORLAUF_MIN} Minuten vor Beginn führt dich ein Klick auf den Termin direkt in den
@@ -339,13 +327,12 @@ export const HILFE: HilfeGruppe[] = [
               </li>
               <li>Danach folgen ein kurzes Quiz und Übungen mit Sätzen.</li>
               <li>
-                Den <Ui>Sprachtrainer</Ui> öffnest du auf Home oder im Stundenplan über die Wörter von heute, oder über
-                ein gepunktetes Wort in der Lektion. Dort findest du die Wörter nach <Ui>Heute</Ui>,{" "}
+                Den <Ui>Sprachtrainer</Ui> öffnest du auf Home, im Stundenplan oder über ein gepunktetes Wort in der Lektion.
+                Dort findest du die Wörter nach <Ui>Heute</Ui>,{" "}
                 <Ui>Diese Woche</Ui> und <Ui>Modul</Ui>.
               </li>
               <li>
-                Mit dem runden grünen Knopf <Knopf icon={GraduationCap} name="Prüfungstrainer" klasse="bg-self" /> unten
-                rechts übst du jeden Tag Prüfungsfragen aus deinen Lektionen.
+                Im <Ui>Prüfungstrainer</Ui> auf Home übst du jeden Tag Prüfungsfragen aus deinen Lektionen.
               </li>
             </ul>
           </>
@@ -388,8 +375,7 @@ export const HILFE: HilfeGruppe[] = [
             </li>
             <li>
               <b>Zum Live-Unterricht:</b> Unterlagen aus dem Unterricht, zum Beispiel Tafelbilder, stellt deine Trainer:in
-              nach der Sitzung bereit. Du findest sie auf der Startseite über den Knopf <Ui>Unterlagen</Ui> und auf der
-              Seite zum Live-Unterricht.
+              nach der Sitzung bereit. Am selben Tag findest du sie auf Home, danach auf der Seite zum Live-Unterricht.
             </li>
           </ul>
         ),

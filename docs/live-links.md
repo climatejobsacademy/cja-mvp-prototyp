@@ -90,7 +90,7 @@ Für beide gilt:
 
 ## Klicktest nach dem Einspielen
 
-Nach dem echten Lauf prüft eine Person mit einem Lernenden-Testkonto der Kohorte, dass der Link im richtigen Meeting landet; der Lauf selbst gibt den Link nie aus. Auf Home trägt die Karte des Live-Termins den Knopf „Zum Live-Unterricht“, bei laufendem Termin „Jetzt beitreten“; ist ein Link hinterlegt, ist das Ziel extern (`src/app/(learner)/home/tages-karten.tsx`). Im Stundenplan führt der Termin ab 15 Minuten vor Beginn bis zum Ende direkt in den Live-Raum, davor in die Lektion (`src/app/(learner)/schedule/plan-modell.ts`). In der Lektion steht „Beitreten“ bis zum Ende des Termins, sofern ein Link da ist (`src/app/(learner)/content/[lessonId]/termin-karte.tsx`).
+Nach dem echten Lauf prüft eine Person mit einem Lernenden-Testkonto der Kohorte, dass der Link im richtigen Meeting landet; der Lauf selbst gibt den Link nie aus. Auf Home trägt die Hauptaufgabe den Knopf „Zum Live-Unterricht“, bei laufendem Termin „Jetzt beitreten“; ist ein Link hinterlegt, ist das Ziel extern (`src/app/(learner)/home/hauptaufgabe.tsx`). Im Stundenplan führt der Termin ab 15 Minuten vor Beginn bis zum Ende direkt in den Live-Raum, davor in die Lektion (`src/app/(learner)/schedule/plan-modell.ts`). In der Lektion steht „Beitreten“ bis zum Ende des Termins, sofern ein Link da ist (`src/app/(learner)/content/[lessonId]/termin-karte.tsx`).
 
 ## Was das Skript nicht tut
 

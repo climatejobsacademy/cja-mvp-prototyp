@@ -1031,7 +1031,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ## 2026-12-18 – Prüfungstrainer in die Lernhilfen-Leiste, Sprachtrainer ohne Knopf
 
-- **Status:** teilweise ersetzt durch 2026-12-22 (Chat im Kopf, Prüfungstrainer künftig auf Home)
+- **Status:** teilweise ersetzt durch 2026-12-22 (Chat im Kopf; neue Home mit Prüfungstrainer)
 - **Entscheidung:** (Produkt-Lead, SR-107 bis 110 und 118) Der Prüfungstrainer übernimmt den grünen Knopf neben dem Chat (Doktorhut, ohne Zahl), ab `cohort.pruefungstrainer_ab` an jedem Tag, nicht in Lektionen (`/content/<id>`). Keine Prüfungstrainer-Kachel auf Home und keine Zeile im Stundenplan mehr; der Verweis nach jedem Abschlusstest bleibt. Ohne Fragen zeigt die Seite einen Hinweis statt 404; ohne Wahl öffnet sie das aktuelle Modul (das der zuletzt geplanten Lektion mit Fragen). Der Sprachtrainer bleibt über „Wörter von heute“, die Einladung am freien Tag (wieder da) und den Vokabelklick erreichbar. „Wissen festigen“ gilt auf Home wie im Stundenplan nur zur Live-Lektion desselben Tages. Pilotkohorte auf Production ab 04.01.2027.
 - **Folgen:** Einstiegsart `leiste` im Ereignis „Prüfungstrainer geöffnet“. Weil 0103 noch nicht auf Production lief, ist `leiste` direkt in `0103` ergänzt; `0110` bringt Staging idempotent nach (läuft auf Production später ohne Wirkung mit). Ältere Einstiege `home` und `stundenplan` bleiben gültig. Das Layout fragt statt Modul und offenen Wörtern nur noch das Datum der Kohorte ab.
 - **Belegt:** `supabase/migrations/0103_lern_ereignis_pruefungstrainer.sql`, `supabase/migrations/0110_pruefungstrainer_leiste.sql`, `supabase/tests/database/067_lern_ereignis_pruefungstrainer.test.sql`
@@ -1050,8 +1050,16 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Entscheidung:** (Produkt-Lead, SR-107) Der Kohorten-Chat steht auf allen Seiten der Lernenden oben rechts neben dem Profil, mit Symbol und dem Wort „Chat“, am Handy und am Laptop am gleichen Platz. Eine Zahl zeigt neue Nachrichten, ein Megafon eine neue Ankündigung. Im Abschlusstest ist er ausgeblendet, bis das Ergebnis da ist. Der Prüfungstrainer bekommt seinen festen Platz auf Home (SR-109, SR-118); der Teil der Entscheidung vom 18.12.2026 dazu ist damit zurückgenommen.
 - **Begründung:** Nichts Schwebendes verdeckt mehr Inhalt.
-- **Folgen:** Der schwebende Prüfungstrainer-Knopf bleibt, bis der neue Platz auf Home sichtbar ist (SR-108). Auf den Fokus-Seiten der Lektion kommt der Chat mit dem Fokus-Rahmen.
+- **Folgen:** Auf den Fokus-Seiten der Lektion kommt der Chat mit dem Fokus-Rahmen.
 - **Belegt:** `src/components/nav/chat-knopf.tsx`, `src/components/lernhilfen/chat-hinweis-kontext.tsx` (`ChatAusImTest`), `src/lib/lernhilfen.ts`
+
+## 2026-12-22 – Home zeigt genau eine Hauptaufgabe
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-73, SR-79, SR-93, SR-109, SR-118) Home hat eine feste Reihenfolge: Begrüßung, eine Hauptaufgabe mit höchstens einem Hauptknopf, „Jeden Tag ein bisschen“ (Prüfungstrainer, Sprachtrainer), „Nächster Termin“, Kompetenzringe des Moduls. Vorrang hat, was gerade läuft, dann was heute noch kommt, dann was heute offen ist; Prüfungen und Veranstaltungen zählen dabei wie Termine. Weitere Einträge von heute stehen ruhig unter „Heute außerdem“. Am freien Tag lädt Home zum Prüfungstrainer ein, sonst zu den Wörtern der Woche. Der Wochenrückblick, die eigene Ansicht ab 17 Uhr, die Druckliste am freien Tag und das Menü „⋯“ am Live-Termin entfallen. Der Einstieg heißt überall „Sprachtrainer“.
+- **Begründung:** Lernende sehen sofort, was jetzt dran ist und wann sie fertig sind.
+- **Folgen:** Keine Migration. Der schwebende Prüfungstrainer-Knopf entfällt; der Prüfungstrainer ist über Home und den Verweis nach dem Abschlusstest erreichbar, sein Einstieg auf Home zählt als `home`. „Test offen“ steht an einer begonnenen Lektion, solange ein gewerteter Versuch möglich ist, weil alles vor dem Test freiwillig ist. Offenes von früheren Tagen erscheint nur am freien Tag. Ein Praxistag mit Uhrzeit hat nur noch in seiner Zeit Vorrang vor einem Live-Termin, ohne Uhrzeit den ganzen Tag.
+- **Belegt:** `src/lib/home-tag.ts` (`getDayState`, `weitereHeute`, `freieLage`, Test), `src/app/(learner)/home/`, `src/app/vorschau/home/page.tsx`
 
 ## Offene technische Schulden
 

@@ -20,8 +20,7 @@ export async function getPruefungstrainerStand(
 
 /**
  * Prüfungstrainer-Datum der Kohorte (cohort.pruefungstrainer_ab, SR-107/118);
- * null ohne Datum, vor Migration 0102 oder bei Fehler. Leichte Abfrage für das
- * Lernenden-Layout (Knopf in der Lernhilfen-Leiste auf jeder Seite).
+ * null ohne Datum, vor Migration 0102 oder bei Fehler. Für Home und die Seite selbst.
  */
 export async function getPruefungstrainerAb(cohortId: string): Promise<string | null> {
   const supabase = await createClient();

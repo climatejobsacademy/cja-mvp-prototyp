@@ -19,7 +19,7 @@ const RING: Record<RingGroesse, { klasse: string; strich: number; text: string }
   84: { klasse: "size-[84px]", strich: 8, text: "text-[15px]" },
   80: { klasse: "size-20", strich: 8, text: "text-[15px]" },
   64: { klasse: "size-16", strich: 6, text: "text-[13px]" },
-  56: { klasse: "size-14", strich: 5, text: "text-xs" },
+  56: { klasse: "size-14", strich: 5, text: "text-[13px]" },
   48: { klasse: "size-12", strich: 5, text: "text-[11px]" },
   44: { klasse: "size-11", strich: 4, text: "text-[11px]" },
 };
@@ -28,7 +28,7 @@ const RING: Record<RingGroesse, { klasse: string; strich: number; text: string }
  * Fortschrittsring mit Prozentzahl, gemeinsam für Home v13 und die
  * Kompetenzseite v1: 112 px (Kompetenz-Detail), 84/64 px
  * ("Heute stärkst du"), 80 px (Zustand D, dunkle Karte), 56 px
- * (Kompetenzliste), 48 px (Modul-Übersicht), 44 px (Home, freier Tag).
+ * (Kompetenzliste, Home), 48 px (Modul-Übersicht).
  * `glow` = heute gestärkt. `dazu` (Lektionsseite): Prozentpunkte, die mit
  * der Lektion dazukommen, hell-lila hinter dem erreichten Teil.
  */

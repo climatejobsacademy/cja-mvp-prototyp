@@ -32,7 +32,6 @@
   --color-brand-2: var(--brand-2);
   --color-brand-tint: var(--brand-tint);
   --color-wartet: var(--wartet);
-  --color-lernhilfe-woerter: var(--lernhilfe-woerter);
   --color-lernhilfe-chat: var(--lernhilfe-chat);
   --color-praxis: var(--praxis);
   --color-praxis-2: var(--praxis-2);
@@ -47,7 +46,6 @@
   --color-progress-track: var(--progress-track);
   --shadow-card: var(--shadow-card);
   --shadow-anchor-brand: var(--shadow-anchor-brand);
-  --shadow-anchor-praxis: var(--shadow-anchor-praxis);
   --shadow-glow-today: var(--glow-today);
   --shadow-segment: var(--shadow-segment);
   --radius-karte: 26px;
@@ -150,7 +148,6 @@
   --brand: #6e44d6;            /* Lylac dunkel */
   --brand-2: #8959df;          /* Lylac, AA-Abstufung */
   --brand-tint: #f1ebfc;       /* Lylac hell */
-  --lernhilfe-woerter: #4fa383; /* Knopf „Wörter üben“ der Lernhilfen-Leiste */
   --lernhilfe-chat: #9d80e4;    /* Symbol bei „Mit wem du lernst“ */
   /* Geschäftsführung 2026-10-12: Praxis überall im Marken-Coral #FFA573 statt Coral
      dunkel (zu massiv). Coral ist eine Hintergrundfarbe: Schrift und Symbole
@@ -167,9 +164,7 @@
   --progress: var(--eco-deep-green);
   --progress-track: #e7e9e2;
   --anchor-brand: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
-  --anchor-praxis: linear-gradient(135deg, var(--coral) 0%, var(--coral) 100%);
   --shadow-anchor-brand: 0 14px 34px rgb(110 68 214 / 0.3);
-  --shadow-anchor-praxis: 0 14px 34px rgb(255 165 115 / 0.4);
   --shadow-card: 0 1px 2px rgb(40 20 90 / 0.04), 0 12px 32px rgb(40 20 90 / 0.06);
   --shadow-segment: 0 1px 3px rgb(40 20 90 / 0.1);
   --glow-today: 0 0 0 5px rgb(162 229 0 / 0.25), 0 0 20px 4px rgb(162 229 0 / 0.45);
@@ -257,9 +252,6 @@
 /* Anker-Flächen (ein Anker pro Seite, Brief Abschnitt 2) */
 @utility bg-anchor-brand {
   background-image: var(--anchor-brand);
-}
-@utility bg-anchor-praxis {
-  background-image: var(--anchor-praxis);
 }
 
 @layer base {
