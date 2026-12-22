@@ -44,8 +44,9 @@ export default async function LearnerLayout({
             Seiten mit data-breit (Home, Kompetenzen, Stundenplan, Programm) bekommen
             1120 px und 40 px Seitenrand wie der Kopf -- Entscheidung Geschäftsführung 2026-10-13
             nach Vergleich 1080/1120/1200/1280. */}
+        {/* Der Fokus-Rahmen (data-fokus-rahmen) geht bis zum Rand und setzt seine Abstände selbst. */}
         {/* Unten Platz für die Lernhilfen-Knöpfe (10.12.2026): mobil 96 px über der Navigation, Desktop 120 px. */}
-        <div className="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-24 has-[[data-breit]]:max-w-[1120px] md:py-10 md:pb-[120px] md:has-[[data-breit]]:px-10">
+        <div className="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-24 has-[[data-breit]]:max-w-[1120px] md:py-10 md:pb-[120px] md:has-[[data-breit]]:px-10 has-[[data-fokus-rahmen]]:max-w-none has-[[data-fokus-rahmen]]:p-0 md:has-[[data-fokus-rahmen]]:p-0">
           {children}
         </div>
         <div className="contents print:hidden group-has-[[data-fokus]]/lernen:hidden">
