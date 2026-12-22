@@ -1071,7 +1071,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ## 2026-12-22 – Abschlusstest: Fokus-Rahmen und ein klares Ergebnis
 
-- **Status:** gültig, teilweise ersetzt durch „Verweis zum Prüfungstrainer erst ab dem Tag der Lektion“ (2026-12-22)
+- **Status:** teilweise ersetzt durch „Verweis zum Prüfungstrainer erst ab dem Tag der Lektion“ (2026-12-22)
 - **Entscheidung:** (Produkt-Lead, SR-105, SR-107, SR-118) Der Abschlusstest und „Antworten ansehen“ stehen im gemeinsamen Fokus-Rahmen. Im Test gibt es keinen Chat und keine Nebenwege, nur „Schließen“ und die eine Hauptaktion. Das Ergebnis steht in der Lektion. Darunter führt „Jeden Tag ein bisschen“ nach jedem abgeschlossenen Versuch zum Prüfungstrainer, sobald er für die Kohorte freigeschaltet ist, aber nicht, solange ein weiterer Versuch läuft (dort stehen sofort Lösungen aus demselben Fragenpool). Sind alle Teilschritte erreicht, heißt der Abschnitt „Das kannst du jetzt“ und zeigt die Kann-Sätze offen.
 - **Begründung:** Im Test zählt nur die Frage. Danach sollen Lernende sofort sehen, was sie geschafft haben und wie es weitergeht.
 - **Folgen:** Keine Migration. Ziehung, Wertung und Abschluss bleiben unverändert. Den Verweis zum Prüfungstrainer gab es bisher nur in älteren Lektionen, jetzt auch im neuen Lektionslayout.
