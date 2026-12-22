@@ -1,4 +1,4 @@
-// Tests für die Lernhilfen-Leiste (SR-107). Ohne Datenbank, mit erfundenen
+// Tests für Chat-Knopf und Prüfungstrainer-Knopf (SR-107). Ohne Datenbank, mit erfundenen
 // Namen. Ausführen mit `npm test`.
 
 import assert from "node:assert/strict";
@@ -36,16 +36,16 @@ test("Lernhilfen 10.12.2026 ungelesenGesamt: Ankündigungen zählen mit", () => 
   assert.equal(ungelesenGesamt([k("ankuendigungen", -1), k("treffpunkt", 2)]), 2);
 });
 
-test("Lernhilfen 10.12.2026 chatKnopfLabel: Zahl und Ankündigung in Worten", () => {
-  assert.equal(chatKnopfLabel({ art: "ruhig" }, 0), "Chat, alles gelesen");
-  assert.equal(chatKnopfLabel({ art: "nachrichten", anzahl: 1 }, 1), "Chat, 1 neue Nachricht");
-  assert.equal(chatKnopfLabel({ art: "nachrichten", anzahl: 3 }, 3), "Chat, 3 neue Nachrichten");
-  assert.equal(chatKnopfLabel({ art: "ankuendigung", anzahl: 1, vorname: "Mia" }, 1), "Chat, 1 neue Ankündigung");
-  assert.equal(chatKnopfLabel({ art: "ankuendigung", anzahl: 2, vorname: null }, 2), "Chat, 2 neue Ankündigungen");
-  assert.equal(
-    chatKnopfLabel({ art: "ankuendigung", anzahl: 1, vorname: "Mia" }, 4),
-    "Chat, 4 neue Nachrichten, davon 1 neue Ankündigung"
-  );
+test("SR-107 chatKnopfLabel: Zahl, Ankündigung und Vorname in Worten", () => {
+  const a = (anzahl: number, vorname: string | null) => ({ art: "ankuendigung" as const, anzahl, vorname });
+  assert.equal(chatKnopfLabel({ art: "ruhig" }, 0), "Chat öffnen");
+  assert.equal(chatKnopfLabel({ art: "nachrichten", anzahl: 1 }, 1), "Chat öffnen, 1 neue Nachricht");
+  assert.equal(chatKnopfLabel({ art: "nachrichten", anzahl: 3 }, 3), "Chat öffnen, 3 neue Nachrichten");
+  assert.equal(chatKnopfLabel(a(1, "Mia"), 1), "Chat öffnen, neue Ankündigung von Mia");
+  assert.equal(chatKnopfLabel(a(1, null), 1), "Chat öffnen, neue Ankündigung");
+  assert.equal(chatKnopfLabel(a(2, "Mia"), 2), "Chat öffnen, 2 neue Ankündigungen, zuletzt von Mia");
+  assert.equal(chatKnopfLabel(a(2, null), 2), "Chat öffnen, 2 neue Ankündigungen");
+  assert.equal(chatKnopfLabel(a(1, "Mia"), 4), "Chat öffnen, 4 neue Nachrichten, davon 1 neue Ankündigung von Mia");
 });
 
 test("SR-107: Prüfungstrainer-Knopf nicht in Lektionen", () => {

@@ -30,6 +30,7 @@ import {
   type Frage,
 } from "@/lib/pruefung";
 import type { PruefungStand } from "@/lib/queries/pruefung";
+import { ChatAusImTest } from "@/components/lernhilfen/chat-hinweis-kontext";
 import { cn } from "@/lib/utils";
 
 import { LOB, Rueckmeldung, type Meldung } from "./native-lektion";
@@ -99,6 +100,7 @@ export function PruefungAbschnitt({
         <ClipboardCheck className="size-5 text-self" aria-hidden="true" />
         Prüfungsfragen
       </h2>
+      {lauf && <ChatAusImTest />}
       {lauf ? (
         <DurchgangAnsicht
           lessonId={lessonId}

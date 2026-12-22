@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { AccountMenu } from "@/components/nav/account-menu";
+import { ChatKnopf } from "@/components/nav/chat-knopf";
 import { NAV_BEREICHE } from "@/lib/nav-bereiche";
 import type { HeaderLogo } from "@/lib/org-logo";
 import { cn } from "@/lib/utils";
@@ -13,8 +14,8 @@ import { cn } from "@/lib/utils";
 // Paket 3 B): Wortmarke und Logo der eigenen Organisation links (SR-76),
 // Navigation als Segmented Control in der Mitte, Avatar mit Konto-Menü
 // rechts (SR-77: "Profil bearbeiten"). Der Programmname steht nicht mehr im
-// Kopf (Entscheidung Geschäftsführung 2026-10-10), sondern im Konto-Menü. Keine Glocke,
-// kein Chat-Knopf.
+// Kopf (Entscheidung Geschäftsführung 2026-10-10), sondern im Konto-Menü. Keine Glocke.
+// Links vom Avatar der Chat (SR-107, 22.12.2026), am Handy und am Laptop am gleichen Platz.
 const ITEMS = NAV_BEREICHE;
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
@@ -75,6 +76,7 @@ export function AppNav({
   programmeName,
   cohortName,
   organisationLogo,
+  chat = false,
 }: {
   name: string;
   rufname: string;
@@ -83,17 +85,22 @@ export function AppNav({
   programmeName: string;
   cohortName: string;
   organisationLogo: HeaderLogo | null;
+  /** Kohorten-Chat ist für die Kohorte freigeschaltet */
+  chat?: boolean;
 }) {
   const pathname = usePathname();
-  const menu = (
-    <AccountMenu
-      name={name}
-      rufname={rufname}
-      fotoUrl={fotoUrl}
-      email={email}
-      programmeName={programmeName}
-      cohortName={cohortName}
-    />
+  const rechts = (
+    <div className="flex shrink-0 items-center gap-2 md:gap-3">
+      {chat && <ChatKnopf />}
+      <AccountMenu
+        name={name}
+        rufname={rufname}
+        fotoUrl={fotoUrl}
+        email={email}
+        programmeName={programmeName}
+        cohortName={cohortName}
+      />
+    </div>
   );
 
   return (
@@ -127,7 +134,7 @@ export function AppNav({
               })}
             </ul>
           </nav>
-          <div className="flex flex-1 justify-end">{menu}</div>
+          <div className="flex flex-1 justify-end">{rechts}</div>
         </div>
 
         {/* Mobile: Kopf ohne Nav, Nav als Bottom-Bar unten */}
@@ -135,7 +142,7 @@ export function AppNav({
           <Wortmarke />
           {organisationLogo && <OrgLogo logo={organisationLogo} mobile />}
           <span className="flex-1" />
-          {menu}
+          {rechts}
         </div>
       </header>
 

@@ -24,6 +24,7 @@ export default function VorschauPage() {
       <Titel>Bausteine</Titel>
       <Liste>
         <Zeile titel="Selbstlern-Lektion, alle Zustände" href="/vorschau/lektion" />
+        <Zeile titel="Kopf mit Chat" href="/vorschau/kopf" />
         <Zeile titel="Fokus-Rahmen: Video" href="/vorschau/fokus" />
         <Zeile titel="Fokus-Rahmen: Abschluss" href="/vorschau/fokus?art=abschluss" />
         <Zeile titel="Fokus-Rahmen: Alle Phasen" href="/vorschau/fokus?art=phasen" />

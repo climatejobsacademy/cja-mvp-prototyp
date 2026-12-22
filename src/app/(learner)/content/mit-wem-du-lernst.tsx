@@ -98,7 +98,7 @@ export function MitWemDuLernst({
     : null;
 
   return (
-    // Frischer Look (Produkt-Lead 11.12.2026): Gruppe auf hellem Lila, Symbol wie der Chat-Knopf der Lernhilfen-Leiste.
+    // Frischer Look (Produkt-Lead 11.12.2026): Gruppe auf hellem Lila, Symbol wie der frühere runde Chat-Knopf.
     <section
       aria-labelledby="mit-wem-titel"
       className={cn(

@@ -17,6 +17,7 @@ import { FormelText } from "@/components/formel-text";
 import { KartenBild } from "@/components/fachsprache/karten-bild";
 import { ersteOffene, optionName, type Frage } from "@/lib/pruefung";
 import type { PruefungStand } from "@/lib/queries/pruefung";
+import { ChatAusImTest } from "@/components/lernhilfen/chat-hinweis-kontext";
 import { cn } from "@/lib/utils";
 
 import { FOKUS, PRIMAER } from "../knoepfe";
@@ -85,6 +86,7 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
 
   return (
     <>
+      <ChatAusImTest />
       <header className="flex items-center justify-between gap-2">
         <Link
           href={`/content/${lessonId}`}
