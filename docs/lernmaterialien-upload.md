@@ -71,7 +71,7 @@ Eine Zuordnung entfernen: Zeile in `lesson_resource` löschen. Die Datei selbst 
 - **Links:** nur `https://`-Links, mit Hinweis „externer Link“ und „Öffnen“ in einem neuen Tab. Andere Adressen werden nicht angezeigt. Nichts wird vom externen Anbieter eingebettet.
 - **Signierte Links:** entstehen erst beim Klick (`/content/<lektion>/material/<material>?aktion=vorschau|download`), gelten 1 Stunde, laufen mit der Sitzung der angemeldeten Person über die Storage-Policy aus 0023. Kein Service-Role-Key.
 - **„heruntergeladen“:** nur in diesem Browser-Tab (sessionStorage), nicht in der Datenbank.
-- **Größe:** aus den Storage-Metadaten über `list()` je Ordner (Grenze explizit 1000 Objekte statt der Standardgrenze von 100).
+- **Größe:** aus den Storage-Metadaten über `info()` je Datei, nur wo die Liste die Größe zeigt. Nicht über `list()`: Das prüft die Leserechte aller Dateien im Bucket und dauerte auf Staging mehrere Sekunden (22.12.2026).
 
 ## Abnahme auf Staging
 
