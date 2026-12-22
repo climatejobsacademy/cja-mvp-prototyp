@@ -41,6 +41,7 @@ export function FlashcardFlaeche({
   umgedreht,
   kopfRef,
   animationsKey,
+  lesbar = false,
 }: {
   karte: FlashcardInhalt;
   umgedreht: boolean;
@@ -48,13 +49,15 @@ export function FlashcardFlaeche({
   kopfRef?: Ref<HTMLHeadingElement>;
   /** Neuer Wert = Einblenden neu starten */
   animationsKey: string;
+  /** Neue Lernenden-Oberfläche: Texte ab 16 px und dunkel statt grau (Sprachtrainer) */
+  lesbar?: boolean;
 }) {
   return (
     <div
       key={animationsKey}
       className={cn("flex min-h-72 flex-col gap-5 rounded-zeile p-5 md:p-6", umgedreht ? "bg-subtle" : "bg-self-tint", EIN)}
     >
-      <p className="text-sm text-ink-muted">{umgedreht ? "Rückseite" : "Vorderseite"}</p>
+      <p className={lesbar ? "text-[16px]" : "text-sm text-ink-muted"}>{umgedreht ? "Rückseite" : "Vorderseite"}</p>
       <div className="flex items-center gap-3">
         <h2
           id="wort"
@@ -62,6 +65,7 @@ export function FlashcardFlaeche({
           tabIndex={-1}
           className={cn(
             "flex-1 font-heading leading-tight outline-none",
+            lesbar && "min-w-0 hyphens-auto break-words",
             umgedreht ? "text-[24px] md:text-[28px]" : "text-[32px] md:text-[40px]"
           )}
         >
@@ -73,12 +77,12 @@ export function FlashcardFlaeche({
         <>
           <p className="text-[17px] leading-relaxed">{karte.erklaerung}</p>
           <div className="flex items-start gap-3 rounded-xl bg-white p-4">
-            <p className="flex-1 text-[15px] leading-relaxed italic">„{karte.beispiel}“</p>
+            <p className={cn("flex-1 leading-relaxed italic", lesbar ? "min-w-0 text-[17px] hyphens-auto break-words" : "text-[15px]")}>„{karte.beispiel}“</p>
             <VorlesenKnopf text={karte.beispiel} label="Beispiel vorlesen" />
           </div>
         </>
       ) : (
-        <BildOderHinweis key={karte.bild?.url ?? "ohne-bild"} bild={karte.bild} />
+        <BildOderHinweis key={karte.bild?.url ?? "ohne-bild"} bild={karte.bild} lesbar={lesbar} />
       )}
     </div>
   );
@@ -88,7 +92,7 @@ export function FlashcardFlaeche({
 // Hinweis statt Bild (SR-84, SR-101, ergänzt 03.12.2026). Gestaltung nach
 // Entscheidung der Produkt-Lead vom 03.12.2026: weiße Fläche wie beim Bild,
 // Symbol im Kreis, kurzer Text; nur vorhandene Tokens.
-function BildOderHinweis({ bild }: { bild: SeitenBild | null }) {
+function BildOderHinweis({ bild, lesbar }: { bild: SeitenBild | null; lesbar: boolean }) {
   const [fehler, setFehler] = useState(false);
   if (bild && !fehler) return <KartenBild bild={bild} onFehler={() => setFehler(true)} />;
   return (
@@ -96,7 +100,7 @@ function BildOderHinweis({ bild }: { bild: SeitenBild | null }) {
       <span aria-hidden="true" className="inline-flex size-11 items-center justify-center rounded-full bg-self-tint text-self">
         <ImageOff className="size-5" />
       </span>
-      <p className="text-sm text-ink-muted">Zu diesem Wort gibt es kein Bild.</p>
+      <p className={lesbar ? "text-[16px]" : "text-sm text-ink-muted"}>Zu diesem Wort gibt es kein Bild.</p>
     </div>
   );
 }

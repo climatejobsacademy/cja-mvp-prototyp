@@ -34,17 +34,16 @@ export default async function SprachtrainerListe({ searchParams }: { searchParam
             ? reiterHref(modul.id, reiter, undefined, daten.nowZusatz)
             : sprachtrainerHref(modul.id, filter, undefined, daten.nowZusatz)
         }
-        className="flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand print:hidden"
+        className="flex min-h-11 w-fit items-center gap-2 rounded-md text-[16px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand print:hidden"
       >
-        <ArrowLeft className="size-4" aria-hidden="true" /> Zurück zum Sprachtrainer
+        <ArrowLeft className="size-5" aria-hidden="true" /> Zurück zum Sprachtrainer
       </Link>
       <header className="flex flex-col gap-2">
-        <p className="text-sm text-ink-muted">Fachsprache · Sprachtrainer</p>
         <h1 className="font-heading text-[32px] leading-tight md:text-[40px] print:text-[24pt]">
           Fachwörter {modul.ueberzeile}
           {daten.filterText ? ` · ${daten.filterText}` : ""}
         </h1>
-        <p className="text-[15px] text-ink-muted">
+        <p className="text-[17px]">
           {modul.name} · {woerterText(woerter.length)}
         </p>
       </header>
@@ -61,10 +60,10 @@ export default async function SprachtrainerListe({ searchParams }: { searchParam
         {woerter.length > 0 && <DruckenKnopf />}
 
         {woerter.length === 0 ? (
-          <p className="text-[15px] text-ink-muted">In dieser Auswahl gibt es keine Fachwörter.</p>
+          <p className="text-[17px]">In dieser Auswahl gibt es keine Fachwörter.</p>
         ) : (
           <div className="overflow-x-auto rounded-karte bg-card shadow-card print:overflow-visible print:rounded-none print:shadow-none">
-            <table className="w-full border-collapse text-left text-[15px] print:text-[11pt]">
+            <table className="w-full border-collapse text-left text-[16px] print:text-[11pt]">
               <caption className="sr-only">Fachwörter mit Erklärung und Beispielsatz, alphabetisch</caption>
               {/* Kopfzeile: als thead wiederholt der Browser sie auf jeder Druckseite. */}
               <thead className="[display:table-header-group]">
@@ -79,7 +78,7 @@ export default async function SprachtrainerListe({ searchParams }: { searchParam
                   <tr key={w.wort} className="border-b border-line align-top break-inside-avoid last:border-b-0">
                     <th scope="row" className="px-4 py-3 font-bold print:px-2 print:py-1.5">{w.wort}</th>
                     <td className="px-4 py-3 leading-relaxed print:px-2 print:py-1.5">{w.erklaerung}</td>
-                    <td className="px-4 py-3 text-ink-muted italic print:px-2 print:py-1.5">{w.beispiel ? `„${w.beispiel}“` : ""}</td>
+                    <td className="px-4 py-3 italic print:px-2 print:py-1.5">{w.beispiel ? `„${w.beispiel}“` : ""}</td>
                   </tr>
                 ))}
               </tbody>

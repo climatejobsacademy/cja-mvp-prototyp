@@ -1085,6 +1085,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Auswahl, Wertung und „heute geübt“ bleiben unverändert. „Schließen“ führt zu Home; eine nicht beendete Runde wird wie bisher nicht fortgesetzt, die gegebenen Antworten bleiben gespeichert. Geht nur die Rückmeldung unterwegs verloren, geht es ohne Erklärung weiter, und das Ergebnis zählt nur die ausgewerteten Fragen. In Wissens-Check, Prüfungstrainer und älteren Lektionen sind alle Antwortfelder jetzt gleich breit.
 - **Belegt:** `src/app/(learner)/pruefungstrainer/trainer-ansicht.tsx`, `runde.tsx`, `src/lib/mit-verbindung.ts`, `src/app/vorschau/pruefungstrainer/page.tsx`
 
+## 2026-12-22 – Sprachtrainer: eine Karte, ein Hauptknopf
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-107, SR-110) Der Sprachtrainer steht im gemeinsamen Fokus-Rahmen mit Chat. Oben stehen die Reiter „Heute“, „Diese Woche“ und „Modul“, darunter eine Karte. Der Hauptknopf heißt zuerst „Erklärung zeigen“, dann „Nächstes Wort“. Wer das Wort schon kennt, geht direkt weiter. Am Ende steht „Geschafft!“ mit der Zahl der geübten Wörter.
+- **Begründung:** Vorher standen bis zu fünf Knöpfe gleichzeitig da. Am Handy war der wichtigste erst nach dem Scrollen zu sehen.
+- **Folgen:** Keine Migration. Reiter, Startlogik, „erledigt“ nach der letzten Karte und Druckliste bleiben. Wer über ein einzelnes Wort kommt und dann einen Reiter antippt, zählt nicht mehr als zweites Öffnen, weil der Wechsel im Browser läuft. Das Warm-up behält seine Darstellung. Nach der letzten Karte bleibt der Abschluss stehen, auch wenn die Seite ohne Reiter in der Adresse geöffnet wurde.
+- **Belegt:** `src/app/(learner)/fachsprache/sprachtrainer/sprachtrainer-ansicht.tsx`, `trainer-karten.tsx`, `src/app/vorschau/sprachtrainer/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

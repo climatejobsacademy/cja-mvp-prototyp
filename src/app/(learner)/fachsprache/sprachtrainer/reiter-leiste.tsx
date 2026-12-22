@@ -68,8 +68,8 @@ export function ReiterLeiste({
               onWahl(r);
             }}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
-              aktiv ? "bg-brand text-white" : "text-ink hover:bg-brand-tint hover:text-brand"
+              "inline-flex min-h-11 items-center rounded-full px-3 text-[16px] font-semibold sm:px-4 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
+              aktiv ? "bg-ink text-white" : "text-ink hover:bg-white"
             )}
           >
             {REITER_NAME[r]}

@@ -1,23 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
 
 import { SprachtrainerGeoeffnet } from "@/components/lern-ereignis/lern-ereignis";
-import {
-  gemischt,
-  REITER,
-  type Reiter,
-  REITER_INHALT_ID,
-  reiterHref,
-  reiterTabId,
-  sprachtrainerHref,
-  woerterText,
-} from "@/lib/sprachtrainer";
+import { gemischt, REITER, type Reiter, sprachtrainerHref } from "@/lib/sprachtrainer";
 
 import { ladeSprachtrainer, type SprachtrainerParameter } from "./laden";
-import { ReiterBereich } from "./reiter-bereich";
-import { ReiterLeiste } from "./reiter-leiste";
-import { TrainerKarten } from "./trainer-karten";
+import { SprachtrainerAnsicht, type ReiterInhalt } from "./sprachtrainer-ansicht";
 
 /**
  * Sprachtrainer (SR-101, Reiter SR-110): die Wörter der veröffentlichten
@@ -40,118 +27,53 @@ export default async function SprachtrainerSeite({
 }: {
   searchParams: Promise<SprachtrainerParameter>;
 }) {
-  const daten = await ladeSprachtrainer(await searchParams, true);
+  const parameter = await searchParams;
+  const daten = await ladeSprachtrainer(parameter, true);
   if (!daten) notFound();
-  const { modul, reiter, filter, auswahl, alle } = daten;
-  const listeHref = reiter
-    ? reiterHref(modul.id, reiter, "liste", daten.nowZusatz)
-    : sprachtrainerHref(modul.id, filter, "liste", daten.nowZusatz);
+  const { modul, reiter, alle } = daten;
 
   return (
-    <article className="flex flex-col gap-6 text-ink">
-      <Link
-        href={daten.zurueck?.href ?? "/home"}
-        className="flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />{" "}
-        {daten.zurueck?.label ?? "Zurück zur Startseite"}
-      </Link>
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-ink-muted">
-          Fachsprache · {modul.ueberzeile} · {modul.name}
-        </p>
-        <h1 className="font-heading text-[32px] leading-tight md:text-[40px]">
-          Sprachtrainer
-        </h1>
-      </header>
-
+    <>
       <SprachtrainerGeoeffnet
         modulId={modul.id}
         ziel={daten.vonVokabel ? "vokabel" : (reiter ?? "auswahl")}
       />
-      {reiter ? (
-        <ReiterBereich
-          modulId={modul.id}
-          nowZusatz={daten.nowZusatz}
-          start={reiter}
-          karten={Object.fromEntries(
-            alle.map(({ id, wort, erklaerung, beispiel, bild }) => [
-              id,
-              { wort, erklaerung, beispiel, bild },
+      {/* Anderes Modul = neuer Zustand. Nicht aus der Adresse: Ein Reiterwechsel ändert sie im Browser, und nach
+          „erledigt“ lädt der Server neu; der Abschluss soll dabei stehen bleiben. */}
+      <SprachtrainerAnsicht
+        key={modul.id}
+        modulId={modul.id}
+        modulName={`${modul.ueberzeile} · ${modul.name}`}
+        einstieg={[parameter.vokabel, parameter.woche, parameter.tag].filter(Boolean).join("|")}
+        nowZusatz={daten.nowZusatz}
+        zurueck={daten.zurueck ?? { href: "/home", label: "Zurück zu Home" }}
+        start={reiter}
+        karten={Object.fromEntries(
+          alle.map(({ id, wort, erklaerung, beispiel, bild }) => [
+            id,
+            { wort, erklaerung, beispiel, bild },
+          ]),
+        )}
+        inhalt={
+          Object.fromEntries(
+            REITER.map((r) => [
+              r,
+              {
+                ids: gemischt(daten.reiterAuswahl[r].auswahl).map((v) => v.id),
+                text: daten.reiterAuswahl[r].filterText,
+              },
             ]),
-          )}
-          inhalt={
-            Object.fromEntries(
-              REITER.map((r) => [
-                r,
-                {
-                  ids: gemischt(daten.reiterAuswahl[r].auswahl).map(
-                    (v) => v.id,
-                  ),
-                  text: daten.reiterAuswahl[r].filterText,
-                },
-              ]),
-            ) as Record<Reiter, { ids: string[]; text: string | null }>
-          }
-          heuteWarmups={daten.heuteWarmupsAlle}
-          leer={LEER}
-          alleLeer={alle.length === 0 ? LEER.modul : null}
-        />
-      ) : (
-        <>
-          <ReiterLeiste
-            modulId={modul.id}
-            reiter={reiter}
-            nowZusatz={daten.nowZusatz}
-          />
-
-          <div
-            id={REITER_INHALT_ID}
-            role="tabpanel"
-            aria-labelledby={reiter ? reiterTabId(reiter) : undefined}
-            aria-label={reiter ? undefined : (daten.filterText ?? "Auswahl")}
-            className="flex flex-col gap-5"
-          >
-            <p className="text-[15px] text-ink-muted">
-              {daten.filterText ? `${daten.filterText} · ` : ""}
-              {woerterText(auswahl.length)}
-            </p>
-
-            {auswahl.length === 0 ? (
-              <p className="text-[15px] text-ink-muted">
-                {alle.length === 0
-                  ? LEER.modul
-                  : reiter
-                    ? LEER[reiter]
-                    : "In dieser Auswahl gibt es keine Wörter."}
-              </p>
-            ) : (
-              <>
-                <Link
-                  href={listeHref}
-                  className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-subtle px-4 text-sm font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <Printer className="size-4" aria-hidden="true" /> Liste
-                  drucken
-                </Link>
-                {/* Neue Auswahl = neuer Zustand; die Reihenfolge wird je Aufruf auf dem Server gemischt. */}
-                <TrainerKarten
-                  key={`${reiter ?? "alt"}-${filter.art}-${filter.art === "woche" ? filter.montag : filter.art === "tag" ? filter.datum : ""}`}
-                  karten={gemischt(auswahl).map(
-                    ({ wort, erklaerung, beispiel, bild }) => ({
-                      wort,
-                      erklaerung,
-                      beispiel,
-                      bild,
-                    }),
-                  )}
-                  erledigtWarmups={daten.heuteWarmups}
-                />
-              </>
-            )}
-          </div>
-        </>
-      )}
-    </article>
+          ) as Record<Reiter, ReiterInhalt>
+        }
+        ohneReiter={{
+          ids: gemischt(daten.auswahl).map((v) => v.id),
+          text: daten.filterText,
+          listeHref: sprachtrainerHref(modul.id, daten.filter, "liste", daten.nowZusatz),
+        }}
+        heuteWarmups={daten.heuteWarmupsAlle}
+        leer={LEER}
+        alleLeer={alle.length === 0 ? LEER.modul : null}
+      />
+    </>
   );
 }
