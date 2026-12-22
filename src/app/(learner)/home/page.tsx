@@ -3,7 +3,7 @@ import { begruessungText, freieLage, getDayState, istWochenende, weitereHeute } 
 import { pruefungstrainerFreigeschaltet, pruefungstrainerHref } from "@/lib/pruefungstrainer";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getEinstiegeHeute, getTagesAgendaHeute } from "@/lib/queries/heute";
-import { getNachholLektion, modulHatWoerter, testNochOffen } from "@/lib/queries/home";
+import { geschlosseneLektionen, getNachholLektion, modulHatWoerter, testNochOffen } from "@/lib/queries/home";
 import { getAktuellesModul, getModulKompetenzen } from "@/lib/queries/modul";
 import { getPruefungstrainerAb, getPruefungstrainerStand } from "@/lib/queries/pruefungstrainer";
 import { getNaechsterTermin } from "@/lib/queries/schedule";
@@ -36,7 +36,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const nowZusatz = testNow ? `&now=${encodeURIComponent(testNow)}` : "";
   const { organisationId, cohortId, enrolmentId, personId } = learner;
 
-  const [tag, naechster, modul, alleKompetenzen, trainer, einstiege, ptAb, ptStand] = await Promise.all([
+  const [tag, naechster, modul, alleKompetenzen, trainer, einstiege, ptAb, ptStand, geschlossen] = await Promise.all([
     getTagesAgendaHeute(organisationId, cohortId, enrolmentId, personId, heute),
     getNaechsterTermin(organisationId, cohortId, enrolmentId, heute),
     getAktuellesModul(learner.programmeId, cohortId, heute),
@@ -46,18 +46,19 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     getPruefungstrainerAb(cohortId),
     // Das simulierte Datum übernimmt die Datenbank nur mit Testschalter (Staging).
     getPruefungstrainerStand(null, testNow ? heute : null),
+    geschlosseneLektionen(personId),
   ]);
 
   // Wörter von heute öffnen den Reiter „Heute“ (SR-109), sonst gilt die Startlogik (SR-110).
   const { warmup, einheiten } = woerterVonHeute(mitReiterHeute(einstiege, tag.datum, modul?.id ?? null, nowZusatz).get(tag.datum) ?? []);
-  const heuteAktiv = aktivitaeten(tag);
+  const heuteAktiv = aktivitaeten(tag, geschlossen);
   const vorlaeufig = getDayState(jetzt, heuteAktiv);
   const istFrei = vorlaeufig.zustand === "F";
 
   const [modulKompetenzen, nachholen, mitWoertern] = await Promise.all([
     getModulKompetenzen(modul ? [modul.id] : []),
     // Offenes von früher gibt es nur am freien Tag: am Wochenende die zuletzt geplante, sonst die älteste Lektion.
-    istFrei ? getNachholLektion(organisationId, cohortId, enrolmentId, personId, heute, !istWochenende(heute)) : null,
+    istFrei ? getNachholLektion(organisationId, cohortId, enrolmentId, personId, heute, geschlossen, !istWochenende(heute)) : null,
     warmup || !modul ? !!warmup : modulHatWoerter(cohortId, enrolmentId, modul),
   ]);
   const zustand = getDayState(jetzt, { ...heuteAktiv, nachholen });

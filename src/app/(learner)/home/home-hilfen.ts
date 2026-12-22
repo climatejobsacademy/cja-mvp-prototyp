@@ -46,7 +46,7 @@ export function praxisStand(p: PraxisAktivitaet): string {
 }
 
 /** Tagesagenda → Eingabe für getDayState (Live mit Uhrzeit, Selbstlernen, Praxis). */
-export function aktivitaeten(tag: TagesAgenda): TagesAktivitaeten {
+export function aktivitaeten(tag: TagesAgenda, geschlossen: ReadonlySet<string>): TagesAktivitaeten {
   const liveLektionen = new Set(tag.theorie.flatMap((e) => (e.art === "live" && e.lessonId ? [e.lessonId] : [])));
   const vorOrt = leererZuweisungstag(tag.praxistag, tag.feld.filter((e) => !e.labor).length);
   return {
@@ -76,7 +76,8 @@ export function aktivitaeten(tag: TagesAgenda): TagesAktivitaeten {
               titel: e.titel,
               thema: e.thema,
               lessonId: e.lessonId,
-              erledigt: e.unitProgressStatus === "abgeschlossen",
+              // Alle Testversuche genutzt: nichts mehr zu tun, aber nicht angerechnet.
+              erledigt: e.unitProgressStatus === "abgeschlossen" || geschlossen.has(e.lessonId),
               begonnen: e.unitProgressStatus === "in Bearbeitung",
               // „Wissen festigen“ nur zur Live-Lektion desselben Tages, gleiche Regel
               // wie im Stundenplan (plan-modell.ts, SR-109 geändert 18.12.2026).

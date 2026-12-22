@@ -1,6 +1,6 @@
 import type { NachholLektion } from "@/lib/home-tag";
 import { lektionTitel } from "@/lib/lektion-titel";
-import { GEWERTETE_DURCHGAENGE } from "@/lib/pruefung";
+import { geschlossenePruefungen, GEWERTETE_DURCHGAENGE } from "@/lib/pruefung";
 import { fachspracheEinheitAn } from "@/lib/schalter";
 import { createClient } from "@/lib/supabase/server";
 
@@ -74,7 +74,7 @@ export async function getHeutigeKompetenzen(lessonIds: string[], fieldJobIds: st
 
 /**
  * Freier Tag (SR-93): die zuletzt geplante Selbstlern-Lektion vor `vorDatum`,
- * die noch nicht abgeschlossen ist. Schaut höchstens 30 Einträge zurück.
+ * die noch nicht abgeschlossen und nicht `geschlossen` ist (geschlosseneLektionen). Schaut höchstens 30 Einträge zurück.
  * `aelteste`: stattdessen die früheste offene (freier Tag, "Wenn du magst",
  * Änderungsliste Home freier Tag: bei mehreren die älteste), höchstens 200
  * Einträge ab Programmbeginn.
@@ -85,6 +85,7 @@ export async function getNachholLektion(
   enrolmentId: string,
   learnerId: string,
   vorDatum: string,
+  geschlossen: ReadonlySet<string>,
   aelteste = false
 ): Promise<NachholLektion | null> {
   const supabase = await createClient();
@@ -108,7 +109,7 @@ export async function getNachholLektion(
     supabase.from("lesson").select("id, name, thema").in("id", lessonIds),
   ]);
   const status = new Map((fortschritt ?? []).map((u) => [u.lesson_id, u.status]));
-  const offen = eintraege.find((e) => status.get(e.lesson_id) !== "abgeschlossen");
+  const offen = eintraege.find((e) => status.get(e.lesson_id) !== "abgeschlossen" && !geschlossen.has(e.lesson_id));
   const lesson = offen && (lessons ?? []).find((l) => l.id === offen.lesson_id);
   return offen && lesson
     ? {
@@ -118,6 +119,24 @@ export async function getNachholLektion(
         datum: offen.datum,
       }
     : null;
+}
+
+/**
+ * Lektionen, deren Abschlusstest dreimal gewertet und nie bestanden wurde: Home
+ * bietet sie nicht mehr an (SR-93). Nur Anzeige: unit_progress bleibt offen,
+ * damit nichts auf Teilschritt oder Kompetenz angerechnet wird.
+ */
+export async function geschlosseneLektionen(learnerId: string): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("pruefung_durchgang")
+    .select("pruefung_id, bestanden")
+    .eq("learner_id", learnerId)
+    .eq("gewertet", true);
+  const ids = geschlossenePruefungen((data ?? []).map((d) => ({ pruefungId: d.pruefung_id, bestanden: d.bestanden })));
+  if (ids.length === 0) return new Set();
+  const { data: pruefungen } = await supabase.from("pruefung").select("lesson_id").in("id", ids);
+  return new Set((pruefungen ?? []).map((p) => p.lesson_id));
 }
 
 /**

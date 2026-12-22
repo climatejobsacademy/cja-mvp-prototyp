@@ -99,6 +99,18 @@ export function ergebnisFest(alle: Durchgang[]): boolean {
   return g.bestanden || g.gewertet >= GEWERTETE_DURCHGAENGE;
 }
 
+/**
+ * Prüfungen, bei denen alle gewerteten Durchgänge ohne Bestehen aufgebraucht
+ * sind. Die Lektion ist damit geschlossen, wird aber nicht angerechnet
+ * (Produkt-Lead 22.12.2026). `gewertete`: nur gewertete Durchgänge einer Person.
+ */
+export function geschlossenePruefungen(gewertete: { pruefungId: string; bestanden: boolean | null }[]): string[] {
+  return [...new Set(gewertete.map((d) => d.pruefungId))].filter((id) => {
+    const eigene = gewertete.filter((d) => d.pruefungId === id);
+    return eigene.length >= GEWERTETE_DURCHGAENGE && !eigene.some((d) => d.bestanden);
+  });
+}
+
 export type Gesamtstand = {
   /** in einem gewerteten Durchgang bestanden (= Lektion abgeschlossen) */
   bestanden: boolean;

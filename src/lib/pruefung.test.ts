@@ -14,6 +14,7 @@ import {
   ersteOffene,
   frageAus,
   gesamtstand,
+  geschlossenePruefungen,
   mindestRichtig,
   optionName,
   prozent,
@@ -181,4 +182,13 @@ test("SR-105: Bilder in Antwortoptionen mit signiertem Link; Option nur mit Bild
   assert.deepEqual(f.optionen[1], { nr: 1, text: "Text A", bild: null });
   // Bild fehlt im Speicher: die Beschreibung bleibt als Text stehen
   assert.deepEqual(f.optionen[2], { nr: 3, text: "Schaltzeichen C", bild: null });
+});
+
+test("SR-93 geschlossen: drei gewertete Durchgänge ohne Bestehen, sonst nicht", () => {
+  const d = (pruefungId: string, ...bestanden: boolean[]) => bestanden.map((b) => ({ pruefungId, bestanden: b }));
+  assert.deepEqual(
+    geschlossenePruefungen([...d("a", false, false, false), ...d("b", false, false), ...d("c", false, false, true), ...d("e", true)]),
+    ["a"]
+  );
+  assert.deepEqual(geschlossenePruefungen([]), []);
 });
