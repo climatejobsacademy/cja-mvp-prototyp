@@ -27,6 +27,15 @@ export function pruefungstrainerFreigeschaltet(ab: string | null, heute: string)
 }
 
 /**
+ * Verweis aus einer Lektion (SR-118, 22.12.2026): erst ab dem Tag, an dem die
+ * Lektion im eigenen Stundenplan dran ist. Vorher sind ihre Fragen noch nicht
+ * im Pool, und wer vorarbeitet, landete auf einer leeren Seite.
+ */
+export function trainerVerweisHref(ab: string | null, lektionAb: string | null, heute: string): string | null {
+  return pruefungstrainerFreigeschaltet(ab, heute) && lektionAb !== null && lektionAb <= heute ? PRUEFUNGSTRAINER_PFAD : null;
+}
+
+/**
  * Welches Modul die Seite zeigt (SR-118): „alle“ aus der Adresse = alle Module;
  * ein bekanntes Modul aus der Adresse; sonst das aktuelle Modul (das der zuletzt
  * geplanten Lektion mit Fragen, aus fn_pruefungstrainer_stand), aber nur, wenn es

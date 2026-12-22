@@ -13,6 +13,7 @@ import {
   rundenFazit,
   sicherProzent,
   standText,
+  trainerVerweisHref,
   // @ts-expect-error TS5097: .ts-Endung für node:test nötig
 } from "./pruefungstrainer.ts";
 
@@ -69,6 +70,17 @@ test("SR-107/118: freigeschaltet ab dem Datum der Kohorte, auch ohne Fragen", ()
   assert.equal(pruefungstrainerFreigeschaltet("2027-01-04", "2027-01-03"), false);
   assert.equal(pruefungstrainerFreigeschaltet("2027-01-04", "2027-01-04"), true);
   assert.equal(pruefungstrainerFreigeschaltet("2027-01-04", "2027-01-09"), true);
+});
+
+test("SR-118: Verweis aus der Lektion erst ab ihrem Tag im Stundenplan", () => {
+  // vorgearbeitet: Lektion kommt erst noch, die Fragen sind noch nicht im Pool
+  assert.equal(trainerVerweisHref("2027-01-04", "2027-01-08", "2027-01-05"), null);
+  assert.equal(trainerVerweisHref("2027-01-04", "2027-01-05", "2027-01-05"), "/pruefungstrainer");
+  assert.equal(trainerVerweisHref("2027-01-04", "2026-12-10", "2027-01-05"), "/pruefungstrainer");
+  // Prüfungstrainer noch nicht freigeschaltet, oder Lektion nicht im eigenen Plan
+  assert.equal(trainerVerweisHref("2027-01-04", "2026-12-10", "2027-01-03"), null);
+  assert.equal(trainerVerweisHref(null, "2026-12-10", "2027-01-05"), null);
+  assert.equal(trainerVerweisHref("2027-01-04", null, "2027-01-05"), null);
 });
 
 test("SR-118: Einstieg öffnet das aktuelle Modul, „alle“ und Filter aus der Adresse gehen vor", () => {

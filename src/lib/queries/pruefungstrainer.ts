@@ -28,3 +28,22 @@ export async function getPruefungstrainerAb(cohortId: string): Promise<string | 
   if (error || !data) return null;
   return data.pruefungstrainer_ab ?? null;
 }
+
+/**
+ * Erster Tag der Selbstlern-Lektion im eigenen Stundenplan (YYYY-MM-DD), wie im
+ * Fragenpool (fn_pruefungstrainer_pool); null ohne Eintrag oder bei Fehler.
+ */
+export async function getLektionAb(lessonId: string, plan: { cohortId: string; enrolmentId: string }): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("schedule_entry")
+    .select("datum")
+    .eq("art", "asynchron")
+    .eq("lesson_id", lessonId)
+    .or(`cohort_id.eq.${plan.cohortId},enrolment_id.eq.${plan.enrolmentId}`)
+    .order("datum")
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data.datum;
+}
