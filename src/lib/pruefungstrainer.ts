@@ -91,7 +91,7 @@ export function standText(stand: Pick<PruefungstrainerStand, "gesamt" | "sicher"
 /** Abschlusstext nach einer Runde: kurz, einfach (A2), ohne Druck. */
 export function rundenFazit(richtig: number, gesamt: number): string {
   if (gesamt > 0 && richtig === gesamt) return "Alles richtig. Stark!";
-  if (richtig * 2 >= gesamt) return "Gut gemacht! Fehler kommen wieder.";
+  if (richtig * 2 >= gesamt) return "Gut gemacht! Was noch nicht sitzt, kommt wieder.";
   return "Gut, dass du übst. Die Fragen kommen wieder.";
 }
 
