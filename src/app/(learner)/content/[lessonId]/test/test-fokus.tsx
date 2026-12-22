@@ -1,16 +1,15 @@
 "use client";
 
-// Abschlusstest als Fokus-Seite (Lektionslayout 08.12.2026): „Abschlusstest ·
-// Frage x von n“, Antwortkarten als Radiogruppe, „Weiter“. Keine Rückmeldung
-// je Frage, kein Fachsprache-Klick; das Ergebnis steht danach in der Lektion.
+// Abschlusstest im Fokus-Rahmen (Lektionslayout 08.12.2026, neue Oberfläche
+// 22.12.2026): oben „x von n“, Antwortkarten als Radiogruppe, „Weiter“ im Fuß,
+// ohne Chat (SR-107) und ohne Nebenwege. Keine Rückmeldung je Frage, kein Fachsprache-Klick; das Ergebnis steht danach in der Lektion.
 // Ziehung, Wertung und Abschluss macht wie bisher die Datenbank
 // (fn_pruefung_starten liefert einen offenen Durchgang zurück, statt einen
 // zweiten anzulegen).
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Maximize2, X } from "lucide-react";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { ArrowRight, Maximize2 } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
 import { FormelText } from "@/components/formel-text";
@@ -18,10 +17,25 @@ import { KartenBild } from "@/components/fachsprache/karten-bild";
 import { ersteOffene, optionName, type Frage } from "@/lib/pruefung";
 import type { PruefungStand } from "@/lib/queries/pruefung";
 import { ChatAusImTest } from "@/components/lernhilfen/chat-hinweis-kontext";
+import { FokusRahmen } from "@/components/lernen/fokus-rahmen";
+import { Knopf } from "@/components/lernen/knopf";
+import { Text } from "@/components/lernen/text";
+import { WegBalken } from "@/components/lernen/weg";
 import { cn } from "@/lib/utils";
 
-import { FOKUS, PRIMAER } from "../knoepfe";
 import { pruefungAntworten, pruefungStarten } from "../pruefung-actions";
+
+const KEINE_VERBINDUNG = { ok: false, fehler: "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal." } as const;
+
+/** Bricht die Verbindung ab, wird daraus eine Meldung statt der Fehlerseite. Umleitungen (Anmeldung) laufen weiter. */
+async function mitVerbindung<T>(aufruf: Promise<T>): Promise<T | typeof KEINE_VERBINDUNG> {
+  try {
+    return await aufruf;
+  } catch (e) {
+    unstable_rethrow(e);
+    return KEINE_VERBINDUNG;
+  }
+}
 
 type Lauf = { durchgangId: string; fragen: Frage[]; index: number };
 
@@ -37,16 +51,23 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
   );
   const [wahl, setWahl] = useState<number | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [abgegeben, setAbgegeben] = useState(false);
   const [laedt, startTransition] = useTransition();
   const gestartet = useRef(false);
   const titelRef = useRef<HTMLHeadingElement>(null);
+  const knopfRef = useRef<HTMLButtonElement>(null);
+
+  // Beim Speichern ist der Knopf gesperrt und verliert den Tastaturfokus; nach einem Fehler bekommt er ihn zurück.
+  useEffect(() => {
+    if (fehler && !laedt) knopfRef.current?.focus();
+  }, [fehler, laedt]);
 
   // Ohne offenen Durchgang: beim Öffnen der Seite einen starten.
   useEffect(() => {
     if (lauf || gestartet.current) return;
     gestartet.current = true;
     startTransition(async () => {
-      const r = await pruefungStarten(lessonId);
+      const r = await mitVerbindung(pruefungStarten(lessonId));
       if (!r.ok) {
         setFehler(r.fehler);
         return;
@@ -60,7 +81,7 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
     const frage = lauf.fragen[lauf.index];
     setFehler(null);
     startTransition(async () => {
-      const r = await pruefungAntworten(lessonId, lauf.durchgangId, frage.id, wahl);
+      const r = await mitVerbindung(pruefungAntworten(lessonId, lauf.durchgangId, frage.id, wahl));
       if (!r.ok) {
         setFehler(r.fehler);
         return;
@@ -69,14 +90,20 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
       const naechste = fragen.findIndex((f, i) => i > lauf.index && f.antwort === null);
       const irgendeine = fragen.findIndex((f) => f.antwort === null);
       if (r.abgeschlossen || irgendeine < 0) {
-        // Ergebnis zurück in der Lektion.
-        router.push(`/content/${lessonId}`);
+        // Ergebnis zurück in der Lektion; bis die Seite da ist, bleibt der Knopf gesperrt.
+        setAbgegeben(true);
+        // replace: „Zurück“ im Browser soll keinen neuen Versuch starten.
+        router.replace(`/content/${lessonId}`);
         router.refresh();
         return;
       }
       setWahl(null);
       setLauf({ ...lauf, fragen, index: naechste >= 0 ? naechste : irgendeine });
-      requestAnimationFrame(() => titelRef.current?.focus());
+      // Ganz nach oben: Ein Bild zur Frage steht über dem Fragetext.
+      requestAnimationFrame(() => {
+        titelRef.current?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      });
     });
   }
 
@@ -84,42 +111,40 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
   const frage = lauf ? lauf.fragen[lauf.index] : null;
   const beantwortet = lauf ? lauf.fragen.filter((f) => f.antwort !== null).length : 0;
 
+  const wartet = laedt || abgegeben;
+
   return (
-    <>
+    <FokusRahmen
+      zurueck={`/content/${lessonId}`}
+      ort={lauf ? <WegBalken was="Abschlusstest, Frage" aktuell={lauf.index + 1} gesamt={n} /> : "Abschlusstest"}
+      aktion={
+        frage && (
+          <>
+            {fehler && (
+              <p className="pb-2 text-[16px] text-destructive" role="alert">
+                {fehler}
+              </p>
+            )}
+            <span className="sr-only" role="status">
+              {abgegeben ? "Test abgegeben. Dein Ergebnis kommt." : ""}
+            </span>
+            <Knopf ref={knopfRef} art="haupt" breit onClick={weiter} disabled={wahl === null || wartet}>
+              {abgegeben ? "Ergebnis kommt …" : laedt ? "Wird gespeichert …" : beantwortet + 1 >= n ? "Test abgeben" : "Weiter"}
+              {!wartet && <ArrowRight aria-hidden="true" />}
+            </Knopf>
+          </>
+        )
+      }
+    >
       <ChatAusImTest />
-      <header className="flex items-center justify-between gap-2">
-        <Link
-          href={`/content/${lessonId}`}
-          aria-label="Zurück zur Lektion"
-          className={cn("flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-subtle", FOKUS)}
-        >
-          <X className="size-6" aria-hidden="true" />
-        </Link>
-        <p className="min-w-0 truncate text-center text-[14px] font-semibold text-ink-muted">
-          Abschlusstest{lauf ? ` · Frage ${lauf.index + 1} von ${n}` : ""}
-        </p>
-        <span className="size-11 shrink-0" aria-hidden="true" />
-      </header>
-
-      {lauf && (
-        <div className="flex gap-1" aria-hidden="true">
-          {lauf.fragen.map((f, i) => (
-            <span
-              key={f.id}
-              className={cn("h-1.5 flex-1 rounded-full", i === lauf.index ? "bg-brand" : f.antwort ? "bg-ink" : "bg-progress-track")}
-            />
-          ))}
-        </div>
-      )}
-
       {!frage ? (
-        <p className="text-[15px] text-ink-muted" role="status">
+        <p className="text-[17px]" role="status">
           {fehler ?? "Der Test wird geladen …"}
         </p>
       ) : (
-        <>
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
           {frage.bild && <KartenBild key={frage.id} bild={frage.bild} />}
-          <h1 ref={titelRef} tabIndex={-1} id="frage-titel" className="text-[20px] leading-snug font-semibold text-ink outline-none md:text-[24px]">
+          <h1 ref={titelRef} tabIndex={-1} id="frage-titel" className="text-[22px] leading-snug font-semibold text-ink outline-none md:text-[26px]">
             <FormelText text={frage.text} />
           </h1>
           <div role="radiogroup" aria-labelledby="frage-titel" className="flex flex-col gap-2.5">
@@ -129,8 +154,8 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
                 <div key={o.nr} className="relative">
                   <label
                     className={cn(
-                      "flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 bg-white px-4 py-3 text-[16px] text-ink transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2 motion-reduce:transition-none",
-                      gewaehlt ? "border-brand bg-brand-tint font-semibold" : "border-transparent shadow-card hover:bg-subtle",
+                      "flex min-h-14 cursor-pointer items-center gap-3 rounded-xl bg-white px-4 py-3 text-[17px] text-ink transition-colors has-focus-visible:ring-2 has-focus-visible:ring-brand has-focus-visible:ring-offset-2 motion-reduce:transition-none",
+                      gewaehlt ? "bg-brand-tint font-semibold ring-2 ring-brand" : "ring-1 ring-control hover:bg-subtle",
                       o.bild && "pr-16"
                     )}
                   >
@@ -139,7 +164,7 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
                       name={`frage-${frage.id}`}
                       value={o.nr}
                       checked={gewaehlt}
-                      disabled={laedt}
+                      disabled={wartet}
                       onChange={() => setWahl(o.nr)}
                       aria-label={o.text ? undefined : optionName(o)}
                       className="size-5 shrink-0 accent-brand"
@@ -150,7 +175,7 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={o.bild.url} alt={o.text ? o.bild.alt : ""} className="max-h-40 w-auto max-w-full self-start rounded-lg object-contain" />
                         {o.text && <FormelText text={o.text} />}
-                        {o.bild.quelle && <span className="text-[11px] leading-snug font-normal break-words opacity-80">{o.bild.quelle}</span>}
+                        {o.bild.quelle && <span className="text-[13px] leading-snug font-normal break-words">{o.bild.quelle}</span>}
                       </span>
                     ) : (
                       <FormelText text={o.text} />
@@ -169,17 +194,9 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
               );
             })}
           </div>
-          <button type="button" className={cn(PRIMAER, "w-full sm:w-auto sm:self-start")} onClick={weiter} disabled={wahl === null || laedt}>
-            {laedt ? "Wird gespeichert …" : beantwortet + 1 >= n ? "Test abgeben" : "Weiter"}
-            {!laedt && <ArrowRight aria-hidden="true" />}
-          </button>
-          {fehler && (
-            <p className="text-sm text-destructive" role="alert">
-              {fehler}
-            </p>
-          )}
-        </>
+          {beantwortet === 0 && <Text>Du kannst jederzeit eine Pause machen. Deine Antworten sind gespeichert.</Text>}
+        </div>
       )}
-    </>
+    </FokusRahmen>
   );
 }

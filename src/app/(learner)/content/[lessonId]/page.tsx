@@ -90,12 +90,13 @@ export default async function LessonPage({
   if (mitNeuemLayout(lesson)) {
     const daten = await baueLektionLayout(lesson, materialien);
     // Vokabelklick (SR-24 Ergänzung F): Fachwörter in Lektionstitel und Teilschritten.
-    const uebersichtVokabeln = await getVokabelnFuerLektion(lesson.id);
+    const [uebersichtVokabeln, trainerAb] = await Promise.all([getVokabelnFuerLektion(lesson.id), getPruefungstrainerAb(learner.cohortId)]);
+    const trainerHref = pruefungstrainerFreigeschaltet(trainerAb, heuteInBerlin()) ? PRUEFUNGSTRAINER_PFAD : null;
     return (
       <>
         {begonnenSetzen(lesson.contentType, lesson.status) && <BegonnenMarker lessonId={lesson.id} />}
         <VokabelBereich vokabeln={uebersichtVokabeln} ort="lektion">
-          <LektionUebersicht daten={daten} zurueck={zurueck} />
+          <LektionUebersicht daten={daten} zurueck={zurueck} pruefungstrainerHref={trainerHref} />
         </VokabelBereich>
       </>
     );

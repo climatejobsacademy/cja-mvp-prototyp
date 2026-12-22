@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ChevronDown, CircleCheck, CircleDashed, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, CircleCheck, CircleDashed, GraduationCap, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
 import { Ring } from "@/components/fortschritts-ring";
-import { EmpfehlungLink } from "@/components/lern-ereignis/lern-ereignis";
+import { EmpfehlungLink, PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 import { Hauptkarte } from "@/components/lernen/hauptkarte";
 import { KnopfLink, knopfStil } from "@/components/lernen/knopf";
 import { Abschnitt, Text, Titel, UMBRUCH } from "@/components/lernen/text";
+import { Liste, ZEILE_ANTIPPBAR, ZEILE_STIL, ZeileInhalt } from "@/components/lernen/zeile";
 import { testStand, type TestStand } from "@/lib/lektion-layout";
 import { GEWERTETE_DURCHGAENGE, mindestRichtig } from "@/lib/pruefung";
 import { cn } from "@/lib/utils";
@@ -121,8 +122,8 @@ function KompetenzKarte({ k }: { k: LektionKompetenz }) {
         </p>
         <p className="text-[17px] font-semibold">{k.name}</p>
         {k.weitere.length > 0 && <p className="text-[16px]">Auch: {k.weitere.join(", ")}</p>}
-        {/* Kann-Sätze sind lang, deshalb eingeklappt (09.12.2026). */}
-        <details className="group">
+        {/* Kann-Sätze sind lang, deshalb eingeklappt (09.12.2026); offen, sobald alle erreicht sind. */}
+        <details className="group" open={alleErreicht}>
           <summary
             className={cn(
               "flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 rounded-md text-[16px] font-bold underline underline-offset-4 [&::-webkit-details-marker]:hidden",
@@ -151,7 +152,16 @@ function KompetenzKarte({ k }: { k: LektionKompetenz }) {
   );
 }
 
-export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zurueck: { href: string; label: string } }) {
+export function LektionUebersicht({
+  daten,
+  zurueck,
+  pruefungstrainerHref = null,
+}: {
+  daten: LektionLayout;
+  zurueck: { href: string; label: string };
+  /** SR-118: gesetzt, sobald der Prüfungstrainer für die Kohorte freigeschaltet ist */
+  pruefungstrainerHref?: string | null;
+}) {
   const { lesson, kacheln, pruefung, kompetenz, teilschritte } = daten;
   const done = lesson.status === "abgeschlossen";
   const stand = pruefung ? testStand(pruefung.durchgaenge) : null;
@@ -174,6 +184,18 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
     <Abschnitt id="vorbereiten" titel={ergebnisZuerst ? "Zum Wiederholen" : "Zum Vorbereiten"} angabe="Freiwillig">
       {pruefung && !ergebnisZuerst && <Text>Wir empfehlen es dir vor dem Test.</Text>}
       <TaetigkeitListe kacheln={kacheln} lessonId={lesson.id} />
+    </Abschnitt>
+  );
+  // SR-118: nach jedem Abschlusstest, unabhängig von Ergebnis und Versuch. Nicht, solange ein Versuch
+  // läuft: Der Prüfungstrainer zeigt sofort Lösungen aus demselben Fragenpool.
+  const testGemacht = !!pruefung?.durchgaenge.length && pruefung.durchgaenge.every((d) => d.richtig !== null);
+  const wiederholenLink = testGemacht && pruefungstrainerHref && (
+    <Abschnitt id="jeden-tag" titel="Jeden Tag ein bisschen">
+      <Liste>
+        <PruefungstrainerLink einstieg="abschlusstest" href={pruefungstrainerHref} className={cn(ZEILE_STIL, ZEILE_ANTIPPBAR)}>
+          <ZeileInhalt icon={GraduationCap} titel="Diese Fragen im Prüfungstrainer wiederholen" pfeil />
+        </PruefungstrainerLink>
+      </Liste>
     </Abschnitt>
   );
   const abschluss = (
@@ -200,10 +222,11 @@ export function LektionUebersicht({ daten, zurueck }: { daten: LektionLayout; zu
           wissensCheckHref={daten.wissensCheck ? `/content/${lesson.id}/ueben/${daten.uebenAnzahl}` : null}
         />
       )}
+      {wiederholenLink}
     </div>
   );
   const staerkt = kompetenz && (
-    <Abschnitt id="staerkt" titel="Das stärkst du hier">
+    <Abschnitt id="staerkt" titel={kompetenz.teilschritte.length > 0 && kompetenz.teilschritte.every((t) => t.erreicht) ? "Das kannst du jetzt" : "Das stärkst du hier"}>
       <KompetenzKarte k={kompetenz} />
     </Abschnitt>
   );
