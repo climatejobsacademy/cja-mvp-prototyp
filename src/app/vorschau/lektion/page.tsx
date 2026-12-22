@@ -103,7 +103,7 @@ export default async function VorschauLektionPage({ searchParams }: { searchPara
   const gewaehlt: Stand = stand && stand in STAENDE ? (stand as Stand) : "neu";
   return (
     <main className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-24 md:px-10 md:py-10">
-      <LektionUebersicht daten={beispiel(gewaehlt)} zurueck={{ href: "/vorschau", label: "Programm" }} />
+      <LektionUebersicht daten={beispiel(gewaehlt)} zurueck={{ href: "/vorschau", label: "Programm" }} pruefungstrainerHref="/vorschau" />
       <nav aria-label="Zustände der Vorschau" className="mt-16 flex flex-wrap gap-x-5 border-t border-line pt-4">
         {Object.entries(STAENDE).map(([k, name]) => (
           <Link key={k} href={`/vorschau/lektion?stand=${k}`} aria-current={k === gewaehlt ? "page" : undefined} className="flex min-h-11 items-center text-[16px] underline aria-[current=page]:font-bold">

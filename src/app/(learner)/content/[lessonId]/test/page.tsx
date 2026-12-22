@@ -13,9 +13,5 @@ export default async function TestSeite({ params }: { params: Promise<{ lessonId
   if (!daten?.pruefung) notFound();
   // Alle Versuche genutzt: kein weiterer Test, auch nicht zur Übung (Produkt-Lead 11.12.2026).
   if (testStand(daten.pruefung.durchgaenge).art === "verbraucht") redirect(`/content/${lessonId}`);
-  return (
-    <div data-fokus className="flex flex-col gap-5">
-      <TestFokus lessonId={lessonId} stand={daten.pruefung} />
-    </div>
-  );
+  return <TestFokus lessonId={lessonId} stand={daten.pruefung} />;
 }

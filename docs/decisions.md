@@ -1069,6 +1069,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Nach bestandenem Test und nach dem dritten Versuch führen die Seiten nicht mehr zum Test, sondern zurück zur Lektion. Der Knopf heißt weiter „Video laden“, weil die Datenschutzerklärung ihn so nennt. Lektionen mit SCORM-Paket behalten Aufbau und Ablauf; Antwortfelder haben dort und im Prüfungstrainer nur einen deutlicheren Rand und etwas größere Schrift.
 - **Belegt:** `src/app/(learner)/content/[lessonId]/fokus-seite.tsx`, `video-fokus.tsx`, `uebungen-abschnitt.tsx`, `wissens-check.tsx`, `src/lib/lektion-layout.ts` (`nebenwege`, `testMachbar`), `src/app/vorschau/lektion/fokus/page.tsx`
 
+## 2026-12-22 – Abschlusstest: Fokus-Rahmen und ein klares Ergebnis
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-105, SR-107, SR-118) Der Abschlusstest und „Antworten ansehen“ stehen im gemeinsamen Fokus-Rahmen. Im Test gibt es keinen Chat und keine Nebenwege, nur „Schließen“ und die eine Hauptaktion. Das Ergebnis steht in der Lektion. Darunter führt „Jeden Tag ein bisschen“ nach jedem abgeschlossenen Versuch zum Prüfungstrainer, sobald er für die Kohorte freigeschaltet ist, aber nicht, solange ein weiterer Versuch läuft (dort stehen sofort Lösungen aus demselben Fragenpool). Sind alle Teilschritte erreicht, heißt der Abschnitt „Das kannst du jetzt“ und zeigt die Kann-Sätze offen.
+- **Begründung:** Im Test zählt nur die Frage. Danach sollen Lernende sofort sehen, was sie geschafft haben und wie es weitergeht.
+- **Folgen:** Keine Migration. Ziehung, Wertung und Abschluss bleiben unverändert. Den Verweis zum Prüfungstrainer gab es bisher nur in älteren Lektionen, jetzt auch im neuen Lektionslayout.
+- **Belegt:** `src/app/(learner)/content/[lessonId]/test/test-fokus.tsx`, `test/antworten/antworten-ansicht.tsx`, `lektion-uebersicht.tsx`, `src/app/vorschau/lektion/test/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

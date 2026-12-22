@@ -34,6 +34,11 @@ const FussKontext = createContext<Fuss | null>(null);
 
 const WORT: Record<Exclude<Taetigkeit, "lesen">, string> = { ansehen: "Video", ueben: "Übung" };
 
+/** Chat oben rechts im Fokus-Rahmen, wenn er für die Person freigeschaltet ist (SR-107). */
+export function ChatImFokus() {
+  return useChatFrei() ? <ChatKnopf /> : null;
+}
+
 export function FokusSeite({
   lessonId,
   taetigkeit,
@@ -55,7 +60,6 @@ export function FokusSeite({
   mitTest: boolean;
   children: ReactNode;
 }) {
-  const chat = useChatFrei();
   const [aktion, setAktion] = useState<HTMLElement | null>(null);
   const [neben, setNeben] = useState<HTMLElement | null>(null);
   const { offen, oeffnen, setzen, verlassen } = usePanel();
@@ -67,7 +71,7 @@ export function FokusSeite({
       <FokusRahmen
         zurueck={`/content/${lessonId}`}
         ort={TAETIGKEIT_WORT[taetigkeit]}
-        chat={chat ? <ChatKnopf /> : undefined}
+        chat={<ChatImFokus />}
         aktion={<div ref={setAktion} className="flex flex-col" />}
         nebenwege={<div ref={setNeben} className="contents" />}
       >
