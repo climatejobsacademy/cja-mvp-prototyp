@@ -1,6 +1,6 @@
 "use client";
 
-// Panels und Kacheln des neuen Lektionslayouts (Entscheidungen 08.12.2026).
+// Panels und Zeilen des neuen Lektionslayouts (Entscheidungen 08.12.2026).
 // Panel = Liste zum Auswählen, gleiches Muster wie „Programm-Inhalte“: lila
 // Kopf mit Tätigkeit, Titel und Fortschritt, darunter die Einträge, unten
 // genau ein Knopf. Gearbeitet wird auf den Fokus-Seiten. Desktop rechts
@@ -12,6 +12,7 @@ import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 
 import { empfehlungKachelMelden } from "@/components/lern-ereignis/lern-ereignis";
+import { Liste, ZEILE_ANTIPPBAR, ZEILE_STIL, ZeileInhalt } from "@/components/lernen/zeile";
 import { ArrowRight, ChevronRight, CircleCheck, Download, FileText, Link2, Play, Target, X } from "lucide-react";
 
 import { TAETIGKEIT_WORT, type Taetigkeit } from "@/lib/lektion-layout";
@@ -21,43 +22,24 @@ import { FOKUS, PRIMAER } from "./knoepfe";
 import { materialGeoeffnet } from "./geoeffnet-actions";
 import type { EintragStatus, KachelDaten, Merken, PanelDaten, PanelEintrag } from "./lektion-daten";
 
-
 const ICON: Record<Taetigkeit, typeof FileText> = { lesen: FileText, ansehen: Play, ueben: Target };
-
-export function TaetigkeitIcon({ t, className }: { t: Taetigkeit; className?: string }) {
-  const Icon = ICON[t];
-  return <Icon className={className} aria-hidden="true" />;
-}
 
 /**
  * Status mit Text, nie nur Farbe. Regel Fortschrittsanzeigen (09.12.2026):
  * Kreise gehören den Kompetenzen -- hier also kein Kreis für „offen“ oder
- * „begonnen“, sondern ein kleiner Balken, wenn der Stand als Anteil bekannt
- * ist; „erledigt“ behält das Häkchen.
+ * „begonnen“; „erledigt“ behält das Häkchen.
  */
 export function StatusZeile({
   status,
-  anteil,
   className,
 }: {
   status: EintragStatus;
-  /** Stand als Anteil (z. B. 2 von 5 geübt): kleiner Balken vor dem Text */
-  anteil?: { wert: number; von: number } | null;
   className?: string;
 }) {
   const erledigt = status.art === "erledigt";
   return (
     <span className={cn("flex items-center gap-1.5 text-[13px] text-ink", className)}>
-      {erledigt ? (
-        <CircleCheck className="size-4 shrink-0 text-progress" aria-hidden="true" />
-      ) : (
-        anteil &&
-        anteil.von > 0 && (
-          <span aria-hidden="true" className="block h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-progress-track">
-            <span className="block h-full rounded-full bg-progress" style={{ width: `${Math.round((anteil.wert / anteil.von) * 100)}%` }} />
-          </span>
-        )
-      )}
+      {erledigt && <CircleCheck className="size-4 shrink-0 text-progress" aria-hidden="true" />}
       <span className={cn(!erledigt && status.art === "offen" && "text-ink-muted")}>{status.text}</span>
     </span>
   );
@@ -246,40 +228,28 @@ export function TaetigkeitPanel({
 }
 
 /**
- * Eine Kachel (Lesen · Ansehen · Üben). Genau ein Inhalt: öffnet ihn direkt,
- * sonst das Panel. Nach nicht bestandenem Test (0086) nennt sie den passenden
- * Inhalt und den Grund; die Hauptempfehlung ist lila umrandet und für
- * Screenreader „empfohlen“.
+ * Eine Zeile je Tätigkeit (Lesen · Ansehen · Üben). Genau ein Inhalt: öffnet
+ * ihn direkt, sonst das Panel. Rechts steht, was drin ist („4 Videos“), sobald
+ * angefangen der Stand („1 von 4“) und nach nicht bestandenem Test (0086) der
+ * Grund („2 Fragen falsch“); der empfohlene Inhalt steht dann unter dem Namen. Der Haken heißt nur „geöffnet“ bzw. „erledigt“.
  */
-export function Kachel({ k }: { k: KachelDaten }) {
+function TaetigkeitZeile({ k }: { k: KachelDaten }) {
   const { offen, oeffnen, setzen, verlassen } = usePanel();
   const einzeln = k.panel.eintraege.length === 1 ? k.panel.eintraege[0] : null;
   const e = k.empfehlung;
+  const angabe = e ? e.grund : k.status?.art === "begonnen" && / von /.test(k.status.text) ? k.status.text : k.info;
+  const zusatz = e ? (e.haupt ? `Empfohlen: ${e.info}` : e.info) : undefined;
   const name = [
     TAETIGKEIT_WORT[k.taetigkeit],
-    e?.haupt ? "empfohlen" : null,
-    e ? `${e.info}, ${e.grund}` : k.info,
-    k.status?.text ?? null,
+    zusatz,
+    angabe,
+    k.status && k.status.text !== angabe ? k.status.text : null,
   ]
     .filter(Boolean)
     .join(", ");
-  const klasse = cn(
-    "flex h-full w-full flex-col items-center gap-2 rounded-karte bg-card p-3 text-center shadow-card transition-[box-shadow] hover:shadow-lg md:items-start md:gap-3 md:p-5 md:text-left motion-reduce:transition-none",
-    e?.haupt && "ring-2 ring-brand",
-    FOKUS
-  );
+  const klasse = cn(ZEILE_STIL, ZEILE_ANTIPPBAR);
   const inhalt = (
-    <>
-      <span className="flex size-[60px] items-center justify-center rounded-2xl bg-self-tint text-self md:size-20">
-        <TaetigkeitIcon t={k.taetigkeit} className="size-7 md:size-9" />
-      </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="text-[15px] font-bold text-ink md:text-[17px]">{TAETIGKEIT_WORT[k.taetigkeit]}</span>
-        <span className="hidden text-[13px] text-ink-muted md:block">{e ? e.info : k.info}</span>
-        {e && <span className="text-[12px] font-bold text-brand md:text-[13px]">{e.grund}</span>}
-      </span>
-      {k.status && <StatusZeile status={k.status} anteil={k.panel.fortschritt} className="mt-auto text-[12px] md:pt-3 md:text-[13px]" />}
-    </>
+    <ZeileInhalt titel={TAETIGKEIT_WORT[k.taetigkeit]} zusatz={zusatz} angabe={angabe} icon={ICON[k.taetigkeit]} erledigt={k.status?.art === "erledigt"} pfeil />
   );
 
   if (einzeln) {
@@ -305,20 +275,16 @@ export function Kachel({ k }: { k: KachelDaten }) {
   );
 }
 
-// Fehlt eine Tätigkeit (z. B. noch keine Übungen), teilen sich die übrigen
-// Kacheln die Breite und schließen bündig mit dem Abschlusstest ab
-// (Produkt-Lead 09.12.2026) -- keine Lücke, keine ausgegraute Kachel.
-const SPALTEN: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
-
-export function Kacheln({ kacheln, lessonId }: { kacheln: KachelDaten[]; lessonId: string }) {
+/** Fehlt eine Tätigkeit (z. B. noch keine Übungen), fehlt nur ihre Zeile. */
+export function TaetigkeitListe({ kacheln, lessonId }: { kacheln: KachelDaten[]; lessonId: string }) {
   return (
-    <ul className={cn("grid gap-2.5 md:gap-4", SPALTEN[kacheln.length] ?? "grid-cols-3")}>
+    <Liste>
       {kacheln.map((k) => (
-        // Klick auf eine Kachel mit Empfehlung (Evaluation, 0090), auch wenn sie das Panel öffnet.
-        <li key={k.taetigkeit} onClickCapture={k.empfehlung ? () => empfehlungKachelMelden(lessonId, k.taetigkeit) : undefined}>
-          <Kachel k={k} />
-        </li>
+        // Klick auf eine Zeile mit Empfehlung (Evaluation, 0090), auch wenn sie das Panel öffnet.
+        <div key={k.taetigkeit} onClickCapture={k.empfehlung ? () => empfehlungKachelMelden(lessonId, k.taetigkeit) : undefined}>
+          <TaetigkeitZeile k={k} />
+        </div>
       ))}
-    </ul>
+    </Liste>
   );
 }

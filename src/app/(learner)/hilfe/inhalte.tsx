@@ -255,7 +255,10 @@ export const HILFE: HilfeGruppe[] = [
               Zu jedem Live-Unterricht gehört eine Selbstlern-Lektion <Ui>Wissen festigen</Ui>. Du findest sie im
               Stundenplan unten am Tag und auf der Seite zum Live-Unterricht.
             </p>
-            <p>Die Lektion hat bis zu drei Bereiche. Du wählst selbst, womit du anfängst:</p>
+            <p>
+              Unter <Ui>Zum Vorbereiten</Ui> gibt es bis zu drei Bereiche. Sie sind freiwillig. Wir empfehlen sie dir vor dem
+              Test, und du wählst selbst, womit du anfängst:
+            </p>
             <ul>
               <li>
                 <Ui>Lesen</Ui>: das Skript zum Thema als PDF, zum Ansehen, Herunterladen und Ausdrucken.
@@ -268,8 +271,9 @@ export const HILFE: HilfeGruppe[] = [
               </li>
             </ul>
             <p>
-              Am Ende steht der <Ui>Abschlusstest</Ui>. Wenn du ihn bestehst, ist die Lektion geschafft. Bis dahin steht im
-              Stundenplan <Ui>Weiterlernen</Ui>, sobald du die Lektion einmal geöffnet hast.
+              Pflicht ist nur der <Ui>Abschlusstest</Ui>. Du kannst ihn jederzeit starten. Wenn du ihn bestehst, ist die Lektion
+              geschafft. Bis dahin steht im Stundenplan <Ui>Weiterlernen</Ui>, sobald du die Lektion einmal geöffnet hast. Nach
+              dem Test findest du Skript, Videos und Übungen unter <Ui>Zum Wiederholen</Ui>.
             </p>
           </>
         ),

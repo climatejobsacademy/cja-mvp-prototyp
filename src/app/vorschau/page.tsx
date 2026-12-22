@@ -23,6 +23,7 @@ export default function VorschauPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-6 text-ink">
       <Titel>Bausteine</Titel>
       <Liste>
+        <Zeile titel="Selbstlern-Lektion, alle Zustände" href="/vorschau/lektion" />
         <Zeile titel="Fokus-Rahmen: Video" href="/vorschau/fokus" />
         <Zeile titel="Fokus-Rahmen: Abschluss" href="/vorschau/fokus?art=abschluss" />
         <Zeile titel="Fokus-Rahmen: Alle Phasen" href="/vorschau/fokus?art=phasen" />
