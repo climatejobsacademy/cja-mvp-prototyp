@@ -259,6 +259,10 @@ export const HILFE: HilfeGruppe[] = [
               </li>
             </ul>
             <p>
+              Ein Video oder eine Übung passt gerade nicht? Mit <Ui>Überspringen</Ui> kommst du zum nächsten Inhalt, mit{" "}
+              <Ui>Direkt zum Test</Ui> zum Abschlusstest.
+            </p>
+            <p>
               Pflicht ist nur der <Ui>Abschlusstest</Ui>. Du kannst ihn jederzeit starten. Wenn du ihn bestehst, ist die Lektion
               geschafft. Bis dahin steht im Stundenplan <Ui>Weiterlernen</Ui>, sobald du die Lektion einmal geöffnet hast. Nach
               dem Test findest du Skript, Videos und Übungen unter <Ui>Zum Wiederholen</Ui>.

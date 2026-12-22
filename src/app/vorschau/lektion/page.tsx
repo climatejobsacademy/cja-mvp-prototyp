@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import type { KachelDaten, LektionLayout, PanelDaten } from "@/app/(learner)/content/[lessonId]/lektion-daten";
+import type { LektionLayout } from "@/app/(learner)/content/[lessonId]/lektion-daten";
 import { LektionUebersicht } from "@/app/(learner)/content/[lessonId]/lektion-uebersicht";
-import type { Taetigkeit } from "@/lib/lektion-layout";
 import type { Durchgang } from "@/lib/pruefung";
+
+import { kachel } from "./beispiel-kachel";
 
 // Die echte Übersicht der Selbstlern-Lektion mit erfundenen Beispieldaten,
 // siehe ../page.tsx. ?stand=<Zustand>. Die Links in der Lektion führen ins Leere.
@@ -41,28 +42,6 @@ const DURCHGAENGE: Record<Stand, Durchgang[]> = {
   erledigt: [],
   "nur-test": [],
 };
-
-function kachel(t: Taetigkeit, info: string, titel: string[], fertig: number, grund: string | null, haupt = false): KachelDaten {
-  const n = titel.length;
-  const panel: PanelDaten = {
-    taetigkeit: t,
-    titel: "Schütz und Relais",
-    eintraege: titel.map((name, i) => ({
-      id: `${t}${i}`,
-      titel: name,
-      info: "",
-      status: i < fertig ? { art: "erledigt", text: "Geöffnet" } : { art: "offen", text: "Neu" },
-      href: "/vorschau/lektion",
-      extern: false,
-      download: null,
-      merken: null,
-    })),
-    fortschritt: { wert: fertig, von: n, text: `${fertig} von ${n}` },
-    knopf: { label: "Weiter", href: "/vorschau/lektion", extern: false, merken: null },
-  };
-  const status = fertig === 0 ? { art: "offen" as const, text: "Neu" } : fertig === n ? { art: "erledigt" as const, text: "Geöffnet" } : { art: "begonnen" as const, text: `${fertig} von ${n}` };
-  return { taetigkeit: t, info, status, panel, empfehlung: grund ? { info: "Video 3 · Selbsthaltung", grund, haupt } : null };
-}
 
 function beispiel(stand: Stand): LektionLayout {
   const wiederholen = stand === "nicht" || stand === "verbraucht";

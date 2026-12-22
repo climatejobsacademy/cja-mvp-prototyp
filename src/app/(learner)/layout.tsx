@@ -18,8 +18,8 @@ export default async function LearnerLayout({
   const chat = await chatSichtbar(learner.cohortId);
 
   return (
-    <LernhilfenProvider>
-      {/* Fokus-Seiten der Lektion (data-fokus, Lektionslayout 08.12.2026): ohne App-Kopf. */}
+    <LernhilfenProvider chat={chat}>
+      {/* Fokus-Seiten der Lektion (data-fokus, Lektionslayout 08.12.2026): ohne App-Kopf, der Chat steht dort im Kopf des Fokus-Rahmens. */}
       <div className="group/lernen flex min-h-full flex-1 flex-col">
         {/* Beim Drucken (Sprachtrainer-Liste SR-101, Auftragsakte SR-90) keine Navigation. */}
         <div className="contents print:hidden group-has-[[data-fokus]]/lernen:hidden">

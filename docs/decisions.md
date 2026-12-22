@@ -1061,6 +1061,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Der schwebende Prüfungstrainer-Knopf entfällt; der Prüfungstrainer ist über Home und den Verweis nach dem Abschlusstest erreichbar, sein Einstieg auf Home zählt als `home`. „Test offen“ steht an einer begonnenen Lektion, solange ein gewerteter Versuch möglich ist, weil alles vor dem Test freiwillig ist. Offenes von früheren Tagen erscheint nur am freien Tag. Ist der Abschlusstest dreimal gewertet und nicht bestanden, gilt die Lektion auf Home als geschlossen und wird nicht mehr angeboten; auf Teilschritt und Kompetenz wird sie nicht angerechnet (`unit_progress` bleibt unverändert). Ein Praxistag mit Uhrzeit hat nur noch in seiner Zeit Vorrang vor einem Live-Termin, ohne Uhrzeit den ganzen Tag.
 - **Belegt:** `src/lib/home-tag.ts` (`getDayState`, `weitereHeute`, `freieLage`, Test), `src/app/(learner)/home/`, `src/app/vorschau/home/page.tsx`
 
+## 2026-12-22 – Videos und Übungen: eine Sache zur Zeit, immer überspringbar
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-107, SR-114, SR-115) Videos, Übungen und der Wissens-Check stehen im gemeinsamen Fokus-Rahmen: oben Schließen, Tätigkeit und Chat, unten die eine Hauptaktion. „Freiwillig“ steht sichtbar dabei. „Überspringen“ führt zum nächsten Inhalt, „Direkt zum Test“ zum Abschlusstest, solange er sich noch machen lässt. Am Laptop steht links die Liste der Lektion, am Handy öffnet „Video 2 von 4“ das Panel der Tätigkeit.
+- **Begründung:** Pflicht ist nur der Abschlusstest. Wer etwas nicht braucht, kommt mit einem Tipp weiter.
+- **Folgen:** Keine Migration. Nach bestandenem Test und nach dem dritten Versuch führen die Seiten nicht mehr zum Test, sondern zurück zur Lektion. Der Knopf heißt weiter „Video laden“, weil die Datenschutzerklärung ihn so nennt. Lektionen mit SCORM-Paket behalten Aufbau und Ablauf; Antwortfelder haben dort und im Prüfungstrainer nur einen deutlicheren Rand und etwas größere Schrift.
+- **Belegt:** `src/app/(learner)/content/[lessonId]/fokus-seite.tsx`, `video-fokus.tsx`, `uebungen-abschnitt.tsx`, `wissens-check.tsx`, `src/lib/lektion-layout.ts` (`nebenwege`, `testMachbar`), `src/app/vorschau/lektion/fokus/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

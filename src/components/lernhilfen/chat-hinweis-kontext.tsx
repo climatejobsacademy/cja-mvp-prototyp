@@ -13,6 +13,7 @@ import type { ChatHinweis } from "@/lib/lernhilfen";
 export type ChatStand = { hinweis: ChatHinweis; gesamt: number };
 
 type Wert = {
+  frei: boolean;
   stand: ChatStand | null;
   setStand: (s: ChatStand) => void;
   imTest: boolean;
@@ -21,16 +22,22 @@ type Wert = {
 
 const Kontext = createContext<Wert | null>(null);
 
-export function LernhilfenProvider({ children }: { children: React.ReactNode }) {
+/** `chat`: Ist der Chat für die Person freigeschaltet? Dann zeigen ihn auch die Fokus-Seiten. */
+export function LernhilfenProvider({ chat = false, children }: { chat?: boolean; children: React.ReactNode }) {
   const [stand, setStand] = useState<ChatStand | null>(null);
   const [imTest, setImTest] = useState(false);
-  const wert = useMemo(() => ({ stand, setStand, imTest, setImTest }), [stand, imTest]);
+  const wert = useMemo(() => ({ frei: chat, stand, setStand, imTest, setImTest }), [chat, stand, imTest]);
   return <Kontext.Provider value={wert}>{children}</Kontext.Provider>;
 }
 
 /** Stand des Chats; null, solange das Chat-Fenster noch nichts gemeldet hat. */
 export function useChatStand(): ChatStand | null {
   return useContext(Kontext)?.stand ?? null;
+}
+
+/** Ist der Chat freigeschaltet? Für Köpfe ohne App-Navigation (Fokus-Rahmen). */
+export function useChatFrei(): boolean {
+  return useContext(Kontext)?.frei ?? false;
 }
 
 /** Zum Melden aus dem Chat-Fenster; null ohne Provider. */
