@@ -233,11 +233,11 @@ export function TaetigkeitPanel({
  * angefangen der Stand („1 von 4“) und nach nicht bestandenem Test (0086) der
  * Grund („2 Fragen falsch“); der empfohlene Inhalt steht dann unter dem Namen. Der Haken heißt nur „geöffnet“ bzw. „erledigt“.
  */
-function TaetigkeitZeile({ k }: { k: KachelDaten }) {
+function TaetigkeitZeile({ k, hier }: { k: KachelDaten; hier: boolean }) {
   const { offen, oeffnen, setzen, verlassen } = usePanel();
   const einzeln = k.panel.eintraege.length === 1 ? k.panel.eintraege[0] : null;
   const e = k.empfehlung;
-  const angabe = e ? e.grund : k.status?.art === "begonnen" && / von /.test(k.status.text) ? k.status.text : k.info;
+  const angabe = hier ? "Hier" : e ? e.grund : k.status?.art === "begonnen" && / von /.test(k.status.text) ? k.status.text : k.info;
   const zusatz = e ? (e.haupt ? `Empfohlen: ${e.info}` : e.info) : undefined;
   const name = [
     TAETIGKEIT_WORT[k.taetigkeit],
@@ -275,14 +275,14 @@ function TaetigkeitZeile({ k }: { k: KachelDaten }) {
   );
 }
 
-/** Fehlt eine Tätigkeit (z. B. noch keine Übungen), fehlt nur ihre Zeile. */
-export function TaetigkeitListe({ kacheln, lessonId }: { kacheln: KachelDaten[]; lessonId: string }) {
+/** Fehlt eine Tätigkeit (z. B. noch keine Übungen), fehlt nur ihre Zeile. `hier`: Tätigkeit der offenen Fokus-Seite. */
+export function TaetigkeitListe({ kacheln, lessonId, hier }: { kacheln: KachelDaten[]; lessonId: string; hier?: Taetigkeit }) {
   return (
     <Liste>
       {kacheln.map((k) => (
         // Klick auf eine Zeile mit Empfehlung (Evaluation, 0090), auch wenn sie das Panel öffnet.
         <div key={k.taetigkeit} onClickCapture={k.empfehlung ? () => empfehlungKachelMelden(lessonId, k.taetigkeit) : undefined}>
-          <TaetigkeitZeile k={k} />
+          <TaetigkeitZeile k={k} hier={k.taetigkeit === hier} />
         </div>
       ))}
     </Liste>

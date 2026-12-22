@@ -377,7 +377,7 @@ export function FrageOptionen({
                 o.bild && "w-full pr-16",
                 "flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
                 !antwort && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
-                !antwort && !gewaehlt && "bg-white text-ink hover:bg-subtle",
+                !antwort && !gewaehlt && "bg-white text-ink ring-1 ring-control hover:bg-subtle",
                 istRichtig && "bg-brand font-semibold text-white",
                 istFalsch && "bg-white text-ink ring-2 ring-praxis-text",
                 antwort && !istRichtig && !istFalsch && "bg-white text-ink opacity-60",
@@ -394,7 +394,7 @@ export function FrageOptionen({
                       ? "border-praxis-text bg-white text-praxis-text"
                       : gewaehlt
                         ? "border-brand bg-white text-brand"
-                        : "border-line bg-white"
+                        : "border-control bg-white"
                 )}
               >
                 {istFalsch ? (

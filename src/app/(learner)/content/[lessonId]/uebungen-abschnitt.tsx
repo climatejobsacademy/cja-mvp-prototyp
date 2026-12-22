@@ -11,8 +11,7 @@
 // Lückentext und Zuordnen (Schritt 4).
 
 import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import { useEffect, useId, useRef, useState, useTransition, type RefObject } from "react";
 import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
 import { ArrowDown, ArrowRight, ArrowUp, Check, CircleCheck, CircleDashed, Eye, GripVertical, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
 
@@ -39,7 +38,11 @@ import {
   type Uebung,
 } from "@/lib/uebung";
 import { cn } from "@/lib/utils";
+import { Abschluss } from "@/components/lernen/abschluss";
+import { Knopf, KnopfLink } from "@/components/lernen/knopf";
+import { Text, Titel as SeitenTitel } from "@/components/lernen/text";
 
+import { FokusFuss, springeZu, zumAnfang } from "./fokus-seite";
 import { LOB, Rueckmeldung, type Meldung } from "./native-lektion";
 import { uebungAntworten, uebungLoesungZeigen } from "./uebung-actions";
 
@@ -82,8 +85,8 @@ export function UebungenAbschnitt({ uebungen }: { uebungen: Uebung[] }) {
 
 /**
  * Fokus-Seite (Lektionslayout 08.12.2026): Übung startet sofort (außer sie ist
- * schon ganz gelöst), Titel als H1, am Ende Ergebnis je Station und der
- * Übergang `weiter` als Hauptknopf, „Neu starten“ daneben.
+ * schon ganz gelöst), Titel als H1, am Ende Ergebnis je Station. Die
+ * Hauptaktion steht im Fuß des Fokus-Rahmens, am Ende der Übergang `weiter`.
  */
 export type UebungFokus = { weiter: { label: string; href: string } };
 
@@ -94,7 +97,8 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
   );
   const [runde, setRunde] = useState(0);
   const [fertig, setFertig] = useState(false);
-  const titelRef = useRef<HTMLHeadingElement>(null);
+  const titelRef = useRef<HTMLHeadingElement & HTMLDivElement>(null);
+  const aufgabeRef = useRef<HTMLParagraphElement>(null);
   const n = stationen.length;
   const zahl = geschafft(stationen);
   const begonnen = stationen.some(
@@ -120,6 +124,7 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
     setRunde((r) => r + 1);
     setFertig(false);
     setIndex(0);
+    if (fokus) zumAnfang(aufgabeRef);
   }
 
   function ergebnis(i: number, richtig: boolean, wert: string | null) {
@@ -151,30 +156,42 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
     const naechste = naechsteOffene(stationen, index);
     if (naechste >= 0) {
       setIndex(naechste);
+      if (fokus) zumAnfang(aufgabeRef);
       return;
     }
     setIndex(null);
     setFertig(true);
-    requestAnimationFrame(() => titelRef.current?.focus());
+    if (fokus) zumAnfang(titelRef);
+    else requestAnimationFrame(() => titelRef.current?.focus());
   }
 
-  const Titel = fokus ? "h1" : "h3";
   return (
-    <div className={cn(FLAECHE, fokus && "bg-transparent p-0 md:p-0")}>
-      <div className="flex flex-col gap-1">
-        <Titel
-          ref={titelRef}
-          tabIndex={-1}
-          className={cn("leading-snug font-semibold text-ink outline-none", fokus ? "text-[22px] md:text-[26px]" : "text-[19px]")}
-        >
-          <MarkierterText text={uebung.titel} />
-        </Titel>
-        {uebung.anleitung && (
-          <p className="text-[15px] whitespace-pre-line text-ink">
-            <MarkierterText text={uebung.anleitung} />
-          </p>
-        )}
-      </div>
+    <div className={fokus ? "flex flex-col gap-5" : FLAECHE}>
+      {fokus ? (
+        <div className="flex flex-col gap-2">
+          <div ref={titelRef} tabIndex={-1} className="outline-none">
+            <SeitenTitel klein>
+              <MarkierterText text={uebung.titel} />
+            </SeitenTitel>
+          </div>
+          {uebung.anleitung && (
+            <Text className="whitespace-pre-line">
+              <MarkierterText text={uebung.anleitung} />
+            </Text>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <h3 ref={titelRef} tabIndex={-1} className="text-[19px] leading-snug font-semibold text-ink outline-none">
+            <MarkierterText text={uebung.titel} />
+          </h3>
+          {uebung.anleitung && (
+            <p className="text-[15px] whitespace-pre-line text-ink">
+              <MarkierterText text={uebung.anleitung} />
+            </p>
+          )}
+        </div>
+      )}
 
       {index === null && fokus && (fertig || (begonnen && zahl === n)) ? (
         <FokusEnde
@@ -216,6 +233,8 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
       ) : (
         <StationAnsicht
           key={`${stationen[index].id}-${runde}`}
+          fokus={!!fokus}
+          aufgabeRef={aufgabeRef}
           uebung={uebung}
           station={stationen[index]}
           alleStationen={stationen}
@@ -243,44 +262,35 @@ function FokusEnde({
 }) {
   const zahl = geschafft(stationen);
   return (
-    <div className="flex flex-col gap-4" role="status">
-      <div className="flex flex-col gap-3 rounded-karte bg-card p-5 shadow-card">
-        <p className="flex flex-col">
-          <span className="font-heading text-[34px] leading-tight text-ink">
-            {zahl} von {stationen.length}
-          </span>
-          <span className="text-[15px] font-semibold text-ink">
-            richtig. {zahl === stationen.length ? "Stark gemacht! 🎉" : "Gut gemacht!"}
-          </span>
-        </p>
-        <ul className="flex flex-col divide-y divide-line">
-          {stationen.map((s, i) => {
-            const art = s.zuletztRichtig ? "richtig" : s.loesungGesehen ? "loesung" : "offen";
-            const Icon = art === "richtig" ? CircleCheck : art === "loesung" ? Eye : CircleDashed;
-            return (
-              <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-[14px] text-ink">
-                <span className="flex items-center gap-2">
-                  <Icon className={cn("size-4", art === "richtig" ? "text-progress" : "text-ink-muted")} aria-hidden="true" />
-                  Aufgabe {i + 1}
-                </span>
-                <span className="font-semibold">
-                  {art === "richtig" ? "Richtig" : art === "loesung" ? "Lösung angesehen" : "Nicht gelöst"}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+    <div className="flex flex-col items-start gap-5">
+      <div role="status" className="w-full">
+        <Abschluss ebene={2} titel={zahl === stationen.length ? "Stark gemacht!" : "Gut gemacht!"} ergebnis={`${zahl} von ${stationen.length} richtig`} />
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Link href={weiter.href} className={cn(PRIMAER, "min-h-12")}>
-          {weiter.label}
-          <ArrowRight aria-hidden="true" />
-        </Link>
-        <button type="button" className={cn(SEKUNDAER, "min-h-12")} onClick={onNeuStarten}>
-          Neu starten
-          <RotateCcw aria-hidden="true" />
-        </button>
-      </div>
+      <ul role="list" className="w-full divide-y divide-line rounded-zeile border border-line bg-card px-4">
+        {stationen.map((s, i) => {
+          const art = s.zuletztRichtig ? "richtig" : s.loesungGesehen ? "loesung" : "offen";
+          const Icon = art === "richtig" ? CircleCheck : art === "loesung" ? Eye : CircleDashed;
+          return (
+            <li key={s.id} className="flex min-h-11 items-center justify-between gap-3 py-2 text-[16px] text-ink">
+              <span className="flex items-center gap-2">
+                <Icon className={cn("size-5 shrink-0", art === "richtig" && "text-progress")} aria-hidden="true" />
+                Aufgabe {i + 1}
+              </span>
+              <span className="text-right font-semibold">
+                {art === "richtig" ? "Richtig" : art === "loesung" ? "Lösung angesehen" : "Nicht gelöst"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <Knopf art="neben" onClick={onNeuStarten}>
+        Übung neu starten <RotateCcw aria-hidden="true" />
+      </Knopf>
+      <FokusFuss fertig>
+        <KnopfLink art="haupt" breit href={weiter.href}>
+          {weiter.label} <ArrowRight aria-hidden="true" />
+        </KnopfLink>
+      </FokusFuss>
     </div>
   );
 }
@@ -302,6 +312,8 @@ function StationAnsicht({
   onLoesung,
   onWeiter,
   onNeuStarten,
+  fokus,
+  aufgabeRef,
 }: {
   uebung: Uebung;
   station: Station;
@@ -312,6 +324,9 @@ function StationAnsicht({
   onLoesung: () => void;
   onWeiter: () => void;
   onNeuStarten: () => void;
+  /** Auf der Fokus-Seite steht die Hauptaktion im Fuß des Rahmens. */
+  fokus: boolean;
+  aufgabeRef: RefObject<HTMLParagraphElement | null>;
 }) {
   // Reihenfolge als Indizes in station.schritte (gleiche Texte bleiben unterscheidbar).
   const [reihenfolge, setReihenfolge] = useState<number[]>(() =>
@@ -329,6 +344,7 @@ function StationAnsicht({
   const [fehler, setFehler] = useState<string | null>(null);
   const [laedt, startTransition] = useTransition();
   const aktionen = useRef<HTMLDivElement>(null);
+  const loesungRef = useRef<HTMLDivElement>(null);
   const ersterLauf = useRef(true);
 
   // Nach Prüfen, Nochmal und Lösung verschwindet der fokussierte Knopf: Fokus auf die nächste Aktion.
@@ -337,10 +353,12 @@ function StationAnsicht({
       ersterLauf.current = false;
       return;
     }
-    aktionen.current
-      ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-      ?.focus();
-  }, [ergebnisStand, loesung]);
+    const knopf = aktionen.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
+    if (knopf) knopf.focus();
+    // „Prüfen“ ist nach „Nochmal versuchen“ ohne Auswahl gesperrt: zurück zur Aufgabe.
+    else if (fokus) springeZu(aufgabeRef.current);
+    if (loesung && fokus) loesungRef.current?.scrollIntoView({ block: "nearest" });
+  }, [ergebnisStand, loesung, fokus, aufgabeRef]);
 
   const gesperrt = ergebnisStand !== null || loesung !== null || laedt;
   const antwort: Antwort | null =
@@ -391,6 +409,8 @@ function StationAnsicht({
         return;
       }
       setErgebnis(null);
+      // Die falsche Auswahl trüge sonst neben der Lösung einen Haken.
+      setWahl(null);
       setLoesung({ wert: r.loesung, text: r.erklaerung?.trim() || null });
       onLoesung();
     });
@@ -420,6 +440,7 @@ function StationAnsicht({
             : `Was gehört an Stelle ${nummer}?`));
   // Beim Zuordnen und Lückentext steht die Frage zwischen Inhalt und Auswahl.
   const frageUnten = uebung.format === "zuordnen" || uebung.format === "lueckentext";
+  const mitLoesungKnopf = fokus && !!ergebnisStand && !fertigMitStation && loesungZeigbar(station.fehlversuche);
   const frageAbsatz = (
     <p id={frageId} className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
       <MarkierterText text={(mitAuswahl(uebung.format) ? frage : station.text) ?? ""} />
@@ -429,11 +450,11 @@ function StationAnsicht({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-semibold text-ink-muted">
+        <p ref={aufgabeRef} tabIndex={-1} className="text-[16px] font-semibold text-ink outline-none">
           Aufgabe {nummer} von {anzahl}
         </p>
         <div
-          className="h-1.5 overflow-hidden rounded-full bg-white"
+          className={cn("h-1.5 overflow-hidden rounded-full", fokus ? "bg-progress-track" : "bg-white")}
           aria-hidden="true"
         >
           <div
@@ -513,7 +534,8 @@ function StationAnsicht({
         )
       )}
 
-      <div role="status" aria-live="polite">
+      {/* Mit „Lösung zeigen“ darunter mehr Abstand zum Fuß, damit der Knopf beim Hinscrollen sichtbar ist. */}
+      <div role="status" aria-live="polite" className={cn(mitLoesungKnopf && "[&_*]:scroll-mb-56!")}>
         {ergebnisStand && (
           <Rueckmeldung
             meldung={ergebnisStand.meldung}
@@ -525,7 +547,7 @@ function StationAnsicht({
           </Rueckmeldung>
         )}
         {loesung && (
-          <div className="flex flex-col gap-1 rounded-xl bg-white p-4 text-[15px] text-ink">
+          <div ref={loesungRef} className="flex flex-col gap-1 rounded-xl bg-white p-4 text-[16px] text-ink">
             <p className="font-semibold">
               So ist es richtig
               {loesungReihenfolge
@@ -543,65 +565,97 @@ function StationAnsicht({
         )}
       </div>
 
-      <div ref={aktionen} className="flex flex-wrap gap-2">
-        {fertigMitStation ? (
-          <button type="button" className={PRIMAER} onClick={onWeiter}>
-            {letzte ? "Übung abschließen" : "Nächste Aufgabe"}
-            <ArrowRight aria-hidden="true" />
-          </button>
-        ) : ergebnisStand ? (
-          <>
-            <button type="button" className={PRIMAER} onClick={nochmal}>
-              Nochmal versuchen
+      {fokus ? (
+        <>
+          {mitLoesungKnopf && (
+            <Knopf art="neben" className="self-start" onClick={loesungZeigen} disabled={laedt}>
+              {laedt ? "Wird geladen …" : "Lösung zeigen"}
+            </Knopf>
+          )}
+          <FokusFuss>
+            <div ref={aktionen} className="flex flex-col">
+              {fertigMitStation ? (
+                <Knopf art="haupt" breit onClick={onWeiter}>
+                  {letzte ? "Übung abschließen" : "Nächste Aufgabe"} <ArrowRight aria-hidden="true" />
+                </Knopf>
+              ) : ergebnisStand ? (
+                <Knopf art="haupt" breit onClick={nochmal}>
+                  Nochmal versuchen
+                </Knopf>
+              ) : (
+                <Knopf art="haupt" breit onClick={pruefen} disabled={!antwort || laedt}>
+                  {laedt ? "Wird geprüft …" : "Prüfen"}
+                </Knopf>
+              )}
+            </div>
+          </FokusFuss>
+          {(nummer > 1 || station.versuche > 0) && (
+            <Knopf art="text" className="self-start" onClick={onNeuStarten} disabled={laedt}>
+              <RotateCcw aria-hidden="true" /> Übung neu starten
+            </Knopf>
+          )}
+        </>
+      ) : (
+        <div ref={aktionen} className="flex flex-wrap gap-2">
+          {fertigMitStation ? (
+            <button type="button" className={PRIMAER} onClick={onWeiter}>
+              {letzte ? "Übung abschließen" : "Nächste Aufgabe"}
+              <ArrowRight aria-hidden="true" />
             </button>
-            {loesungZeigbar(station.fehlversuche) && (
-              <button
-                type="button"
-                className={SEKUNDAER}
-                onClick={loesungZeigen}
-                disabled={laedt}
-              >
-                {laedt ? "Wird geladen …" : "Lösung zeigen"}
+          ) : ergebnisStand ? (
+            <>
+              <button type="button" className={PRIMAER} onClick={nochmal}>
+                Nochmal versuchen
               </button>
-            )}
-          </>
-        ) : (
-          <button
-            type="button"
-            className={PRIMAER}
-            onClick={pruefen}
-            disabled={!antwort || laedt}
-          >
-            {laedt ? "Wird geprüft …" : "Prüfen"}
-          </button>
-        )}
-        {nummer > 1 || station.versuche > 0 ? (
-          <button
-            type="button"
-            className={cn(
-              KNOPF,
-              "text-ink-muted hover:bg-white hover:text-ink",
-            )}
-            onClick={onNeuStarten}
-            disabled={laedt}
-          >
-            <RotateCcw aria-hidden="true" />
-            Übung neu starten
-          </button>
-        ) : null}
-      </div>
+              {loesungZeigbar(station.fehlversuche) && (
+                <button
+                  type="button"
+                  className={SEKUNDAER}
+                  onClick={loesungZeigen}
+                  disabled={laedt}
+                >
+                  {laedt ? "Wird geladen …" : "Lösung zeigen"}
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className={PRIMAER}
+              onClick={pruefen}
+              disabled={!antwort || laedt}
+            >
+              {laedt ? "Wird geprüft …" : "Prüfen"}
+            </button>
+          )}
+          {nummer > 1 || station.versuche > 0 ? (
+            <button
+              type="button"
+              className={cn(
+                KNOPF,
+                "text-ink-muted hover:bg-white hover:text-ink",
+              )}
+              onClick={onNeuStarten}
+              disabled={laedt}
+            >
+              <RotateCcw aria-hidden="true" />
+              Übung neu starten
+            </button>
+          ) : null}
+        </div>
+      )}
       {uebung.format === "fehler" && !punkt && !gesperrt && (
-        <p className="-mt-2 text-sm text-ink-muted">
+        <p className="-mt-2 text-[16px] text-ink">
           Tippe zuerst auf die Stelle im Bild.
         </p>
       )}
       {ergebnisStand && !ergebnisStand.gespeichert && (
-        <p className="text-sm text-ink-muted">
+        <p className="text-[16px] text-ink">
           Vorschau: Antworten werden nicht gespeichert.
         </p>
       )}
       {fehler && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-[16px] text-destructive" role="alert">
           {fehler}
         </p>
       )}
@@ -667,7 +721,7 @@ function ReihenfolgeEingabe({
         <li
           key={key}
           className={cn(
-            "flex min-h-12 items-center gap-3 rounded-xl bg-white py-2 pr-2 pl-4 text-[16px] text-ink",
+            "flex min-h-12 items-center gap-3 rounded-xl bg-white py-2 ring-1 ring-line pr-2 pl-4 text-[16px] text-ink",
             !loesung && "pl-1",
             loesung && "ring-2 ring-brand",
             gezogen === key && "shadow-card ring-2 ring-self",
@@ -852,7 +906,7 @@ function FehlerImBild({
           : ""}
       </p>
       {bild.quelle && (
-        <figcaption className="text-[11px] leading-snug break-words text-ink-muted">
+        <figcaption className="text-[13px] leading-snug break-words text-ink">
           {bild.quelle}
         </figcaption>
       )}
@@ -940,11 +994,11 @@ function StellenBild({
       </div>
       {/* Vergrößern unter dem Bild, damit der Knopf keine Stelle oben rechts verdeckt. */}
       <div className="flex items-start justify-between gap-3">
-        {bild.quelle ? <figcaption className="text-[11px] leading-snug break-words text-ink-muted">{bild.quelle}</figcaption> : <span />}
+        {bild.quelle ? <figcaption className="text-[13px] leading-snug break-words text-ink">{bild.quelle}</figcaption> : <span />}
         <ZoomFenster
           src={bild.url}
           alt={bild.alt}
-          className="inline-flex min-h-11 flex-none cursor-zoom-in items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-self outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-brand"
+          className="inline-flex min-h-11 flex-none cursor-zoom-in items-center gap-1.5 rounded-full px-3 text-[16px] font-semibold text-self outline-none hover:bg-white focus-visible:ring-2 focus-visible:ring-brand"
         >
           <Maximize2 className="size-4" aria-hidden="true" />
           Vergrößern
@@ -987,7 +1041,7 @@ function Auswahl({
                 "flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
                 kacheln && "h-full flex-col justify-center gap-2 px-3 text-center",
                 offen && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
-                offen && !gewaehlt && "bg-white text-ink hover:bg-subtle",
+                offen && !gewaehlt && "bg-white text-ink ring-1 ring-control hover:bg-subtle",
                 istRichtig && "bg-brand font-semibold text-white",
                 istFalsch && "bg-white text-ink ring-2 ring-praxis-text",
                 !offen && !istRichtig && !istFalsch && "bg-white text-ink opacity-60",
@@ -1006,7 +1060,7 @@ function Auswahl({
                         ? "border-praxis-text bg-white text-praxis-text"
                         : gewaehlt
                           ? "border-brand bg-white text-brand"
-                          : "border-line bg-white"
+                          : "border-control bg-white"
                   )}
                 >
                   {istFalsch ? (
@@ -1096,7 +1150,7 @@ function LueckenText({
           <span
             key={i}
             className={cn(
-              "mx-0.5 inline-flex min-w-20 items-baseline justify-center rounded-md border-b-2 px-2 text-sm font-bold",
+              "mx-0.5 inline-flex min-w-20 items-baseline justify-center rounded-md border-b-2 px-2 text-[16px] font-bold",
               istAktuell ? "border-brand bg-brand text-white" : "border-ink-muted bg-subtle text-ink-muted"
             )}
           >
@@ -1141,8 +1195,8 @@ function ZuordnenKarte({
       </div>
       {paare.length > 0 && (
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-ink-muted">Schon zugeordnet</p>
-          <ul className="flex flex-col gap-1 text-sm text-ink">
+          <p className="text-[16px] font-semibold text-ink">Schon zugeordnet</p>
+          <ul className="flex flex-col gap-1 text-[16px] text-ink">
             {paare.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-2">
                 <span>{p.links}</span>

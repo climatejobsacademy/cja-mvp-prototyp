@@ -120,6 +120,23 @@ export function naechsterSchritt(
   return { label: "Zurück zur Lektion", ziel: { art: "lektion" } };
 }
 
+/** Lässt sich der Abschlusstest noch machen? Nicht mehr nach „bestanden“ und nach dem dritten Versuch. */
+export function testMachbar(stand: TestStand | null): boolean {
+  return stand !== null && stand.art !== "bestanden" && stand.art !== "verbraucht";
+}
+
+/**
+ * Nebenwege im Fuß einer Fokus-Seite: Videos und Übungen sind freiwillig, man
+ * kommt immer weiter. `fertig`: Der Hauptknopf führt schon zu `weiter`. Kein
+ * Ziel steht doppelt da.
+ */
+export function nebenwege(weiter: Ziel, mitTest: boolean, fertig: boolean): { label: string; ziel: Ziel }[] {
+  const wege: { label: string; ziel: Ziel }[] = [];
+  if (!fertig && weiter.art !== "test") wege.push({ label: "Überspringen", ziel: weiter });
+  if (mitTest && !(fertig && weiter.art === "test")) wege.push({ label: "Direkt zum Test", ziel: { art: "test" } });
+  return wege;
+}
+
 export function zielHref(lessonId: string, z: Ziel): string {
   const basis = `/content/${lessonId}`;
   if (z.art === "lektion") return basis;

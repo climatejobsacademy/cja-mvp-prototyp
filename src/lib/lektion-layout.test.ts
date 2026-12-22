@@ -14,8 +14,10 @@ import {
   geoeffnetStatus,
   materialInfo,
   naechsterSchritt,
+  nebenwege,
   nummerAusPfad,
   ringAnteile,
+  testMachbar,
   testStand,
   uebenKachelStatus,
   uebungStand,
@@ -76,6 +78,26 @@ test("Übergänge: gleiche Tätigkeit, dann Übungen, dann Test, sonst Lektion",
   assert.deepEqual(naechsterSchritt("ansehen", 2, { ansehen: 2, ueben: 0 }, true).ziel, { art: "test" });
   assert.equal(zielHref("L", { art: "ueben", nr: 2 }), "/content/L/ueben/2");
   assert.equal(zielHref("L", { art: "test" }), "/content/L/test");
+});
+
+test("SR-114: Nebenwege, überspringen und direkt zum Test, kein Ziel doppelt", () => {
+  const labels = (...a: Parameters<typeof nebenwege>) => nebenwege(...a).map((w) => w.label);
+  const video2 = { art: "ansehen", nr: 2 } as const;
+  assert.deepEqual(labels(video2, true, false), ["Überspringen", "Direkt zum Test"]);
+  assert.deepEqual(labels(video2, true, true), ["Direkt zum Test"]);
+  assert.deepEqual(labels({ art: "test" }, true, false), ["Direkt zum Test"]);
+  assert.deepEqual(labels({ art: "test" }, true, true), []);
+  assert.deepEqual(labels({ art: "lektion" }, false, false), ["Überspringen"]);
+  assert.deepEqual(labels({ art: "lektion" }, false, true), []);
+});
+
+test("SR-105: Test machbar, nicht ohne Test, nicht nach bestanden oder drittem Versuch", () => {
+  assert.equal(testMachbar(null), false);
+  assert.equal(testMachbar({ art: "offen" }), true);
+  assert.equal(testMachbar({ art: "laeuft" }), true);
+  assert.equal(testMachbar({ art: "nicht_bestanden", richtig: 5, gesamt: 10, versuch: 1 }), true);
+  assert.equal(testMachbar({ art: "verbraucht", richtig: 5, gesamt: 10 }), false);
+  assert.equal(testMachbar({ art: "bestanden", richtig: 8, gesamt: 10 }), false);
 });
 
 test("Nummer aus der Adresse: nur 1 bis Anzahl", () => {
