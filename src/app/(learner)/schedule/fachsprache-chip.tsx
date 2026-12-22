@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 import { BLOCK_RAND } from "./plan-bausteine";
 
 // Fachsprache am Tagesanfang (SR-84, Acceptance Check ergänzt 27.11.2026;
-// Warm-up als „Wörter von heute“ seit SR-109): an Tagen, an denen zu einer
+// Warm-up als „Sprachtrainer“, SR-109): an Tagen, an denen zu einer
 // Live-Lektion ein veröffentlichtes Warm-up gehört, steht es zu Beginn des
 // Tages -- seit 11.12.2026 oben in „Flexibel“, vor dem Selbstlernen (Tag und
-// Woche; in der Woche als „Sprachtrainer“ mit Hantel und Haken, wie der runde Knopf unten rechts; so zieht sich Name und Symbol durch). Das heutige Warm-up öffnet
+// Woche; in der Woche als „Sprachtrainer“ mit Hantel und Haken, gleicher Name und gleiches Symbol wie auf Home). Das heutige Warm-up öffnet
 // den Sprachtrainer auf dem Reiter „Heute“ (Link kommt fertig aus der Seite),
 // andere Tage das Warm-up selbst. Fachsprache-Einheiten alter Form (mit
 // Minuten) behalten „Zum Start: Fachsprache“. Nicht im Block: die Blöcke haben
@@ -35,7 +35,7 @@ function zusatz(e: EinstiegEintrag): string {
 // Der zugängliche Name enthält den sichtbaren Text und den Stand.
 function beschriftung(e: EinstiegEintrag, mitTitel: boolean) {
   const stand = e.erledigt ? ", erledigt" : "";
-  if (istWarmup(e)) return `Sprachtrainer, Wörter von heute${zusatz(e)}${stand}`;
+  if (istWarmup(e)) return `Sprachtrainer${zusatz(e)}${stand}`;
   return mitTitel
     ? `Zum Start: Fachsprache: ${e.titel}${zusatz(e)}, passend zum Live-Unterricht${stand}`
     : `Zum Start: Fachsprache${zusatz(e)}, ${e.titel}, passend zum Live-Unterricht${stand}`;
@@ -52,7 +52,7 @@ export function FachspracheChip({ eintrag, mitTitel }: { eintrag: EinstiegEintra
   return (
     <Link
       href={eintrag.href}
-      title={istWarmup(eintrag) ? `Wörter von heute${zusatz(eintrag)}` : eintrag.titel}
+      title={istWarmup(eintrag) ? `Sprachtrainer${zusatz(eintrag)}` : eintrag.titel}
       aria-label={beschriftung(eintrag, mitTitel)}
       className={cn(
         "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-line px-3 py-2 text-[13px] leading-snug font-semibold transition-[box-shadow] duration-150 hover:shadow-card motion-reduce:transition-none",

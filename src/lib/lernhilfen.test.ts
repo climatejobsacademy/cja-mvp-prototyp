@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { badgeZahl, chatHinweis, chatKnopfLabel, inLektion, ungelesenGesamt, vorname } from "./lernhilfen.ts";
+import { badgeZahl, chatHinweis, chatKnopfLabel, ungelesenGesamt, vorname } from "./lernhilfen.ts";
 
 test("SR-107 vorname: erstes Wort ohne Punkt", () => {
   assert.equal(vorname("Mia K."), "Mia");
@@ -46,15 +46,6 @@ test("SR-107 chatKnopfLabel: Zahl, Ankündigung und Vorname in Worten", () => {
   assert.equal(chatKnopfLabel(a(2, "Mia"), 2), "Chat öffnen, 2 neue Ankündigungen, zuletzt von Mia");
   assert.equal(chatKnopfLabel(a(2, null), 2), "Chat öffnen, 2 neue Ankündigungen");
   assert.equal(chatKnopfLabel(a(1, "Mia"), 4), "Chat öffnen, 4 neue Nachrichten, davon 1 neue Ankündigung von Mia");
-});
-
-test("SR-107: Prüfungstrainer-Knopf nicht in Lektionen", () => {
-  assert.equal(inLektion("/content/00000000-0000-0000-0000-000000000001"), true);
-  assert.equal(inLektion("/content/00000000-0000-0000-0000-000000000001/test"), true);
-  assert.equal(inLektion("/content"), false);
-  assert.equal(inLektion("/home"), false);
-  assert.equal(inLektion("/pruefungstrainer"), false);
-  assert.equal(inLektion(null), false);
 });
 
 test("SR-107 badgeZahl: ab 100 gekürzt", () => {

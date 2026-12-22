@@ -242,7 +242,7 @@ export function WochenAnsicht({
         ))}
       </div>
 
-      {/* Flexibel: Selbstlernen (der Prüfungstrainer steht seit 18.12.2026 in der Lernhilfen-Leiste, SR-109). */}
+      {/* Flexibel: Selbstlernen. Der Prüfungstrainer steht auf Home, nicht im Stundenplan (SR-109). */}
       {tage.some((t) => t.chips.length > 0) && (
         <div className={raster}>
           <FlexKopf titel="Flexibel" />

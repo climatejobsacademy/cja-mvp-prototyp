@@ -8,7 +8,7 @@ export type LernEreignis =
 
 /**
  * Über welchen Einstieg der Prüfungstrainer geöffnet wurde (SR-118, 0103/0110).
- * Seit 18.12.2026 nur noch „leiste“ und „abschlusstest“; „home“ und „stundenplan“
+ * Benutzt werden „home“ und „abschlusstest“ (22.12.2026); „leiste“ und „stundenplan“
  * bleiben gültig, damit ältere Einträge lesbar bleiben.
  */
 export const PRUEFUNGSTRAINER_EINSTIEGE = ["home", "stundenplan", "abschlusstest", "leiste"] as const;

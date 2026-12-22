@@ -1,4 +1,4 @@
-// Chat-Knopf im Kopf und Prüfungstrainer-Knopf (SR-107): reine Regeln ohne
+// Chat-Knopf im Kopf (SR-107): reine Regeln ohne
 // React und ohne Supabase, getestet in src/lib/lernhilfen.test.ts. Zahlen nur
 // bei einem konkreten Anlass. Grundlage ist allein der Gelesen-Stand im Chat
 // (0050), den das Chat-Fenster ohnehin abfragt; der Knopf speichert und
@@ -55,14 +55,6 @@ export function chatKnopfLabel(hinweis: ChatHinweis, gesamt: number): string {
   return hinweis.anzahl === 1
     ? `Chat öffnen, neue Ankündigung${von}`
     : `Chat öffnen, ${hinweis.anzahl} neue Ankündigungen${hinweis.vorname ? `, zuletzt${von}` : ""}`;
-}
-
-/**
- * In einer Lektion (/content/<id> und darunter): dort kein Prüfungstrainer-Knopf
- * (SR-107, 18.12.2026); nach dem Abschlusstest führt der Verweis in der Lektion hin.
- */
-export function inLektion(pfad: string | null): boolean {
-  return !!pfad && /^\/content\/[^/]+/.test(pfad);
 }
 
 /** Zahl im Badge: ab 100 "99+". */

@@ -191,7 +191,7 @@ export function reiterFilter(reiter: Reiter, heute: string): TrainerFilter {
 }
 
 /**
- * Startlogik ohne Reiter in der Adresse (Lernhilfen-Leiste): „Heute“, wenn es
+ * Startlogik ohne Reiter in der Adresse (Home an Tagen ohne neue Wörter): „Heute“, wenn es
  * heute Wörter gibt und das Warm-up des Tages noch nicht erledigt ist; sonst
  * „Diese Woche“; hat die Woche keine Wörter, „Modul“.
  */
@@ -248,7 +248,7 @@ export function reiterHref(modulId: string, reiter: Reiter, ansicht?: "liste", z
   return `/fachsprache/sprachtrainer${ansicht === "liste" ? "/liste" : ""}?modul=${encodeURIComponent(modulId)}&reiter=${reiter}${zusatz}`;
 }
 
-// ---------- Einstiege „Wörter von heute“ (SR-109) ----------
+// ---------- Einstiege „Sprachtrainer“ (SR-109) ----------
 
 type Einstieg = { art: "einheit" | "warmup"; href: string; karten: number | null; erledigt: boolean };
 
@@ -274,7 +274,7 @@ export function mitReiterHeute<T extends Einstieg>(
 }
 
 /**
- * Home: alle Warm-ups des Tages als eine Karte „Wörter von heute“ (Wörter
+ * Home: alle Warm-ups des Tages als eine Zeile „Sprachtrainer“ (Wörter
  * zusammengezählt, erledigt erst, wenn alle erledigt sind); Einheiten alter
  * Form bleiben einzeln.
  */

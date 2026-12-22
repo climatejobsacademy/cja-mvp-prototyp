@@ -8,6 +8,7 @@ import { TrainerZeile } from "@/components/trainer-zeile";
 import { fortschrittKurz, fortschrittText } from "@/lib/praxistag-kachel";
 import type { SonderEintrag } from "@/lib/queries/schedule";
 import type { SonderterminArt } from "@/lib/database.types";
+import { woerterText } from "@/lib/sprachtrainer";
 import { cn } from "@/lib/utils";
 
 import { JetztLinie } from "./jetzt-linie";
@@ -404,7 +405,7 @@ export function MonatsTags({ tag }: { tag: TagModell }) {
     ...tag.fachsprache.map((e) => ({
       id: `fs-${e.einheitId}`,
       text: e.art === "warmup" ? "Sprachtrainer" : "Fachsprache",
-      lang: e.art === "warmup" ? "Sprachtrainer: Wörter von heute" : `Fachsprache: ${e.titel}`,
+      lang: e.art === "warmup" ? `Sprachtrainer${e.karten ? `, ${woerterText(e.karten)}` : ""}` : `Fachsprache: ${e.titel}`,
       erledigt: e.erledigt,
       vorbei: e.erledigt,
       punkt: "bg-self",

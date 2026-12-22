@@ -1,8 +1,9 @@
-// Home (docs/design_handoff_home_v6, Brief Abschnitt 3; SR-73): welcher
-// Tageszustand A-F gilt. Reine Funktion ohne Datenbank und ohne Uhr, damit
+// Home (SR-73, SR-93): welche Lage gilt und was darunter steht. Reine Funktion ohne Datenbank und ohne Uhr, damit
 // sie mit beliebigem "jetzt" testbar ist (src/lib/home-tag.test.ts).
 // "jetzt" kommt aus jetztInBerlin() bzw. dem Test-Parameter ?now
 // (parseNowParameter in src/lib/stundenplan.ts, nie auf Production).
+
+import type { SonderEintrag } from "@/lib/queries/schedule";
 
 export type LiveAktivitaet = {
   id: string;
@@ -31,8 +32,6 @@ export type FlexAktivitaet = {
   begonnen: boolean;
   /** Gehört zu einer Live-Lektion (lesson.live_lektion_id, 0029/Nr. 8): "Wissen festigen" */
   festigt: boolean;
-  /** Lektion hat Unterlagen (SR-68, ergänzt 26.11.2026) */
-  hatUnterlagen?: boolean;
 };
 
 export type PraxisAktivitaet = {
@@ -78,7 +77,12 @@ export type TagesAktivitaeten = {
   nachholen?: NachholLektion | null;
   /** Praxistag mit Zuweisung (SR-121), an dem noch kein Auftrag zugewiesen ist */
   praxistag?: PraxistagVorOrt | null;
+  /** Prüfungen, Veranstaltungen, Feier- und Puffertage (SR-116) */
+  sonder?: SonderEintrag[];
 };
+
+/** Feier- und Puffertag: Da ist nichts zu tun, sie sind nie Hauptaufgabe. */
+const ruhig = (e: SonderEintrag) => e.art === "feiertag" || e.art === "puffertag";
 
 /** Praxistag ohne Auftrag (SR-120): Die Aufträge folgen mit der Zuweisung. */
 export type PraxistagVorOrt = {
@@ -89,96 +93,152 @@ export type PraxistagVorOrt = {
   zweitTrainerId: string | null;
 };
 
-export type ErledigtEintrag =
-  | { typ: "live"; titel: string; start: string; lessonId: string | null; hatUnterlagen?: boolean }
-  | { typ: "flex"; titel: string; lessonId: string }
-  | { typ: "praxis"; titel: string };
-
+/** Welche Lage gilt: genau eine Hauptaufgabe (SR-93, geändert 22.12.2026). */
 export type Tageszustand =
-  /** A – Live-Session steht heute noch bevor */
-  | { zustand: "A"; live: LiveAktivitaet; danach: FlexAktivitaet | null }
-  /** B – Live-Session läuft gerade */
-  | { zustand: "B"; live: LiveAktivitaet; danach: FlexAktivitaet | null }
-  /** C – kein Live-Termin mehr, Selbstlernen offen */
-  | { zustand: "C"; fokus: FlexAktivitaet; erledigt: ErledigtEintrag[] }
-  /** D – alles von heute erledigt */
-  | { zustand: "D"; erledigt: ErledigtEintrag[] }
+  /** A – Live-Unterricht kommt heute noch */
+  | { zustand: "A"; live: LiveAktivitaet }
+  /** B – Live-Unterricht läuft gerade */
+  | { zustand: "B"; live: LiveAktivitaet }
+  /** C – kein fester Termin mehr, Selbstlernen offen */
+  | { zustand: "C"; fokus: FlexAktivitaet }
+  /** D – alles von heute geschafft */
+  | { zustand: "D" }
   /**
-   * E – Praxistag: alle Praxisaufträge des Tages (SR-93), Fokus auf den
-   * nächsten offenen; `alleFertig`, wenn alle abgeschlossen sind.
-   * `nachholen` nur, wenn heute nichts Flexibles offen ist.
+   * E – Praxistag: alle Praxisaufträge des Tages, Fokus auf den nächsten
+   * offenen; `alleFertig`, wenn alle abgeschlossen sind.
    */
-  | {
-      zustand: "E";
-      praxis: PraxisAktivitaet;
-      alle: PraxisAktivitaet[];
-      alleFertig: boolean;
-      danach: FlexAktivitaet | null;
-      nachholen: NachholLektion | null;
-    }
+  | { zustand: "E"; praxis: PraxisAktivitaet; alle: PraxisAktivitaet[]; alleFertig: boolean }
   /**
    * P – Praxistag mit Zuweisung (SR-121), noch ohne Auftrag: Die Aufträge
-   * folgen, sobald die Trainer:innen zuweisen. Wie E sonst.
+   * folgen, sobald die Trainer:innen zuweisen.
    */
-  | { zustand: "P"; praxistag: PraxistagVorOrt; danach: FlexAktivitaet | null; nachholen: NachholLektion | null }
-  /** F – heute nichts geplant; ggf. offene Lektion von früher zum Weiterlernen */
+  | { zustand: "P"; praxistag: PraxistagVorOrt }
+  /** S – Prüfung oder Veranstaltung (SR-116) */
+  | { zustand: "S"; sonder: SonderEintrag }
+  /** F – heute nichts geplant; ggf. offene Lektion von früher */
   | { zustand: "F"; nachholen: NachholLektion | null };
 
 /**
- * Regeln (Brief 3):
- * - Ein Praxistag hat Vorrang (E), er ist der Einstieg in den Praxis-Workflow.
- *   Auch ein schon durchgeführter Praxistag bleibt den ganzen Tag die
- *   Praxistag-Karte (Geschäftsführung 2026-10-19), nicht "Alles erledigt".
- * - Solange eine Live-Session läuft (B) oder bevorsteht (A), ist sie die
- *   Hauptaktion -- nie eine offene Selbstlernlektion.
- * - Danach wird die offene Selbstlernlektion zum Fokus (C).
+ * Vorrang (SR-93): was gerade läuft, vor dem, was heute noch kommt, vor dem,
+ * was heute offen ist.
+ * - Praxistag, Prüfung und Veranstaltung mit Uhrzeit gelten wie ein
+ *   Live-Termin. Ein Praxistag ohne Uhrzeit läuft den ganzen Tag; eine Prüfung
+ *   ohne Uhrzeit steht hinter den Terminen mit Uhrzeit.
+ * - Ein nach dem Praxistag noch offener Auftrag bleibt vor dem Selbstlernen.
+ *   Labortag und Praxistag ohne Auftrag sind mit ihrem Ende vorbei.
+ * - Sind alle Praxisaufträge fertig und kommt kein Termin mehr, bleibt der
+ *   Erfolgsmoment; offenes Selbstlernen steht dann als Zeile darunter (weitereHeute).
  * - Gab es heute etwas und ist alles erledigt: D. Gab es nichts: F.
- * - Offenes von früheren Tagen erscheint nur in E (als zweite Karte, wenn
- *   heute nichts Flexibles offen ist) und F -- nie in A/B, und nicht in D,
- *   damit "Alles erledigt" ein Erfolgsmoment bleibt.
- * Eine Live-Session gilt allein über die Uhrzeit als erledigt (ende <= jetzt).
+ * - Offenes von früheren Tagen gibt es nur in F.
+ * Ein Live-Termin gilt allein über die Uhrzeit als erledigt (ende <= jetzt).
  */
 export function getDayState(jetzt: string, tag: TagesAktivitaeten): Tageszustand {
-  const zeit = (hhmmss: string) => `${tag.datum}T${hhmmss}`;
-  const live = [...tag.live].sort((a, b) => a.start.localeCompare(b.start));
-  const ersteOffeneFlex = tag.flex.find((f) => !f.erledigt) ?? null;
+  const lage = (e: { start: string | null; ende: string | null }) => zeitLage(jetzt, tag.datum, e.start, e.ende);
+  const offeneLektion = tag.flex.find((f) => !f.erledigt) ?? null;
+  const besonderes = (tag.sonder ?? []).filter((e) => !ruhig(e));
 
-  // Praxistag (SR-93): Fokus auf den nächsten offenen Praxisauftrag, sonst den
-  // ersten des Tages. Ein Labortag (SR-94) hat keinen Flow und wird nie
-  // abgeschlossen: Fokus nur, wenn kein Praxisauftrag offen ist.
+  // Fokus auf den nächsten offenen Praxisauftrag. Ein Labortag (SR-94) hat
+  // keinen Flow und wird nie abgeschlossen: Fokus nur ohne offenen Auftrag.
   const auftraege = tag.praxis.filter((p) => !p.labor);
-  const praxisHeute = auftraege.find((p) => !praxisFertig(p)) ?? tag.praxis.find((p) => p.labor) ?? tag.praxis[0];
-  const nachholen = tag.nachholen ?? null;
-  if (praxisHeute) {
-    return {
-      zustand: "E",
-      praxis: praxisHeute,
-      alle: tag.praxis,
-      alleFertig: auftraege.length > 0 && !praxisHeute.labor && auftraege.every(praxisFertig),
-      danach: ersteOffeneFlex,
-      nachholen: ersteOffeneFlex ? null : nachholen,
-    };
-  }
-  if (tag.praxistag) {
-    return { zustand: "P", praxistag: tag.praxistag, danach: ersteOffeneFlex, nachholen: ersteOffeneFlex ? null : nachholen };
-  }
+  const offen = auftraege.find((p) => !praxisFertig(p)) ?? null;
+  const auftrag = offen ?? tag.praxis.find((p) => p.labor && lage(p) !== "vorbei") ?? null;
+  const praxistag = tag.praxis.length === 0 && tag.praxistag && lage(tag.praxistag) !== "vorbei" ? tag.praxistag : null;
 
-  const laufend = live.find((l) => zeit(l.start) <= jetzt && jetzt < zeit(l.ende));
-  if (laufend) return { zustand: "B", live: laufend, danach: ersteOffeneFlex };
-
-  const kommend = live.find((l) => zeit(l.start) > jetzt);
-  if (kommend) return { zustand: "A", live: kommend, danach: ersteOffeneFlex };
-
-  const erledigt: ErledigtEintrag[] = [
-    ...live.map((l) => ({ typ: "live" as const, titel: l.titel, start: l.start, lessonId: l.lessonId, hatUnterlagen: l.hatUnterlagen })),
-    ...tag.flex.filter((f) => f.erledigt).map((f) => ({ typ: "flex" as const, titel: f.titel, lessonId: f.lessonId })),
-    ...tag.praxis.map((p) => ({ typ: "praxis" as const, titel: p.titel })),
+  // Alles mit fester Zeit; bei gleichem Beginn gilt die Reihenfolge hier.
+  const termine: { start: string | null; ende: string | null; z: Tageszustand }[] = [
+    ...tag.live.map((l) => ({ start: l.start, ende: l.ende, z: { zustand: "A" as const, live: l } })),
+    ...besonderes.filter((e) => e.start).map((e) => ({ start: e.start, ende: e.ende, z: { zustand: "S" as const, sonder: e } })),
+    ...(auftrag ? [{ start: auftrag.start, ende: auftrag.ende, z: { zustand: "E" as const, praxis: auftrag, alle: auftraege, alleFertig: false } }] : []),
+    ...(praxistag ? [{ start: praxistag.start, ende: praxistag.ende, z: { zustand: "P" as const, praxistag } }] : []),
   ];
+  const laufend = termine.find((t) => lage(t) === "laeuft");
+  if (laufend) return laufend.z.zustand === "A" ? { zustand: "B", live: laufend.z.live } : laufend.z;
+  const kommend = termine.filter((t) => lage(t) === "kommt").sort((a, b) => a.start!.localeCompare(b.start!))[0];
+  if (kommend) return kommend.z;
 
-  if (ersteOffeneFlex) return { zustand: "C", fokus: ersteOffeneFlex, erledigt };
-  if (erledigt.length > 0) return { zustand: "D", erledigt };
-  return { zustand: "F", nachholen };
+  const ganztags = besonderes.find((e) => !e.start);
+  if (ganztags) return { zustand: "S", sonder: ganztags };
+  if (offen) return { zustand: "E", praxis: offen, alle: auftraege, alleFertig: false };
+  if (auftraege.length > 0) return { zustand: "E", praxis: auftraege[0], alle: auftraege, alleFertig: true };
+  if (offeneLektion) return { zustand: "C", fokus: offeneLektion };
+  if (tag.live.length + tag.flex.length + tag.praxis.length + besonderes.length > 0 || tag.praxistag) return { zustand: "D" };
+  return { zustand: "F", nachholen: tag.nachholen ?? null };
 }
+
+/** Ohne Uhrzeit läuft etwas den ganzen Tag. */
+function zeitLage(jetzt: string, datum: string, start: string | null, ende: string | null): "kommt" | "laeuft" | "vorbei" {
+  if (!start) return "laeuft";
+  if (jetzt < `${datum}T${start}`) return "kommt";
+  return ende && jetzt >= `${datum}T${ende}` ? "vorbei" : "laeuft";
+}
+
+/** Was heute außer der Hauptaufgabe noch ansteht (SR-73, SR-93): ruhige Zeilen darunter. */
+export type WeitererEintrag =
+  | { art: "live"; live: LiveAktivitaet }
+  | { art: "praxis"; praxis: PraxisAktivitaet }
+  | { art: "praxistag"; praxistag: PraxistagVorOrt }
+  | { art: "selbstlernen"; lektion: FlexAktivitaet }
+  | { art: "sonder"; sonder: SonderEintrag }
+  /** Live-Unterricht von heute ist vorbei: zu den Unterlagen (SR-68), sonst zur Lektion */
+  | { art: "nachLive"; live: LiveAktivitaet & { lessonId: string } }
+  /** Der Labortag ist vorbei: Seine Unterlagen bleiben erreichbar */
+  | { art: "nachLabor"; praxis: PraxisAktivitaet };
+
+/**
+ * Alles von heute, was nicht schon in der Hauptaufgabe steht: Termine nach
+ * Uhrzeit, dann ohne Uhrzeit, zuletzt der Weg zurück zu Lektion und
+ * Labor-Unterlagen. Vergangene Termine fallen weg, Praxisaufträge bleiben. Der
+ * Erfolgsmoment am Praxistag nennt alle Aufträge selbst, der freie Tag den Feiertag.
+ */
+export function weitereHeute(jetzt: string, tag: TagesAktivitaeten, z: Tageszustand): WeitererEintrag[] {
+  const fokusLive = z.zustand === "A" || z.zustand === "B" ? z.live.id : null;
+  const mitZeit: { start: string; eintrag: WeitererEintrag }[] = [];
+  const ohneZeit: WeitererEintrag[] = [];
+  const danach: WeitererEintrag[] = [];
+  const dazu = (start: string | null, eintrag: WeitererEintrag) => (start ? mitZeit.push({ start, eintrag }) : ohneZeit.push(eintrag));
+  const vorbei = (e: { start: string | null; ende: string | null }) => zeitLage(jetzt, tag.datum, e.start, e.ende) === "vorbei";
+
+  for (const e of tag.sonder ?? []) {
+    if (ruhig(e) ? z.zustand === "F" : vorbei(e) || (z.zustand === "S" && z.sonder.id === e.id)) continue;
+    dazu(e.start, { art: "sonder", sonder: e });
+  }
+  for (const l of tag.live) {
+    if (l.id === fokusLive) continue;
+    if (!vorbei(l)) dazu(l.start, { art: "live", live: l });
+    else if (l.lessonId) danach.push({ art: "nachLive", live: { ...l, lessonId: l.lessonId } });
+  }
+  for (const p of tag.praxis) {
+    if (p.labor && vorbei(p)) danach.push({ art: "nachLabor", praxis: p });
+    else if (!(z.zustand === "E" && (z.praxis.id === p.id || z.alleFertig))) dazu(p.start, { art: "praxis", praxis: p });
+  }
+  if (tag.praxistag && tag.praxis.length === 0 && z.zustand !== "P" && !vorbei(tag.praxistag)) {
+    dazu(tag.praxistag.start, { art: "praxistag", praxistag: tag.praxistag });
+  }
+  for (const f of tag.flex) if (!f.erledigt && !(z.zustand === "C" && z.fokus.id === f.id)) ohneZeit.push({ art: "selbstlernen", lektion: f });
+
+  return [...mitZeit.sort((a, b) => a.start.localeCompare(b.start)).map((x) => x.eintrag), ...ohneZeit, ...danach];
+}
+
+/** Hauptaufgabe am freien Tag (SR-79, SR-93, SR-109). */
+export type FreieLage = "offen" | "geuebt" | "pruefungstrainer" | "woerter" | "frei";
+
+/**
+ * Am Wochenende zuerst die offene Lektion der letzten sieben Tage, sonst die
+ * Einladung zum Prüfungstrainer, sonst zu den Wörtern dieser Woche, sonst nur
+ * „frei“. Wer heute schon eine Runde geübt hat, bekommt keine neue Einladung.
+ */
+export function freieLage(
+  heute: string,
+  nachholen: NachholLektion | null,
+  pruefungstrainer: { mitFragen: boolean; erledigt: boolean } | null,
+  wochenWoerter: boolean
+): FreieLage {
+  if (nachholen && istWochenende(heute) && tageSeit(nachholen.datum, heute) <= 7) return "offen";
+  if (pruefungstrainer?.mitFragen) return pruefungstrainer.erledigt ? "geuebt" : "pruefungstrainer";
+  return wochenWoerter ? "woerter" : "frei";
+}
+
+const tageSeit = (von: string, bis: string) => Math.round((Date.parse(`${bis}T12:00:00Z`) - Date.parse(`${von}T12:00:00Z`)) / 86_400_000);
 
 /** Stunde aus "JJJJ-MM-TTTHH:MM:SS" (Berliner Zeit). */
 const stunde = (jetzt: string) => Number(jetzt.slice(11, 13));
@@ -190,41 +250,10 @@ export function begruessungText(vorname: string, jetzt: string): string {
   return vorname ? `${gruss} ${vorname}` : gruss;
 }
 
-/** SR-93: abends = nach dem Stundenplan, ab 17 Uhr. */
-export const istAbend = (jetzt: string) => stunde(jetzt) >= 17;
-
 /** SR-93: Samstag oder Sonntag ("JJJJ-MM-TT", Kalenderdatum ohne Zeitzone). */
 export function istWochenende(datum: string): boolean {
   const tag = new Date(`${datum}T12:00:00Z`).getUTCDay();
   return tag === 0 || tag === 6;
-}
-
-/** Ein noch kommender fester Termin von heute (Karte „Heute noch“, 10.12.2026). */
-export type HeuteNochEintrag = {
-  id: string;
-  art: "live" | "praxis";
-  titel: string;
-  /** "HH:MM:SS" */
-  start: string;
-  ende: string;
-  trainerId: string | null;
-};
-
-/**
- * Karte „Heute noch“ auf Home (Produkt-Lead 10.12.2026): die festen Termine
- * von heute, die noch nicht begonnen haben, ohne den Termin der Jetzt-Karte
- * (`fokusId`), nach Uhrzeit. Praxistage ohne Uhrzeit sind keine festen
- * Termine; Selbstlernen erscheint unter „Ohne feste Zeit“.
- */
-export function heuteNoch(jetzt: string, tag: TagesAktivitaeten, fokusId: string | null): HeuteNochEintrag[] {
-  const beginnt = (hhmmss: string) => `${tag.datum}T${hhmmss}` > jetzt;
-  const live = tag.live
-    .filter((l) => l.id !== fokusId && beginnt(l.start))
-    .map((l) => ({ id: l.id, art: "live" as const, titel: l.titel, start: l.start, ende: l.ende, trainerId: l.trainerId }));
-  const praxis = tag.praxis
-    .filter((p): p is PraxisAktivitaet & { start: string; ende: string } => !!p.start && !!p.ende && p.id !== fokusId && beginnt(p.start))
-    .map((p) => ({ id: p.id, art: "praxis" as const, titel: p.titel, start: p.start, ende: p.ende, trainerId: p.trainerId }));
-  return [...live, ...praxis].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /** "13:00:00", "14:30:00" -> "13:00 – 14:30" */
