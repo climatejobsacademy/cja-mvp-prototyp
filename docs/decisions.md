@@ -1101,6 +1101,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. „Erfüllt“ bleibt die AND-Regel aus der Datenbank.
 - **Belegt:** `src/lib/kompetenz-anteil.ts` (Test `src/lib/kompetenz-anteil.test.ts`), `src/app/(learner)/content/[lessonId]/fokus-laedt.tsx`, `loading.tsx`, `taetigkeit-panel.tsx`
 
+## 2026-12-22 – Verweis zum Prüfungstrainer erst ab dem Tag der Lektion
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-118) „Diese Fragen im Prüfungstrainer wiederholen“ steht nach dem Abschlusstest erst, wenn die Lektion im eigenen Stundenplan dran war.
+- **Begründung:** Der Fragenpool enthält nur Lektionen bis heute. Wer vorarbeitet, landete sonst auf „Noch keine Fragen“.
+- **Folgen:** Keine Migration. Schränkt den Verweis nach jedem Abschlusstest ein; der Wortlaut von SR-118 wird in Notion ergänzt. Offen bleibt, ob geschaffte Lektionen später sofort in den Pool kommen.
+- **Belegt:** `src/lib/pruefungstrainer.ts` (`trainerVerweisHref`), `src/lib/queries/pruefungstrainer.ts` (`getLektionAb`), `src/app/(learner)/content/[lessonId]/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

@@ -21,8 +21,8 @@ import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
 import { getPruefungStand } from "@/lib/queries/pruefung";
-import { getPruefungstrainerAb } from "@/lib/queries/pruefungstrainer";
-import { PRUEFUNGSTRAINER_PFAD, pruefungstrainerFreigeschaltet } from "@/lib/pruefungstrainer";
+import { getLektionAb, getPruefungstrainerAb } from "@/lib/queries/pruefungstrainer";
+import { trainerVerweisHref } from "@/lib/pruefungstrainer";
 import { getUebungen } from "@/lib/queries/uebung";
 import { getMeineTrainer } from "@/lib/queries/trainer";
 import { begonnenSetzen } from "@/lib/lektion-begonnen";
@@ -90,8 +90,12 @@ export default async function LessonPage({
   if (mitNeuemLayout(lesson)) {
     const daten = await baueLektionLayout(lesson, materialien);
     // Vokabelklick (SR-24 Ergänzung F): Fachwörter in Lektionstitel und Teilschritten.
-    const [uebersichtVokabeln, trainerAb] = await Promise.all([getVokabelnFuerLektion(lesson.id), getPruefungstrainerAb(learner.cohortId)]);
-    const trainerHref = pruefungstrainerFreigeschaltet(trainerAb, heuteInBerlin()) ? PRUEFUNGSTRAINER_PFAD : null;
+    const [uebersichtVokabeln, trainerAb, lektionAb] = await Promise.all([
+      getVokabelnFuerLektion(lesson.id),
+      getPruefungstrainerAb(learner.cohortId),
+      getLektionAb(lesson.id, learner),
+    ]);
+    const trainerHref = trainerVerweisHref(trainerAb, lektionAb, heuteInBerlin());
     return (
       <>
         {begonnenSetzen(lesson.contentType, lesson.status) && <BegonnenMarker lessonId={lesson.id} />}
@@ -130,10 +134,11 @@ export default async function LessonPage({
   // Prüfungsfragen (SR-105): Selbstlern-Lektionen mit Fragenpool schließen nur
   // über die Prüfung ab, ohne Knopf „Als abgeschlossen markieren“.
   const pruefung = lesson.contentType === "live" ? null : await getPruefungStand(lesson.id, learner.personId);
-  // SR-118: Verweis nach dem Abschlusstest, wenn der Prüfungstrainer für die Kohorte an ist.
-  // SR-118: Verweis nach jedem Abschlusstest, sobald der Prüfungstrainer für die Kohorte freigeschaltet ist.
-  const pruefungstrainerHref =
-    pruefung && pruefungstrainerFreigeschaltet(await getPruefungstrainerAb(learner.cohortId), heuteInBerlin()) ? PRUEFUNGSTRAINER_PFAD : null;
+  // SR-118: Verweis nach jedem Abschlusstest, sobald der Prüfungstrainer für die Kohorte
+  // freigeschaltet ist und die Lektion im Stundenplan dran war.
+  const pruefungstrainerHref = pruefung
+    ? trainerVerweisHref(...(await Promise.all([getPruefungstrainerAb(learner.cohortId), getLektionAb(lesson.id, learner)])), heuteInBerlin())
+    : null;
   // Übungen (SR-114/115): nur in Selbstlern-Lektionen; zählen nicht für den Abschluss.
   const uebungen = lesson.contentType === "live" ? [] : await getUebungen(lesson.id);
   // Herkunft (Stundenplan/Home) an die verknüpfte Lektion weitergeben.
