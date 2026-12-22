@@ -22,6 +22,11 @@ export default function VorschauPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-6 text-ink">
       <Titel>Bausteine</Titel>
+      <Liste>
+        <Zeile titel="Fokus-Rahmen: Video" href="/vorschau/fokus" />
+        <Zeile titel="Fokus-Rahmen: Abschluss" href="/vorschau/fokus?art=abschluss" />
+        <Zeile titel="Fokus-Rahmen: Alle Phasen" href="/vorschau/fokus?art=phasen" />
+      </Liste>
 
       <section data-bild="home" className="flex flex-col gap-6">
         <Titel ebene={2}>Hallo Amal</Titel>

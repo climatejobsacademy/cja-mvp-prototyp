@@ -66,6 +66,10 @@ Entschieden 2026-12-22 (Produkt-Lead), gilt für Seiten, die auf die Bausteine i
   (ohne Verlauf). Lime trägt nur die eine Hauptaktion.
 - Listen und Karten sind weiß mit Rand (`--line`), ohne Schatten.
 - Text ist dunkel und mindestens 16 px groß, Tippflächen mindestens 44 px.
+- Eine Sache zur Zeit (Video, Übung, Test, Schritt im Praxisauftrag) steht im
+  Fokus-Rahmen: oben Schließen, Ort und Chat, unten die Hauptaktion. Nichts schwebt
+  über dem Inhalt.
+- Nummerierte Schritte (Weg) nur für eine feste Reihenfolge, nie für Freiwilliges.
 - Token `--control` (`#78836f`): Rand von Bedienelementen auf Weiß oder `--page`,
   mindestens 3:1. `--line` ist dafür zu hell und bleibt für reine Trennlinien.
 

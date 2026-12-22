@@ -12,7 +12,8 @@ import { Angabe, UMBRUCH } from "./text";
 
 export function Liste({ children }: { children: ReactNode }) {
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-zeile border border-line bg-card text-ink">
+    // role="list": Safari meldet Listen ohne Punkte sonst nicht als Liste
+    <ul role="list" className="divide-y divide-line overflow-hidden rounded-zeile border border-line bg-card text-ink">
       {Children.map(children, (kind) => kind && <li>{kind}</li>)}
     </ul>
   );
