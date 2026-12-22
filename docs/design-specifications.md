@@ -203,6 +203,7 @@ in der Top-Nav (SR-16) durch ein reguläres Account-Menü.
 | Element | Spezifikation |
 |---|---|
 | Trigger | Kreis mit Initialen (aus Name, Fallback: erster Buchstabe der E-Mail-Adresse), rechtsbündig in der Top-Nav, letztes Element |
+| Chat (seit 2026-12-22, SR-107) | Links neben dem Profil, am Handy und am Laptop gleich: Symbol über dem Wort „Chat“ (13 px), Tippfläche mindestens 56 × 44 px, ohne Fläche. Neue Nachrichten: rote Zahl am Symbol. Neue Ankündigung: Megafon statt Sprechblase, dazu die Zahl. Kein weiterer Text |
 | Dropdown-Inhalt (shadcn DropdownMenu) | 1. Kopfzeile, nicht klickbar: Name + E-Mail-Adresse — 2. Trennlinie — 3. Platzhalter/Kommentar im Code für spätere Einträge (Profil, Einstellungen/Sprache — nicht Teil des Prototyps) — 4. Trennlinie — 5. "Abmelden" als einzige aktive Aktion im Prototyp |
 
 Begründung: Standard-Pattern für Account-Menüs bei Top-Nav-Apps (Trigger oben

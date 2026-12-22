@@ -25,8 +25,8 @@ import { WegListe, type Kachel, type WegModul } from "./weg-liste";
 // Überblick über das ganze Programm -- Kopf, "Dein Weg" als senkrechte Liste
 // mit dem aufgeklappten Modul (Kennzahlen, Kompetenzen, Inhalte im
 // Seitenpanel), darunter "Mit wem du lernst" mit Gruppe, Trainer:innen und
-// Einstiegen in den Kohorten-Chat (SR-112, SR-113). Den Sprachtrainer und
-// den Chat erreichen Lernende über die Lernhilfen-Leiste (SR-107/108). Seit
+// Einstiegen in den Kohorten-Chat (SR-112, SR-113), der sonst oben rechts im
+// Kopf steht (SR-107/108). Seit
 // Paket D auf der Modul-Ebene (0028): Module aus `modul`, Zeiträume aus dem
 // Stundenplan der Kohorte (fn_modul_zeitraum), Wochen über module.modul_id,
 // Kompetenzen je Modul ausdrücklich aus modul_competency (Entscheidung

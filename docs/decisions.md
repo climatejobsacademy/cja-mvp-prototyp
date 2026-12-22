@@ -813,7 +813,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Home:** Links die unveränderte Jetzt-Karte und darunter „Heute noch“ (restliche feste Termine von heute: Uhrzeit, Titel, mit wem), rechts „Ohne feste Zeit“ mit „Wörter von heute“ und der Selbstlern-Karte. Die Zeile „Als Nächstes · …“ und die Einladung „Wörter dieser Woche“ am freien Tag entfallen; was die Jetzt-Karte selbst über den nächsten Tag sagt, bleibt.
 - **Weitere Einstiege:** nur noch „Wörter von heute“ (Home, Stundenplan) und „Mit wem du lernst“ (Programm, öffnet den Chat).
 - **Folgen:** Keine Migration. Das Layout lädt für die Zahl die Wörter von heute (zwei kleine Abfragen je Seitenaufruf, auf Home über React `cache` geteilt); kein messbarer Einfluss auf die Supabase-Kosten. Die Zahl am Sprachtrainer folgt dem Layout und aktualisiert sich bei Navigation innerhalb der App erst nach einem Neuladen.
-- **Status:** gültig
+- **Status:** teilweise ersetzt durch 2026-12-18 (Prüfungstrainer statt Sprachtrainer) und 2026-12-22 (Chat im Kopf)
 - **Belegt:** `src/components/lernhilfen/lernhilfen-knoepfe.tsx`, `src/lib/lernhilfen.ts` (Test), `src/lib/home-tag.ts` (`heuteNoch`, Test), `src/app/(learner)/home/dein-tag.tsx`, `src/lib/queries/heute.ts`
 
 ### 2026-12-10 – Klickmessung für die Evaluation Modul IV (0090)
@@ -1031,7 +1031,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ## 2026-12-18 – Prüfungstrainer in die Lernhilfen-Leiste, Sprachtrainer ohne Knopf
 
-- **Status:** gültig
+- **Status:** teilweise ersetzt durch 2026-12-22 (Chat im Kopf, Prüfungstrainer künftig auf Home)
 - **Entscheidung:** (Produkt-Lead, SR-107 bis 110 und 118) Der Prüfungstrainer übernimmt den grünen Knopf neben dem Chat (Doktorhut, ohne Zahl), ab `cohort.pruefungstrainer_ab` an jedem Tag, nicht in Lektionen (`/content/<id>`). Keine Prüfungstrainer-Kachel auf Home und keine Zeile im Stundenplan mehr; der Verweis nach jedem Abschlusstest bleibt. Ohne Fragen zeigt die Seite einen Hinweis statt 404; ohne Wahl öffnet sie das aktuelle Modul (das der zuletzt geplanten Lektion mit Fragen). Der Sprachtrainer bleibt über „Wörter von heute“, die Einladung am freien Tag (wieder da) und den Vokabelklick erreichbar. „Wissen festigen“ gilt auf Home wie im Stundenplan nur zur Live-Lektion desselben Tages. Pilotkohorte auf Production ab 04.01.2027.
 - **Folgen:** Einstiegsart `leiste` im Ereignis „Prüfungstrainer geöffnet“. Weil 0103 noch nicht auf Production lief, ist `leiste` direkt in `0103` ergänzt; `0110` bringt Staging idempotent nach (läuft auf Production später ohne Wirkung mit). Ältere Einstiege `home` und `stundenplan` bleiben gültig. Das Layout fragt statt Modul und offenen Wörtern nur noch das Datum der Kohorte ab.
 - **Belegt:** `supabase/migrations/0103_lern_ereignis_pruefungstrainer.sql`, `supabase/migrations/0110_pruefungstrainer_leiste.sql`, `supabase/tests/database/067_lern_ereignis_pruefungstrainer.test.sql`
@@ -1044,6 +1044,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Absicherung:** Pflege nur über `fn_kontrollschritt_*` (kein direkter Schreibzugriff), jede Änderung mit Person und Zeitstempel in `kontrollschritt_protokoll`; Lernende sehen nur Schritte mit Status „geprüft“, und „geprüft“ setzt nur das ausdrückliche Prüfen. Laufende Praxisaufträge behalten die Fassung vom Eintritt in die Messphase. Dateien (PR 3) liegen in einem privaten Bucket und dürfen keine personenbezogenen Daten enthalten.
 - **Folgen:** Migration `0111` (PR 1); Trainer-Seite (PR 2) und Dateien (PR 3) folgen bis 13.01.2027. Zugriffsmatrix und Datenmodell sind nachgezogen.
 - **Belegt:** `supabase/migrations/0111_kontrollschritte.sql`, `supabase/tests/database/074_kontrollschritte.test.sql`, `docs/access-matrix.md`, `docs/data-model.md`, Pull Request 413
+
+## 2026-12-22 – Chat oben rechts im Kopf statt schwebendem Knopf
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-107) Der Kohorten-Chat steht auf allen Seiten der Lernenden oben rechts neben dem Profil, mit Symbol und dem Wort „Chat“, am Handy und am Laptop am gleichen Platz. Eine Zahl zeigt neue Nachrichten, ein Megafon eine neue Ankündigung. Im Abschlusstest ist er ausgeblendet, bis das Ergebnis da ist. Der Prüfungstrainer bekommt seinen festen Platz auf Home (SR-109, SR-118); der Teil der Entscheidung vom 18.12.2026 dazu ist damit zurückgenommen.
+- **Begründung:** Nichts Schwebendes verdeckt mehr Inhalt.
+- **Folgen:** Der schwebende Prüfungstrainer-Knopf bleibt, bis der neue Platz auf Home sichtbar ist (SR-108). Auf den Fokus-Seiten der Lektion kommt der Chat mit dem Fokus-Rahmen.
+- **Belegt:** `src/components/nav/chat-knopf.tsx`, `src/components/lernhilfen/chat-hinweis-kontext.tsx` (`ChatAusImTest`), `src/lib/lernhilfen.ts`
 
 ## Offene technische Schulden
 

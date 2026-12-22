@@ -15,7 +15,7 @@ import { vokabelnFuerChat } from "@/app/(learner)/vokabeln-actions";
 import { ChatRegelnLink } from "@/components/chat/chat-regeln";
 import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { HilfeLink } from "@/components/hilfe-link";
-import { useChatStandMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
+import { useChatImTest, useChatStandMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
 import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
 import { zeitpunktKurzInBerlin } from "@/lib/date";
 import type { Vokabel } from "@/lib/vokabeln";
@@ -36,8 +36,8 @@ import { chatHinweis, ungelesenGesamt as summeUngelesen } from "@/lib/lernhilfen
 import type { ChatNachricht, ChatStand } from "@/lib/queries/kohorten-chat";
 import { cn } from "@/lib/utils";
 
-// Kohorten-Chat (SR-83): schwebender Knopf unten rechts, öffnet ein
-// Chat-Fenster (mobil Vollbild) mit den Kanälen "Ankündigungen" und
+// Kohorten-Chat (SR-83): Für Lernende öffnet der Knopf oben rechts im Kopf
+// (SR-107) ein Chat-Fenster (mobil Vollbild) mit den Kanälen "Ankündigungen" und
 // "Treffpunkt". Oberfläche aus der Demo (Geschäftsführung 2026-10-11), angebunden an
 // Migration 0050: Nachrichten und Lesestand aus der Datenbank, neue
 // Nachrichten alle 30 Sekunden bei offenem Chat, sonst alle 2 Minuten für den
@@ -158,7 +158,10 @@ export function KohortenChat({
   const trainer = modus === "trainer";
   const [kohorteId, setKohorteId] = useState<string | null>(kohorten[0]?.id ?? null);
   const [offenZustand, setOffen] = useState(eingebettet);
-  const offen = eingebettet || offenZustand;
+  // Im laufenden Abschlusstest ist das Fenster zu (SR-107); danach steht es wieder da wie vorher.
+  const imTest = useChatImTest();
+  const offen = eingebettet || (offenZustand && !imTest);
+  const fensterRef = useRef<HTMLElement>(null);
   // Vokabelklick (SR-24 Ergänzung C): Fachwörter erst beim ersten Öffnen laden; Trainer:innen haben kein Programm.
   const [vokabeln, setVokabeln] = useState<Vokabel[] | null>(null);
   useEffect(() => {
@@ -193,9 +196,9 @@ export function KohortenChat({
   const aktualisieren = useCallback(() => setNeuLaden((n) => n + 1), []);
 
   // Lernhilfen (SR-107, seit 10.12.2026): Für Lernende öffnet der Chat-Knopf
-  // der Lernhilfen das Fenster; der eigene runde Knopf bleibt nur für
-  // Trainer:innen. Den Stand (ungelesen je Kanal) meldet das Fenster an die
-  // Lernhilfen, damit sie keine eigene Abfrage brauchen.
+  // im Kopf (22.12.2026) das Fenster; der eigene runde Knopf bleibt nur für
+  // Trainer:innen. Den Stand (ungelesen je Kanal) meldet das Fenster an den
+  // Knopf, damit er keine eigene Abfrage braucht.
   const mitLernhilfen = !trainer;
   const standMelden = useChatStandMelden();
   useEffect(() => {
@@ -207,7 +210,8 @@ export function KohortenChat({
   /** Fokus nach dem Schließen zurück auf den Knopf, der das Fenster geöffnet hat. */
   function fokusZurueck() {
     if (knopfRef.current) knopfRef.current.focus();
-    else document.querySelector<HTMLElement>("[data-lernhilfen-chat]")?.focus();
+    // Der Kopf hat je eine Fassung für Handy und Laptop; nur die sichtbare kann den Fokus bekommen.
+    else [...document.querySelectorAll<HTMLElement>("[data-chat-knopf]")].find((k) => k.getClientRects().length > 0)?.focus();
   }
 
   // Stand holen: sofort, dann regelmäßig; bei Kanalwechsel, Öffnen und nach
@@ -248,7 +252,7 @@ export function KohortenChat({
     };
   }, [offen, kanal, neuLaden, trainer, kohorteId]);
 
-  // Leiste und Programmseite (SR-107, SR-113) öffnen das Fenster, auf Wunsch
+  // Chat-Knopf und Programmseite (SR-107, SR-113) öffnen das Fenster, auf Wunsch
   // gleich in einem Kanal, bei einer Nachricht (als Antwort-Bezug) oder mit
   // offenem Schreibfeld. Ausgeführt wird das, sobald die Nachrichten da sind.
   const zielRef = useRef<ChatOeffnenWunsch | null>(null);
@@ -265,9 +269,13 @@ export function KohortenChat({
       }
       setFehler(null);
       setAntwortAuf(null);
-      setKanal(ziel);
+      // Ist das Fenster schon offen, bleibt ein Tipp auf den Knopf im gewählten Kanal.
+      const schonOffen = fensterRef.current !== null;
+      setKanal((alt) => ziel ?? (schonOffen ? alt : null));
       setRueckfrage(null);
       setOffen(true);
+      // Der Knopf steht im Kopf, das Fenster am Ende der Seite: Tastatur und Screenreader springen mit.
+      requestAnimationFrame(() => fensterRef.current?.focus());
     };
     window.addEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
     return () => window.removeEventListener(CHAT_OEFFNEN_EREIGNIS, oeffnen);
@@ -437,12 +445,14 @@ export function KohortenChat({
 
       {offen && (
         <section
+          ref={fensterRef}
+          tabIndex={-1}
           role={eingebettet ? "region" : "dialog"}
           aria-label={aktiv ? `Chat: ${aktiv.titel}` : "Chat"}
           className={
             eingebettet
-              ? "flex h-[min(720px,calc(100dvh-220px))] min-h-[420px] flex-col rounded-2xl border border-border bg-white text-ink"
-              : "fixed inset-0 z-50 flex flex-col bg-white text-ink md:inset-auto md:right-8 md:bottom-8 md:h-[min(620px,calc(100dvh-64px))] md:w-[400px] md:rounded-2xl md:border md:border-border md:shadow-[0_12px_40px_rgb(35_50_30/0.22)]"
+              ? "flex h-[min(720px,calc(100dvh-220px))] min-h-[420px] flex-col rounded-2xl border border-border bg-white text-ink outline-none"
+              : "outline-none fixed inset-0 z-50 flex flex-col bg-white text-ink md:inset-auto md:right-8 md:bottom-8 md:h-[min(620px,calc(100dvh-64px))] md:w-[400px] md:rounded-2xl md:border md:border-border md:shadow-[0_12px_40px_rgb(35_50_30/0.22)]"
           }
         >
           {/* Kopf */}

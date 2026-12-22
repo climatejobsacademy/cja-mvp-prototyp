@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EllipsisVertical, GraduationCap, MessageCircle, Share, Volume2 } from "lucide-react";
+import { EllipsisVertical, GraduationCap, Megaphone, MessageCircle, Share, Volume2 } from "lucide-react";
 
 import { REAKTIONEN } from "@/lib/kohorten-chat";
 import { NAV_BEREICHE } from "@/lib/nav-bereiche";
@@ -467,8 +467,9 @@ export const HILFE: HilfeGruppe[] = [
         antwort: (
           <>
             <p>
-              Über den runden lila Knopf <Knopf icon={MessageCircle} name="Chat" klasse="bg-brand" /> unten rechts öffnest
-              du den <b>Chat deiner Gruppe</b>. Eine Zahl am Knopf zeigt neue Nachrichten.
+              Oben rechts neben deinem Profil öffnest du mit <Sym icon={MessageCircle} name="Sprechblase" /> <Ui>Chat</Ui> den{" "}
+              <b>Chat deiner Gruppe</b>. Eine Zahl zeigt neue Nachrichten. Ein Megafon{" "}
+              <Sym icon={Megaphone} name="Megafon" /> zeigt eine neue Ankündigung.
             </p>
             <ul>
               <li>

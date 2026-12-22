@@ -1,12 +1,10 @@
-// Lernhilfen (SR-107, seit 10.12.2026 zwei schwebende Knöpfe auf allen
-// Lernenden-Seiten): reine Regeln ohne React und ohne Supabase, getestet in
-// src/lib/lernhilfen.test.ts. Die Knöpfe führen zum Sprachtrainer und zum
-// Kohorten-Chat; Zahlen nur bei einem konkreten Anlass (ungelesene
-// Nachrichten, offene Wörter von heute). Grundlage ist allein der
-// Gelesen-Stand im Chat (0050), den das Chat-Fenster ohnehin abfragt, und
-// der Erledigt-Stand der Warm-ups (0074); die Knöpfe speichern und erfassen nichts.
+// Chat-Knopf im Kopf und Prüfungstrainer-Knopf (SR-107): reine Regeln ohne
+// React und ohne Supabase, getestet in src/lib/lernhilfen.test.ts. Zahlen nur
+// bei einem konkreten Anlass. Grundlage ist allein der Gelesen-Stand im Chat
+// (0050), den das Chat-Fenster ohnehin abfragt; der Knopf speichert und
+// erfasst nichts.
 
-/** Was die Leiste je Kanal braucht: Zahl ungelesen und Anzeigename der neuesten Nachricht. */
+/** Was der Chat-Knopf je Kanal braucht: Zahl ungelesen und Anzeigename der neuesten Nachricht. */
 export type KanalZahl = { kanal: "ankuendigungen" | "treffpunkt"; ungelesen: number; letzteName: string | null };
 
 export type ChatHinweis =
@@ -41,16 +39,22 @@ export function ungelesenGesamt(kanaele: KanalZahl[]): number {
 }
 
 /**
- * Zugänglicher Name des runden Chat-Knopfs (die Zahl am Knopf ist für
- * Screenreader ausgeblendet). Ankündigungen werden genannt, wenn welche
- * ungelesen sind.
+ * Zugänglicher Name des Chat-Knopfs (die Zahl am Knopf ist für Screenreader
+ * ausgeblendet). Neue Ankündigungen werden mit Vornamen genannt.
  */
 export function chatKnopfLabel(hinweis: ChatHinweis, gesamt: number): string {
-  if (gesamt <= 0) return "Chat, alles gelesen";
+  if (gesamt <= 0) return "Chat öffnen";
   const nachrichten = gesamt === 1 ? "1 neue Nachricht" : `${gesamt} neue Nachrichten`;
-  if (hinweis.art !== "ankuendigung") return `Chat, ${nachrichten}`;
-  const ankuendigung = hinweis.anzahl === 1 ? "1 neue Ankündigung" : `${hinweis.anzahl} neue Ankündigungen`;
-  return hinweis.anzahl >= gesamt ? `Chat, ${ankuendigung}` : `Chat, ${nachrichten}, davon ${ankuendigung}`;
+  if (hinweis.art !== "ankuendigung") return `Chat öffnen, ${nachrichten}`;
+  const von = hinweis.vorname ? ` von ${hinweis.vorname}` : "";
+  if (hinweis.anzahl < gesamt) {
+    const davon = hinweis.anzahl === 1 ? `1 neue Ankündigung${von}` : `${hinweis.anzahl} neue Ankündigungen`;
+    return `Chat öffnen, ${nachrichten}, davon ${davon}`;
+  }
+  // Bei mehreren ist nur die neueste sicher von dieser Person, deshalb „zuletzt“.
+  return hinweis.anzahl === 1
+    ? `Chat öffnen, neue Ankündigung${von}`
+    : `Chat öffnen, ${hinweis.anzahl} neue Ankündigungen${hinweis.vorname ? `, zuletzt${von}` : ""}`;
 }
 
 /**
