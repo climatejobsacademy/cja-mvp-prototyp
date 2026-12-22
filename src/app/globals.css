@@ -42,6 +42,7 @@
   --color-self-tint: var(--self-tint);
   --color-lime: var(--lime);
   --color-on-lime: var(--on-lime);
+  --color-control: var(--control);
   --color-progress: var(--progress);
   --color-progress-track: var(--progress-track);
   --shadow-card: var(--shadow-card);
@@ -162,6 +163,7 @@
   --self-tint: #e9f5ef;        /* Eco Green hell */
   --lime: var(--charge-green);
   --on-lime: var(--eco-deep-green);
+  --control: #78836f;          /* Rand von Nebenknöpfen, über 3:1 auf Weiß und --page */
   --progress: var(--eco-deep-green);
   --progress-track: #e7e9e2;
   --anchor-brand: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
