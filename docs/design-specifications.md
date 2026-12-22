@@ -57,6 +57,18 @@ Nicht Teil dieser Festlegung: Login (Formular `max-w-[380px]`) und die
 statischen Seiten Datenschutz, Impressum und Barrierefreiheit (`prose`,
 Lesebreite).
 
+## 1.1a Bausteine der Lernenden-Oberfläche
+
+Entschieden 2026-12-22 (Produkt-Lead), gilt für Seiten, die auf die Bausteine in
+`src/components/lernen` umgestellt sind; alle anderen Seiten bleiben bei Abschnitt 1:
+
+- Höchstens eine große farbige Fläche je Seite, die Hauptkarte, einfarbig in `--brand`
+  (ohne Verlauf). Lime trägt nur die eine Hauptaktion.
+- Listen und Karten sind weiß mit Rand (`--line`), ohne Schatten.
+- Text ist dunkel und mindestens 16 px groß, Tippflächen mindestens 44 px.
+- Token `--control` (`#78836f`): Rand von Bedienelementen auf Weiß oder `--page`,
+  mindestens 3:1. `--line` ist dafür zu hell und bleibt für reine Trennlinien.
+
 ## 1.2 Dienste mit Personendaten
 
 Diese Grundsätze gelten für jede Funktion, die einen externen Dienst einbindet.
