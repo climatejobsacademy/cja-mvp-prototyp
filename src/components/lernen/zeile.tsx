@@ -26,13 +26,15 @@ type Inhalt = {
   erledigt?: boolean;
   /** Zweite Zeile unter dem Titel, sparsam nutzen, zum Beispiel für eine Empfehlung */
   zusatz?: string;
+  /** Der Stand steht schon im Zusatz, rechts also kein „Erledigt“ */
+  ohneAngabe?: boolean;
 };
 
 /** Aussehen einer antippbaren Zeile, für Knöpfe und Links mit eigenem Verhalten. */
 export const ZEILE_STIL = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left";
 export const ZEILE_ANTIPPBAR = "outline-hidden hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset";
 
-export function ZeileInhalt({ titel, angabe, icon: Icon, erledigt = false, zusatz, pfeil }: Inhalt & { pfeil: boolean }) {
+export function ZeileInhalt({ titel, angabe, icon: Icon, erledigt = false, zusatz, ohneAngabe = false, pfeil }: Inhalt & { pfeil: boolean }) {
   return (
     <>
       {erledigt ? (
@@ -51,7 +53,7 @@ export function ZeileInhalt({ titel, angabe, icon: Icon, erledigt = false, zusat
         {erledigt && angabe && <span className="sr-only">, erledigt</span>}
         {zusatz && <span className="block text-[16px] font-normal">{zusatz}</span>}
       </span>
-      {(angabe || erledigt) && <Angabe>{angabe ?? "Erledigt"}</Angabe>}
+      {!ohneAngabe && (angabe || erledigt) && <Angabe>{angabe ?? "Erledigt"}</Angabe>}
       {pfeil && <ChevronRight className="size-5 shrink-0" aria-hidden="true" />}
     </>
   );

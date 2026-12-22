@@ -20,7 +20,6 @@ import {
   geoeffnetKachelStatus,
   geoeffnetStatus,
   materialInfo,
-  ringAnteile,
   uebenKachelStatus,
   uebungInfo,
   uebungStand,
@@ -32,6 +31,7 @@ import {
 } from "@/lib/lektion-layout";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getLessonDetail, type LessonDetail } from "@/lib/queries/content";
+import { ringAnteile } from "@/lib/kompetenz-anteil";
 import { getLessonMaterialien, type Material } from "@/lib/queries/materialien";
 import { getPruefungStand, type PruefungStand } from "@/lib/queries/pruefung";
 import { requireCurrentLearner } from "@/lib/queries/session";
@@ -227,7 +227,7 @@ function uebenPanel(lessonId: string, uebungen: Uebung[], staende: UebungStand[]
  * Hängen sie an mehreren Kompetenzen, zählt die mit den meisten; die übrigen
  * werden nur genannt (Entscheidung 08.12.2026).
  */
-async function getLektionKompetenz(lessonId: string, learnerId: string, programmeId: string): Promise<LektionKompetenz | null> {
+async function getLektionKompetenz(lessonId: string, learnerId: string, programmeId: string, zaehltNoch: Promise<boolean>): Promise<LektionKompetenz | null> {
   const supabase = await createClient();
   const { data: zuordnung } = await supabase.from("content_competency_mapping").select("competency_step_id").eq("lesson_id", lessonId);
   const schrittIds = new Set((zuordnung ?? []).map((z) => z.competency_step_id));
@@ -241,8 +241,7 @@ async function getLektionKompetenz(lessonId: string, learnerId: string, programm
   if (!haupt) return null;
 
   const teilschritte = haupt.eigene.map((s) => ({ id: s.id, name: s.name, erreicht: s.status === "abgeschlossen" }));
-  const dazu = teilschritte.filter((s) => !s.erreicht).length;
-  const ring = ringAnteile(haupt.k.teilschritteErfuellt, dazu, haupt.k.teilschritteGesamt);
+  const ring = ringAnteile(haupt.k.steps, schrittIds, await zaehltNoch);
   return {
     name: haupt.k.name,
     prozent: ring.prozent,
@@ -319,11 +318,14 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
   const videos = materialien.flatMap((m) => (m.art === "link" && youtubeId(m.url) ? [{ id: m.id, titel: m.titel, url: m.url }] : []));
   const unterlagen = materialien.filter((m) => !(m.art === "link" && youtubeId(m.url)));
 
+  const pruefungLaden = getPruefungStand(lesson.id, learner.personId);
+  // Erledigt oder nach drei Versuchen geschlossen: Die Lektion bringt nichts mehr dazu.
+  const zaehltNoch = pruefungLaden.then((p) => lesson.status !== "abgeschlossen" && !(p && testStand(p.durchgaenge).art === "verbraucht"));
   const [uebungen, wissensCheck, pruefung, kompetenz, naechsteLektionId, offen] = await Promise.all([
     getUebungen(lesson.id),
     getWissensCheck(lesson.id),
-    getPruefungStand(lesson.id, learner.personId),
-    getLektionKompetenz(lesson.id, learner.personId, learner.programmeId),
+    pruefungLaden,
+    getLektionKompetenz(lesson.id, learner.personId, learner.programmeId, zaehltNoch),
     getNaechsteLektionId(lesson.id),
     getGeoeffnet(materialien.map((m) => m.id)),
   ]);

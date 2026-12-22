@@ -37,7 +37,7 @@ SRs ohne Zeile sind im Code nicht umgesetzt.
 | SR-60 | Drei statische, ohne Login erreichbare Seiten (Impressum, Datenschutz, Barrierefreiheit) | `src/app/(rechtliches)/` (Impressum, Datenschutz, Barrierefreiheit); öffentliche Pfade in `src/lib/supabase/middleware.ts` |  |
 | SR-49 | Automatische Einladungs-E-Mail mit Magic-Link bei Learner-Anlage | `scripts/invite-learner.mjs` | Skript vorhanden, wird nicht benutzt; Konten im Dashboard ohne Einladung (`decisions.md`, 2026-11-30). |
 | SR-61 | Kompetenz-Fortschrittsbalken je Kompetenz im Kompetenz-Dashboard | `src/app/(learner)/kompetenzen/page.tsx`, `src/lib/queries/competencies.ts`; Modul-Reiter auf der Kompetenzseite, Kompetenzen je Modul aus `modul_competency`, Fortschrittszeile je Modul, Auswahl über `waehleModul` (`src/lib/programm.ts`, Test) |  |
-| SR-62 | Fortschrittsanzeige auf Teilschritt-Ebene („x / y Lektionen“ bzw. „x / y Praxisaufgaben“) | `src/lib/queries/competencies.ts`, `src/app/(learner)/kompetenzen/page.tsx` |  |
+| SR-62 | Fortschrittsanzeige auf Teilschritt-Ebene („x / y Lektionen“ bzw. „x / y Praxisaufgaben“) | `src/lib/queries/competencies.ts`, `src/lib/kompetenz-anteil.ts` (Test `src/lib/kompetenz-anteil.test.ts`), `src/app/(learner)/kompetenzen/page.tsx` |  |
 | SR-63 | AND-Logik auf Teilschritt-Ebene: Teilschritt erst abgeschlossen bei allen zugeordneten Lektionen bzw. Field-Job-Typen | `0022_step_and_logic.sql`, `011_step_and_logic.test.sql`, `src/lib/queries/competencies.ts` |  |
 | SR-64 | Praxisaufgabe in sechs Phasen, Schritte in Reihenfolge, serverseitig | RLS-Test `031_praxisflow_ablauf.test.sql` |  |
 | SR-65 | Trainer-Gate mit Codewort, serverseitig, Hash, Sperre (nur noch bisheriger Ablauf) | RLS-Test `033_praxisflow_codewort.test.sql` |  |
