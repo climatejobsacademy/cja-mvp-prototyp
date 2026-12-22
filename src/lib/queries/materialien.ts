@@ -21,21 +21,17 @@ export type Material =
     }
   | { id: string; art: "link"; titel: string; url: string };
 
-// Storage-API list() liefert ohne Angabe höchstens 100 Objekte je Ordner.
-// Bei der Konvention "keine Ordner" liegen alle Materialien im Wurzel-
-// verzeichnis; die Policy aus 0023 lässt list() ohnehin nur die Objekte
-// sehen, die die Person lesen darf. Fehlt ein Objekt in der Antwort, bleibt
-// nur die Größe leer.
-const LIST_LIMIT = 1000;
-
 /**
  * Materialien einer Lektion in der Reihenfolge von lesson_resource.reihenfolge.
  * Sichtbarkeit regelt RLS (fn_kann_lektion_lesen, 0023): ohne Einschreibung
  * oder bei unveröffentlichter Lektion kommt eine leere Liste zurück.
  * Signierte Links entstehen erst beim Klick im Route Handler
  * (content/[lessonId]/material/[resourceId]/route.ts), nicht hier.
+ *
+ * Die Größe kommt aus dem Speicher und kostet eine Anfrage je Datei. Wer sie
+ * nicht anzeigt, lässt sie mit `mitGroesse: false` weg (Ladezeit, 22.12.2026).
  */
-export async function getLessonMaterialien(lessonId: string): Promise<Material[]> {
+export async function getLessonMaterialien(lessonId: string, { mitGroesse = true }: { mitGroesse?: boolean } = {}): Promise<Material[]> {
   const supabase = await createClient();
 
   const { data: ressourcen } = await supabase
@@ -55,24 +51,18 @@ export async function getLessonMaterialien(lessonId: string): Promise<Material[]
     : { data: [] as { id: string; dateityp: string; storage_pfad: string }[] };
   const fileAssetById = new Map((fileAssets ?? []).map((fa) => [fa.id, fa]));
 
-  // Größe und MIME-Typ aus den Storage-Metadaten, ein list()-Aufruf je Ordner.
-  const ordner = new Set(
-    (fileAssets ?? []).map((fa) => fa.storage_pfad.split("/").slice(0, -1).join("/"))
-  );
+  // Größe und MIME-Typ gezielt je Datei, nicht über list(): Dort prüft die
+  // Datenbank die Leserechte für jede Datei im Bucket, das dauerte mehrere
+  // Sekunden. Fehlt die Auskunft, bleibt nur die Größe leer.
   const metadatenByPfad = new Map<string, { size?: number; mimetype?: string }>();
-  for (const prefix of ordner) {
-    const { data: objekte } = await supabase.storage
-      .from(MATERIAL_BUCKET)
-      .list(prefix, { limit: LIST_LIMIT });
-    for (const objekt of objekte ?? []) {
-      if (!objekt.metadata) continue;
-      const pfad = prefix ? `${prefix}/${objekt.name}` : objekt.name;
-      metadatenByPfad.set(pfad, {
-        size: typeof objekt.metadata.size === "number" ? objekt.metadata.size : undefined,
-        mimetype: typeof objekt.metadata.mimetype === "string" ? objekt.metadata.mimetype : undefined,
-      });
-    }
-  }
+  await Promise.all(
+    (fileAssets ?? [])
+      .filter((fa) => mitGroesse || !fa.dateityp)
+      .map(async (fa) => {
+        const { data } = await supabase.storage.from(MATERIAL_BUCKET).info(fa.storage_pfad);
+        if (data) metadatenByPfad.set(fa.storage_pfad, { size: data.size, mimetype: data.contentType });
+      })
+  );
 
   const materialien: Material[] = [];
   for (const r of ressourcen) {
