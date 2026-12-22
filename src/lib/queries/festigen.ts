@@ -18,7 +18,7 @@ export type FestigenUeberblick = {
 export async function getFestigenUeberblick(lessonId: string, learnerId: string): Promise<FestigenUeberblick> {
   const supabase = await createClient();
   const [materialien, pruefung, { data: progress }] = await Promise.all([
-    getLessonMaterialien(lessonId),
+    getLessonMaterialien(lessonId, { mitGroesse: false }),
     lektionHatPruefung(lessonId),
     supabase.from("unit_progress").select("status").eq("learner_id", learnerId).eq("lesson_id", lessonId).maybeSingle(),
   ]);

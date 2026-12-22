@@ -306,7 +306,7 @@ export const ladeLektionLayout = cache(async (lessonId: string): Promise<Lektion
   const learner = await requireCurrentLearner();
   const [lesson, materialien] = await Promise.all([
     getLessonDetail(lessonId, learner.personId, { cohortId: learner.cohortId, enrolmentId: learner.enrolmentId }),
-    getLessonMaterialien(lessonId),
+    getLessonMaterialien(lessonId, { mitGroesse: false }),
   ]);
   if (!lesson || !mitNeuemLayout(lesson)) return null;
   return baueLektionLayout(lesson, materialien);
