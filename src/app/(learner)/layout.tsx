@@ -41,7 +41,7 @@ export default async function LearnerLayout({
         />
         </div>
         {/* Handoff 2a: Inhalt max-w-3xl, mobil px-4 pt-5 pb-8, Desktop py-10 pb-16.
-            Seiten mit data-breit (Home, Kompetenzen, Stundenplan, Programm) bekommen
+            Seiten mit data-breit (Home, Kompetenzen, Stundenplan, Programm, Übersicht der Selbstlern-Lektion) bekommen
             1120 px und 40 px Seitenrand wie der Kopf -- Entscheidung Geschäftsführung 2026-10-13
             nach Vergleich 1080/1120/1200/1280. */}
         {/* Der Fokus-Rahmen (data-fokus-rahmen) geht bis zum Rand und setzt seine Abstände selbst. */}

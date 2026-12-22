@@ -30,8 +30,8 @@ an einer Stelle gesetzt. Stand `dev` (fd3b279).
 
 | Bereich | Maximale Breite | Seitenrand | Wo gesetzt |
 |---|---|---|---|
-| Inhalt und Header der Lernenden-Seiten Home, Stundenplan, Kompetenzen, Programm | 1120 px | 40 px (`md:px-10`, mobil 16 px) | `src/app/(learner)/layout.tsx` (`has-[[data-breit]]:max-w-[1120px]`), Header in `src/components/nav/app-nav.tsx` (`max-w-[1120px]`, `px-10`) |
-| Lektion und Praxistag | 768 px (`max-w-3xl`, Standard des Layouts) | 16 px (`px-4`) | `src/app/(learner)/layout.tsx` (ohne `data-breit`) |
+| Inhalt und Header der Lernenden-Seiten Home, Stundenplan, Kompetenzen, Programm und der Übersicht einer Selbstlern-Lektion ohne SCORM-Paket (seit 2026-12-22) | 1120 px | 40 px (`md:px-10`, mobil 16 px) | `src/app/(learner)/layout.tsx` (`has-[[data-breit]]:max-w-[1120px]`), Header in `src/components/nav/app-nav.tsx` (`max-w-[1120px]`, `px-10`) |
+| Übrige Lektionsseiten und Praxistag | 768 px (`max-w-3xl`, Standard des Layouts) | 16 px (`px-4`) | `src/app/(learner)/layout.tsx` (ohne `data-breit`) |
 | Footer | 1280 px (`max-w-7xl`) | 24 px (`px-6`) | `src/components/footer.tsx`, einmal global in `src/app/layout.tsx` eingebunden |
 | Trainer-Bereich | 768 px (`max-w-3xl`) | 16 px, ab 768 px 24 px (`md:px-6`) | `src/app/(trainer)/layout.tsx` |
 
@@ -44,7 +44,7 @@ umgesetzt in PR #97 (zuvor 1080 px aus PR #85).
 Umsetzung: Die Breite ist zentral im Layout der Lernenden-Seiten
 (`(learner)/layout.tsx`) und im Header (`components/nav/app-nav.tsx`) gesetzt.
 Seiten wählen die breite Variante nur über das Attribut `data-breit` am
-Wurzelelement (Home, Stundenplan, Kompetenzen, Programm) und setzen keinen
+Wurzelelement (Home, Stundenplan, Kompetenzen, Programm, Übersicht der Selbstlern-Lektion) und setzen keinen
 eigenen Wert. Änderungen an der Breite gehören ausschließlich dorthin und in
 diese Tabelle; Footer und Trainer-Bereich setzen ihre Werte in den oben
 genannten Dateien.
@@ -65,6 +65,8 @@ Entschieden 2026-12-22 (Produkt-Lead), gilt für Seiten, die auf die Bausteine i
 - Höchstens eine große farbige Fläche je Seite, die Hauptkarte, einfarbig in `--brand`
   (ohne Verlauf). Lime trägt nur die eine Hauptaktion.
 - Listen und Karten sind weiß mit Rand (`--line`), ohne Schatten.
+- „Noch nicht geschafft“ steht in Coral hell (`--praxis-tint`) statt auf der lila Fläche,
+  freundlich und nie rot.
 - Text ist dunkel und mindestens 16 px groß, Tippflächen mindestens 44 px.
 - Eine Sache zur Zeit (Video, Übung, Test, Schritt im Praxisauftrag) steht im
   Fokus-Rahmen: oben Schließen, Ort und Chat, unten die Hauptaktion. Nichts schwebt

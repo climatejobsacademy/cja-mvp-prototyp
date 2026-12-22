@@ -20,7 +20,8 @@ const ART: Record<KnopfArt, string> = {
   text: "min-h-11 px-1 text-[16px] text-ink underline underline-offset-4 hover:decoration-2",
 };
 
-function stil(art: KnopfArt, breit: boolean, className?: string) {
+/** Für Links mit eigenem Verhalten, zum Beispiel mit Klick-Ereignis; sonst Knopf oder KnopfLink nehmen. */
+export function knopfStil(art: KnopfArt, breit = false, className?: string) {
   return cn(BASIS, ART[art], breit && "w-full", className);
 }
 
@@ -31,9 +32,9 @@ type Gemeinsam = {
 };
 
 export function Knopf({ art, breit = false, className, type = "button", ...rest }: Gemeinsam & ComponentProps<"button">) {
-  return <button type={type} className={stil(art, breit, className)} {...rest} />;
+  return <button type={type} className={knopfStil(art, breit, className)} {...rest} />;
 }
 
 export function KnopfLink({ art, breit = false, className, ...rest }: Gemeinsam & ComponentProps<typeof Link>) {
-  return <Link className={stil(art, breit, className)} {...rest} />;
+  return <Link className={knopfStil(art, breit, className)} {...rest} />;
 }
