@@ -321,6 +321,8 @@ export async function baueLektionLayout(lesson: LessonDetail, materialien: Mater
   const pruefungLaden = getPruefungStand(lesson.id, learner.personId);
   // Erledigt oder nach drei Versuchen geschlossen: Die Lektion bringt nichts mehr dazu.
   const zaehltNoch = pruefungLaden.then((p) => lesson.status !== "abgeschlossen" && !(p && testStand(p.durchgaenge).art === "verbraucht"));
+  // Den Fehler meldet schon pruefungLaden unten, hier nicht ein zweites Mal.
+  zaehltNoch.catch(() => {});
   const [uebungen, wissensCheck, pruefung, kompetenz, naechsteLektionId, offen] = await Promise.all([
     getUebungen(lesson.id),
     getWissensCheck(lesson.id),
