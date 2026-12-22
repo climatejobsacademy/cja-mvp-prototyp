@@ -159,7 +159,7 @@ export function LektionUebersicht({
 }: {
   daten: LektionLayout;
   zurueck: { href: string; label: string };
-  /** SR-118: gesetzt, sobald der Prüfungstrainer für die Kohorte freigeschaltet ist */
+  /** SR-118: gesetzt, sobald der Prüfungstrainer freigeschaltet ist und die Lektion im Stundenplan dran war */
   pruefungstrainerHref?: string | null;
 }) {
   const { lesson, kacheln, pruefung, kompetenz, teilschritte } = daten;
