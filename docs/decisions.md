@@ -1093,6 +1093,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Reiter, Startlogik, „erledigt“ nach der letzten Karte und Druckliste bleiben. Wer über ein einzelnes Wort kommt und dann einen Reiter antippt, zählt nicht mehr als zweites Öffnen, weil der Wechsel im Browser läuft. Das Warm-up behält seine Darstellung. Nach der letzten Karte bleibt der Abschluss stehen, auch wenn die Seite ohne Reiter in der Adresse geöffnet wurde.
 - **Belegt:** `src/app/(learner)/fachsprache/sprachtrainer/sprachtrainer-ansicht.tsx`, `trainer-karten.tsx`, `src/app/vorschau/sprachtrainer/page.tsx`
 
+## 2026-12-22 – Lektion: gleicher Kompetenzwert wie auf Home, sofortige Reaktion beim Tippen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-62, SR-107, SR-114) Der Ring in der Lektion rechnet wie Home und die Kompetenzseite: Angefangene Teilschritte zählen anteilig. Der helle Teil zeigt nur, was diese eine Lektion noch bringt; bei erledigter oder nach drei Versuchen geschlossener Lektion fehlt er. Beim Wechsel zu Übung, Video oder Test steht sofort der Fokus-Rahmen mit „Wird geladen …“. Die Listen „4 Videos“ und „6 Übungen“ haben einen weißen Kopf, Text ab 16 px und den Hauptknopf in Lime.
+- **Begründung:** Im Test zeigte dieselbe Kompetenz auf Home 10 %, in der Lektion 0 %. „Übung starten“ blieb rund zwei Sekunden ohne sichtbare Reaktion und wirkte kaputt.
+- **Folgen:** Keine Migration. „Erfüllt“ bleibt die AND-Regel aus der Datenbank.
+- **Belegt:** `src/lib/kompetenz-anteil.ts` (Test `src/lib/kompetenz-anteil.test.ts`), `src/app/(learner)/content/[lessonId]/fokus-laedt.tsx`, `loading.tsx`, `taetigkeit-panel.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

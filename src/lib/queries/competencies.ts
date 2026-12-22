@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { erledigteLektionIds } from "./lektionen-erledigt";
 import type { CompetencyStepTyp } from "@/lib/database.types";
+import { kompetenzProzent } from "@/lib/kompetenz-anteil";
 
 export type StepStatus = "abgeschlossen" | "in Prüfung" | "abgelehnt" | "offen";
 
@@ -225,13 +226,6 @@ export async function getKompetenzFortschritt(learnerId: string, programmeId?: s
     const f = fulfilmentByCompetency.get(c.id);
     const gesamt = f?.teilschritte_gesamt ?? stepViews.length;
     const erfuelltAnzahl = f?.teilschritte_erfuellt ?? 0;
-    // Anteiliger Fortschritt (Geschäftsführung 2026-10-16): jeder Teilschritt zählt mit
-    // seinem Anteil erledigter Lektionen bzw. Praxisaufgaben, nicht erst ganz.
-    // "erfüllt" bleibt die AND-Regel aus der Datenbank.
-    const anteile = stepViews.map((s) =>
-      s.status === "abgeschlossen" ? 1 : s.fortschritt && s.fortschritt.gesamt > 0 ? s.fortschritt.abgeschlossen / s.fortschritt.gesamt : 0
-    );
-    const anteilig = anteile.length > 0 ? anteile.reduce((a, b) => a + b, 0) / anteile.length : 0;
     const order = Math.min(
       ...mySteps.map((s) => minOrderByStep.get(s.id) ?? Number.MAX_SAFE_INTEGER),
       Number.MAX_SAFE_INTEGER
@@ -243,7 +237,7 @@ export async function getKompetenzFortschritt(learnerId: string, programmeId?: s
       teilschritteErfuellt: erfuelltAnzahl,
       teilschritteGesamt: gesamt,
       erfuellt: f?.erfuellt ?? false,
-      fortschrittProzent: Math.round(anteilig * 100),
+      fortschrittProzent: kompetenzProzent(stepViews),
       curriculumReihenfolge: order,
       steps: stepViews,
     };

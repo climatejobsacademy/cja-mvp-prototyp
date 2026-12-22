@@ -16,7 +16,6 @@ import {
   naechsterSchritt,
   nebenwege,
   nummerAusPfad,
-  ringAnteile,
   testMachbar,
   testStand,
   uebenKachelStatus,
@@ -106,12 +105,6 @@ test("Nummer aus der Adresse: nur 1 bis Anzahl", () => {
   assert.equal(nummerAusPfad("4", 3), null);
   assert.equal(nummerAusPfad("1a", 3), null);
   assert.equal(nummerAusPfad("01", 3), null);
-});
-
-test("Ring: erreicht und kommt dazu in Prozent, nie über 100", () => {
-  assert.deepEqual(ringAnteile(3, 2, 8), { prozent: 38, dazu: 25 });
-  assert.deepEqual(ringAnteile(8, 2, 8), { prozent: 100, dazu: 0 });
-  assert.deepEqual(ringAnteile(0, 0, 0), { prozent: 0, dazu: 0 });
 });
 
 test("Geöffnet: Zeile Neu/Geöffnet, Kachel Neu, x von y, Geöffnet bzw. Erledigt", () => {

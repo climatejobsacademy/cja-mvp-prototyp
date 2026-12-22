@@ -151,14 +151,6 @@ export function nummerAusPfad(wert: string, anzahl: number): number | null {
   return n <= anzahl ? n : null;
 }
 
-/** Ring-Anteile in Prozent: erreicht (dunkel) und kommt mit der Lektion dazu (hell). */
-export function ringAnteile(erreicht: number, dazu: number, gesamt: number): { prozent: number; dazu: number } {
-  if (gesamt <= 0) return { prozent: 0, dazu: 0 };
-  const prozent = Math.round((erreicht / gesamt) * 100);
-  const bis = Math.round(((erreicht + dazu) / gesamt) * 100);
-  return { prozent, dazu: Math.max(0, Math.min(100, bis) - prozent) };
-}
-
 /** Format einer Übung als kurze Info in Panel und Liste. */
 export const FORMAT_NAME: Record<string, string> = {
   beschriften: "Beschriften im Bild",

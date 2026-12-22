@@ -1,9 +1,8 @@
 "use client";
 
 // Panels und Zeilen des neuen Lektionslayouts (Entscheidungen 08.12.2026).
-// Panel = Liste zum Auswählen, gleiches Muster wie „Programm-Inhalte“: lila
-// Kopf mit Tätigkeit, Titel und Fortschritt, darunter die Einträge, unten
-// genau ein Knopf. Gearbeitet wird auf den Fokus-Seiten. Desktop rechts
+// Panel = Liste zum Auswählen: weißer Kopf mit Titel und Fortschritt,
+// darunter die Einträge, unten genau ein Hauptknopf (22.12.2026). Gearbeitet wird auf den Fokus-Seiten. Desktop rechts
 // (ca. 520 px, Seite abgedunkelt), mobil ganzer Bildschirm; die Zurück-Geste
 // schließt nur das Panel (eigener Verlaufseintrag).
 
@@ -12,38 +11,18 @@ import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 
 import { empfehlungKachelMelden } from "@/components/lern-ereignis/lern-ereignis";
+import { knopfStil } from "@/components/lernen/knopf";
 import { Liste, ZEILE_ANTIPPBAR, ZEILE_STIL, ZeileInhalt } from "@/components/lernen/zeile";
-import { ArrowRight, ChevronRight, CircleCheck, Download, FileText, Link2, Play, Target, X } from "lucide-react";
+import { ArrowRight, Download, FileText, Link2, Play, Target, X } from "lucide-react";
 
 import { TAETIGKEIT_WORT, type Taetigkeit } from "@/lib/lektion-layout";
 import { cn } from "@/lib/utils";
 
-import { FOKUS, PRIMAER } from "./knoepfe";
+import { FOKUS } from "./knoepfe";
 import { materialGeoeffnet } from "./geoeffnet-actions";
-import type { EintragStatus, KachelDaten, Merken, PanelDaten, PanelEintrag } from "./lektion-daten";
+import type { KachelDaten, Merken, PanelDaten, PanelEintrag } from "./lektion-daten";
 
 const ICON: Record<Taetigkeit, typeof FileText> = { lesen: FileText, ansehen: Play, ueben: Target };
-
-/**
- * Status mit Text, nie nur Farbe. Regel Fortschrittsanzeigen (09.12.2026):
- * Kreise gehören den Kompetenzen -- hier also kein Kreis für „offen“ oder
- * „begonnen“; „erledigt“ behält das Häkchen.
- */
-export function StatusZeile({
-  status,
-  className,
-}: {
-  status: EintragStatus;
-  className?: string;
-}) {
-  const erledigt = status.art === "erledigt";
-  return (
-    <span className={cn("flex items-center gap-1.5 text-[13px] text-ink", className)}>
-      {erledigt && <CircleCheck className="size-4 shrink-0 text-progress" aria-hidden="true" />}
-      <span className={cn(!erledigt && status.art === "offen" && "text-ink-muted")}>{status.text}</span>
-    </span>
-  );
-}
 
 /** Ein Panel mit eigenem Verlaufseintrag: Zurück schließt nur das Panel. */
 export function usePanel() {
@@ -83,15 +62,6 @@ export function usePanel() {
   }, []);
 
   return { offen, oeffnen, setzen, verlassen };
-}
-
-function Balken({ wert, von }: { wert: number; von: number }) {
-  const anteil = von > 0 ? Math.round((wert / von) * 100) : 0;
-  return (
-    <span aria-hidden="true" className="block h-1.5 w-full overflow-hidden rounded-full bg-white/25">
-      <span className="block h-full rounded-full bg-white" style={{ width: `${anteil}%` }} />
-    </span>
-  );
 }
 
 function ZielLink({
@@ -134,36 +104,36 @@ function ZielLink({
 function EintragZeile({ e, t, onWeg }: { e: PanelEintrag; t: Taetigkeit; onWeg: () => void }) {
   const Icon = t === "lesen" && e.info === "Link" ? Link2 : ICON[t];
   return (
-    <li className="flex items-center gap-2 py-1">
+    <div className="flex items-center">
       <ZielLink
         href={e.href}
         extern={e.extern}
         onClick={e.extern ? undefined : onWeg}
         merken={e.merken}
-        label={e.extern ? `${e.titel} (öffnet in neuem Tab)` : undefined}
-        className={cn("flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 hover:bg-subtle", FOKUS)}
+        label={e.extern ? [e.titel, e.info, e.status?.text].filter(Boolean).join(", ") + " (öffnet in neuem Tab)" : undefined}
+        className={cn(ZEILE_STIL, ZEILE_ANTIPPBAR, "min-w-0 flex-1 py-3")}
       >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-self-tint text-self">
-          <Icon className="size-5" aria-hidden="true" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[15px] leading-snug font-semibold break-words text-ink">{e.titel}</span>
-          {e.info && <span className="text-[13px] text-ink-muted">{e.info}</span>}
-          {e.status && <StatusZeile status={e.status} />}
-        </span>
-        {!e.extern && <ChevronRight className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />}
+        {/* Status immer als Text, der Haken kommt nur dazu; kein Kreis für „offen“ (Regel 09.12.2026). */}
+        <ZeileInhalt
+          titel={e.titel}
+          zusatz={[e.info, e.status?.text].filter(Boolean).join(" · ") || undefined}
+          icon={Icon}
+          erledigt={e.status?.art === "erledigt"}
+          ohneAngabe
+          pfeil={!e.extern}
+        />
       </ZielLink>
       {e.download && (
         <a
           href={e.download.href}
           download={e.download.name}
           aria-label={`Herunterladen: ${e.titel}`}
-          className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-white text-ink hover:bg-subtle", FOKUS)}
+          className={cn("mr-3 flex size-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-control bg-white text-ink hover:bg-subtle", FOKUS)}
         >
-          <Download className="size-[18px]" aria-hidden="true" />
+          <Download className="size-5" aria-hidden="true" />
         </a>
       )}
-    </li>
+    </div>
   );
 }
 
@@ -184,38 +154,45 @@ export function TaetigkeitPanel({
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-ink/30 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none" />
         <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-page text-ink shadow-card outline-none data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right md:max-w-[520px] motion-reduce:animate-none">
-          <div className="flex flex-col gap-4 bg-anchor-brand px-5 pt-5 pb-6 text-white md:px-7">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-xs font-semibold tracking-[0.08em] text-white/85 uppercase">{TAETIGKEIT_WORT[panel.taetigkeit]}</span>
-                <Dialog.Title className="text-[22px] leading-tight font-bold">{panel.titel}</Dialog.Title>
-              </div>
+          <div className="flex flex-col gap-3 border-b border-line bg-white px-4 pt-3 pb-4 md:px-7 md:pt-5">
+            <div className="flex items-center justify-between gap-4">
+              <Dialog.Title className="font-heading min-w-0 text-[26px] leading-tight break-words">
+                <span className="sr-only">{TAETIGKEIT_WORT[panel.taetigkeit]}: </span>
+                {panel.titel}
+              </Dialog.Title>
               <Dialog.Close
                 aria-label="Schließen"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/15 outline-none hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full outline-hidden hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
               >
-                <X className="size-5" aria-hidden="true" />
+                <X className="size-6" aria-hidden="true" />
               </Dialog.Close>
             </div>
             {panel.fortschritt && (
               <div className="flex items-center gap-3">
-                <Balken wert={panel.fortschritt.wert} von={panel.fortschritt.von} />
-                <span className="shrink-0 text-[13px] font-semibold text-white tabular-nums">{panel.fortschritt.text}</span>
+                <span aria-hidden="true" className="block h-2 w-full overflow-hidden rounded-full bg-line">
+                  <span
+                    className="block h-full rounded-full bg-progress"
+                    style={{ width: `${panel.fortschritt.von > 0 ? Math.round((panel.fortschritt.wert / panel.fortschritt.von) * 100) : 0}%` }}
+                  />
+                </span>
+                <span className="shrink-0 text-[16px] font-bold tabular-nums">{panel.fortschritt.text}</span>
               </div>
             )}
           </div>
-          <ul className="flex-1 divide-y divide-line overflow-y-auto px-3 py-3 md:px-5">
-            {panel.eintraege.map((e) => (
-              <EintragZeile key={e.id} e={e} t={panel.taetigkeit} onWeg={onWeg} />
-            ))}
-          </ul>
-          <div className="border-t border-line bg-page px-5 py-4 md:px-7">
+          <div className="flex-1 overflow-y-auto px-4 py-4 md:px-7">
+            <Liste>
+              {panel.eintraege.map((e) => (
+                <EintragZeile key={e.id} e={e} t={panel.taetigkeit} onWeg={onWeg} />
+              ))}
+            </Liste>
+          </div>
+          <div className="border-t border-line bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-7">
             <ZielLink
               href={panel.knopf.href}
               extern={panel.knopf.extern}
               onClick={panel.knopf.extern ? undefined : onWeg}
               merken={panel.knopf.merken}
-              className={cn(PRIMAER, "w-full")}
+              className={knopfStil("haupt", true)}
             >
               {panel.knopf.label}
               <ArrowRight aria-hidden="true" />
