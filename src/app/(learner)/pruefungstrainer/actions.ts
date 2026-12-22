@@ -14,7 +14,7 @@ import { requireCurrentLearner } from "@/lib/queries/session";
 import { createClient } from "@/lib/supabase/server";
 import { mischen } from "@/lib/wissens-check";
 
-type Fehler = { ok: false; fehler: string };
+type Fehler = { ok: false; fehler: string; /** Antwort liegt schon in der Datenbank, nur die Rückmeldung fehlt */ gespeichert?: true };
 
 export async function rundeStarten(
   modulId: string | null,
@@ -60,12 +60,14 @@ export async function rundeAntworten(
   if (error || !data) {
     // Codes aus fn_pruefungstrainer_antworten (0102): 22023 Runde abgeschlossen,
     // 23505 Frage schon beantwortet, P0002 Runde oder Frage nicht gefunden.
+    // Die ersten beiden kommen vor, wenn nur unsere Antwort unterwegs verloren ging: Dann geht es weiter.
+    if (error?.code === "22023" || error?.code === "23505") {
+      return { ok: false, gespeichert: true, fehler: "Deine Antwort ist schon gespeichert. Die Erklärung fehlt hier leider. Mach einfach weiter." };
+    }
     const fehler =
-      error?.code === "22023" || error?.code === "23505"
-        ? "Deine Antwort ist schon gespeichert. Bitte lade die Seite neu, dann geht es weiter."
-        : error?.code === "P0002"
-          ? "Diese Runde gibt es nicht mehr. Bitte lade die Seite neu."
-          : "Deine Antwort ließ sich nicht prüfen. Bitte versuch es noch einmal.";
+      error?.code === "P0002"
+        ? "Diese Runde gibt es nicht mehr. Bitte lade die Seite neu."
+        : "Deine Antwort ließ sich nicht prüfen. Bitte versuch es noch einmal.";
     return { ok: false, fehler };
   }
   // Stand und „heute geübt“ auf der Seite und auf Home neu laden.

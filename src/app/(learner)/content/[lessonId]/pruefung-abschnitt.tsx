@@ -374,8 +374,8 @@ export function FrageOptionen({
               // Option nur mit Bild: Name aus der Bildbeschreibung (SR-105, 0081).
               aria-label={o.text ? undefined : optionName(o)}
               className={cn(
-                o.bild && "w-full pr-16",
-                "flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
+                "flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[16px] transition-colors motion-reduce:transition-none",
+                o.bild && "pr-16",
                 !antwort && gewaehlt && "bg-brand-tint font-semibold text-ink ring-2 ring-brand",
                 !antwort && !gewaehlt && "bg-white text-ink ring-1 ring-control hover:bg-subtle",
                 istRichtig && "bg-brand font-semibold text-white",
@@ -452,7 +452,7 @@ export function FrageRueckmeldung({ frage, antwort }: { frage: Frage; antwort: A
         ) : (
           <>
             <p>
-              <span className="font-semibold">Richtig ist: {richtigeText}.</span> <MarkierterText text={antwort.erklaerungRichtig} />
+              <span className="font-semibold">Richtig ist: {richtigeText?.replace(/\.$/, "")}.</span> <MarkierterText text={antwort.erklaerungRichtig} />
             </p>
             {antwort.erklaerungGewaehlt && (
               <p>
@@ -466,7 +466,7 @@ export function FrageRueckmeldung({ frage, antwort }: { frage: Frage; antwort: A
             <span className="font-semibold">Lösungsweg:</span> <FormelText text={antwort.loesungsweg} />
           </p>
         )}
-        {antwort.quelle && <p className="text-sm text-ink-muted">Quelle: {antwort.quelle}</p>}
+        {antwort.quelle && <p className="text-[16px]">Quelle: {antwort.quelle}</p>}
       </div>
     </Rueckmeldung>
   );

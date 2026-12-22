@@ -8,7 +8,7 @@
 // zweiten anzulegen).
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Maximize2 } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
@@ -21,21 +21,10 @@ import { FokusRahmen } from "@/components/lernen/fokus-rahmen";
 import { Knopf } from "@/components/lernen/knopf";
 import { Text } from "@/components/lernen/text";
 import { WegBalken } from "@/components/lernen/weg";
+import { mitVerbindung } from "@/lib/mit-verbindung";
 import { cn } from "@/lib/utils";
 
 import { pruefungAntworten, pruefungStarten } from "../pruefung-actions";
-
-const KEINE_VERBINDUNG = { ok: false, fehler: "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal." } as const;
-
-/** Bricht die Verbindung ab, wird daraus eine Meldung statt der Fehlerseite. Umleitungen (Anmeldung) laufen weiter. */
-async function mitVerbindung<T>(aufruf: Promise<T>): Promise<T | typeof KEINE_VERBINDUNG> {
-  try {
-    return await aufruf;
-  } catch (e) {
-    unstable_rethrow(e);
-    return KEINE_VERBINDUNG;
-  }
-}
 
 type Lauf = { durchgangId: string; fragen: Frage[]; index: number };
 
@@ -145,6 +134,9 @@ export function TestFokus({ lessonId, stand }: { lessonId: string; stand: Pruefu
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
           {frage.bild && <KartenBild key={frage.id} bild={frage.bild} />}
           <h1 ref={titelRef} tabIndex={-1} id="frage-titel" className="text-[22px] leading-snug font-semibold text-ink outline-none md:text-[26px]">
+            <span className="sr-only">
+              Frage {lauf ? lauf.index + 1 : 1} von {n}:{" "}
+            </span>
             <FormelText text={frage.text} />
           </h1>
           <div role="radiogroup" aria-labelledby="frage-titel" className="flex flex-col gap-2.5">

@@ -1077,6 +1077,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Ziehung, Wertung und Abschluss bleiben unverändert. Den Verweis zum Prüfungstrainer gab es bisher nur in älteren Lektionen, jetzt auch im neuen Lektionslayout.
 - **Belegt:** `src/app/(learner)/content/[lessonId]/test/test-fokus.tsx`, `test/antworten/antworten-ansicht.tsx`, `lektion-uebersicht.tsx`, `src/app/vorschau/lektion/test/page.tsx`
 
+## 2026-12-22 – Prüfungstrainer: Startseite mit einem Knopf, Runde im Fokus-Rahmen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-107, SR-118) Der Prüfungstrainer zeigt zuerst die Hauptkarte mit „10 Fragen starten“, daneben den Stand „sicher, üben, neu“. Eine Runde steht im gemeinsamen Fokus-Rahmen mit „3 von 10“ und Chat. Am Ende stehen das Ergebnis und die Fragen, die wiederkommen.
+- **Begründung:** Wer nur zehn Minuten hat, soll sofort anfangen können und beim Üben nur die eine Frage sehen.
+- **Folgen:** Keine Migration. Auswahl, Wertung und „heute geübt“ bleiben unverändert. „Schließen“ führt zu Home; eine nicht beendete Runde wird wie bisher nicht fortgesetzt, die gegebenen Antworten bleiben gespeichert. Geht nur die Rückmeldung unterwegs verloren, geht es ohne Erklärung weiter, und das Ergebnis zählt nur die ausgewerteten Fragen. In Wissens-Check, Prüfungstrainer und älteren Lektionen sind alle Antwortfelder jetzt gleich breit.
+- **Belegt:** `src/app/(learner)/pruefungstrainer/trainer-ansicht.tsx`, `runde.tsx`, `src/lib/mit-verbindung.ts`, `src/app/vorschau/pruefungstrainer/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
