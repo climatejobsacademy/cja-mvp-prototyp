@@ -387,6 +387,8 @@ export async function getNaechsterTermin(
 ): Promise<NaechsterTermin | null> {
   const supabase = await createClient();
 
+  // Beide hängen nur am Datum und laufen gleichzeitig (Ladezeit, 23.12.2026).
+  const praxistageLaden = getMeinePraxistage(plusTage(nachDatum, 1), plusTage(nachDatum, 42));
   const { data: entry } = await supabase
     .from("schedule_entry")
     .select("datum, art, live_session_id")
@@ -399,7 +401,7 @@ export async function getNaechsterTermin(
 
   // Praxistag mit Zuweisung (SR-120/121) ist ein fester Termin, auch bevor
   // ein Auftrag zugewiesen ist; der nächste innerhalb von 6 Wochen.
-  const praxistag = (await getMeinePraxistage(plusTage(nachDatum, 1), plusTage(nachDatum, 42))).find((p) => p.zuweisung);
+  const praxistag = (await praxistageLaden).find((p) => p.zuweisung);
   if (praxistag && (!entry || praxistag.datum <= entry.datum)) {
     return { datum: praxistag.datum, art: "feld", start: praxistag.start };
   }

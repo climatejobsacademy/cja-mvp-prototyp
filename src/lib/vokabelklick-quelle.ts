@@ -27,10 +27,8 @@ export type QuellVokabel = {
 };
 
 export interface VokabelklickQuelle {
-  /** Ids der veröffentlichten Warm-ups, die die Person lesen darf (RLS). */
-  veroeffentlichteWarmups(): Promise<string[]>;
-  /** Vokabel-Ids in diesen Warm-ups. */
-  vokabelIdsIn(warmupIds: string[]): Promise<string[]>;
+  /** Ids der Vokabeln in veröffentlichten Warm-ups, die die Person lesen darf (RLS). */
+  veroeffentlichteVokabelIds(): Promise<string[]>;
   /** Die Vokabeln zu den Ids (RLS: nur Wörter lesbarer, veröffentlichter Warm-ups). */
   vokabeln(ids: string[]): Promise<QuellVokabel[]>;
   /** Signierte Links zu Pfaden im Bucket fachsprache-bilder; Pfade ohne Link fehlen. */
@@ -48,9 +46,7 @@ export async function vokabelnFuerProgramm(
   quelle: VokabelklickQuelle
 ): Promise<Vokabel[]> {
   if (!optionen.schalterAn || !optionen.programmeId) return [];
-  const warmups = await quelle.veroeffentlichteWarmups();
-  if (warmups.length === 0) return [];
-  const ids = [...new Set(await quelle.vokabelIdsIn(warmups))];
+  const ids = [...new Set(await quelle.veroeffentlichteVokabelIds())];
   if (ids.length === 0) return [];
   const zeilen = (await quelle.vokabeln(ids))
     .filter((v) => v.programme_id === optionen.programmeId && ids.includes(v.id))

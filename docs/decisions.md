@@ -1230,6 +1230,12 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Dieselbe Komponente steht im Trainer-Bereich; dort bleibt „Kohorte“.
 - **Belegt:** `src/components/chat/kohorten-chat.tsx`
 
+### 2026-12-23 – Ladezeit: Seiten eine Minute merken, Abfragen bündeln
+- **Entscheidung:** Home, Stundenplan, Kompetenzen, Programm und Hilfe bleiben im Browser eine Minute im Zwischenspeicher (`unstable_dynamicStaleTime = 60` je Seite). Speichern über Server Actions mit `revalidatePath`, `router.refresh()` und Abmelden leeren ihn. `requireCurrentLearner` lädt Person, Einschreibung, Kohorte, Programm und Organisation in einer Welle statt in drei; das Profilfoto holt nur noch das Layout. Unabhängige Abfragen auf Home, Programm, Kompetenzen und in Lektionen laufen gleichzeitig. Keine Migration, Zugriff weiter über RLS.
+- **Begründung:** Jeder Klick lud die ganze Seite neu, auch beim Zurückspringen; die Wartezeit entstand vor allem durch Abfragen nacheinander. Folge: Änderungen von außen (z. B. Freigabe, Planänderung) erscheinen auf diesen fünf Seiten bis zu eine Minute später. Der Praxisauftrag und Lektionen merken sich nichts und laden immer frisch. Die Einstellung ist in Next.js noch als „unstable“ benannt: bei einem Next-Update prüfen; fällt sie weg, laden die Seiten wieder bei jedem Klick.
+- **Status:** gültig
+- **Belegt:** SR-13, SR-14, SR-24; `src/lib/queries/session.ts`, `src/lib/queries/content.ts`, Seiten unter `src/app/(learner)/`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

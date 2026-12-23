@@ -15,6 +15,10 @@ import { WissensCheckKarte } from "../../wissens-check";
 // Der letzte Eintrag ist der Wissens-Check (0088), wenn die Lektion einen Fragenpool hat.
 export default async function UebenSeite({ params }: { params: Promise<{ lessonId: string; nr: string }> }) {
   const { lessonId, nr: roh } = await params;
+  // Wartet auf nichts anderes, startet deshalb zuerst (Ladezeit, 23.12.2026).
+  const vokabelnLaden = getVokabelnFuerLektion(lessonId);
+  // Den Fehler meldet das await weiter unten; hier kein zweites Mal, falls die Seite vorher endet.
+  vokabelnLaden.catch(() => {});
   const daten = await ladeLektionLayout(lessonId);
   if (!daten) notFound();
   const nr = nummerAusPfad(roh, daten.uebenAnzahl);
@@ -24,7 +28,7 @@ export default async function UebenSeite({ params }: { params: Promise<{ lessonI
 
   const ziel = { label: weiter.label, href: zielHref(lessonId, weiter.ziel) };
   // Vokabelklick (SR-24 Ergänzung B): Fachwörter in Aufgaben, Fragen und Erklärungen.
-  const vokabeln = await getVokabelnFuerLektion(lessonId);
+  const vokabeln = await vokabelnLaden;
   const istWissensCheck = nr > daten.uebungen.length && !!daten.wissensCheck;
 
   return (

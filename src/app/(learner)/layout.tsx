@@ -2,7 +2,7 @@ import { KohortenChat } from "@/components/chat/kohorten-chat";
 import { LernhilfenProvider } from "@/components/lernhilfen/chat-hinweis-kontext";
 import { AppNav } from "@/components/nav/app-nav";
 import { chatSichtbar } from "@/lib/queries/kohorten-chat";
-import { requireCurrentLearner } from "@/lib/queries/session";
+import { getEigenesFoto, requireCurrentLearner } from "@/lib/queries/session";
 
 export default async function LearnerLayout({
   children,
@@ -15,7 +15,7 @@ export default async function LearnerLayout({
   // Kohorten-Chat (SR-83): nur, wenn er für die Kohorte freigeschaltet ist
   // (cohort.chat_aktiv) und die Person ihn lesen darf -- gleiche Regel wie die Policy.
   // Der Chat steht im Kopf (SR-107), Prüfungstrainer und Sprachtrainer auf Home (SR-109).
-  const chat = await chatSichtbar(learner.cohortId);
+  const [chat, fotoUrl] = await Promise.all([chatSichtbar(learner.cohortId), getEigenesFoto(learner.fotoPfad)]);
 
   return (
     <LernhilfenProvider chat={chat}>
@@ -26,7 +26,7 @@ export default async function LearnerLayout({
         <AppNav
           name={learner.name}
           rufname={learner.rufname}
-          fotoUrl={learner.fotoUrl}
+          fotoUrl={fotoUrl}
           email={learner.email}
           programmeName={learner.programmeName}
           cohortName={learner.cohortName}

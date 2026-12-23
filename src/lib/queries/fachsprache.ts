@@ -155,16 +155,14 @@ export async function getVokabelnFuerLektion(lessonId: string): Promise<Vokabel[
   if (!fachspracheEinheitAn()) return [];
   const supabase = await createClient();
 
-  const { data: lektion } = await supabase.from("lesson").select("course_id").eq("id", lessonId).maybeSingle();
-  if (!lektion?.course_id) return [];
-  const { data: kurs } = await supabase.from("course").select("programme_id, module_id").eq("id", lektion.course_id).maybeSingle();
-  if (!kurs) return [];
-  let programmeId = kurs.programme_id;
-  if (!programmeId && kurs.module_id) {
-    const { data: woche } = await supabase.from("module").select("programme_id").eq("id", kurs.module_id).maybeSingle();
-    programmeId = woche?.programme_id ?? null;
-  }
-  return getVokabelnFuerProgramm(programmeId);
+  // Programm über Kurs, sonst über dessen Woche; eine Abfrage statt drei (Ladezeit, 23.12.2026).
+  const { data } = await supabase
+    .from("lesson")
+    .select("course(programme_id, module(programme_id))")
+    .eq("id", lessonId)
+    .returns<{ course: { programme_id: string | null; module: { programme_id: string } | null } | null }[]>()
+    .maybeSingle();
+  return getVokabelnFuerProgramm(data?.course?.programme_id ?? data?.course?.module?.programme_id ?? null);
 }
 
 /** Wie getVokabelnFuerLektion, aber für Seiten ohne Lektion (z. B. Kompetenzen, SR-24 Ergänzung F). */
@@ -175,13 +173,14 @@ export async function getVokabelnFuerProgramm(programmeId: string | null): Promi
   return vokabelnFuerProgramm(
     { schalterAn, programmeId },
     {
-      async veroeffentlichteWarmups() {
-        const { data } = await supabase.from("warmup").select("id").eq("status", "veroeffentlicht");
-        return (data ?? []).map((w) => w.id);
-      },
-      async vokabelIdsIn(warmupIds) {
-        const { data } = await supabase.from("warmup_vokabel").select("vokabel_id").in("warmup_id", warmupIds);
-        return (data ?? []).map((z) => z.vokabel_id);
+      async veroeffentlichteVokabelIds() {
+        // Eine Abfrage statt zwei (Ladezeit, 23.12.2026).
+        const { data } = await supabase
+          .from("warmup")
+          .select("warmup_vokabel(vokabel_id)")
+          .eq("status", "veroeffentlicht")
+          .returns<{ warmup_vokabel: { vokabel_id: string }[] }[]>();
+        return (data ?? []).flatMap((w) => w.warmup_vokabel.map((z) => z.vokabel_id));
       },
       async vokabeln(ids) {
         const { data } = await supabase

@@ -10,6 +10,10 @@ import { HilfeListe } from "./hilfe-liste";
 
 export const metadata = { title: "Hilfe" };
 
+// Ladezeit (23.12.2026): eine Minute im Browser merken, damit Hin- und Herspringen
+// sofort geht. Speichern (Server Actions mit revalidatePath) und router.refresh() leeren ihn.
+export const unstable_dynamicStaleTime = 60;
+
 export default async function HilfePage() {
   // Vokabelklick (SR-24 Ergänzung C): Fachwörter in den Antworten.
   const vokabeln = await getVokabelnFuerProgramm((await requireCurrentLearner()).programmeId);

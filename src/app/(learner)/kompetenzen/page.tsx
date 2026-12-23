@@ -23,6 +23,10 @@ import { KompetenzenKopf, ModulFortschrittZeile, type ModulTab } from "./kopf";
 // bisher. Mit ?kompetenz=… kommen Kompetenzschritte und "Hier lernst du
 // das" als Panel von rechts dazu.
 
+// Ladezeit (23.12.2026): eine Minute im Browser merken, damit Hin- und Herspringen
+// sofort geht. Speichern (Server Actions mit revalidatePath) und router.refresh() leeren ihn.
+export const unstable_dynamicStaleTime = 60;
+
 export default async function KompetenzenPage({
   searchParams,
 }: {
@@ -37,12 +41,20 @@ export default async function KompetenzenPage({
   // Testzeit beim Klicken in der Liste mitnehmen.
   const zusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
 
-  const [kompetenzen, tag, modulListe] = await Promise.all([
+  // Was nur am Tag bzw. an der Modulliste hängt, wartet nicht auf den Rest (Ladezeit, 23.12.2026).
+  const tagLaden = getTagesAgenda(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute);
+  const modulListeLaden = getModuleDerKohorte(learner.programmeId, learner.cohortId, heute);
+  const [kompetenzen, modulListe, zuordnung, heuteStepIds] = await Promise.all([
     getKompetenzFortschritt(learner.personId, learner.programmeId),
-    getTagesAgenda(learner.organisationId, learner.cohortId, learner.enrolmentId, learner.personId, heute),
-    getModuleDerKohorte(learner.programmeId, learner.cohortId, heute),
+    modulListeLaden,
+    modulListeLaden.then((liste) => getModulKompetenzen(liste.map((m) => m.id))),
+    tagLaden.then((tag) =>
+      getHeuteStepIds(
+        tag.theorie.flatMap((e) => (e.lessonId ? [e.lessonId] : [])),
+        tag.feld.map((e) => e.fieldJobId)
+      )
+    ),
   ]);
-  const zuordnung = await getModulKompetenzen(modulListe.map((m) => m.id));
 
   // Modul-Reiter: Kompetenzen je Modul in der Reihenfolge von modul_competency,
   // nur solche des Programms (competency_programme). Status eines Reiters:
@@ -87,10 +99,6 @@ export default async function KompetenzenPage({
   const modulZusatz = `${gewaehlt ? `&modul=${gewaehlt.id}` : ""}${zusatz}`;
   // "Heute dran" (Brief 2.4): Teilschritte, auf die heutige Lektionen oder
   // Praxistage einzahlen.
-  const heuteStepIds = await getHeuteStepIds(
-    tag.theorie.flatMap((e) => (e.lessonId ? [e.lessonId] : [])),
-    tag.feld.map((e) => e.fieldJobId)
-  );
 
   // getKompetenzFortschritt liefert die Lehrplan-Reihenfolge; "heute dran"
   // zuerst (sort ist stabil).

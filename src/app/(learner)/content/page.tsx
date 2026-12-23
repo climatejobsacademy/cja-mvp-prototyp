@@ -35,6 +35,10 @@ import { WegListe, type Kachel, type WegModul } from "./weg-liste";
 // 2026-10-13). SR-111: Kennzahlen und Inhalte aller Module werden beim Laden
 // berechnet, damit ein anderes Modul ohne Neuladen aufklappt. Adresse bleibt /content.
 
+// Ladezeit (23.12.2026): eine Minute im Browser merken, damit Hin- und Herspringen
+// sofort geht. Speichern (Server Actions mit revalidatePath) und router.refresh() leeren ihn.
+export const unstable_dynamicStaleTime = 60;
+
 export default async function ProgrammPage({
   searchParams,
 }: {
@@ -50,34 +54,35 @@ export default async function ProgrammPage({
   const jetzt = simuliert ?? jetztInBerlin();
   const nowZusatz = simuliert && now ? `&now=${encodeURIComponent(now)}` : "";
 
-  const [modulListe, kohorte, groups, kompetenzen, trainer, mitglieder, chatKarte] = await Promise.all([
-    getModuleDerKohorte(learner.programmeId, learner.cohortId, heute),
+  // Plan und Kompetenzen brauchen nur die Modulliste, nicht die übrigen Abfragen (Ladezeit, 23.12.2026).
+  const modulListeLaden = getModuleDerKohorte(learner.programmeId, learner.cohortId, heute);
+  const ladePlan = async () => {
+    // Ein Stundenplan über alle geplanten Module statt einer Abfrage je Modul.
+    const geplant = (await modulListeLaden).filter((m) => m.von && m.bis);
+    const von = geplant.map((m) => m.von!).sort()[0];
+    const bis = geplant.map((m) => m.bis!).sort().at(-1);
+    if (!von || !bis) return [];
+    return getStundenplan(
+      {
+        organisationId: learner.organisationId,
+        cohortId: learner.cohortId,
+        enrolmentId: learner.enrolmentId,
+        learnerId: learner.personId,
+      },
+      von,
+      bis
+    );
+  };
+  const [modulListe, kohorte, groups, kompetenzen, trainer, mitglieder, chatKarte, modulKompetenzen, plan] = await Promise.all([
+    modulListeLaden,
     getKohortenZeitraum(learner.cohortId),
     getContentLibrary(learner.programmeId, learner.personId),
     getKompetenzFortschritt(learner.personId, learner.programmeId),
     getMeineTrainer(),
     getMeineKohorte(),
     getChatKarte(learner),
-  ]);
-
-  // Ein Stundenplan über alle geplanten Module statt einer Abfrage je Modul.
-  const geplant = modulListe.filter((m) => m.von && m.bis);
-  const planVon = geplant.map((m) => m.von!).sort()[0] ?? null;
-  const planBis = geplant.map((m) => m.bis!).sort().at(-1) ?? null;
-  const [modulKompetenzen, plan] = await Promise.all([
-    getModulKompetenzen(modulListe.map((m) => m.id)),
-    planVon && planBis
-      ? getStundenplan(
-          {
-            organisationId: learner.organisationId,
-            cohortId: learner.cohortId,
-            enrolmentId: learner.enrolmentId,
-            learnerId: learner.personId,
-          },
-          planVon,
-          planBis
-        )
-      : Promise.resolve([]),
+    modulListeLaden.then((liste) => getModulKompetenzen(liste.map((m) => m.id))),
+    ladePlan(),
   ]);
 
   const wegModule: WegModul[] = modulListe.map((m, i) => {
