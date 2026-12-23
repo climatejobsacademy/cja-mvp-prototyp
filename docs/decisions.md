@@ -1171,6 +1171,16 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Für die Auswertung (SR-92) melden nur noch geöffnete Fächer mit Dateien `hilfe_geoeffnet` und `vorschau_geoeffnet`, leere Fächer nicht mehr. Labortage bleiben unverändert.
 - **Belegt:** `praxisflow-rahmen.tsx` und `praxisflow-unterlagen.tsx` in `src/app/(learner)/praxistag/[fieldJobId]/`, `src/components/lernen/weg.tsx`, `/vorschau/praxisflow`
 
+## 2026-12-23 – Praxisauftrag: Informieren mit Foto-Prüfung, Hauptknopf unten fest
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-88) Je Schritt steht oben eine Frage und unten im Rahmen genau eine Hauptaktion. Nach dem Hochladen fragt der Auftrag „Kann man alles lesen?“ mit „Ja, weiter“ und „Nein, neues Foto“.
+- **Hochladen:** An Geräten mit Touch öffnet „Foto machen“ die Kamera, „Datei wählen“ die Dateien; mit Maus gibt es einen Knopf. Formate und Größengrenze bleiben.
+- **Neues Foto:** Es ersetzt die einzige vorhandene Datei. Die alte wird erst gelöscht, wenn die neue gespeichert ist. Bei mehreren Seiten löscht man einzeln und fügt hinzu.
+- **Auftragsblatt der Trainer:in (SR-124):** „Dein Auftrag ist da“, ohne Hochladen.
+- **Folgen:** Keine Migration. Die Zahl der Schritte und ihre Kennungen bleiben, damit auch die Auswertung (SR-92).
+- **Belegt:** `praxisflow-schritt.tsx`, `phasen/informieren.tsx` und `useDateiAblage` in `praxisflow-dateien.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

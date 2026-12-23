@@ -428,7 +428,7 @@ export function PraxisflowAblauf({
         />
       }
       aktion={
-        phasenMoment && (
+        phasenMoment ? (
           <Knopf
             art="haupt"
             breit
@@ -440,7 +440,7 @@ export function PraxisflowAblauf({
           >
             {momentKnopf(phasenMoment.von)} <ArrowRight aria-hidden="true" />
           </Knopf>
-        )
+        ) : undefined
       }
       hinweise={hinweise}
     >

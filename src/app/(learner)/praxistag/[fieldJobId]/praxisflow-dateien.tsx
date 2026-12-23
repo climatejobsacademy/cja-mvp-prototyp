@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Download, ExternalLink, FileText, FileUp, Link2, Trash2 } from "lucide-react";
 
@@ -25,36 +25,33 @@ function endung(name: string) {
   return /^[a-z0-9]{1,5}$/.test(e) ? e : "bin";
 }
 
-/** Liste der eigenen Dateien einer Art mit Hochladen und Löschen. */
-export function DateiUpload({
-  id,
-  art,
-  fieldJobId,
-  learnerId,
-  dateien,
-  offen,
-  organisationId,
-}: {
-  id: string;
-  art: PraxisDateiArt;
-  fieldJobId: string;
-  learnerId: string;
-  organisationId: string;
-  dateien: PraxisDatei[];
-  /** false nach dem Abschluss: nur ansehen */
-  offen: boolean;
-}) {
+/** Hochladen und Löschen einer Art, für alle Ansichten mit eigenen Dateien. */
+export function useDateiAblage({ art, fieldJobId, learnerId, organisationId }: { art: PraxisDateiArt; fieldJobId: string; learnerId: string; organisationId: string }) {
   const router = useRouter();
-  const [laeuft, setLaeuft] = useState(false);
-  const [fehler, setFehlerListe] = useState<string[]>([]);
-  const setFehler = (f: string | null) => setFehlerListe(f ? [f] : []);
-  const fehlerDazu = (f: string) => setFehlerListe((l) => [...l, f]);
-  // Hilfsunterlagen von AfCJ (SR-68) stehen nicht in der eigenen Liste und sind nicht löschbar.
-  const eigene = dateien.filter((d) => d.art === art && !d.vonAfcj);
+  const [uebertraegt, setUebertraegt] = useState(false);
+  // Bis die Seite die neue Liste zeigt, gilt der Vorgang als nicht fertig.
+  const [aktualisiert, aktualisieren] = useTransition();
+  const laeuft = uebertraegt || aktualisiert;
+  const [fehler, setFehler] = useState<string[]>([]);
+  const fehlerDazu = (f: string) => setFehler((l) => [...l, f]);
 
-  async function hochladen(liste: File[]) {
-    setFehler(null);
-    setLaeuft(true);
+  /** Neue Liste holen. Klappt die Meldung an den Server nicht, trotzdem neu laden. */
+  function neuLaden() {
+    aktualisieren(async () => {
+      try {
+        await dateienGeaendert(fieldJobId);
+      } catch {
+        // Verbindung kurz weg: gespeichert ist die Datei trotzdem.
+      }
+      router.refresh();
+    });
+  }
+
+  /** `ersetzt`: diese Datei erst löschen, wenn die neue sicher gespeichert ist. */
+  async function hochladen(liste: File[], ersetzt?: PraxisDatei) {
+    let gespeichert = 0;
+    setFehler([]);
+    setUebertraegt(true);
     const supabase = createClient();
     try {
       for (const datei of liste) {
@@ -88,28 +85,62 @@ export function DateiUpload({
           // Scheitert auch das, bleibt sie im privaten Ordner der Person.
           await supabase.storage.from(BUCKET).remove([pfad]);
           fehlerDazu(`${datei.name}: Speichern hat nicht geklappt.`);
+          continue;
         }
+        gespeichert += 1;
       }
+      if (ersetzt && gespeichert > 0) await entfernen(ersetzt);
     } finally {
-      setLaeuft(false);
-      await dateienGeaendert(fieldJobId);
-      router.refresh();
+      neuLaden();
+      setUebertraegt(false);
     }
   }
 
-  async function loeschen(datei: PraxisDatei) {
-    setFehler(null);
-    setLaeuft(true);
+  async function entfernen(datei: PraxisDatei) {
     const supabase = createClient();
     // Erst die Datei im Speicher, dann die Zeile: bleibt etwas übrig, dann
     // eine sichtbare Zeile, die sich erneut löschen lässt (SR-88).
     const { error: speicherFehler } = await supabase.storage.from(BUCKET).remove([datei.storagePfad]);
     const { error } = speicherFehler ? { error: speicherFehler } : await supabase.from("field_job_datei").delete().eq("id", datei.id);
-    if (error) setFehler("Löschen hat nicht geklappt. Bitte versuch es noch einmal.");
-    setLaeuft(false);
-    await dateienGeaendert(fieldJobId);
-    router.refresh();
+    if (error) fehlerDazu("Löschen hat nicht geklappt. Bitte versuch es noch einmal.");
   }
+
+  async function loeschen(datei: PraxisDatei) {
+    setFehler([]);
+    setUebertraegt(true);
+    try {
+      await entfernen(datei);
+    } finally {
+      neuLaden();
+      setUebertraegt(false);
+    }
+  }
+
+  return { laeuft, fehler, hochladen, loeschen };
+}
+
+/** Liste der eigenen Dateien einer Art mit Hochladen und Löschen. */
+export function DateiUpload({
+  id,
+  art,
+  fieldJobId,
+  learnerId,
+  dateien,
+  offen,
+  organisationId,
+}: {
+  id: string;
+  art: PraxisDateiArt;
+  fieldJobId: string;
+  learnerId: string;
+  organisationId: string;
+  dateien: PraxisDatei[];
+  /** false nach dem Abschluss: nur ansehen */
+  offen: boolean;
+}) {
+  const { laeuft, fehler, hochladen, loeschen } = useDateiAblage({ art, fieldJobId, learnerId, organisationId });
+  // Hilfsunterlagen von AfCJ (SR-68) stehen nicht in der eigenen Liste und sind nicht löschbar.
+  const eigene = dateien.filter((d) => d.art === art && !d.vonAfcj);
 
   return (
     <div className="flex flex-col gap-2">
