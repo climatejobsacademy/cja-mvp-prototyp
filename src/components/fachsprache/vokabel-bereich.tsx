@@ -76,7 +76,7 @@ export function MarkierteAbschnitte({ abschnitte, ort, hell = false }: { abschni
   function antippen(i: number, vokabelId: string, knopf: HTMLElement) {
     if (hier?.stelle === stellen[i]) return wortSchliessen();
     const unterElement = platz && (!platz.nurOhneSatz || satzEnde(text, nachWort(i)) === null);
-    wortOeffnen({ stelle: stellen[i], textstueck, platz: unterElement ? platz.id : null, vokabelId, ort: ort ?? bereich.ort }, knopf);
+    wortOeffnen({ stelle: stellen[i], textstueck, platz: unterElement ? platz.id : null, vokabelId }, knopf);
     vokabelGeoeffnetMelden(vokabelId, ort ?? bereich.ort);
   }
 

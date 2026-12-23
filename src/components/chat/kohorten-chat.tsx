@@ -283,11 +283,12 @@ export function KohortenChat({
 
   // Ans Ende scrollen, wenn Nachrichten dazukommen.
   const anzahl = stand?.nachrichten?.length ?? 0;
-  // Nicht, solange dort eine Worterklärung offen ist: Die Leseposition bleibt (SR-24).
+  // Nicht bei fremden Nachrichten, solange eine Worterklärung offen ist: Die Leseposition bleibt (SR-24).
+  const letzteEigene = stand?.nachrichten?.at(-1)?.eigene ?? false;
   useEffect(() => {
     const liste = listeRef.current;
-    if (liste && !liste.querySelector("[data-worterklaerung]")) liste.scrollTo({ top: liste.scrollHeight });
-  }, [kanal, anzahl]);
+    if (liste && (letzteEigene || !liste.querySelector("[data-worterklaerung]"))) liste.scrollTo({ top: liste.scrollHeight });
+  }, [kanal, anzahl, letzteEigene]);
 
   // SR-113: gewünschte Nachricht zeigen bzw. als Antwort-Bezug setzen und das
   // Schreibfeld fokussieren -- mit dem ersten frischen Stand nach dem Öffnen.

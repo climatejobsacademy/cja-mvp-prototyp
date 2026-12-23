@@ -25,7 +25,8 @@ export function Worterklaerung({ id, vokabel }: { id: string; vokabel: Vokabel }
   // (Chat, Kompetenz). Liegt ein anderes Fenster darüber, gehört Esc diesem.
   useEffect(() => {
     function esc(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
+      // Unsichtbar, wenn zum Beispiel die Frage in der Hilfe zugeklappt ist.
+      if (e.key !== "Escape" || ref.current?.checkVisibility?.() === false) return;
       const fenster = document.activeElement?.closest('[role="dialog"]');
       if (fenster && !fenster.contains(ref.current)) return;
       e.preventDefault();

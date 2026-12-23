@@ -170,7 +170,7 @@ const ABKUERZUNGEN = new Set("abb abs art bsp bspw bzw ca dr evtl ggf inkl kap m
  * Ende des Satzes, in dem die Stelle `ab` liegt (Position nach dem Satzzeichen
  * oder vor dem Zeilenumbruch); null, wenn der Satz im Text nicht endet. Punkte
  * nach Abkürzungen („z. B.“), einzelnen Buchstaben und Zahlen beenden keinen Satz,
- * außer sie stehen am Textende.
+ * außer sie stehen ganz am Textende.
  */
 export function satzEnde(text: string, ab: number): number | null {
   for (const t of text.slice(ab).matchAll(/\n|[.!?…]+["“”»)]*(?=\s|$)/gu)) {
@@ -178,8 +178,9 @@ export function satzEnde(text: string, ab: number): number | null {
     if (t[0] === "\n") return start;
     const ende = start + t[0].length;
     const rest = text.slice(ende).trimStart();
-    if (rest === "") return ende;
-    if (!/^["„“»(]*[\p{Lu}\p{N}]/u.test(rest)) continue;
+    // Leerzeichen am Ende: Der Satz kann im nächsten Textstück weitergehen (fette Stelle, Link).
+    if (rest === "" && ende === text.length) return ende;
+    if (rest !== "" && !/^["„“»(]*[\p{Lu}\p{N}]/u.test(rest)) continue;
     const davor = /[\p{L}\p{N}]+$/u.exec(text.slice(0, start))?.[0] ?? "";
     if (t[0].startsWith(".") && (/^(\p{L}|\p{N}+)$/u.test(davor) || ABKUERZUNGEN.has(klein(davor)))) continue;
     return ende;

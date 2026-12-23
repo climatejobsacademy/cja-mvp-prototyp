@@ -1114,7 +1114,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Entscheidung:** (Produkt-Lead, SR-24) Die Erklärung zu einem Fachwort öffnet sich nicht mehr in einem Fenster, sondern klappt direkt unter dem Satz auf. Bei Titeln, Namen, Übungskarten und Chat-Nachrichten steht sie unter dem Element. Es ist immer nur eine Erklärung offen. Erneutes Antippen, „Schließen“ oder Esc klappt sie zu. Das angetippte Wort bleibt an seiner Stelle auf dem Bildschirm.
 - **Begründung:** Das Fenster verdeckte den Satz, den man gerade verstehen wollte.
-- **Folgen:** Keine Migration. Inhalt, Vorlesen, Link in den Sprachtrainer und Messung bleiben. Das Satzende wird im Text erkannt; Punkte nach Abkürzungen, einzelnen Buchstaben und Zahlen beenden keinen Satz. Endet der Satz erst hinter einer fetten Stelle oder einem Link, steht die Erklärung unter dem Absatz. Der Chat springt bei neuen Nachrichten nicht ans Ende, solange dort eine Erklärung offen ist. In Fenstern schließt Esc zuerst die Erklärung.
+- **Folgen:** Keine Migration. Inhalt, Vorlesen, Link in den Sprachtrainer und Messung bleiben. Das Satzende wird im Text erkannt; Punkte nach Abkürzungen, einzelnen Buchstaben und Zahlen beenden keinen Satz. Endet der Satz erst hinter einer fetten Stelle oder einem Link, steht die Erklärung unter dem Absatz. Der Chat springt bei Nachrichten von anderen nicht ans Ende, solange dort eine Erklärung offen ist. In Fenstern schließt Esc zuerst die Erklärung.
 - **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `worterklaerung.tsx`, `wort-offen.ts`, `src/lib/vokabeln.ts` (`satzEnde`, Test), `src/app/vorschau/woerter/page.tsx`
 
 ## Offene technische Schulden

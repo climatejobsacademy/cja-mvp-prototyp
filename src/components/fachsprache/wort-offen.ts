@@ -2,8 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-import type { VokabelOrt } from "@/lib/lern-ereignis";
-
 // Welche Worterklärung gerade offen ist (SR-24, geändert 22.12.2026). Eine Seite
 // kann mehrere Vokabelbereiche haben (Titel, Inhalt, Übungen, Chat); offen ist
 // trotzdem immer nur eine Erklärung. Darum liegt der Stand hier und nicht im Bereich.
@@ -16,7 +14,6 @@ export type OffenesWort = {
   /** Platz unter dem Element; null = im Text nach dem Satz */
   platz: string | null;
   vokabelId: string;
-  ort: VokabelOrt;
 };
 
 let offen: OffenesWort | null = null;

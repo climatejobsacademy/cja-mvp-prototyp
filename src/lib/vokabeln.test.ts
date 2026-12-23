@@ -103,4 +103,7 @@ test("SR-24 Satzende: Abkürzungen, Zahlen und Punkte im Satz beenden ihn nicht"
 test("SR-24 Satzende: ohne Satzzeichen null, am Textende zählt jeder Punkt", () => {
   assert.equal(bisSatzende("Erst das Freischalten", "Freischalten"), null);
   assert.equal(bisSatzende("Das Schütz hat 230 V.", "Schütz"), "Das Schütz hat 230 V.");
+  // Danach folgt eine fette Stelle oder ein Link: „z. B. “ ist kein Satzende, „an. “ schon.
+  assert.equal(bisSatzende("Ein Schütz schaltet z. B. ", "Schütz"), null);
+  assert.equal(bisSatzende("Das Schütz zieht an. ", "Schütz"), "Das Schütz zieht an.");
 });
