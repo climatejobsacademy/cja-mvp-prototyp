@@ -42,8 +42,8 @@ export function StatusBadge({
     <Badge
       variant={variant}
       className={cn(
-        // Handoff 2a: px-2.5 py-1 text-[13px] rounded-full, Icon 14 px.
-        "h-auto gap-1 rounded-full px-2.5 py-1 text-[13px] font-medium [&>svg]:size-3.5!",
+        // Text ab 16 px (Regel der Lernenden-Oberfläche, 23.12.2026).
+        "h-auto gap-1 rounded-full px-3 py-1 text-[16px] font-medium text-ink [&>svg]:size-4!",
         HANDOFF_FLAECHE[variant ?? "default"],
         className
       )}

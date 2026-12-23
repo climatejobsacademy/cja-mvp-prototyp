@@ -19,7 +19,7 @@ export function StaerktPills({ kompetenzen }: { kompetenzen?: StaerktKompetenz[]
         <li key={id}>
           <Link
             href={kompetenzHref(id)}
-            className="inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-[13px] outline-none transition-[background-color] duration-150 focus-visible:ring-2 motion-reduce:transition-none bg-white/15 text-white hover:bg-white/25 focus-visible:ring-white"
+            className="inline-flex items-center gap-2 min-h-11 rounded-full py-1 pr-4 pl-2 text-[16px] outline-none transition-[background-color] duration-150 focus-visible:ring-2 motion-reduce:transition-none bg-white/15 text-white hover:bg-white/25 focus-visible:ring-white"
           >
             <span aria-hidden="true" className="flex size-5 rounded-full shadow-glow-charge-sm">
               <svg viewBox="0 0 20 20" className="size-5">
@@ -27,7 +27,7 @@ export function StaerktPills({ kompetenzen }: { kompetenzen?: StaerktKompetenz[]
               </svg>
             </span>
             <span>
-              <span className="text-white/85">Stärkt</span>{" "}
+              Stärkt{" "}
               <span className="font-semibold">{name}</span>
             </span>
           </Link>

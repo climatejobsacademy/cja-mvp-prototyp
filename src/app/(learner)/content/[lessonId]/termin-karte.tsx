@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Check, Video } from "lucide-react";
 
+import { knopfStil } from "@/components/lernen/knopf";
 import { StaerktPills, type StaerktKompetenz } from "@/components/staerkt-pills";
 import { TrainerZeile } from "@/components/trainer-zeile";
 import { datumLang, tagRelativ } from "@/lib/date";
@@ -30,7 +31,7 @@ function Pill({ children, puls, grau }: { children: ReactNode; puls?: boolean; g
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex items-center gap-1.5 self-start rounded-full px-3 py-0.5 text-[16px] font-semibold",
         grau ? "bg-white/90 text-ink" : "bg-lime text-on-lime"
       )}
     >
@@ -39,8 +40,6 @@ function Pill({ children, puls, grau }: { children: ReactNode; puls?: boolean; g
     </span>
   );
 }
-
-const KNOPF = "inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand";
 
 export function TerminKarte({
   termin,
@@ -59,7 +58,7 @@ export function TerminKarte({
   if (!termin) {
     return (
       <article className="rounded-karte bg-anchor-brand p-6 text-white shadow-anchor-brand md:px-7">
-        <p className="text-sm text-white/85">Kein Termin hinterlegt.</p>
+        <p className="text-[16px] text-white">Kein Termin hinterlegt.</p>
       </article>
     );
   }
@@ -98,14 +97,14 @@ export function TerminKarte({
       </div>
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
         <p className="flex items-center gap-2.5 text-[17px] font-semibold">
-          <Video className="size-[22px] flex-none text-white/85" aria-hidden="true" />
+          <Video className="size-[22px] flex-none text-white" aria-hidden="true" />
           <span>
             <span className="sr-only">Live-Unterricht: </span>
             {datumLang(termin.datum)} · {hhmm(termin.start)}–{hhmm(termin.ende)} Uhr
           </span>
         </p>
         {/* Wer unterrichtet (SR-78); ohne eingetragene Person nichts. */}
-        {trainer && <TrainerZeile art="live" trainer={trainer} className="text-[15px] text-white/85" />}
+        {trainer && <TrainerZeile art="live" trainer={trainer} className="text-[17px] text-white" />}
         <StaerktPills kompetenzen={staerkt} />
         {beitretbar && (
           <div className="mt-2 flex flex-wrap gap-2">
@@ -114,7 +113,7 @@ export function TerminKarte({
                 href={termin.joinLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(KNOPF, "bg-lime text-on-lime hover:brightness-95")}
+                className={knopfStil("haupt", false, "focus-visible:ring-white focus-visible:ring-offset-brand")}
               >
                 {laeuft ? "Jetzt beitreten" : "Beitreten"}
                 <ArrowRight className="size-[17px]" aria-hidden="true" />

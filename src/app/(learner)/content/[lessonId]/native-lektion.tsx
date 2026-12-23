@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Pause, PartyPopper, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 
+import { knopfStil } from "@/components/lernen/knopf";
 import { ZoomFenster } from "@/components/bild-zoom";
 import { MarkierteAbschnitte, useVokabelSuche, VokabelBereich, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { FormelText } from "@/components/formel-text";
@@ -43,11 +44,8 @@ import { markLessonComplete } from "./actions";
 // Abgeschlossene Lektionen beginnen beim Öffnen wieder vorn.
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
-const PRIMAER = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-bold text-white transition-[background-color] hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
-  FOKUS
-);
-const ZURUECK = cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-ink-muted hover:text-ink disabled:invisible", FOKUS);
+const PRIMAER = knopfStil("haupt");
+const ZURUECK = cn("inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[16px] font-semibold text-ink underline-offset-4 hover:underline disabled:invisible", FOKUS);
 const EIN = "animate-in fade-in-0 slide-in-from-bottom-2 duration-300 motion-reduce:animate-none";
 const FLAECHE = "flex flex-col gap-5 rounded-zeile bg-self-tint p-5 md:p-6";
 
@@ -92,7 +90,7 @@ export function NativeLektion({
     () => true,
     () => false
   );
-  if (!imBrowser) return <p className="text-sm text-ink-muted">Lektion wird geladen …</p>;
+  if (!imBrowser) return <p className="text-[16px] text-ink">Lektion wird geladen …</p>;
   const form = kurs.kapitel.map((k) => k.schritte.length);
   const start = done ? null : neuererStand(standPruefen(gespeichert, form), standPruefen(lokalLesen(lessonId), form));
   return <LektionAblauf lessonId={lessonId} kurs={kurs} done={done} start={start} vokabeln={vokabeln} mitPruefung={mitPruefung} />;
@@ -234,11 +232,11 @@ function LektionAblauf({
     <div ref={oben} className="flex scroll-mt-24 flex-col gap-5">
       {/* Fortschritt: Kapitel-Leiste (erledigt Dunkelgrün, aktuell Lime) + Prozent */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-3 text-sm">
+        <div className="flex items-baseline justify-between gap-3 text-[16px]">
           <span className="min-w-0 truncate font-semibold text-ink">
             Kapitel {kap + 1} von {kurs.kapitel.length} · {kapitel.titel}
           </span>
-          <span className="shrink-0 text-ink-muted tabular-nums">{prozent} %</span>
+          <span className="shrink-0 text-ink tabular-nums">{prozent} %</span>
         </div>
         <ol className="flex gap-1" aria-label={`Kapitel ${kap + 1} von ${kurs.kapitel.length}`}>
           {kurs.kapitel.map((k, i) => {
@@ -251,7 +249,7 @@ function LektionAblauf({
                   aria-current={i === kap ? "step" : undefined}
                   aria-label={`Kapitel ${i + 1}: ${k.titel}${fertig ? " (erledigt)" : ""}`}
                   title={k.titel}
-                  className={cn("block h-2 w-full rounded-full", fertig ? "bg-progress" : i === kap ? "bg-lime" : "bg-progress-track", FOKUS)}
+                  className={cn("relative block h-2 w-full rounded-full after:absolute after:inset-x-0 after:-inset-y-3", fertig ? "bg-progress" : i === kap ? "bg-lime" : "bg-progress-track", FOKUS)}
                 />
               </li>
             );
@@ -268,7 +266,7 @@ function LektionAblauf({
           </span>
           <div className="flex flex-col gap-1.5">
             <h2 className="font-heading text-[32px] leading-none md:text-[40px]">Kapitel geschafft!</h2>
-            <p className="text-[15px] text-ink-muted">Als Nächstes: {kurs.kapitel[kap + 1].titel}</p>
+            <p className="text-[17px] text-ink">Als Nächstes: {kurs.kapitel[kap + 1].titel}</p>
           </div>
           <button type="button" onClick={() => zuKapitel(kap + 1)} className={PRIMAER}>
             Weiter <ArrowRight aria-hidden="true" />
@@ -283,7 +281,7 @@ function LektionAblauf({
             <button type="button" onClick={zurueck} disabled={kap === 0 && schritt === 0} className={ZURUECK}>
               <ArrowLeft className="size-4" aria-hidden="true" /> Zurück
             </button>
-            <span className="text-xs text-ink-muted tabular-nums">
+            <span className="text-[16px] text-ink tabular-nums">
               {schritt + 1} / {kapitel.schritte.length}
             </span>
             <button type="button" onClick={weiter} className={PRIMAER}>
@@ -459,7 +457,7 @@ function Quiz({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        {(hinweis || mehrfach) && <span className="text-sm font-semibold text-ink-muted">{mehrfach ? "Mehrere Antworten sind richtig." : hinweis}</span>}
+        {(hinweis || mehrfach) && <span className="text-[16px] font-semibold text-ink">{mehrfach ? "Mehrere Antworten sind richtig." : hinweis}</span>}
         <h2 className="text-[20px] leading-snug font-semibold md:text-[22px]">
           <FormelText text={frage} />
         </h2>
@@ -542,7 +540,7 @@ function Quiz({
         })}
       </div>
       <div role="status" aria-live="polite">
-        {stand === "leer" && <p className={cn("text-[15px] text-ink-muted", EIN)}>Wähle zuerst eine Antwort.</p>}
+        {stand === "leer" && <p className={cn("text-[17px] text-ink", EIN)}>Wähle zuerst eine Antwort.</p>}
         {stand === "falsch" && (
           <Rueckmeldung meldung={meldung} richtig={false}>
             {mehrfach ? "Prüf deine Auswahl noch einmal und klick dann wieder auf „Prüfen“." : "Wähle eine andere Antwort und klick dann wieder auf „Prüfen“."}
@@ -600,7 +598,7 @@ function Sortieren({ b, schrittId, geloest, onGeloest, pruefRef }: { b: Extract<
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-semibold text-ink-muted">Bring die Einträge in die richtige Reihenfolge.</span>
+        <span className="text-[16px] font-semibold text-ink">Bring die Einträge in die richtige Reihenfolge.</span>
         {b.frage && (
           <h2 className="text-[20px] leading-snug font-semibold md:text-[22px]">
             <FormelText text={b.frage} />
@@ -617,7 +615,7 @@ function Sortieren({ b, schrittId, geloest, onGeloest, pruefRef }: { b: Extract<
               stand === "falsch" && "ring-2 ring-praxis-text"
             )}
           >
-            <span aria-hidden="true" className="w-5 flex-none text-sm font-bold tabular-nums opacity-70">
+            <span aria-hidden="true" className="w-5 flex-none text-[16px] font-bold tabular-nums opacity-70">
               {pos + 1}.
             </span>
             <span className="min-w-0 flex-1">{b.elemente[x]}</span>
@@ -748,7 +746,7 @@ export function Rueckmeldung({ meldung, richtig, children }: { meldung: Meldung;
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
         <span className="text-[19px] font-bold">{meldung.text}</span>
-        <div className="text-[15px] text-ink">{children}</div>
+        <div className="text-[17px] text-ink">{children}</div>
       </div>
     </div>
   );
@@ -760,7 +758,7 @@ function Hotspot({ b, medium }: { b: Extract<Baustein, { art: "hotspot" }>; medi
   return (
     <div className="flex flex-col gap-4">
       {b.titel && <h2 className="text-[20px] leading-snug font-semibold md:text-[22px]">{b.titel}</h2>}
-      <p className="text-sm text-ink-muted">Tippe auf die Punkte im Bild.</p>
+      <p className="text-[16px] text-ink">Tippe auf die Punkte im Bild.</p>
       {/* Rahmen genau so groß wie das Bild (höchstens 26rem hoch), damit die Punkte stimmen. */}
       <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-xl bg-white">
         <img src={medium(b.bild)} alt={b.titel ?? ""} className="block max-h-[26rem] w-auto max-w-full" />
@@ -776,7 +774,7 @@ function Hotspot({ b, medium }: { b: Extract<Baustein, { art: "hotspot" }>; medi
             }}
             style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
             className={cn(
-              "absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-sm font-bold shadow-card ring-2 ring-white transition-transform hover:scale-110 motion-reduce:transition-none",
+              "absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[16px] font-bold shadow-card ring-2 after:absolute after:-inset-1 ring-white transition-transform hover:scale-110 motion-reduce:transition-none",
               offen === i ? "scale-110 bg-brand text-white" : gesehen.has(i) ? "bg-progress text-white" : "bg-lime text-on-lime",
               FOKUS
             )}
@@ -788,7 +786,7 @@ function Hotspot({ b, medium }: { b: Extract<Baustein, { art: "hotspot" }>; medi
       <div className="min-h-6" aria-live="polite">
         {offen !== null && (
           <div key={offen} className={cn("flex gap-3 rounded-xl bg-self-tint p-4", EIN)}>
-            <span className="flex size-6 flex-none items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{offen + 1}</span>
+            <span className="flex size-6 flex-none items-center justify-center rounded-full bg-brand text-[16px] font-bold text-white">{offen + 1}</span>
             <div className="min-w-0 flex-1">
               <HtmlInhalt knoten={b.punkte[offen].inhalt} klein />
             </div>
@@ -824,13 +822,13 @@ function Geschafft({
       </span>
       <div className="flex flex-col gap-1.5">
         <h2 className="font-heading text-[36px] leading-none md:text-[44px]">Geschafft!</h2>
-        <p className="text-[15px] text-ink-muted">
+        <p className="text-[17px] text-ink">
           {titel} – alle {kapitel} Kapitel erledigt.
         </p>
       </div>
       {fehler && (
         <div className="flex flex-col items-center gap-3">
-          <p className="text-[15px] text-ink">Der Abschluss konnte nicht gespeichert werden.</p>
+          <p className="text-[17px] text-ink">Der Abschluss konnte nicht gespeichert werden.</p>
           <button type="button" onClick={onNochmal} disabled={speichert} className={PRIMAER}>
             Nochmal speichern
           </button>
@@ -886,7 +884,7 @@ const HTML_KLASSE: Record<string, string> = {
 };
 
 function HtmlInhalt({ knoten, klein }: { knoten: TextKnoten[]; klein?: boolean }) {
-  return <div className={cn("flex flex-col gap-3 text-ink", klein ? "text-[15px]" : "text-[17px]")}>{knotenZeigen(knoten)}</div>;
+  return <div className={cn("flex flex-col gap-3 text-ink", klein ? "text-[16px]" : "text-[17px]")}>{knotenZeigen(knoten)}</div>;
 }
 
 // ---------- Vokabelklick (SR-24) ----------

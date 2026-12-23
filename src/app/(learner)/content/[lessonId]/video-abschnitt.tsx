@@ -1,5 +1,6 @@
 "use client";
 
+import { knopfStil } from "@/components/lernen/knopf";
 import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { useState, type ReactNode, type Ref } from "react";
 import { ExternalLink, Play, Video } from "lucide-react";
@@ -22,7 +23,7 @@ export function VideoAbschnitt({ videos }: { videos: LektionsVideo[] }) {
   if (videos.length === 0) return null;
   return (
     <section aria-labelledby="videos-ueberschrift" className="flex flex-col gap-3">
-      <h2 id="videos-ueberschrift" className="flex items-center gap-2 text-base font-bold text-ink">
+      <h2 id="videos-ueberschrift" className="flex items-center gap-2 text-[19px] font-bold text-ink">
         <Video className="size-[18px] text-brand" aria-hidden="true" />
         {videos.length === 1 ? "Video" : "Videos"}
       </h2>
@@ -74,7 +75,7 @@ export function AufYoutube({ url, className }: { url: string; className?: string
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex min-h-11 w-fit items-center gap-1.5 text-sm text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand",
+        "inline-flex min-h-11 w-fit items-center gap-1.5 text-[16px] text-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand",
         className
       )}
     >
@@ -93,11 +94,11 @@ function VideoKarte({ video }: { video: LektionsVideo }) {
     <figure className="flex flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5">
       <figcaption className="flex flex-col gap-0.5">
         <VokabelPlatz>
-          <span className="text-[15px] font-semibold text-ink">
+          <span className="text-[17px] font-semibold text-ink">
             <MarkierterText text={video.titel} />
           </span>
         </VokabelPlatz>
-        {ausschnitt && <span className="text-[13px] text-ink-muted">{ausschnitt}</span>}
+        {ausschnitt && <span className="text-[16px] text-ink">{ausschnitt}</span>}
       </figcaption>
       <VideoFlaeche url={video.url}>
         {geladen ? (
@@ -107,15 +108,15 @@ function VideoKarte({ video }: { video: LektionsVideo }) {
             <button
               type="button"
               onClick={() => setGeladen(true)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white outline-none hover:bg-brand-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className={knopfStil("neben")}
             >
               <Play className="size-4 fill-current" aria-hidden="true" />
               Video laden
             </button>
-            <p className="max-w-md text-[13px] text-ink-muted">{YOUTUBE_HINWEIS}</p>
           </div>
         )}
       </VideoFlaeche>
+      {!geladen && <p className="text-[16px]">{YOUTUBE_HINWEIS}</p>}
       <AufYoutube url={video.url} />
     </figure>
   );
