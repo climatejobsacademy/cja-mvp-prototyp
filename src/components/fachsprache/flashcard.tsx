@@ -53,7 +53,7 @@ export function FlashcardFlaeche({
           ref={kopfRef}
           tabIndex={-1}
           className={cn(
-            "min-w-0 flex-1 font-heading leading-tight break-words hyphens-auto outline-none",
+            "min-w-0 flex-1 font-heading leading-tight break-words hyphens-auto [hyphenate-limit-chars:14_5_5] outline-none",
             umgedreht ? "text-[24px] md:text-[28px]" : "text-[28px] md:text-[40px]"
           )}
         >
@@ -65,7 +65,7 @@ export function FlashcardFlaeche({
         <>
           <p className="text-[17px] leading-relaxed">{karte.erklaerung}</p>
           <div className="flex items-start gap-3 rounded-xl bg-white p-4">
-            <p className="min-w-0 flex-1 text-[17px] leading-relaxed break-words hyphens-auto italic">„{karte.beispiel}“</p>
+            <p className="min-w-0 flex-1 text-[17px] leading-relaxed break-words hyphens-auto [hyphenate-limit-chars:14_5_5] italic">„{karte.beispiel}“</p>
             <VorlesenKnopf text={karte.beispiel} label="Beispiel vorlesen" />
           </div>
         </>

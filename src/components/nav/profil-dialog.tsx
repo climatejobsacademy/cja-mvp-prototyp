@@ -105,15 +105,15 @@ export function ProfilDialog({
         onOffenChange(neu);
       }}
     >
-      <DialogContent className="gap-5">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-[26px] leading-tight text-ink">Profil bearbeiten</DialogTitle>
           <DialogDescription className="text-[17px] leading-relaxed text-ink">
-            Dein Foto sehen du, deine Gruppe, deine Trainer:innen und die Academy for Climate Jobs.
+            Dein Foto sehen du, deine Gruppe und die Academy for Climate Jobs.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <PersonAvatar
             name={rufname || name}
             fotoUrl={fotoUrl}
@@ -155,8 +155,8 @@ export function ProfilDialog({
         </div>
         {/* Der Upload ist die Freigabe (SR-30, Entscheidung 2026-10-14): klar sagen, wer das Foto sieht. */}
         <p className="rounded-zeile bg-subtle px-4 py-3 text-[16px] leading-relaxed text-ink">
-          Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Gruppe sichtbar ist. Du kannst
-          es jederzeit entfernen.
+          Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Gruppe (Kohorte) sichtbar ist. Du kannst
+          es jederzeit entfernen. Wir schneiden es quadratisch zu.
         </p>
 
         <form

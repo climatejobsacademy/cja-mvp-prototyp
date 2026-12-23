@@ -62,7 +62,7 @@ export default async function PraxistagPage({ params }: { params: Promise<{ datu
         </p>
       )}
       {zuweisung && auftraege.length > 0 && (
-        <Text>Bearbeite die Aufträge in dieser Reihenfolge.</Text>
+        <Text>Deine Trainer:innen haben dir {auftraege.length === 1 ? "diesen Auftrag" : "diese Aufträge in dieser Reihenfolge"} zugewiesen.</Text>
       )}
       <ol className="flex flex-col gap-3">
         {auftraege.map((a, i) => {

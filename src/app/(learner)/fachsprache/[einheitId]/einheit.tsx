@@ -85,14 +85,18 @@ export function FachspracheEinheit({ einheit, zurueck }: { einheit: SeitenEinhei
           <MessageCircle className="size-4 text-self" aria-hidden="true" />
           Fachsprache{einheit.dauerMinuten ? ` · ${einheit.dauerMinuten} Min` : ""}
         </span>
-        <h1 className="font-heading text-[32px] leading-tight text-balance break-words hyphens-auto text-ink md:text-[40px]">{einheit.titel}</h1>
+        <h1 className="font-heading text-[32px] leading-tight text-balance break-words hyphens-auto [hyphenate-limit-chars:14_5_5] text-ink md:text-[40px]">{einheit.titel}</h1>
       </div>
 
       <ol className={cn("grid gap-2", schritte.length === 3 ? "grid-cols-3" : "grid-cols-2")} aria-label={`Schritt ${Math.min(nr + 1, schritte.length)} von ${schritte.length}`}>
         {schritte.map((s, i) => (
           <li key={s} className="flex flex-col gap-1.5" aria-current={i === nr ? "step" : undefined}>
             <span className={cn("h-2 rounded-full", i < nr ? "bg-self" : i === nr ? "bg-brand" : "bg-progress-track")} />
-            <span className={cn("text-[16px]", i === nr && "font-bold")}>{SCHRITT_LABEL[s]}</span>
+            <span className={cn("inline-flex items-center gap-1 text-[16px]", i === nr && "font-bold")}>
+              {i < nr && <Check className="size-4 text-self" strokeWidth={3} aria-hidden="true" />}
+              {SCHRITT_LABEL[s]}
+              {i < nr && <span className="sr-only"> (erledigt)</span>}
+            </span>
           </li>
         ))}
       </ol>
@@ -146,7 +150,7 @@ function Woerter({ einheit, kopf, onFertig }: { einheit: SeitenEinheit; kopf: Ko
           Wort {nr + 1} von {anzahl}
         </p>
         <div className="flex items-center gap-3">
-          <h2 id="wort" ref={nr === 0 ? kopf : undefined} tabIndex={-1} className="min-w-0 flex-1 font-heading text-[28px] leading-tight break-words hyphens-auto outline-none md:text-[40px]">
+          <h2 id="wort" ref={nr === 0 ? kopf : undefined} tabIndex={-1} className="min-w-0 flex-1 font-heading text-[28px] leading-tight break-words hyphens-auto [hyphenate-limit-chars:14_5_5] outline-none md:text-[40px]">
             {karte.wort}
           </h2>
           <VorlesenKnopf text={karte.wort} label={`Wort vorlesen: ${karte.wort}`} />
@@ -154,7 +158,7 @@ function Woerter({ einheit, kopf, onFertig }: { einheit: SeitenEinheit; kopf: Ko
         {karte.bild && <KartenBild bild={karte.bild} />}
         <p className="text-[17px] leading-relaxed">{karte.erklaerung}</p>
         <div className="flex items-start gap-3 rounded-xl bg-white p-4">
-          <p className="min-w-0 flex-1 break-words hyphens-auto text-[17px] leading-relaxed italic">„{karte.beispiel}“</p>
+          <p className="min-w-0 flex-1 break-words hyphens-auto [hyphenate-limit-chars:14_5_5] text-[17px] leading-relaxed italic">„{karte.beispiel}“</p>
           <VorlesenKnopf text={karte.beispiel} label="Beispiel vorlesen" />
         </div>
       </div>
@@ -201,7 +205,7 @@ function Quiz({
         <p className="text-[16px]" aria-live="polite">
           Frage {zustand.nr + 1} von {anzahl}
         </p>
-        <h2 id={gruppe} ref={kopf} tabIndex={-1} className="text-[22px] leading-snug font-semibold break-words hyphens-auto outline-none md:text-[24px]">
+        <h2 id={gruppe} ref={kopf} tabIndex={-1} className="text-[22px] leading-snug font-semibold break-words hyphens-auto [hyphenate-limit-chars:14_5_5] outline-none md:text-[24px]">
           {frage.frage}
         </h2>
         {frage.bild && <KartenBild bild={frage.bild} />}
@@ -214,7 +218,7 @@ function Quiz({
                 key={i}
                 className={cn(
                   "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left text-[17px] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2 motion-reduce:transition-none",
-                  richtig ? "bg-brand font-semibold text-white" : gewaehlt ? "bg-white text-ink ring-2 ring-brand" : "bg-white text-ink hover:bg-subtle",
+                  richtig ? "bg-brand font-semibold text-white" : gewaehlt ? "bg-white text-ink ring-2 ring-brand" : cn("bg-white text-ink", zustand.status !== "richtig" && "hover:bg-subtle"),
                   zustand.status === "richtig" && !gewaehlt && "cursor-default"
                 )}
               >
@@ -232,7 +236,7 @@ function Quiz({
                 >
                   {richtig && <Check className="size-3.5" strokeWidth={3} />}
                 </span>
-                <span className="min-w-0 break-words hyphens-auto">{a}</span>
+                <span className="min-w-0 break-words hyphens-auto [hyphenate-limit-chars:14_5_5]">{a}</span>
               </label>
             );
           })}
@@ -280,7 +284,7 @@ function Saetze({ einheit, kopf, onFertig, onZurueck }: { einheit: SeitenEinheit
   return (
     <section className={KARTE} aria-labelledby="saetze">
       <div className="flex flex-col gap-1">
-        <h2 id="saetze" ref={kopf} tabIndex={-1} className="text-[22px] leading-snug font-semibold break-words hyphens-auto outline-none md:text-[24px]">
+        <h2 id="saetze" ref={kopf} tabIndex={-1} className="text-[22px] leading-snug font-semibold break-words hyphens-auto [hyphenate-limit-chars:14_5_5] outline-none md:text-[24px]">
           So sagst du es bei der Arbeit
         </h2>
         <p className="text-[17px]">Hör dir jeden Satz an und sprich ihn laut nach.</p>
@@ -289,7 +293,7 @@ function Saetze({ einheit, kopf, onFertig, onZurueck }: { einheit: SeitenEinheit
         {einheit.saetze.map((satz, i) => (
           <li key={i} className="flex items-center gap-3 rounded-zeile bg-subtle p-4">
             <VorlesenKnopf text={satz} label={`Satz ${i + 1} vorlesen`} />
-            <p className="min-w-0 flex-1 break-words hyphens-auto text-[17px] leading-snug">{satz}</p>
+            <p className="min-w-0 flex-1 break-words hyphens-auto [hyphenate-limit-chars:14_5_5] text-[17px] leading-snug">{satz}</p>
           </li>
         ))}
       </ul>
