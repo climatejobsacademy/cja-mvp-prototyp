@@ -44,7 +44,7 @@ export function LabortagSeite({ daten, zurueck }: { daten: LabortagDaten; zuruec
           Unterlagen
         </h2>
         {dateien.length === 0 && links.length === 0 ? (
-          <LeerHinweis className="rounded-zeile bg-subtle p-4 text-[15px]">Noch keine Unterlagen</LeerHinweis>
+          <LeerHinweis className="rounded-zeile bg-subtle p-4 text-[15px] text-ink-muted [&_svg]:size-4">Noch keine Unterlagen</LeerHinweis>
         ) : (
           <>
             {dateien.length > 0 && <DateiVorschau dateien={dateien} />}

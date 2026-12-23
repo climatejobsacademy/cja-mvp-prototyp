@@ -739,6 +739,8 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ### 2026-12-07 – Einheitlichkeit Paket 2: ein Hauptknopf je Ort, Rückfrage im Chat, Kompetenz-Panel
 
+**Status:** teilweise ersetzt durch „Kompetenzseite: ein Prozentwert, ein Aussehen“ (2026-12-22), nur der Punkt zum Kompetenz-Panel
+
 **Kontext:** Nach Paket 1 blieben Stellen, an denen mehrere Knöpfe gleich laut waren, ein Browser-Dialog im Chat und ein Panel im alten Look.
 
 **Entscheidung:**
@@ -1116,6 +1118,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Das Fenster verdeckte den Satz, den man gerade verstehen wollte.
 - **Folgen:** Keine Migration. Inhalt, Vorlesen, Link in den Sprachtrainer und Messung bleiben. Das Satzende wird im Text erkannt; Punkte nach Abkürzungen, einzelnen Buchstaben und Zahlen beenden keinen Satz. Endet der Satz erst hinter einer fetten Stelle oder einem Link, steht die Erklärung unter dem Absatz. Der Chat springt bei Nachrichten von anderen nicht ans Ende, solange dort eine Erklärung offen ist. In Fenstern schließt Esc zuerst die Erklärung.
 - **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `worterklaerung.tsx`, `wort-offen.ts`, `src/lib/vokabeln.ts` (`satzEnde`, Test), `src/app/vorschau/woerter/page.tsx`
+
+## 2026-12-22 – Kompetenzseite: ein Prozentwert, ein Aussehen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-61, SR-62, SR-63) Das Kompetenz-Fenster zeigt denselben Prozentwert wie Liste, Home und Lektion: Angefangene Schritte zählen anteilig. Es hat einen weißen Kopf, die lila Fläche gibt es nur noch einmal auf der Seite. Je Schritt steht das Zeichen links und darunter der Stand in Worten. „Heute dran“ steht auch in der Liste als Text.
+- **Begründung:** Dieselbe Kompetenz zeigte im Fenster 0 % und in der Liste 24 %. Viele Texte waren klein und grau, „Heute dran“ war in der Liste nur am Leuchten zu erkennen.
+- **Folgen:** Keine Migration. Text ab 16 px; `ProgrammZeile`, `ModulZeichen` und `LeerHinweis` sind damit auf allen Lernenden-Seiten größer und dunkel, der Labortag bleibt. Die Lernaktivitäten nennen nur noch das Modul, nicht mehr zusätzlich seinen Namen.
+- **Belegt:** `src/app/(learner)/kompetenzen/`, `src/components/fortschritts-ring.tsx`, `src/app/vorschau/kompetenzen/page.tsx`
 
 ## Offene technische Schulden
 

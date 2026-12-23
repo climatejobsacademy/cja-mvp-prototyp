@@ -97,7 +97,7 @@ export default async function VorschauWoerterPage({ searchParams }: { searchPara
         <NativeLektion lessonId="00000000-0000-0000-0000-000000000000" kurs={KURS} done={false} gespeichert={null} vokabeln={WOERTER} />
       </Abschnitt>
       {art === "panel" && (
-        <KompetenzPanel ueberzeile="Kompetenz" titel="Schütz anschließen" erreicht={1} gesamt={4} schliessenHref="/vorschau/woerter" vokabeln={WOERTER}>
+        <KompetenzPanel ueberzeile="Kompetenz" titel="Schütz anschließen" prozent={35} erreicht={1} gesamt={4} schliessenHref="/vorschau/woerter" vokabeln={WOERTER}>
           <VokabelPlatz>
             <p className="text-[17px]">
               <MarkierterText text="Die Spule messen" ort="teilschritt" />
