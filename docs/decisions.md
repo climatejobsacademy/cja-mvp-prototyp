@@ -305,7 +305,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** Lernende sehen die anderen Lernenden ihrer Kohorte mit Anzeigename (Rufname plus Initial des Nachnamens), der Anzahl und, wenn die Person ein Foto hochgeladen hat, mit dem Foto. Der Upload ist die Freigabe; der Upload-Dialog sagt das ausdrücklich („Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Kohorte sichtbar ist. Du kannst es jederzeit entfernen.“). Nur gleiche Kohorte und gleiche Organisation, nur aktive Einschreibungen. `fn_meine_kohorte()` liefert `person_id`, `anzeigename`, `foto_pfad`; `fn_darf_foto_sehen` bekommt die Kohortenregel. Keine neuen Spalten oder Schalter an `person`.
 - **Begründung:** SR-30 verlangt Namen und Profilbild; die Abgrenzung auf Kohorte und Organisation schützt auch dann, wenn Kohorten später organisationsübergreifend gemischt werden. Ein zusätzlicher Schalter wäre ein zweiter Ort für dieselbe Entscheidung: wer kein Foto hochlädt oder es entfernt, zeigt keins.
 - **Folgen:** Die Datenschutzerklärung wurde dafür in den Abschnitten „Profilfotos“ und „Kohortenansicht“ geändert (früherer Entwurf in `archiv/datenschutz-kohortenansicht-entwurf.md`). Ein eigenes Verfahren für Personen, die ihr Foto unter dem alten Text („nicht für andere Teilnehmende“) hochgeladen hatten, ist im Repository nicht dokumentiert. Der Name ist ohne Abwahl sichtbar; eine Abwahl gibt es nicht. Keine Trainer-Liste, keine Vorerfahrung, keine Profilseite.
-- **Status:** gültig (Entscheidung Produkt-Lead)
+- **Status:** gültig (Entscheidung Produkt-Lead); Wortlaut der Einwilligung ersetzt durch „Kleine Seiten“ (2026-12-23): „Gruppe (Kohorte)“ statt „Kohorte“
 - **Belegt:** `0034_kohortensicht.sql`; `023_kohortensicht.test.sql`; `access-matrix.md`; SR-30
 
 ### 2026-10-14 – Zeitpunkt des Praxisflow-Baus
@@ -726,7 +726,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ### 2026-12-07 – Einheitlichkeit Paket 1: Knöpfe, Tippflächen, Lime, Statuswort
 
-**Status:** teilweise ersetzt durch „Live-, Material- und Kapitel-Lektionen: gleiche Knöpfe und Schriftgrößen“ (2026-12-23), nur Knopffarbe und Lime in Lektionen
+**Status:** teilweise ersetzt durch „Live-, Material- und Kapitel-Lektionen: gleiche Knöpfe und Schriftgrößen“ (2026-12-23), nur Knopffarbe und Lime in Lektionen; „Kleine Seiten“ (2026-12-23), Knopffarbe in Anmeldung und Profil
 
 **Kontext:** Nach dem Bau der Programmseite zeigte ein Durchgang über alle Lernenden-Seiten Abweichungen: Login und ältere Bausteine (Erledigt-Knopf, Profil-Dialog) im alten Stil, Tippflächen unter 44 px, Lime auch für Dinge, die nicht „jetzt“ sind, Auswahl im Praxis-Ablauf in Schwarz, drei Wörter für denselben Status.
 
@@ -1216,9 +1216,11 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ## 2026-12-23 – Kleine Seiten: gleiche Knöpfe und Schriftgrößen, „Gruppe“ statt „Kohorte“ im Profil
 
+- **Status:** gültig
 - **Kontext:** Anmeldung, Hilfe, Profil, Konto-Menü, Navigation, Fußzeile, Fachsprache-Einheit, Warm-up und Tagesübersicht hatten noch graue Texte unter 16 px und eigene Knöpfe.
-- **Entscheidung:** Sie nutzen die Bausteine aus `src/components/lernen/`: Text ab 16 px und dunkel, Lime nur für die eine Hauptaktion (auch „Anmeldelink anfordern“), Fortschritt in Lila. Im Profil und in der Foto-Einwilligung heißt es „Gruppe“. Im Quiz steht bei einer falschen Antwort „Das stimmt noch nicht. Versuch es noch einmal.“ Kleiner bleiben nur die Wörter der unteren Leiste (13 px) und Bildquellen (14 px).
+- **Entscheidung:** (Produkt-Lead, SR-13, SR-16, SR-77, SR-84, SR-101, SR-103) Sie nutzen die Bausteine aus `src/components/lernen/`: Text ab 16 px und dunkel, Lime nur für die eine Hauptaktion (auch „Anmeldelink anfordern“), der aktuelle Fortschritt in Lila, Erledigtes grün mit Haken. Im Profil heißt es „Gruppe“, in der Foto-Einwilligung „Gruppe (Kohorte)“, damit sie zur Datenschutzerklärung passt. Im Quiz steht bei einer falschen Antwort „Das stimmt noch nicht. Versuch es noch einmal.“ Kleiner bleiben nur die Wörter der unteren Leiste (13 px) und Bildquellen (14 px).
 - **Folgen:** Fußzeile und Anmeldung gelten auch für Trainer:innen und Admins. Der Trainer-Bereich sagt weiter „Kohorte“.
+- **Belegt:** `src/app/login/`, `src/components/nav/`, `src/app/(learner)/hilfe/`, `src/app/(learner)/fachsprache/`
 
 ## 2026-12-23 – Chat-Fenster: größere Schrift, „Gruppe“ für Lernende
 

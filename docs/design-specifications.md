@@ -117,7 +117,7 @@ Entschieden 2026-11-10 (Produkt-Lead, `decisions.md`). Ein Begriff je Sache, in 
 | Kompetenzschritt fertig | erreicht | – |
 | Prüfung durch Akademie oder Trainer:in | bestätigt / wird bestätigt | verifiziert, Verifizierung |
 | Kompetenz und ihre Teile | Kompetenz, Kompetenzschritt | „Schritt“ allein |
-| Lerngruppe | Kohorte | Gruppe (nur für die Personen, die am Praxistag zusammen arbeiten) |
+| Lerngruppe | Lernende lesen „Gruppe“ (seit 2026-12-23), Trainer-Bereich und Verwaltung „Kohorte“ | Kohorte bei Lernenden (Ausnahme: Foto-Einwilligung „Gruppe (Kohorte)“ und Chat-Regeln) |
 | Mitlernende Person bei der Einschätzung | eine Person aus deiner Gruppe; kurz in Tabellen „Gruppe“ (Entscheidung 23.12.2026, Oberfläche der Lernenden; im Trainer-Bereich bleibt „Peer“) | Peer, Mitlernende:r, lernende Person |
 | Einschätzung der Trainer:in | Einschätzung der Trainer:in | Trainer-Einschätzung |
 | Fragen-Thread einer Lektion | Fragen zur Lektion | Chat (Chat heißt nur der Kohorten-Chat) |
