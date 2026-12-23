@@ -23,6 +23,7 @@ import { monatsWochen } from "@/lib/stundenplan";
 
 // Stundenplan (SR-13, SR-73) mit erfundenen Beispieldaten, siehe ../page.tsx.
 // ?ansicht=tag|woche|monat wie auf der echten Seite; Links führen ins Leere.
+// ?hilfe=1 lässt den gleichzeitigen Termin weg, daraus entsteht public/hilfe/stundenplan.jpg.
 
 export const metadata: Metadata = { title: "Vorschau Stundenplan", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -95,16 +96,17 @@ const TAGE: Record<string, Partial<TagModell>> = {
   },
 };
 
-export default async function VorschauStundenplanPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; datum?: string }> }) {
+export default async function VorschauStundenplanPage({ searchParams }: { searchParams: Promise<{ ansicht?: string; datum?: string; hilfe?: string }> }) {
   if (process.env.VERCEL_ENV === "production") notFound();
-  const { ansicht: a, datum = HEUTE } = await searchParams;
+  const { ansicht: a, datum = HEUTE, hilfe } = await searchParams;
   const ansicht: Ansicht | null = a === "tag" || a === "woche" || a === "monat" ? a : null;
   const desktop = ansicht ?? "woche";
   const mobil = ansicht ?? "tag";
   const href = (x: Ansicht, d: string) => `/vorschau/stundenplan?ansicht=${x}&datum=${d}`;
   const tagHref = (d: string) => href("tag", d);
   const montage = monatsWochen(HEUTE);
-  const alle = montage.flatMap((m) => Array.from({ length: 7 }, (_, i) => plusTage(m, i))).map((d): TagModell => ({ ...leer(d), ...TAGE[d] }));
+  const alle = montage.flatMap((m) => Array.from({ length: 7 }, (_, i) => plusTage(m, i))).map((d): TagModell => ({ ...leer(d), ...TAGE[d] }))
+    .map((t) => (hilfe ? { ...t, bloecke: t.bloecke.filter((b) => b.id !== "b5") } : t));
   const woche = alle.filter((t) => t.datum >= "2027-01-04" && t.datum <= "2027-01-08");
   const tag = woche.find((t) => t.datum === datum) ?? woche[1];
   const wochen = inWochen(alle, montage);

@@ -204,7 +204,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
-        bild: { datei: "stundenplan.jpg", breite: 560, hoehe: 481, alt: "Die Wochenansicht des Stundenplans: oben die Zeile „Start“ mit dem Sprachtrainer, in der Mitte die Live-Termine im Zeitraster von 08:00 bis 17:00, unten die Zeile „Flexibel“ mit „Wissen festigen“" },
+        bild: { datei: "stundenplan.jpg", breite: 640, hoehe: 425, alt: "Die Wochenansicht des Stundenplans am Vormittag: oben die Zeile „Start“ mit dem Sprachtrainer, darunter Live-Termine in Lila und Praxistage in Orange im Zeitraster" },
       },
       {
         id: "praxistag",
@@ -415,7 +415,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
-        bild: { datei: "kompetenzen.jpg", breite: 380, hoehe: 515, alt: "Eine Kompetenz geöffnet: oben der Fortschritt, darunter die Kompetenzschritte und unter „Hier lernst du das“ die passenden Lektionen" },
+        bild: { datei: "kompetenzen.jpg", breite: 380, hoehe: 630, alt: "Eine Kompetenz geöffnet: oben der Ring mit 27 Prozent und „1 von 5 Kompetenzschritten erreicht“, darunter die Kompetenzschritte. Bei einem Schritt stehen unter „Hier lernst du das“ die passenden Lektionen" },
       },
       {
         id: "programm",
@@ -441,7 +441,7 @@ export const HILFE: HilfeGruppe[] = [
             </ul>
           </>
         ),
-        bild: { datei: "programm.jpg", breite: 520, hoehe: 482, alt: "Die Seite Programm: oben der Fortschritt über alle Module, darunter der Weg mit dem aktuellen Modul „Hier bist du“" },
+        bild: { datei: "programm.jpg", breite: 520, hoehe: 769, alt: "Die Seite Programm: oben „Diese Woche“ mit den Lektionen, darunter der Fortschritt über alle Module und der Weg mit dem aktuellen Modul „Hier bist du“" },
       },
       {
         id: "gruppe",
