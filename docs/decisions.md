@@ -305,7 +305,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** Lernende sehen die anderen Lernenden ihrer Kohorte mit Anzeigename (Rufname plus Initial des Nachnamens), der Anzahl und, wenn die Person ein Foto hochgeladen hat, mit dem Foto. Der Upload ist die Freigabe; der Upload-Dialog sagt das ausdrücklich („Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Kohorte sichtbar ist. Du kannst es jederzeit entfernen.“). Nur gleiche Kohorte und gleiche Organisation, nur aktive Einschreibungen. `fn_meine_kohorte()` liefert `person_id`, `anzeigename`, `foto_pfad`; `fn_darf_foto_sehen` bekommt die Kohortenregel. Keine neuen Spalten oder Schalter an `person`.
 - **Begründung:** SR-30 verlangt Namen und Profilbild; die Abgrenzung auf Kohorte und Organisation schützt auch dann, wenn Kohorten später organisationsübergreifend gemischt werden. Ein zusätzlicher Schalter wäre ein zweiter Ort für dieselbe Entscheidung: wer kein Foto hochlädt oder es entfernt, zeigt keins.
 - **Folgen:** Die Datenschutzerklärung wurde dafür in den Abschnitten „Profilfotos“ und „Kohortenansicht“ geändert (früherer Entwurf in `archiv/datenschutz-kohortenansicht-entwurf.md`). Ein eigenes Verfahren für Personen, die ihr Foto unter dem alten Text („nicht für andere Teilnehmende“) hochgeladen hatten, ist im Repository nicht dokumentiert. Der Name ist ohne Abwahl sichtbar; eine Abwahl gibt es nicht. Keine Trainer-Liste, keine Vorerfahrung, keine Profilseite.
-- **Status:** gültig (Entscheidung Produkt-Lead)
+- **Status:** gültig (Entscheidung Produkt-Lead); Wortlaut der Einwilligung ersetzt durch „Kleine Seiten“ (2026-12-23): „Gruppe (Kohorte)“ statt „Kohorte“
 - **Belegt:** `0034_kohortensicht.sql`; `023_kohortensicht.test.sql`; `access-matrix.md`; SR-30
 
 ### 2026-10-14 – Zeitpunkt des Praxisflow-Baus
@@ -726,7 +726,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ### 2026-12-07 – Einheitlichkeit Paket 1: Knöpfe, Tippflächen, Lime, Statuswort
 
-**Status:** teilweise ersetzt durch „Live-, Material- und Kapitel-Lektionen: gleiche Knöpfe und Schriftgrößen“ (2026-12-23), nur Knopffarbe und Lime in Lektionen
+**Status:** teilweise ersetzt durch „Live-, Material- und Kapitel-Lektionen: gleiche Knöpfe und Schriftgrößen“ (2026-12-23), nur Knopffarbe und Lime in Lektionen; „Kleine Seiten“ (2026-12-23), Knopffarbe in Anmeldung und Profil
 
 **Kontext:** Nach dem Bau der Programmseite zeigte ein Durchgang über alle Lernenden-Seiten Abweichungen: Login und ältere Bausteine (Erledigt-Knopf, Profil-Dialog) im alten Stil, Tippflächen unter 44 px, Lime auch für Dinge, die nicht „jetzt“ sind, Auswahl im Praxis-Ablauf in Schwarz, drei Wörter für denselben Status.
 
@@ -934,7 +934,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 ## 2026-12-15 – Hilfe-Seite robust gegen Änderungen
 
 - **Status:** gültig
-- **Entscheidung:** (Produkt-Lead) Die Hilfe-Seite arbeitet mit Text und den echten Symbolen der Plattform statt mit Screenshots mit Markierungen. Screenshots bei sechs Fragen (Anmelden, Home, Stundenplan, Praxistag, Kompetenzen, Programm; Stand 15.12.2026, bei Änderungen am Aussehen neu aufnehmen; Stundenplan, Kompetenzen und Programm am 23.12.2026 aus den Vorschau-Seiten `/vorschau/…` mit Beispieldaten), ohne Markierungen, Dateien in `public/hilfe`. Namen, E-Mail-Adressen und Fotos von Personen sind im Bild verwischt oder abgeschnitten (das Repo ist öffentlich); am besten mit einem Test-Konto aufnehmen. Die PDF-Kurzanleitung entfällt, sie veraltete mit jeder Änderung.
+- **Entscheidung:** (Produkt-Lead) Die Hilfe-Seite arbeitet mit Text und den echten Symbolen der Plattform statt mit Screenshots mit Markierungen. Screenshots bei sechs Fragen (Anmelden, Home, Stundenplan, Praxistag, Kompetenzen, Programm; Stand 15.12.2026, bei Änderungen am Aussehen neu aufnehmen; Stundenplan, Praxistag, Kompetenzen und Programm am 23.12.2026 aus den Vorschau-Seiten `/vorschau/…` mit Beispieldaten), ohne Markierungen, Dateien in `public/hilfe`. Namen, E-Mail-Adressen und Fotos von Personen sind im Bild verwischt oder abgeschnitten (das Repo ist öffentlich); am besten mit einem Test-Konto aufnehmen. Die PDF-Kurzanleitung entfällt, sie veraltete mit jeder Änderung.
 - **Entscheidung:** Namen von Knöpfen, Reitern und Bereichen stehen in `inhalte.tsx` in `<Ui>…</Ui>`. Der Test `src/lib/hilfe-inhalt.test.ts` prüft, dass jeder Name noch im Code vorkommt und dass „Kohorte“ nicht im Text steht (für Lernende heißt es „Gruppe“).
 - **Entscheidung:** Öffentliche Seite `/anmeldehilfe` (ohne Login) mit der Antwort auf „Wie melde ich mich an?“ aus demselben Text wie die Hilfe (ohne die Kontaktfrage, Produkt-Lead 15.12.); Link „Probleme beim Anmelden?“ auf der Login-Seite.
 - **Entscheidung:** Was im Code als fester Wert steht, liest die Hilfe von dort und ändert sich automatisch mit: die vier Bereiche der Navigation (`lib/nav-bereiche.ts`, auch von der Kopfleiste genutzt), die sechs Praxisschritte (`PHASEN`), die Chat-Reaktionen (`REAKTIONEN`), „Lösung zeigen“ ab dem n-ten Fehlversuch (`FEHLVERSUCHE_BIS_LOESUNG`) und der Vorlauf zum Live-Raum (`LIVE_VORLAUF_MIN`, vorher eine nackte 15 im Stundenplan).
@@ -1153,6 +1153,82 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Neue und ältere Lektionen sollen gleich aussehen. Viele Texte waren klein und grau.
 - **Folgen:** Aufbau, Ablauf und Daten bleiben gleich, keine Migration. Videos laden weiterhin erst nach dem Klick.
 - **Belegt:** `src/app/(learner)/content/[lessonId]/`, `src/components/zaehlt-nicht-etikett.tsx`, `src/app/vorschau/lektion/bausteine/page.tsx`
+
+## 2026-12-23 – Praxisflow: eine Datei je Phase, alter Ablauf entfernt
+
+- **Status:** gültig
+- **Entscheidung:** Der Praxisflow lag in einer Datei mit 1.965 Zeilen. Stand und Navigation bleiben in `praxisflow-ablauf.tsx`, die Karten liegen je Phase in `phasen/`, die Reihenfolge der Schritte in `src/lib/praxisflow-weg.ts` (mit Unit-Test). Am Aussehen und an den Funktionen ändert sich nichts.
+- **Entscheidung:** Die Bearbeitung im früheren Ablauf (Version 1) ist aus der Oberfläche entfernt: Listen für Werkzeuge und Material, einzelne Arbeitsschritte abhaken, Codewort-Felder, Diktat. Sie war seit dem 14.12.2026 nicht mehr erreichbar. Begonnene alte Aufträge bleiben lesbar und melden für die Auswertung (SR-92) nur noch das Öffnen, keine Schritte; abgeschlossene zeigen weiter ihre Auftragsakte. Die Funktionen in der Datenbank bleiben unverändert.
+- **Vorschau:** `/vorschau/praxisflow` zeigt jeden Schritt mit Beispieldaten.
+
+## 2026-12-23 – Praxisauftrag: Rahmen wie in der Lektion, „Alle Phasen“ und „Unterlagen“
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-88, SR-107) Der Praxisauftrag nutzt den Fokus-Rahmen: oben Schließen, „2 von 6“ und Chat, die Navigation ist ausgeblendet. Unten stehen „Unterlagen“ und am Handy „Alle Phasen“, am Laptop stehen die Phasen links. Erreichte Phasen sind antippbar wie bisher, gesperrte tragen ein Schloss, dazu steht in einem Satz, was zuerst fertig sein muss.
+- **Unterlagen:** Ein Fenster mit Auftrag, Hilfen, Plänen und Protokoll ersetzt die vier Kacheln. Bei Aufgaben ohne Prüfung fehlt „Protokoll“.
+- **Ende einer Phase:** eine lila Fläche mit dem nächsten Schritt, darunter der Weg, unten „Weiter: Planen“. Nach Bewerten steht „Alle 6 Phasen geschafft!“ statt „Vollständige Handlung geschafft!“.
+- **Schließen statt „Zurück zum …“:** Das Ziel bleibt die Seite, von der aus der Auftrag geöffnet wurde; Screenreader hören es dazu. SR-64 nennt noch den früheren Wortlaut.
+- **Folgen:** Keine Migration. Für die Auswertung (SR-92) melden nur noch geöffnete Fächer mit Dateien `hilfe_geoeffnet` und `vorschau_geoeffnet`, leere Fächer nicht mehr. Labortage bleiben unverändert.
+- **Belegt:** `praxisflow-rahmen.tsx` und `praxisflow-unterlagen.tsx` in `src/app/(learner)/praxistag/[fieldJobId]/`, `src/components/lernen/weg.tsx`, `/vorschau/praxisflow`
+
+## 2026-12-23 – Praxisauftrag: Informieren mit Foto-Prüfung, Hauptknopf unten fest
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-88) Je Schritt steht oben eine Frage und unten im Rahmen genau eine Hauptaktion. Nach dem Hochladen fragt der Auftrag „Kann man alles lesen?“ mit „Ja, weiter“ und „Nein, neues Foto“.
+- **Hochladen:** An Geräten mit Touch öffnet „Foto machen“ die Kamera, „Datei wählen“ die Dateien; mit Maus gibt es einen Knopf. Formate und Größengrenze bleiben.
+- **Neues Foto:** Es ersetzt die einzige vorhandene Datei. Die alte wird erst gelöscht, wenn die neue gespeichert ist. Bei mehreren Seiten löscht man einzeln und fügt hinzu.
+- **Auftragsblatt der Trainer:in (SR-124):** „Dein Auftrag ist da“, ohne Hochladen.
+- **Folgen:** Keine Migration. Die Zahl der Schritte und ihre Kennungen bleiben, damit auch die Auswertung (SR-92).
+- **Belegt:** `praxisflow-schritt.tsx`, `phasen/informieren.tsx` und `useDateiAblage` in `praxisflow-dateien.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
+## 2026-12-23 – Praxisauftrag: Planen und Entscheiden, Freigabe als eigene Ansicht
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-65, SR-119) Material und Arbeitsschritte stehen am Handy als Liste, ein Tipp öffnet eine Zeile zum Bearbeiten; ab Tablet-Breite bleibt es eine Tabelle. Entscheiden fragt „Stimmt dein Plan?“ und hat danach je Stand eine eigene Ansicht: wartet, nicht freigegeben mit Kommentar, freigegeben.
+- **Gesperrt beim Warten:** Solange die Anfrage offen ist, lassen sich Plan und Zeichnung in der Oberfläche nicht ändern (SR-64). Die Datenbank sperrt nicht: Speichert ein zweites Gerät mit eigenen Änderungen, zieht der Trigger aus `0105` die Anfrage zurück.
+- **Zwei Geräte:** Ein neuerer Stand vom Server ersetzt den lokalen, solange hier nichts geändert ist. Haben beide Geräte geändert, gilt das letzte Speichern.
+- **Hauptknopf:** Er ist nie gesperrt, weil etwas fehlt; er führt zum fehlenden Feld. Gesperrt ist er nur, während gespeichert wird.
+- **Freigabe:** Sie ist selbst der Moment am Ende von Entscheiden, „Ich fange an“ führt direkt zu Durchführen. Bei zwei Trainer:innen steht kein Name, weil jede von beiden freigeben kann (SR-78).
+- **Schließen:** Plan und Notizen werden vorher gespeichert. Klappt das nicht oder ist eine Zeile halb fertig, fragt ein Fenster nach. Der Zurück-Knopf des Browsers und das Schließen des Tabs speichern nicht; am Handy ist jede übernommene Zeile schon gespeichert.
+- **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92).
+- **Belegt:** `praxisflow-plan.tsx`, `praxisflow-freigabe.tsx`, `praxisflow-schliessen.tsx`, `phasen/planen.tsx` und `phasen/entscheiden.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
+## 2026-12-23 – Praxisauftrag: Durchführen und Kontrollieren, Rückblick je Phase eine Frage
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-65, SR-91, SR-123) Durchführen zeigt den ganzen Plan zum Lesen. Kontrollieren beginnt mit einem Überblick über die Teile, danach ein Prüfschritt je Ansicht. Der Rückblick stellt je Phase eine eigene Frage; „Noch nicht“ führt in die Phase, die bestätigten Phasen bleiben bestätigt.
+- **Spannung:** Vor der Freigabe und beim Warten steht groß, dass noch nichts eingeschaltet wird. Auch nach der Freigabe heißt es „nur, wenn die Trainer:in dabei ist“, weil die App das nicht wissen kann. Beim Nachsehen fordert nichts mehr zum Einschalten auf.
+- **Doppeltipp:** Der Hauptknopf liegt in jedem Schritt an derselben Stelle. Deshalb nimmt ein neuer Schritt 500 ms lang keine Klicks an, sonst wäre die nächste Prüfung abgehakt; zurücknehmen lässt sie sich nicht.
+- **Prüfprotokoll:** Nach dem Hochladen fragt „Ist alles ausgefüllt?“ nach Mängeln, Name, Datum und Unterschrift.
+- **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92).
+- **Belegt:** `phasen/durchfuehren.tsx`, `phasen/kontrollieren.tsx`, `phasen/rueckblick.tsx` und `praxisflow-schritt.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
+## 2026-12-23 – Praxisauftrag: Bewerten, Reflexion und Abschluss, Auftragsakte auf Tipp
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-89, SR-90) Nach dem Abschluss steht „Praxisauftrag geschafft!“ mit dem nächsten Auftrag; die Auftragsakte öffnet sich auf Tipp. Gedruckt wird immer die Akte, auch wenn sie zu ist.
+- **Bewerten:** Eine angefangene Deutung wird bei „Zurück“, „Alle Phasen“ und „Schließen“ gespeichert, wie Plan und Notizen.
+- **Reflexion:** Jedes Kriterium ist eine kurze Frage, die für die eigene Einschätzung und die der Gruppe passt. Übersprungenes bekommt keinen Haken. Im Ergebnis stehen nur Spalten von Personen, die Punkte gegeben haben.
+- **Namen:** Die zweite Person heißt „eine Person aus deiner Gruppe“ statt „Peer“. Über den Punkten steht „Trainer:in“ ohne Namen, weil auch eine andere berechtigte Person einschätzen darf.
+- **Punkte 10 bis 0:** Die Beschreibungen sind gekürzt und gelten für Lernende und Trainer:innen gleich, damit beide nach derselben Skala einschätzen. Kriterien, Skala und K.-o.-Regel bleiben.
+- **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92). Aufträge aus dem früheren Ablauf bleiben lesbar.
+- **Belegt:** `phasen/bewerten.tsx`, `phasen/reflexion.tsx`, `praxisflow-fertig.tsx`, `praxisflow-akte.tsx` und `praxisflow-punkte.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
+## 2026-12-23 – Kleine Seiten: gleiche Knöpfe und Schriftgrößen, „Gruppe“ statt „Kohorte“ im Profil
+
+- **Status:** gültig
+- **Kontext:** Anmeldung, Hilfe, Profil, Konto-Menü, Navigation, Fußzeile, Fachsprache-Einheit, Warm-up und Tagesübersicht hatten noch graue Texte unter 16 px und eigene Knöpfe.
+- **Entscheidung:** (Produkt-Lead, SR-13, SR-16, SR-77, SR-84, SR-101, SR-103) Sie nutzen die Bausteine aus `src/components/lernen/`: Text ab 16 px und dunkel, Lime nur für die eine Hauptaktion (auch „Anmeldelink anfordern“), der aktuelle Fortschritt in Lila, Erledigtes grün mit Haken. Im Profil heißt es „Gruppe“, in der Foto-Einwilligung „Gruppe (Kohorte)“, damit sie zur Datenschutzerklärung passt. Im Quiz steht bei einer falschen Antwort „Das stimmt noch nicht. Versuch es noch einmal.“ Kleiner bleiben nur die Wörter der unteren Leiste (13 px) und Bildquellen (14 px).
+- **Folgen:** Fußzeile und Anmeldung gelten auch für Trainer:innen und Admins. Der Trainer-Bereich sagt weiter „Kohorte“.
+- **Belegt:** `src/app/login/`, `src/components/nav/`, `src/app/(learner)/hilfe/`, `src/app/(learner)/fachsprache/`
+
+## 2026-12-23 – Chat-Fenster: größere Schrift, „Gruppe“ für Lernende
+
+- **Status:** gültig
+- **Kontext:** Im Chat waren viele Texte 11 bis 14 px groß und grau, die Knöpfe an der Nachricht schwer zu treffen.
+- **Entscheidung:** (Produkt-Lead, SR-83, SR-106, SR-117) Text ab 16 px und dunkel (nur Kürzel im Kreis kleiner), „Antworten“, „Melden“, „Löschen“ und Reaktionen mit 44 px Tippfläche und immer voll sichtbar. Für Lernende heißt es „Chat deiner Gruppe“ und „Für alle in deiner Gruppe“. Aufbau, Rechte und Reaktionen bleiben. Der Wortlaut der Chat-Regeln bleibt unverändert.
+- **Folgen:** Dieselbe Komponente steht im Trainer-Bereich; dort bleibt „Kohorte“.
+- **Belegt:** `src/components/chat/kohorten-chat.tsx`
 
 ## Offene technische Schulden
 

@@ -21,14 +21,7 @@ export const ICON_BUTTON = cn(
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent [&_svg]:size-[17px]",
   FOKUS
 );
-/** Inhalt einer Phase: weiße Karte wie auf den anderen Seiten. */
-export const KARTE = "flex flex-col gap-6 rounded-karte bg-card p-5 text-ink shadow-card md:p-7";
-/** Abschnitt innerhalb der Karte (Liste, Einschätzung, Freigabe): helle Fläche statt Rahmen. */
-export const ABSCHNITT = "flex flex-col gap-3 rounded-zeile bg-subtle p-4";
-/** Zwischenüberschrift in der Karte */
-export const UEBERSCHRIFT = "text-base font-bold text-ink";
 export const EINGABE = cn(
   "min-h-11 rounded-[22px] border border-line bg-white px-4 py-2 text-[15px] text-ink placeholder:text-ink-subtle",
   FOKUS
 );
-export const TEXT = "text-[15px] leading-relaxed text-ink";

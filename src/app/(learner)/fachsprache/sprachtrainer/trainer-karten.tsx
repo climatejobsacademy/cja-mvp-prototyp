@@ -139,7 +139,6 @@ export function TrainerKarten({
           umgedreht={zustand.umgedreht}
           kopfRef={kopf}
           animationsKey={`${karte.wort}-${zustand.nr}-${zustand.umgedreht}`}
-          lesbar
         />
       </section>
       <div className="flex flex-wrap gap-x-6">

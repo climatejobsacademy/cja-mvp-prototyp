@@ -60,13 +60,12 @@ test("Veränderung der Punkte gegenüber dem K.-o.-Durchlauf (SR-90)", () => {
 });
 
 test("Version 2: Rückblick in Kontrollieren spricht nicht vom Ende der vollständigen Handlung", () => {
-  const vorBewerten = [TEXTE.rueckblick.hinweisV2, TEXTE.rueckblick.weiterV2, TEXTE.rueckblick.weiterV2Ansehen];
+  const vorBewerten = [...Object.values(TEXTE.rueckblick.fragen), TEXTE.rueckblick.fertigTitel, TEXTE.kontrolle.ohneText];
   for (const t of vorBewerten) {
     assert.doesNotMatch(t, /vollständige Handlung|abgeschlossen ist|geschafft/i);
   }
-  assert.match(TEXTE.rueckblick.hinweisV2, /Bewerten/);
   // Das Ende kommt erst nach Bewerten (Moment nach der letzten Deutung).
-  assert.match(TEXTE.rueckblick.momentTitel, /Vollständige Handlung/);
+  assert.match(TEXTE.rueckblick.momentTitel, /Alle 6 Phasen geschafft/);
 });
 
 test("Kontrollschritte aus der Fassung (0111): Standard, Aufgabe, Ohne Prüfung", () => {

@@ -33,7 +33,7 @@ type Icon = (typeof NAV_BEREICHE)[number]["icon"];
 function Sym({ icon: Icon, name }: { icon: Icon; name: string }) {
   return (
     <span className="mx-0.5 inline-flex items-center align-[-3px]" role="img" aria-label={name}>
-      <Icon className="size-[18px] text-ink" aria-hidden="true" />
+      <Icon className="size-5 text-ink" aria-hidden="true" />
     </span>
   );
 }
@@ -53,16 +53,21 @@ const ordnung = (n: number) => REIHENFOLGE[n] ?? `${n}.`;
 
 /** Beschreibung je Praxisschritt; ein neuer Schritt in PHASEN ohne Eintrag hier ist ein Typfehler. */
 const PHASEN_TEXT: Record<Exclude<(typeof PHASEN)[number]["id"], "reflexion">, ReactNode> = {
-  informieren: "Du liest den Auftrag und klärst, was gefragt ist.",
-  planen: "Du schreibst auf, was du brauchst und in welchen Schritten du arbeitest.",
+  informieren: "Du liest deinen Auftrag und klärst, was gefragt ist. Hast du ihn auf Papier, fotografierst du ihn.",
+  planen: "Du schreibst auf, welches Material du brauchst und in welchen Schritten du arbeitest.",
   entscheiden: (
     <>
-      Du schickst deinen Plan mit <Ui>Zur Freigabe schicken</Ui> an deine Trainer:in. Sie schaut ihn an und gibt ihn frei.
+      Du schickst deinen Plan mit <Ui>Zur Freigabe schicken</Ui> an deine Trainer:in. Nach der Freigabe geht es weiter.
     </>
   ),
-  ausfuehren: "Du führst den Auftrag aus.",
-  kontrollieren: "Du prüfst dein Ergebnis mit dem Prüfprotokoll.",
-  bewerten: "Du siehst dein Ergebnis an und bewertest die Arbeit.",
+  ausfuehren: "Du arbeitest nach deinem Plan.",
+  kontrollieren: (
+    <>
+      Du prüfst deine Arbeit Schritt für Schritt und lädst dein Prüfprotokoll hoch.{" "}
+      <b>Schalte erst ein, wenn deine Trainer:in es freigegeben hat und dabei ist.</b>
+    </>
+  ),
+  bewerten: "Du schreibst auf, was deine Messwerte zeigen.",
 };
 
 export type HilfeFrage = {
@@ -105,7 +110,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
-        bild: { datei: "anmelden.jpg", breite: 600, hoehe: 278, alt: "Die Anmeldeseite: rechts das Feld für die E-Mail-Adresse, darunter der lila Knopf „Anmeldelink anfordern“ und der Link „Probleme beim Anmelden?“" },
+        bild: { datei: "anmelden.jpg", breite: 600, hoehe: 278, alt: "Die Anmeldeseite: rechts das Feld für die E-Mail-Adresse, darunter der grüne Knopf „Anmeldelink anfordern“ und der Link „Probleme beim Anmelden?“" },
       },
       {
         id: "home",
@@ -197,7 +202,7 @@ export const HILFE: HilfeGruppe[] = [
                 passt.
               </li>
             </ul>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-[16px]">
               <Farbe klasse="bg-brand">Lila = Live-Unterricht (online)</Farbe>
               <Farbe klasse="bg-praxis">Orange = Praxis (vor Ort)</Farbe>
               <Farbe klasse="bg-self">Grün = Selbstlernen</Farbe>
@@ -223,16 +228,22 @@ export const HILFE: HilfeGruppe[] = [
                 </li>
               ))}
             </ol>
+            <p>Bei manchen Aufträgen misst du nichts. Dann gibt es auch kein Prüfprotokoll.</p>
             <p>
-              Danach folgt die <Ui>Reflexion</Ui>: erst für dich, dann mit deiner Gruppe, dann mit deiner Trainer:in. Was
-              du in der Praxis gezeigt hast, bestätigt deine Trainer:in. Dann zählt es zu deinen Kompetenzen.
+              Danach folgt die <Ui>Reflexion</Ui>. Du und eine Person aus deiner Gruppe könnt deine Arbeit einschätzen, das
+              ist freiwillig. Zum Schluss schätzt deine Trainer:in sie ein. Ist alles Wichtige erfüllt und schließt du den
+              Auftrag ab, zählt er für deine Kompetenzen.
             </p>
             <p>
-              Rechts findest du jederzeit <Ui>Auftrag</Ui>, <Ui>Hilfen</Ui>, <Ui>Pläne</Ui> und <Ui>Protokoll</Ui>.
+              Unten unter <Ui>Unterlagen</Ui> findest du deinen Auftrag, Hilfen, Pläne und dein Prüfprotokoll. Fertige
+              Schritte kannst du wieder ansehen: am Handy über <Ui>Alle Phasen</Ui>, am Laptop links.
+            </p>
+            <p>
+              An einem <b>Labortag</b> gibt es diese Schritte nicht. Dort findest du nur die Unterlagen.
             </p>
           </>
         ),
-        bild: { datei: "praxistag.jpg", breite: 560, hoehe: 451, alt: "Ein Praxisauftrag am Anfang: oben die sechs Schritte von Informieren bis Bewerten, links die erste Frage mit dem Knopf zum Hochladen, rechts die Leiste mit Auftrag, Hilfen, Pläne und Protokoll" },
+        bild: { datei: "praxistag.jpg", breite: 380, hoehe: 682, alt: "Ein Praxisauftrag am Handy: oben der Balken mit „4 von 6“, darunter „Arbeite nach deinem Plan“ mit drei Arbeitsschritten, Zeichnung und Material. Unten der Knopf „Meine Arbeit ist fertig“, darunter „Unterlagen“ und „Alle Phasen“" },
       },
       {
         id: "wissen-festigen",

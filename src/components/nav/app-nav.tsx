@@ -53,8 +53,8 @@ export function Wortmarke({ href = "/home" }: { href?: string }) {
  */
 function OrgLogo({ logo, mobile }: { logo: HeaderLogo; mobile?: boolean }) {
   return (
-    <div className={cn("flex shrink-0 items-center border-l border-line", mobile ? "h-7 pl-3" : "h-8 pl-4")}>
-      <div className={cn("relative", mobile ? "h-6 w-[72px]" : "h-8 w-[120px]")}>
+    <div className={cn("flex shrink-0 items-center border-l border-line", mobile ? "h-7 pl-3" : "h-8 pl-3 lg:pl-4")}>
+      <div className={cn("relative", mobile ? "h-6 w-[72px]" : "h-8 w-[72px] lg:w-[120px]")}>
         <Image
           src={logo.src}
           alt={logo.alt}
@@ -107,8 +107,8 @@ export function AppNav({
     <>
       <header className="sticky top-0 z-20 border-b border-line bg-white">
         {/* Desktop: Wortmarke + Logo links, Navigation in der Mitte, Avatar rechts. */}
-        <div className="mx-auto hidden max-w-[1120px] items-center gap-6 px-10 py-3 md:flex">
-          <div className="flex min-w-0 flex-1 items-center gap-4">
+        <div className="mx-auto hidden max-w-[1120px] items-center gap-3 px-4 py-3 md:flex lg:gap-6 lg:px-10">
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-4">
             <Wortmarke />
             {organisationLogo && <OrgLogo logo={organisationLogo} />}
           </div>
@@ -122,9 +122,9 @@ export function AppNav({
                       href={href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-9 items-center rounded-full px-4 text-sm transition-[background-color,box-shadow,color] duration-150 motion-reduce:transition-none",
+                        "flex min-h-11 items-center rounded-full px-2 text-[16px] lg:px-4 transition-[background-color,box-shadow,color] duration-150 motion-reduce:transition-none",
                         FOKUS,
-                        active ? "bg-brand font-semibold text-white" : "text-ink-muted hover:text-ink"
+                        active ? "bg-brand font-semibold text-white" : "text-ink hover:bg-subtle"
                       )}
                     >
                       {label}
@@ -160,9 +160,9 @@ export function AppNav({
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg text-xs",
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg text-[13px]",
                     FOKUS,
-                    active ? "font-semibold text-brand" : "text-ink-muted"
+                    active ? "font-semibold text-brand" : "text-ink"
                   )}
                 >
                   <span

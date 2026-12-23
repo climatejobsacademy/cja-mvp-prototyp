@@ -28,9 +28,9 @@ export function RechtsseiteKopf() {
         <button
           type="button"
           onClick={zurueck}
-          className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+          className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[17px] font-semibold text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          <ArrowLeft className="size-5" aria-hidden="true" />
           Zurück
         </button>
       </div>

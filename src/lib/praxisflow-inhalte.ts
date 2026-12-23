@@ -139,17 +139,26 @@ export const PRUEFLISTE_STANDARD: { spannungsfrei: Pruefpunkt[]; unterSpannung: 
 };
 
 
-export type BogenKriterium = { id: string; titel: string; skala: readonly number[]; ko?: boolean };
+export type BogenKriterium = {
+  id: string;
+  titel: string;
+  /** Kurzer Name für Tabellen am Handy */
+  kurz: string;
+  /** Frage für Lernende; passt für die eigene Einschätzung und die der Gruppe */
+  frage: string;
+  skala: readonly number[];
+  ko?: boolean;
+};
 
 const GESTUFT = [10, 9, 7, 5, 3, 0] as const;
 const JA_NEIN = [10, 0] as const;
 
 export const BEWERTUNGSBOGEN_STANDARD: BogenKriterium[] = [
-  { id: "funktion", titel: "Funktion: Die Anlage funktioniert wie vorgesehen", skala: JA_NEIN, ko: true },
-  { id: "ausfuehrung", titel: "Fachgerechte Ausführung: Bauteile richtig montiert und angeschlossen", skala: GESTUFT },
-  { id: "schutz", titel: "Schutzmaßnahmen sind erfüllt", skala: JA_NEIN, ko: true },
-  { id: "protokoll", titel: "Prüfprotokoll: Messungen dokumentiert, Werte plausibel", skala: GESTUFT },
-  { id: "unterlagen", titel: "Unterlagen vollständig: Pläne, Protokolle, Materialliste", skala: GESTUFT },
+  { id: "funktion", titel: "Funktion: Die Anlage funktioniert wie vorgesehen", kurz: "Funktion", frage: "Funktioniert die Anlage?", skala: JA_NEIN, ko: true },
+  { id: "ausfuehrung", titel: "Fachgerechte Ausführung: Bauteile richtig montiert und angeschlossen", kurz: "Ausführung", frage: "Ist alles richtig montiert und angeschlossen?", skala: GESTUFT },
+  { id: "schutz", titel: "Schutzmaßnahmen sind erfüllt", kurz: "Schutz", frage: "Sind die Schutzmaßnahmen erfüllt?", skala: JA_NEIN, ko: true },
+  { id: "protokoll", titel: "Prüfprotokoll: Messungen dokumentiert, Werte plausibel", kurz: "Protokoll", frage: "Stimmt das Prüfprotokoll?", skala: GESTUFT },
+  { id: "unterlagen", titel: "Unterlagen vollständig: Pläne, Protokolle, Materialliste", kurz: "Unterlagen", frage: "Sind alle Unterlagen da?", skala: GESTUFT },
 ];
 
 /** Texte der Stufen bei Ja/Nein-Kriterien. */
@@ -159,34 +168,44 @@ export const JA_NEIN_BESCHREIBUNGEN: Record<number, string> = {
 };
 
 export const NOTEN_BESCHREIBUNGEN: Record<number, string> = {
-  10: "Vollständig und fehlerfrei, ohne Hilfe. (Platzhalter)",
-  9: "Fast vollständig, kleine Ungenauigkeiten. (Platzhalter)",
-  7: "Überwiegend richtig, einzelne Fehler. (Platzhalter)",
-  5: "Teilweise richtig, mehrere Fehler oder Hilfe nötig. (Platzhalter)",
-  3: "Nur in Ansätzen erfüllt. (Platzhalter)",
-  0: "Nicht erfüllt. (Platzhalter)",
+  10: "Alles richtig, ohne Hilfe",
+  9: "Fast alles richtig",
+  7: "Das meiste richtig",
+  5: "Mehrere Fehler oder Hilfe nötig",
+  3: "Nur ein Anfang",
+  0: "Nicht erfüllt",
 };
 
 
 export const TEXTE = {
   hastDuAllesTitel: "Hast du alles?",
-  analyse: {
-    auftragTitel: "Auftrag erhalten",
-    auftragText:
-      "Foto oder Scan des unterschriebenen Arbeitsauftrags hochladen.",
+  informieren: {
+    auftragTitel: "Hast du deinen Auftrag?",
+    auftragText: "Fotografiere das ganze Blatt mit Unterschrift.",
+    lesbarTitel: "Kann man alles lesen?",
+    lesbarJa: "Ja, weiter",
+    lesbarNein: "Nein, neues Foto",
+    lesbarNeinDatei: "Nein, neue Datei",
     // SR-124, SR-88 (0112): Auftragsblatt von der Trainer:in statt eigenem Upload
-    auftragsblattText: "Hier ist dein Auftragsblatt. Lies es in Ruhe durch.",
-    ausgabe: "Ausgegeben",
-    frist: "Abgabe bis",
-    auftragWeiter: "Auftrag angenommen",
-    arbeitsauftrag:
-      "Baue den Übungsaufbau auf dem Werkstattbrett nach der Vorlage auf. Arbeite sauber und so, dass eine zweite Person jeden Schritt nachvollziehen kann. (Platzhalter)",
+    blattTitel: "Dein Auftrag ist da",
+    blattText: "Du brauchst kein Foto. Lies dein Blatt in Ruhe durch.",
+    hilfenTitel: "Das hilft dir bei der Arbeit",
+    eigeneHilfen: "Hast du noch etwas?",
+    eigeneHilfenText: "Zum Beispiel das Handbuch von einem Schalter.",
+    notizenTitel: "Was willst du dir merken?",
+    notizenText: "Schreib auf, was dir wichtig ist. Das ist freiwillig.",
   },
   planen: {
-    unterschritt: (nr: number, gesamt: number) => `Schritt ${nr} von ${gesamt}`,
-    gesperrt: "Trage mindestens einen Arbeitsschritt ein, dann geht es weiter zu Entscheiden.",
-    plaeneTitel: "Pläne und Zeichnungen (wenn du welche hast)",
-    plaeneText: "Hast du auf Papier gezeichnet oder mit einem Programm geplant? Lade Fotos oder Dateien hier hoch.",
+    zeichnungTitel: "Zeichne deinen Plan",
+    zeichnungText: "Auf Papier oder am Computer. Dann lade ihn hier hoch.",
+    zeichnungDa: "Deine Zeichnung ist gespeichert",
+    materialTitel: "Welches Material brauchst du?",
+    materialText: "Schreib dazu, wie viel: zum Beispiel 3\u00a0Stück oder 12\u00a0m.",
+    arbeitTitel: "Wie gehst du vor?",
+    arbeitText: "Schreib deine Arbeitsschritte in der richtigen Reihenfolge auf.",
+    // SR-64, SR-119: gesperrt, solange die Anfrage offen ist, und nach der Freigabe
+    gesperrtWartet: "Deine Trainer:in prüft den Plan gerade. Solange kannst du ihn nicht ändern.",
+    gesperrtFrei: "Dein Plan ist freigegeben. Du kannst ihn nicht mehr ändern.",
   },
   // Eingabezeile in Planen (Tippen oder Diktat)
   eingabe: {
@@ -206,103 +225,67 @@ export const TEXTE = {
       "Halte kurz an und lies den Schritt noch einmal in deinem Plan nach. Hilft das nicht, frag die Trainer:in. (Platzhalter)",
   },
   kontrolle: {
-    dokumentation: "Der Aufbau ist nach Vorlage fertig. Die Trainer:in geht mit dir das Prüfprotokoll durch. (Platzhalter)",
-    hinweisProtokoll: "Das Prüfprotokoll wird auf Papier gemeinsam mit der Trainer:in durchgegangen.",
-    spannungsfreiTitel: "Prüfen ohne Spannung",
-    spannungsfreiText: "Diese Prüfungen machst du allein. Hake jede ab, wenn sie erledigt ist.",
-    freigabeTitel: "Freigabe zur Inbetriebnahme",
-    freigabeText:
-      "Jetzt kommt Spannung auf die Anlage. Das darfst du nur, wenn deine Trainer:in dabei ist und die Anlage geprüft hat.",
-    freigabeGesperrt: "Erst alle Prüfungen ohne Spannung abhaken.",
-    unterSpannungTitel: "Prüfen unter Spannung",
-    unterSpannungText: "Deine Trainer:in ist dabei. Hake jede Prüfung ab. Das Prüfprotokoll lädst du am Ende hoch.",
-    protokollTitel: "Prüfprotokoll",
-    protokollText:
-      "Lade das Prüfprotokoll aus dem Prüfgerät (Installationsprüfer) als PDF hoch. Gibt es nur ein Papierprotokoll, mach ein Foto davon. Ausgefüllt sein müssen: Ergebnis „Mängel ja/nein“, Prüfer:in, Datum und Unterschrift.",
-    ohneSpannungHinweis: "Bei diesem Auftrag kommt keine Spannung auf die Anlage. Eine Freigabe durch die Trainer:in ist nicht nötig.",
-    weiter: "Weiter zu Bewerten",
-  },
-  reflexion: {
-    titel: "Das nehme ich mit",
-    frage: "Was machst du beim nächsten Mal anders?",
-    anfaenge: ["Gut lief …", "Nächstes Mal …"],
-    hinweis: "Ein, zwei Sätze reichen. Das steht danach in deiner Zusammenfassung.",
+    startTitel: "Jetzt misst du",
+    freigabeTitel: "Noch nicht einschalten",
+    wartenAchtung: "Schalte noch nichts ein.",
+    wartenText: "Nach der Freigabe geht es hier weiter.",
+    nichtFreiText: "Klär das mit deiner Trainer:in. Danach fragst du noch einmal an.",
+    freiTitel: "Du darfst jetzt einschalten",
+    freiVorbeiTitel: "Deine Anlage ist geprüft",
+    protokollTitel: "Lade dein Prüfprotokoll hoch",
+    protokollText: "Als PDF aus dem Prüfgerät. Vom Papier machst du ein Foto.",
+    protokollDaTitel: "Ist alles ausgefüllt?",
+    protokollPflicht: ["Mängel: ja oder nein", "Name der Prüfer:in", "Datum", "Unterschrift"],
+    // „Ohne Prüfung“ (SR-123, 0111)
+    ohneTitel: "Hier misst du nicht",
+    ohneText: "Bei diesem Auftrag gibt es keine Messung und kein Protokoll. Schau nur kurz zurück.",
   },
   deuten: {
-    startTitel: "Jetzt kontrollierst du deine Prüfpunkte",
-    startText:
-      "Schreib zu jedem Prüfpunkt kurz, was er zeigt: Messwert und Grenzwert, sonst worauf es ankommt.",
-    frage:
-      "Messwert, Grenzwert, eingehalten? Sonst: Worauf kommt es an?",
-    leer: "Schreib ein, zwei Sätze, dann geht es weiter.",
+    startTitel: "Was zeigen deine Messwerte?",
+    startText: "Schreib zu jeder Prüfung ein bis zwei Sätze.",
+    text: "Was zeigt dein Messwert? Hältst du den Grenzwert ein? Kein Messwert? Dann schreib, worauf es hier ankommt.",
+    leer: "Schreib zuerst ein bis zwei Sätze.",
     // „Ohne Prüfung“ (SR-123, 0111)
-    ohnePruefungTitel: "Hier gibt es nichts zu messen",
-    ohnePruefungText: "Bei diesem Praxisauftrag misst du nicht. Deshalb gibt es auch keine Messwerte zu deuten.",
-    ohnePruefungButton: "Bewerten abschließen",
+    ohnePruefungTitel: "Hier gibt es nichts zu bewerten",
+    ohnePruefungText: "Bei diesem Auftrag hast du nichts gemessen.",
     ohnePruefungZeile: "Ohne Messung und ohne Prüfprotokoll",
   },
   // Bewerten (SR-64, geändert 13.11.2026): Rückblick auf die vollständige Handlung.
   rueckblick: {
-    titel: "Schau auf deine Arbeit zurück",
-    hinweis: "Hast du in jeder Phase alles gemacht? Bestätige jede Phase. Erst dann ist deine vollständige Handlung abgeschlossen.",
     fragen: {
-      informieren: "Habe ich bei Informieren alles gemacht?",
-      planen: "Habe ich bei Planen alles gemacht?",
-      entscheiden: "Habe ich richtig entschieden?",
-      ausfuehren: "Habe ich nach meinem Plan durchgeführt?",
-      kontrollieren: "Habe ich meine Prüfpunkte ordentlich gemessen?",
+      informieren: "Hast du bei Informieren alles gemacht?",
+      planen: "Hast du bei Planen alles gemacht?",
+      entscheiden: "Hast du richtig entschieden?",
+      ausfuehren: "Hast du nach deinem Plan gearbeitet?",
+      kontrollieren: "Hast du alles sorgfältig geprüft?",
     },
-    ja: "Ja, habe ich",
-    nein: "Noch nicht",
-    neinHinweis: "Schau dir die Phase noch einmal an. Dateien kannst du dort noch hochladen.",
-    weiter: "Vollständige Handlung abschließen",
-    // Version 2 (0094): Der Rückblick schließt Kontrollieren ab, danach folgt
-    // noch Bewerten. Vom Ende der vollständigen Handlung erst nach Bewerten.
-    hinweisV2: "Hast du in jeder Phase bis hier alles gemacht? Bestätige jede Phase, dann geht es weiter zu Bewerten.",
-    weiterV2: "Kontrollieren abschließen",
-    weiterV2Ansehen: "Weiter zu Bewerten",
-    ansehen: "Du schaust dir diese Phase noch einmal an. Plan und Deutungen bleiben, wie sie freigegeben sind; Dateien kannst du noch hochladen.",
-    zurueckZuBewerten: "Zurück zu Bewerten",
-    momentTitel: "Vollständige Handlung geschafft!",
-    momentText: "Alle sechs Phasen geschafft. Jetzt kommt die Reflexion.",
-    momentButton: "Weiter zur Reflexion",
+    frageOhnePruefung: "Bist du mit deiner Arbeit fertig?",
+    fertigTitel: "Dein Rückblick ist fertig",
+    ansehen: "Du siehst dir diese Phase noch einmal an. Dein Plan bleibt gleich. Dateien kannst du noch hochladen.",
+    momentTitel: "Alle 6 Phasen geschafft!",
+    momentText: "Als Nächstes schaut ihr zusammen auf deine Arbeit.",
+    momentButton: "Weiter: Reflexion",
     reflexion: "Reflexion",
-    reflexionHinweis: "Nach der vollständigen Handlung",
   },
   entscheiden: {
-    bestaetigen: "Gib das Gerät deiner Trainer:in. Sie schaut sich deinen Plan an und gibt ihn mit dem Codewort frei.",
+    pruefenTitel: "Stimmt dein Plan?",
+    pruefenText: "Schau alles noch einmal an. Nach dem Abschicken ist dein Plan gesperrt.",
+    wartenText: "Du musst jetzt nichts tun. Nach der Freigabe geht es hier weiter.",
+    nichtFreiTitel: "Bitte ändere deinen Plan",
+    nichtFreiText: "Sprich kurz mit deiner Trainer:in. Danach schickst du den Plan noch einmal.",
+    freiTitel: "Dein Plan ist freigegeben",
     button: "Ich fange an",
   },
-  ausfuehren: {
-    fertig: "Durchführung fertig – Kontrolle beginnen",
-  },
-  bewerten: {
-    selbstTitel: "Deine Einschätzung",
-    selbstText: "Prüfe dein Ergebnis und wähle je Kriterium die Punkte.",
-    peerTitel: "Einschätzung durch einen Peer",
-    peerText: "Gib das Gerät einer Person aus deiner Gruppe. Sie wählt je Kriterium die Punkte.",
-    peerWeiter: "Weiter zur Trainer:in",
-    fremdTitel: "Einschätzung durch die Trainer:in",
-    fremdText: "Die Trainer:in prüft dein Ergebnis und wählt je Kriterium die Punkte.",
-    ko: "K.-o.-Kriterium",
-    nacharbeitTitel: "Noch einmal von vorn",
-    nacharbeitText:
-      "K.-o.-Kriterium: 0 Punkte. Der Auftrag zählt noch nicht für deine Kompetenzen. Du beginnst bei Informieren, Plan und Dateien bleiben.",
-    nacharbeitButton: "Neu beginnen",
-    status: "Wird von der Academy for Climate Jobs bestätigt",
-  },
-  // Hinweis direkt am jeweiligen Codewort-Feld
-  gates: {
-    entscheiden: "Deine Trainer:in gibt den Plan mit dem Codewort frei.",
-    durchfuehren: "Wenn alle Schritte abgehakt sind, gibt eine Trainer:in die Durchführung mit dem Codewort frei.",
-    kontrolle: "Eine Trainer:in prüft die Anlage und gibt die Inbetriebnahme mit dem Codewort frei.",
-    bewerten: "Die Trainer:in bestätigt mit dem Codewort.",
-  },
-  codewort: {
-    label: "Codewort der Trainer:in",
-    falsch: "Das Codewort stimmt nicht.",
-    gesperrtDurchfuehren: "Erst alle Schritte abhaken.",
-    gesperrtBewerten: "Erst die Selbsteinschätzung für alle Kriterien ausfüllen.",
+  einschaetzung: {
+    selbstTitel: "Wie gut ist dir der Auftrag gelungen?",
+    selbstText: "Drei Personen schätzen deine Arbeit ein. Du fängst an.",
+    gruppeTitel: "Gib dein Handy weiter",
+    gruppeText: "Eine Person aus deiner Gruppe schätzt deine Arbeit ein. Danach bekommst du dein Handy zurück.",
+    zurueckgeben: "Gib das Handy jetzt zurück.",
+    trainerText: "Du musst jetzt nichts tun. Danach geht es hier weiter.",
+    koTitel: "Noch einmal von vorn",
+    koText: "Das muss erfüllt sein. Der Auftrag zählt deshalb noch nicht.",
+    koWeiter: "Du beginnst wieder bei Informieren. Dein Plan und deine Dateien bleiben.",
   },
 };
 

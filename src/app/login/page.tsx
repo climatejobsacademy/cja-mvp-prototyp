@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { CircleAlert } from "lucide-react";
 
+import { KnopfLink } from "@/components/lernen/knopf";
 import { cn } from "@/lib/utils";
 
 import { LoginForm } from "./login-form";
@@ -77,32 +77,33 @@ export default async function LoginPage({
       <main className="flex items-center justify-center px-4 py-8 md:px-8 md:py-16">
         <div className="flex w-full max-w-[380px] flex-col gap-8">
           <div className="flex flex-col gap-2 text-center">
-            <h1 className="font-heading text-[32px] leading-tight text-ink md:text-[40px]">
+            <h1 className="font-heading text-[32px] leading-tight text-balance text-ink md:text-[40px]">
               The Academy for Climate Jobs
             </h1>
-            <p className="text-[15px] text-muted-foreground">
+            <p className="text-[17px] text-ink">
               Qualifizierungsplattform · Fachkräfte für die Energiewende
             </p>
           </div>
 
           {hinweis && (
             <p
-              className="flex items-start gap-2 rounded-zeile border-2 border-coral p-3 text-sm text-ink"
+              className="flex items-start gap-2 rounded-zeile border-2 border-coral p-3 text-[17px] leading-relaxed text-ink"
               role="alert"
             >
-              <CircleAlert className="mt-0.5 size-4 shrink-0 text-coral" aria-hidden="true" />
+              <CircleAlert className="mt-1 size-5 shrink-0 text-coral-text" aria-hidden="true" />
               {hinweis}
             </p>
           )}
 
           <LoginForm />
 
-          <Link
+          <KnopfLink
+            art="text"
             href="/anmeldehilfe"
-            className="self-center text-sm font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            className="self-center"
           >
             Probleme beim Anmelden?
-          </Link>
+          </KnopfLink>
         </div>
       </main>
     </div>

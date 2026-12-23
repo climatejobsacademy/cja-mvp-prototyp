@@ -36,9 +36,13 @@ export default function VorschauPage() {
         <Zeile titel="Programm" href="/vorschau/programm" />
         <Zeile titel="Lektion: ältere Bausteine" href="/vorschau/lektion/bausteine" />
         <Zeile titel="Stundenplan" href="/vorschau/stundenplan" />
+        <Zeile titel="Praxisauftrag, alle Schritte" href="/vorschau/praxisflow" />
         <Zeile titel="Kompetenz-Fenster" href="/vorschau/kompetenzen?art=fenster" />
         <Zeile titel="Worterklärung" href="/vorschau/woerter" />
         <Zeile titel="Worterklärung im Kompetenz-Fenster" href="/vorschau/woerter?art=panel" />
+        <Zeile titel="Fachsprache-Einheit" href="/vorschau/fachsprache" />
+        <Zeile titel="Warm-up" href="/vorschau/fachsprache?art=warmup" />
+        <Zeile titel="Hilfe" href="/vorschau/hilfe" />
         <Zeile titel="Kopf mit Chat" href="/vorschau/kopf" />
         <Zeile titel="Fokus-Rahmen: Video" href="/vorschau/fokus" />
         <Zeile titel="Fokus-Rahmen: Abschluss" href="/vorschau/fokus?art=abschluss" />

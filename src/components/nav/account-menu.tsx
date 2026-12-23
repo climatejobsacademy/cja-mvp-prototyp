@@ -30,8 +30,8 @@ function InfoZeile({
     <div className="flex items-start gap-3">
       <Icon className="mt-0.5 size-[18px] shrink-0 text-ink" aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="text-sm leading-snug font-medium text-ink">{wert}</span>
+        <span className="text-[16px] text-ink">{label}</span>
+        <span className="text-[16px] leading-snug font-bold text-ink">{wert}</span>
       </div>
     </div>
   );
@@ -91,8 +91,8 @@ export function AccountMenu({
                 fallbackClassName="bg-brand text-[15px] text-white"
               />
               <span className="flex min-w-0 flex-col">
-                <span className="text-[15px] font-semibold text-ink">{name}</span>
-                <span className="truncate text-[13px] text-muted-foreground">{email}</span>
+                <span className="text-[17px] font-bold text-ink">{name}</span>
+                <span className="text-[16px] break-words text-ink">{email}</span>
               </span>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
@@ -108,7 +108,7 @@ export function AccountMenu({
           <div className="border-t border-border p-1">
             <DropdownMenuItem
               onClick={() => setProfilOffen(true)}
-              className="min-h-11 gap-2 rounded-lg px-3 text-sm text-ink focus:bg-subtle focus:text-ink"
+              className="min-h-11 gap-2 rounded-lg px-3 text-[17px] text-ink focus:bg-subtle focus:text-ink"
             >
               <UserRound className="size-[18px]" aria-hidden="true" />
               Profil bearbeiten
@@ -116,14 +116,14 @@ export function AccountMenu({
             {/* Hilfe-Seite (SR-103) */}
             <DropdownMenuItem
               onClick={() => router.push("/hilfe")}
-              className="min-h-11 gap-2 rounded-lg px-3 text-sm text-ink focus:bg-subtle focus:text-ink"
+              className="min-h-11 gap-2 rounded-lg px-3 text-[17px] text-ink focus:bg-subtle focus:text-ink"
             >
               <CircleHelp className="size-[18px]" aria-hidden="true" />
               Hilfe
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => signOut()}
-              className="min-h-11 gap-2 rounded-lg px-3 text-sm text-ink focus:bg-subtle focus:text-ink"
+              className="min-h-11 gap-2 rounded-lg px-3 text-[17px] text-ink focus:bg-subtle focus:text-ink"
             >
               <LogOut className="size-[18px]" aria-hidden="true" />
               Abmelden
