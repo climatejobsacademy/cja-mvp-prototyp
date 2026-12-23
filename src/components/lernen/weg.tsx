@@ -10,6 +10,8 @@ import { UMBRUCH } from "./text";
 
 export type Schritt = {
   titel: string;
+  /** Zweite Zeile unter dem Titel */
+  zusatz?: string;
   stand: "erledigt" | "aktuell" | "offen" | "gesperrt";
   /** Nur setzen, wenn man dorthin springen darf */
   href?: string;
@@ -37,7 +39,7 @@ export function Weg({ name, schritte }: { name: string; schritte: Schritt[] }) {
   return (
     // role="list": Safari meldet Listen ohne Punkte sonst nicht als Liste
     <ol role="list" aria-label={name} className="flex flex-col text-ink">
-      {schritte.map(({ titel, stand, href, onWaehlen, angezeigt = false }, i) => {
+      {schritte.map(({ titel, zusatz, stand, href, onWaehlen, angezeigt = false }, i) => {
         const inhalt = (
           <>
             <span aria-hidden="true" className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-[16px] font-bold", KREIS[stand], angezeigt && "bg-brand")}>
@@ -46,6 +48,7 @@ export function Weg({ name, schritte }: { name: string; schritte: Schritt[] }) {
             <span className={cn(UMBRUCH, "flex-1 pt-0.5 text-[17px] font-semibold", angezeigt && "font-bold")}>
               {titel}
               <span className="sr-only">, {STAND_TEXT[stand]}{angezeigt && ", wird gerade angezeigt"}</span>
+              {zusatz && <span className="block text-[16px] font-normal">{zusatz}</span>}
             </span>
             {(href || onWaehlen) && <ChevronRight aria-hidden="true" className="mt-1.5 size-5 shrink-0" />}
           </>

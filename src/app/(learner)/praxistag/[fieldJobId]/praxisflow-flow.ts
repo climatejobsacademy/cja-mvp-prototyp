@@ -17,5 +17,4 @@ export type Flow = {
   aktion: <T>(aufruf: () => Promise<AktionErgebnis<T>>, danach: (wert: T) => void) => void;
   /** `direkt`: ohne den Moment am Ende der Phase, wenn die Ansicht selbst schon einer ist */
   phaseAbschliessen: (von: Phase, ziel: string, direkt?: boolean) => void;
-  vibrieren: () => void;
 };

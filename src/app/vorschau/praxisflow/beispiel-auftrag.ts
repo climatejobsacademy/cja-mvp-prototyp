@@ -49,6 +49,7 @@ const GEMESSEN = {
   zuschalten_freigegeben_am: am("13:10"),
   kontrolle: PUNKTE.map((p) => ({ id: p.id, am: am("13:30") })),
 };
+const EINGESCHALTET = { ...GEMESSEN, kontrolle: PRUEFLISTE_STANDARD.spannungsfrei.map((p) => ({ id: p.id, am: am("12:50") })) };
 const GEDEUTET = {
   ...GEMESSEN,
   rueckblick_am: am("14:00"),
@@ -115,6 +116,7 @@ export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?:
   { id: "durchfuehren", titel: "Durchführen", daten: { ...kontrollieren, phase: "ausfuehren" } },
   { id: "material-lesen", titel: "Durchführen: Material nachlesen", daten: { ...kontrollieren, phase: "ausfuehren" }, start: "materialplan" },
   { id: "messen-start", titel: "Kontrollieren: Start", daten: kontrollieren },
+  { id: "messen-start-ohne", titel: "Kontrollieren: Start, nichts unter Spannung", daten: { ...kontrollieren, pruefliste: { ...PRUEFLISTE_STANDARD, unterSpannung: [] } } },
   { id: "messen-ohne", titel: "Kontrollieren: ohne Spannung", daten: kontrollieren, start: `a:${ERSTER_A}` },
   { id: "zuschalten", titel: "Kontrollieren: Zuschalten anfragen", daten: kontrollieren, start: "freigabe" },
   { id: "zuschalten-wartet", titel: "Kontrollieren: wartet auf Freigabe", daten: { ...kontrollieren, angefragt: ["zuschalten"] }, start: "freigabe" },
@@ -124,15 +126,27 @@ export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?:
     daten: { ...kontrollieren, nichtFreigegeben: { zuschalten: { kommentar: "Schutzleiter an der Klemme prüfen." } } },
     start: "freigabe",
   },
-  { id: "zuschalten-frei", titel: "Kontrollieren: Zuschalten freigegeben", daten: { ...kontrollieren, fortschritt: GEMESSEN }, start: "freigabe" },
-  { id: "messen-unter", titel: "Kontrollieren: unter Spannung", daten: { ...kontrollieren, fortschritt: GEMESSEN }, start: `c:${ERSTER_C}` },
+  { id: "zuschalten-frei", titel: "Kontrollieren: Zuschalten freigegeben", daten: { ...kontrollieren, fortschritt: EINGESCHALTET }, start: "freigabe" },
+  {
+    id: "messen-datei",
+    titel: "Kontrollieren: Prüfschritt mit Datei",
+    daten: {
+      ...kontrollieren,
+      pruefliste: { ...PRUEFLISTE_STANDARD, spannungsfrei: PRUEFLISTE_STANDARD.spannungsfrei.map((p) => ({ ...p, dateien: [{ id: `t-${p.id}`, titel: "Grenzwerte", url: "#" }] })) },
+    },
+    start: `a:${PRUEFLISTE_STANDARD.spannungsfrei[2].id}`,
+  },
+  { id: "messen-unter", titel: "Kontrollieren: unter Spannung", daten: { ...kontrollieren, fortschritt: EINGESCHALTET }, start: `c:${ERSTER_C}` },
+  { id: "zuschalten-vorbei", titel: "Kontrollieren: Freigabe noch einmal ansehen", daten: { ...kontrollieren, fortschritt: GEMESSEN }, start: "freigabe" },
   { id: "protokoll", titel: "Kontrollieren: Prüfprotokoll", daten: { ...kontrollieren, fortschritt: GEMESSEN } },
-  { id: "rueckblick", titel: "Kontrollieren: Rückblick", daten: { ...kontrollieren, fortschritt: GEMESSEN }, start: "handlung" },
+  { id: "protokoll-da", titel: "Kontrollieren: Prüfprotokoll hochgeladen", daten: { ...kontrollieren, fortschritt: GEMESSEN, dateien: [AUFTRAG, HILFE, PLAN, PROTOKOLL] }, start: "protokoll" },
+  { id: "rueckblick", titel: "Kontrollieren: Rückblick", daten: { ...kontrollieren, fortschritt: GEMESSEN, dateien: [AUFTRAG, HILFE, PLAN, PROTOKOLL] }, start: "handlung" },
   {
     id: "rueckblick-ohne",
     titel: "Kontrollieren: Auftrag ohne Prüfung",
     daten: { ...kontrollieren, pruefliste: { spannungsfrei: [], unterSpannung: [], ohnePruefung: true } },
   },
+  { id: "rueckblick-fertig", titel: "Kontrollieren: Rückblick noch einmal ansehen", daten: bewerten, start: "handlung" },
   { id: "deuten-start", titel: "Bewerten: Start", daten: bewerten },
   { id: "deuten", titel: "Bewerten: Messwert deuten", daten: bewerten, start: `deuten:${ERSTER_A}` },
   {

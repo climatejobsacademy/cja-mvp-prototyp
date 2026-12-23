@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Camera, FileText, FileUp, Link2, Search, Trash2 } from "lucide-react";
 
@@ -34,6 +34,8 @@ export function Fuss({ children }: { children: ReactNode }) {
   return fuss ? createPortal(children, fuss) : null;
 }
 
+const DOPPELTIPP_MS = 500;
+
 export function Schritt({
   k,
   frage,
@@ -59,8 +61,20 @@ export function Schritt({
     letzteFrage.current = frage;
     fokusAufFrage();
   }, [frage]);
+  // Der nächste Hauptknopf liegt an derselben Stelle. Ohne diese kurze Sperre würde
+  // ein Doppeltipp eine Prüfung oder Phase bestätigen, die niemand gelesen hat.
+  const neuSeit = useRef(0);
+  useEffect(() => {
+    neuSeit.current = Date.now();
+  }, [frage, k.nr]);
+  function doppeltippAbfangen(e: MouseEvent) {
+    if (Date.now() - neuSeit.current >= DOPPELTIPP_MS) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
   return (
-    <section aria-labelledby="frage" className={cn("flex flex-col gap-4", !breit && "max-w-2xl")}>
+    // Gilt auch für die Knöpfe in der Fußleiste: Das Portal gehört in React hierher.
+    <section aria-labelledby="frage" onClickCapture={doppeltippAbfangen} className={cn("flex flex-col gap-4", !breit && "max-w-2xl")}>
       <div className="flex flex-col gap-2">
         <p className="text-[16px] font-semibold">{k.von > 1 ? `${k.phase}: Schritt ${k.nr} von ${k.von}` : k.phase}</p>
         <Titel ebene={2} fokusId="frage">
@@ -283,6 +297,43 @@ export function EigeneDateien({
         </div>
       )}
     </>
+  );
+}
+
+/** Die einzige Datei durch eine neue ersetzen, beim Foto gleich mit der Kamera. */
+export function ErsetzenKnopf({
+  datei,
+  art,
+  accept,
+  gesperrt,
+  onDateien,
+  foto,
+  sonst,
+}: {
+  datei: PraxisDatei;
+  art: KnopfArt;
+  accept: string;
+  gesperrt: boolean;
+  onDateien: (dateien: File[]) => void;
+  /** Beschriftung bei einem Foto und bei anderen Dateien */
+  foto: string;
+  sonst: string;
+}) {
+  const bild = istBild(datei.mimeType);
+  return (
+    <DateiKnopf art={art} breit={art !== "text"} accept={bild ? "image/*" : accept} kamera={bild} gesperrt={gesperrt} onDateien={onDateien}>
+      {bild ? foto : sonst}
+    </DateiKnopf>
+  );
+}
+
+/** Einen Schritt zurück innerhalb der Phase (SR-64); im ersten Schritt gibt es ihn nicht. */
+export function ZurueckKnopf({ flow, gesperrt = false }: { flow: Flow; gesperrt?: boolean }) {
+  if (!flow.k.zurueck) return null;
+  return (
+    <Knopf art="neben" breit disabled={flow.laeuft || gesperrt} onClick={flow.k.zurueck}>
+      Zurück
+    </Knopf>
   );
 }
 

@@ -10,7 +10,7 @@ import { TEXTE, UPLOAD_FORMATE } from "@/lib/praxisflow-inhalte";
 import { ablageVon, useDateiAblage } from "../praxisflow-dateien";
 import type { Flow } from "../praxisflow-flow";
 import { ArbeitTeil, MaterialTeil, PlanAnsicht, type PlanEingaben } from "../praxisflow-plan";
-import { DateiKnopf, EigeneDateien, FotoKnopf, Laedt, PlanZeichnung, Schritt, UploadFehler, useFokusNach } from "../praxisflow-schritt";
+import { DateiKnopf, EigeneDateien, FotoKnopf, Laedt, PlanZeichnung, Schritt, UploadFehler, useFokusNach, ZurueckKnopf } from "../praxisflow-schritt";
 
 // Planen: Zeichnung hochladen, Material, Arbeitsschritte.
 
@@ -110,9 +110,7 @@ function Gesperrt({ flow, plan, art }: { flow: Flow; plan: PlanEingaben; art: "m
           <Knopf art="haupt" breit onClick={() => gehe(material ? "arbeitsplan" : "plan-pruefen")}>
             Weiter {PFEIL}
           </Knopf>
-          <Knopf art="neben" breit onClick={k.zurueck}>
-            Zurück
-          </Knopf>
+          <ZurueckKnopf flow={flow} />
         </>
       }
     >
