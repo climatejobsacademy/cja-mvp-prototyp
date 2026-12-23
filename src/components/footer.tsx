@@ -32,14 +32,14 @@ export function Footer() {
             <Link
               key={href}
               href={href}
-              className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[13px] text-muted-foreground outline-none hover:bg-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[16px] text-ink outline-none hover:bg-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               {label}
             </Link>
           ))}
-          <HilfeLink className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[13px] text-muted-foreground outline-none hover:bg-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" />
+          <HilfeLink className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[16px] text-ink outline-none hover:bg-subtle hover:text-ink focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" />
         </nav>
-        <p className="text-center text-[13px] text-muted-foreground md:justify-self-end md:text-right">
+        <p className="text-center text-[16px] text-ink md:justify-self-end md:text-right">
           © {new Date().getFullYear()} The Academy for Climate Jobs
         </p>
       </div>

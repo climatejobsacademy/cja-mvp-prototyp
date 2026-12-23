@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, FlaskConical, Wrench } from "lucide-react";
 
+import { Text, Titel } from "@/components/lernen/text";
 import { FOKUS } from "@/components/praxisflow/stile";
 import { datumLang } from "@/lib/date";
 import { PHASEN } from "@/lib/praxisflow-inhalte";
@@ -45,23 +46,23 @@ export default async function PraxistagPage({ params }: { params: Promise<{ datu
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
+        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-[16px] font-semibold text-ink hover:underline", FOKUS)}>
           <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
         </Link>
-        <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">Praxistag · {datumLang(datum)}</h1>
+        <Titel>Praxistag · {datumLang(datum)}</Titel>
         {anzahl > 0 && (
-          <p className="text-[15px] text-ink-muted">
-            {anzahl} Praxisaufträge · {fertig} erledigt
-          </p>
+          <Text>
+            {fertig} von {anzahl} {anzahl === 1 ? "Praxisauftrag" : "Praxisaufträgen"} erledigt
+          </Text>
         )}
       </div>
       {zuweisung && auftraege.length === 0 && (
-        <p className="rounded-karte bg-praxis-tint p-4 text-[15px] text-ink md:px-6">
+        <p className="rounded-karte bg-praxis-tint p-4 text-[17px] leading-relaxed text-ink md:px-6">
           Deine Trainer:innen weisen dir die Aufträge für diesen Praxistag zu. Sobald es so weit ist, stehen sie hier.
         </p>
       )}
       {zuweisung && auftraege.length > 0 && (
-        <p className="text-[15px] text-ink-muted">Diese Aufträge haben dir deine Trainer:innen für diesen Praxistag zugewiesen, in dieser Reihenfolge.</p>
+        <Text>Deine Trainer:innen haben dir {auftraege.length === 1 ? "diesen Auftrag" : "diese Aufträge in dieser Reihenfolge"} zugewiesen.</Text>
       )}
       <ol className="flex flex-col gap-3">
         {auftraege.map((a, i) => {
@@ -71,22 +72,22 @@ export default async function PraxistagPage({ params }: { params: Promise<{ datu
               <Link
                 href={`/praxistag/${a.fieldJobId}?von=tagesuebersicht`}
                 className={cn(
-                  "flex items-center gap-3 rounded-karte p-4 text-ink shadow-card md:px-6",
+                  "flex items-center gap-3 rounded-karte border border-line p-4 text-ink max-sm:flex-wrap md:px-6",
                   istNaechster ? "border-l-[3px] border-l-praxis bg-praxis-tint hover:brightness-[0.98]" : "bg-card hover:bg-subtle",
                   FOKUS
                 )}
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold tabular-nums" aria-hidden="true">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-[16px] font-semibold tabular-nums" aria-hidden="true">
                   {a.phase === "abgeschlossen" ? <Check className="size-4 text-progress" strokeWidth={3} /> : i + 1}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-praxis-text">
-                    {a.labor ? <FlaskConical className="size-3.5" aria-hidden="true" /> : <Wrench className="size-3.5" aria-hidden="true" />}
+                <span className="flex min-w-0 flex-1 basis-3/4 flex-col gap-0.5">
+                  <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-praxis-text">
+                    {a.labor ? <FlaskConical className="size-4 shrink-0" aria-hidden="true" /> : <Wrench className="size-4 shrink-0" aria-hidden="true" />}
                     {stand(a)}
                   </span>
-                  <span className="text-[16px] leading-snug font-semibold break-words">{a.titel}</span>
+                  <span className="text-[17px] leading-snug font-bold break-words">{a.titel}</span>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[16px] font-bold max-sm:ml-11">
                   {aktion(a)} <ArrowRight className="size-4" aria-hidden="true" />
                 </span>
               </Link>

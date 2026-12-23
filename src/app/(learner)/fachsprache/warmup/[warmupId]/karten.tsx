@@ -55,15 +55,15 @@ export function WarmupKarten({ warmup, zurueck, sprachtrainerHref }: { warmup: S
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href={zurueck.href} className={cn("flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
+      <Link href={zurueck.href} className={cn("flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-[16px] font-semibold text-ink hover:underline", FOKUS)}>
         <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
       </Link>
 
       {warmup.entwurf && (
-        <div role="note" className="rounded-zeile bg-subtle px-4 py-3 text-[15px] text-ink ring-1 ring-line">
+        <div role="note" className="rounded-zeile bg-subtle px-4 py-3 text-[16px] text-ink ring-1 ring-line">
           <p className="font-semibold">{ENTWURF_BANNER}</p>
           {warmup.bilderOhneLink > 0 && (
-            <p className="text-ink-muted">
+            <p>
               {warmup.bilderOhneLink === 1 ? "1 Bild fehlt im Speicher und wird nicht gezeigt." : `${warmup.bilderOhneLink} Bilder fehlen im Speicher und werden nicht gezeigt.`}
             </p>
           )}
@@ -71,43 +71,43 @@ export function WarmupKarten({ warmup, zurueck, sprachtrainerHref }: { warmup: S
       )}
 
       <div className="flex flex-col gap-2">
-        <span className="inline-flex items-center gap-2 text-sm text-ink-muted">
+        <span className="inline-flex items-center gap-2 text-[16px] font-semibold text-ink">
           <MessageCircle className="size-4 text-self" aria-hidden="true" />
           Zum Start: Fachsprache · {kartenText(anzahl)}
         </span>
-        <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">{warmup.lektion ?? "Sprachtrainer"}</h1>
+        <h1 className="font-heading text-[32px] leading-tight text-balance break-words hyphens-auto [hyphenate-limit-chars:14_5_5] text-ink md:text-[40px]">{warmup.lektion ?? "Sprachtrainer"}</h1>
       </div>
 
       {/* Fortschritt: Balken und Text, kein reines Farbsignal */}
       <div className="flex flex-col gap-1.5">
         <div className="h-2 overflow-hidden rounded-full bg-progress-track" aria-hidden="true">
           <div
-            className="h-full rounded-full bg-lime transition-[width] duration-300 motion-reduce:transition-none"
+            className="h-full rounded-full bg-brand transition-[width] duration-300 motion-reduce:transition-none"
             style={{ width: `${((zustand.fertig ? anzahl : zustand.nr + 1) / anzahl) * 100}%` }}
           />
         </div>
-        <p className="text-sm text-ink-muted" aria-live="polite">
+        <p className="text-[16px]" aria-live="polite">
           {zustand.fertig ? "Alle Karten angesehen" : `Karte ${zustand.nr + 1} von ${anzahl}`}
         </p>
       </div>
 
       {zustand.fertig ? (
         <section className={cn(KARTE, "items-center py-10 text-center", EIN)} aria-labelledby="geschafft">
-          <span className="flex size-20 items-center justify-center rounded-full bg-lime text-on-lime shadow-glow-charge" aria-hidden="true">
+          <span className="flex size-20 items-center justify-center rounded-full bg-brand text-white" aria-hidden="true">
             <PartyPopper className="size-10" />
           </span>
           <h2 id="geschafft" ref={kopf} tabIndex={-1} className="font-heading text-[36px] leading-none outline-none md:text-[44px]">
             Geschafft!
           </h2>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={() => aktion({ typ: "nochmal" })} className={cn(ZURUECK, "border border-line")}>
-              <RotateCcw className="size-4" aria-hidden="true" /> Nochmal ansehen
-            </button>
             <Link href={zurueck.href} className={PRIMAER}>
-              {zurueck.label} <ArrowRight aria-hidden="true" />
+              {zurueck.label}
             </Link>
+            <button type="button" onClick={() => aktion({ typ: "nochmal" })} className={ZWEITER}>
+              <RotateCcw aria-hidden="true" /> Noch einmal ansehen
+            </button>
           </div>
-          <Link href={sprachtrainerHref} className={ZWEITER}>
+          <Link href={sprachtrainerHref} className={ZURUECK}>
             <Dumbbell aria-hidden="true" /> Weiter üben im Sprachtrainer
           </Link>
         </section>
@@ -117,7 +117,7 @@ export function WarmupKarten({ warmup, zurueck, sprachtrainerHref }: { warmup: S
           <div className="flex flex-wrap items-center gap-3">
             {zustand.nr > 0 && (
               <button type="button" onClick={() => aktion({ typ: "zurueck" })} className={ZURUECK}>
-                <ArrowLeft className="size-4" aria-hidden="true" /> Zurück
+                <ArrowLeft aria-hidden="true" /> Zurück
               </button>
             )}
             <button type="button" onClick={() => aktion({ typ: "umdrehen" })} className={ZWEITER}>

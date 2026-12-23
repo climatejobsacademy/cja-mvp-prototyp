@@ -33,7 +33,7 @@ type Icon = (typeof NAV_BEREICHE)[number]["icon"];
 function Sym({ icon: Icon, name }: { icon: Icon; name: string }) {
   return (
     <span className="mx-0.5 inline-flex items-center align-[-3px]" role="img" aria-label={name}>
-      <Icon className="size-[18px] text-ink" aria-hidden="true" />
+      <Icon className="size-5 text-ink" aria-hidden="true" />
     </span>
   );
 }
@@ -110,7 +110,7 @@ export const HILFE: HilfeGruppe[] = [
             </p>
           </>
         ),
-        bild: { datei: "anmelden.jpg", breite: 600, hoehe: 278, alt: "Die Anmeldeseite: rechts das Feld für die E-Mail-Adresse, darunter der lila Knopf „Anmeldelink anfordern“ und der Link „Probleme beim Anmelden?“" },
+        bild: { datei: "anmelden.jpg", breite: 600, hoehe: 278, alt: "Die Anmeldeseite: rechts das Feld für die E-Mail-Adresse, darunter der grüne Knopf „Anmeldelink anfordern“ und der Link „Probleme beim Anmelden?“" },
       },
       {
         id: "home",
@@ -202,7 +202,7 @@ export const HILFE: HilfeGruppe[] = [
                 passt.
               </li>
             </ul>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-[16px]">
               <Farbe klasse="bg-brand">Lila = Live-Unterricht (online)</Farbe>
               <Farbe klasse="bg-praxis">Orange = Praxis (vor Ort)</Farbe>
               <Farbe klasse="bg-self">Grün = Selbstlernen</Farbe>
