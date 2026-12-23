@@ -72,6 +72,7 @@ export default async function VorschauWoerterPage({ searchParams }: { searchPara
                 <ul>
                   <li>Das Schütz prüfen</li>
                   <li>Die Spule messen</li>
+                  <li>Einen Stromlaufplan in aufgelöster Darstellung lesen und erklären</li>
                 </ul>
               </>
             )}

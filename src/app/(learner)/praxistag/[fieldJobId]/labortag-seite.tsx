@@ -53,7 +53,7 @@ export function LabortagSeite({ daten, zurueck }: { daten: LabortagDaten; zuruec
                 {links.map((l) => (
                   <li key={l.id} className="flex items-center gap-3 rounded-zeile bg-subtle px-4 py-2.5 text-[15px] text-ink">
                     <Link2 className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-                    <a href={l.url} target="_blank" rel="noopener noreferrer" className={cn("min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS)}>
+                    <a href={l.url} target="_blank" rel="noopener noreferrer" className={cn("relative min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS)}>
                       {l.titel}
                       <span className="sr-only"> (externer Link, öffnet in neuem Tab)</span>
                     </a>

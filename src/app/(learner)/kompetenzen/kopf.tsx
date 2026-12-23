@@ -42,8 +42,9 @@ export function KompetenzenKopf({
       </div>
 
       {modulTabs.length > 0 && (
-        // Bei vielen Modulen horizontal scrollbar (Brief 2.2).
-        <nav aria-label="Module" className="max-w-full overflow-x-auto">
+        // Bei vielen Modulen horizontal scrollbar (Brief 2.2). `relative`: sonst ragt
+        // der Text für Bildschirmleser heraus und macht die ganze Seite breiter.
+        <nav aria-label="Module" className="relative max-w-full overflow-x-auto">
           <ul className="flex w-max items-center gap-0.5 rounded-full bg-subtle p-1">
             {modulTabs.map((m) => {
               const gewaehlt = m.id === gewaehltId;

@@ -120,7 +120,7 @@ export function DateiUpload({
             <li key={d.id} className="flex items-center gap-3 rounded-zeile bg-subtle px-4 py-2.5 text-[15px] text-ink">
               <Check className="size-4 shrink-0 text-brand" strokeWidth={3} aria-hidden="true" />
               {d.url ? (
-                <a href={d.url} target="_blank" rel="noopener noreferrer" className={cn("min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS)}>
+                <a href={d.url} target="_blank" rel="noopener noreferrer" className={cn("relative min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS)}>
                   {d.dateiname}
                   <span className="sr-only"> (öffnet in neuem Tab)</span>
                 </a>
@@ -197,7 +197,7 @@ export function AfcjHilfen({
   const afcj = dateien.filter((d) => d.vonAfcj);
   if (afcj.length === 0 && links.length === 0) return null;
   const zeile = "flex items-center gap-3 rounded-zeile bg-subtle px-4 py-2.5 text-[15px] text-ink";
-  const link = cn("min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS);
+  const link = cn("relative min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS);
   return (
     <div className="flex flex-col gap-2">
       <span className="text-[15px] font-semibold text-ink">{titel}</span>

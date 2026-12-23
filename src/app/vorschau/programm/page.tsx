@@ -79,7 +79,7 @@ const MODULE: WegModul[] = [
     wochen: WOCHEN,
     lerntageAnteil: 2 / 19,
   }),
-  modul(4, "Photovoltaik und Speicher", "kommend"),
+  modul(4, "Photovoltaik, Speicher und Wärmepumpen", "kommend"),
   modul(5, "Prüfungsvorbereitung", "kommend", { ueberzeile: "Abschluss", ziel: true }),
 ];
 
