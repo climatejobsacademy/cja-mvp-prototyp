@@ -1236,6 +1236,12 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Status:** gültig
 - **Belegt:** SR-13, SR-14, SR-24; `src/lib/queries/session.ts`, `src/lib/queries/content.ts`, Seiten unter `src/app/(learner)/`
 
+### 2026-12-23 – Gestaltungsregeln der Lernenden an einem Ort
+- **Entscheidung:** Regeln, Maße und Bausteine der Lernenden-Oberfläche stehen in `docs/design-lernende.md` und gehen dort Abschnitt 1 der Design-Vorgaben vor. `CLAUDE.md` verweist darauf, der PR-Prüfer (`.claude/agents/code-reviewer.md`) prüft sie. Der Trainer-Bereich behält sein eigenes Aussehen.
+- **Begründung:** Der ältere grüne Stil und die Regeln für Lernende standen gleichrangig nebeneinander, und keine Prüfung griff sie auf. So bleiben neue Seiten einheitlich.
+- **Status:** gültig
+- **Belegt:** `docs/design-lernende.md`, `docs/design-specifications.md` (Abschnitte 1 und 1.1a)
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

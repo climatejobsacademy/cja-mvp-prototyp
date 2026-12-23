@@ -13,6 +13,8 @@
 
 ## 1. Design-Prinzipien (Design-System-Fundament)
 
+Für die Lernenden-Oberfläche geht `design-lernende.md` vor, zum Beispiel bei Farben, Schriftgröße und Knöpfen.
+
 | Frage | Antwort / Entscheidung | Status |
 |---|---|---|
 | Komponentenbibliothek | shadcn/ui + Tailwind — kuratierte, zugängliche Komponenten statt Eigendesign, Standard-Stack für Teams ohne Designer:in, die KI-gestützt bauen | Entschieden 2026-09-09 |
@@ -60,21 +62,9 @@ Lesebreite).
 
 ## 1.1a Bausteine der Lernenden-Oberfläche
 
-Entschieden 2026-12-22 (Produkt-Lead), gilt für Seiten, die auf die Bausteine in
-`src/components/lernen` umgestellt sind; alle anderen Seiten bleiben bei Abschnitt 1:
-
-- Höchstens eine große farbige Fläche je Seite, die Hauptkarte, einfarbig in `--brand`
-  (ohne Verlauf). Lime trägt nur die eine Hauptaktion.
-- Listen und Karten sind weiß mit Rand (`--line`), ohne Schatten.
-- „Noch nicht geschafft“ steht in Coral hell (`--praxis-tint`) statt auf der lila Fläche,
-  freundlich und nie rot.
-- Text ist dunkel und mindestens 16 px groß, Tippflächen mindestens 44 px.
-- Eine Sache zur Zeit (Video, Übung, Test, Schritt im Praxisauftrag) steht im
-  Fokus-Rahmen: oben Schließen, Ort und Chat, unten die Hauptaktion. Nichts schwebt
-  über dem Inhalt.
-- Nummerierte Schritte (Weg) nur für eine feste Reihenfolge, nie für Freiwilliges.
-- Token `--control` (`#78836f`): Rand von Bedienelementen auf Weiß oder `--page`,
-  mindestens 3:1. `--line` ist dafür zu hell und bleibt für reine Trennlinien.
+Regeln, Maße und Bausteine für Lernende stehen in `design-lernende.md`
+(entschieden 2026-12-22, Produkt-Lead). Für die Lernenden-Oberfläche geht jenes
+Dokument Abschnitt 1 vor; für Trainer:innen und Verwaltung gilt Abschnitt 1.
 
 ## 1.2 Dienste mit Personendaten
 
