@@ -33,6 +33,7 @@ export default function VorschauPage() {
         <Zeile titel="Prüfungstrainer: Ergebnis" href="/vorschau/pruefungstrainer?art=ergebnis" />
         <Zeile titel="Sprachtrainer" href="/vorschau/sprachtrainer" />
         <Zeile titel="Kompetenzen" href="/vorschau/kompetenzen" />
+        <Zeile titel="Programm" href="/vorschau/programm" />
         <Zeile titel="Stundenplan" href="/vorschau/stundenplan" />
         <Zeile titel="Kompetenz-Fenster" href="/vorschau/kompetenzen?art=fenster" />
         <Zeile titel="Worterklärung" href="/vorschau/woerter" />

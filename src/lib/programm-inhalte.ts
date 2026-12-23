@@ -27,6 +27,8 @@ export type PanelLektion = {
   /** null = kein Ziel (dann kein Link) */
   href: string | null;
   extern: boolean;
+  /** Termine laut Stundenplan, leer ohne Termin */
+  tage: string[];
 };
 
 export type PanelThema = { id: string; titel: string; lektionen: PanelLektion[]; erledigt: number; offen: boolean };
@@ -110,6 +112,7 @@ export function panelWochen(
           status: erledigt ? "erledigt" : t?.datum === heute ? "heute" : "offen",
           href: zumRaum ? t!.joinLink : `/content/${l.id}`,
           extern: zumRaum,
+          tage: t ? [t.datum] : [],
         };
       });
       return { id: kurs.id, titel: kurs.name, lektionen, erledigt: lektionen.filter((l) => l.status === "erledigt").length, offen: false };
@@ -142,6 +145,7 @@ export function panelWochen(
           status: erledigt ? "erledigt" : heuteDran ? "heute" : "offen",
           href: p.fieldJobId ? praxisaufgabeHref(p.fieldJobId, "programm", praxisLink) : null,
           extern: false,
+          tage: tage.length > 0 ? tage.map((d) => d.datum) : t ? [t.datum] : [],
         };
       });
       themen.push({
@@ -186,6 +190,7 @@ export function panelWochen(
         status: fertig ? "erledigt" : t.datum === heute ? "heute" : "offen",
         href: praxistagHref(t.datum, praxisLink),
         extern: false,
+        tage: [t.datum],
       };
       const montag = montagDerWoche(t.datum);
       wochen.set(montag, [...(wochen.get(montag) ?? []), zeile]);
@@ -221,4 +226,29 @@ export function panelWochen(
     if (thema) thema.offen = true;
   }
   return ergebnis;
+}
+
+/**
+ * „Diese Woche“ oben auf der Programmseite, nach den Terminen der laufenden
+ * Kalenderwoche. Lektionen ohne eigenen Termin gehören zu ihrem Thema. Tage mit
+ * Zuweisung (SR-121) kommen nur aus der Gruppe „Praxistage · vor Ort“, sonst
+ * stünde ein zugewiesener Auftrag doppelt da. Leer, wenn nichts geplant ist.
+ */
+export function themenDieserWoche(wochen: PanelWoche[], heute: string): PanelThema[] {
+  const montag = montagDerWoche(heute);
+  const inWoche = (d: string) => montagDerWoche(d) === montag;
+  const alle = wochen.flatMap((w) => w.themen);
+  const mitZuweisung = new Set(alle.filter((t) => t.id.startsWith("praxistage-")).flatMap((t) => t.lektionen.flatMap((l) => l.tage)));
+  const gesehen = new Set<string>();
+  return alle.flatMap((t): PanelThema[] => {
+    if (!t.lektionen.some((l) => l.tage.some(inWoche))) return [];
+    const praxis = t.id.startsWith("praxis-");
+    const lektionen = t.lektionen.filter((l) => {
+      const passt = praxis ? l.tage.some((d) => inWoche(d) && !mitZuweisung.has(d)) : l.tage.length === 0 || l.tage.some(inWoche);
+      if (!passt || gesehen.has(l.id)) return false;
+      gesehen.add(l.id);
+      return true;
+    });
+    return lektionen.length > 0 ? [{ ...t, lektionen, erledigt: lektionen.filter((l) => l.status === "erledigt").length }] : [];
+  });
 }

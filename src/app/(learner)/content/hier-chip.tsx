@@ -2,6 +2,6 @@
 // Lime mit dunkler Schrift (Lime = jetzt).
 export function HierChip() {
   return (
-    <span className="rounded-full bg-lime px-[9px] py-[2px] text-xs font-bold tracking-normal text-on-lime normal-case">Hier bist du</span>
+    <span className="rounded-full bg-lime px-3 py-0.5 text-[16px] font-bold text-on-lime">Hier bist du</span>
   );
 }

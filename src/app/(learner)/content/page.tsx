@@ -1,10 +1,11 @@
 import { FlaskConical } from "lucide-react";
 import { LeerHinweis } from "@/components/leer-hinweis";
 
+import { Titel } from "@/components/lernen/text";
 import { ProgrammZeile } from "@/components/programm-zeile";
 import { datumKurz, heuteInBerlin, jetztInBerlin } from "@/lib/date";
 import { datumPunkt, zeitraumPunkt } from "@/lib/programm";
-import { panelWochen } from "@/lib/programm-inhalte";
+import { panelWochen, themenDieserWoche } from "@/lib/programm-inhalte";
 import { getKompetenzFortschritt } from "@/lib/queries/competencies";
 import { getContentLibrary } from "@/lib/queries/content";
 import { getKohortenZeitraum, getModulKompetenzen, getModuleDerKohorte } from "@/lib/queries/modul";
@@ -18,11 +19,12 @@ import { parseNowParameter } from "@/lib/stundenplan";
 import { tagErledigt, tagZaehlt } from "../schedule/plan-bausteine";
 import { planModell } from "../schedule/plan-modell";
 
+import { DieseWoche } from "./inhalte-panel";
 import { MitWemDuLernst } from "./mit-wem-du-lernst";
 import { WegListe, type Kachel, type WegModul } from "./weg-liste";
 
 // Programmseite (docs/design_handoff_programm_v8; SR-14, SR-59, SR-111 bis SR-113):
-// Überblick über das ganze Programm -- Kopf, "Dein Weg" als senkrechte Liste
+// Überblick über das ganze Programm -- Kopf, "Diese Woche", "Dein Weg" als senkrechte Liste
 // mit dem aufgeklappten Modul (Kennzahlen, Kompetenzen, Inhalte im
 // Seitenpanel), darunter "Mit wem du lernst" mit Gruppe, Trainer:innen und
 // Einstiegen in den Kohorten-Chat (SR-112, SR-113), der sonst oben rechts im
@@ -170,17 +172,19 @@ export default async function ProgrammPage({
   return (
     <div data-breit className="flex flex-col gap-10 text-ink">
       {simuliert && (
-        <p className="inline-flex items-center gap-2 self-start rounded-full bg-brand-tint px-3 py-1 text-[13px]">
+        <p className="inline-flex items-center gap-2 self-start rounded-full bg-brand-tint px-3 py-1 text-[16px]">
           <FlaskConical className="size-4 shrink-0 text-brand" aria-hidden="true" />
           Testansicht: simulierte Zeit {datumKurz(heute)}, {jetzt.slice(11, 16)} Uhr
         </p>
       )}
 
-      <section className="flex flex-col gap-2.5">
+      <section className="flex flex-col gap-1">
         <ProgrammZeile name="Dein Programm" />
-        <h1 className="font-heading text-[34px] leading-[1.05] md:text-[52px]">{learner.programmeName}</h1>
-        {kopfZeile.length > 0 && <span className="text-[15px] text-ink-muted">{kopfZeile.join(" · ")}</span>}
+        <Titel>{learner.programmeName}</Titel>
+        {kopfZeile.length > 0 && <span className="text-[16px]">{kopfZeile.join(" · ")}</span>}
       </section>
+
+      <DieseWoche themen={themenDieserWoche(wegModule.flatMap((m) => m.wochen), heute)} />
 
       {wegModule.length > 0 ? (
         <WegListe module={wegModule} startId={startId} inhalteOffen={inhalteOffen} />

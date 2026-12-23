@@ -721,7 +721,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead) Das Seitenpanel bekommt den lila Kopf des aufgeklappten Moduls (Modulnummer, Zeitraum, Titel, „Hier bist du“, „Erledigt“ oder „Kommt noch“) und darunter einen Fortschrittsbalken „x von y Lektionen erledigt“. Die Woche von heute hat einen lila Rand, jede Woche einen kleinen Balken in Eco Deep Green. Offene Lektionen stehen in der hellen Fläche ihrer Art wie im Stundenplan (Live Lila, Selbstlernen Mint, Praxis Coral, Material neutral), heute in Lime, erledigte weiß mit Rand und Haken; die Lektionsknöpfe sind jetzt 44 px hoch. Struktur und Verhalten bleiben gleich. Abweichung vom Vorschlag: der Balken im lila Kopf ist weiß statt Eco Deep Green, weil dunkles Grün auf Lila kaum zu sehen ist.
 - **Begründung:** Das Panel wirkte neben der neu gestalteten Seite überholt und farblos; die Farben folgen den vorhandenen Regeln (Lila = Plattform, Aktivitätsfarben, Lime = jetzt, Fortschritt neutral).
 - **Folgen:** Reine Gestaltung, keine neuen Daten, keine Migration, keine neue SR.
-- **Status:** gültig
+- **Status:** teilweise ersetzt durch „Programmseite: diese Woche zuerst“ (2026-12-23), nur lila Kopf und Lime für heute
 - **Belegt:** `src/app/(learner)/content/inhalte-panel.tsx`
 
 ### 2026-12-07 – Einheitlichkeit Paket 1: Knöpfe, Tippflächen, Lime, Statuswort
@@ -1135,6 +1135,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Die Schrift war mit 11 bis 13 px zu klein und oft grau, Titel waren bei gleichzeitigen Terminen abgeschnitten.
 - **Folgen:** Keine Migration. Die Tagesansicht am Handy ist länger als vorher.
 - **Belegt:** `src/app/(learner)/schedule/`, `src/app/vorschau/stundenplan/page.tsx`
+
+## 2026-12-23 – Programmseite: diese Woche zuerst
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-14, SR-111) Unter dem Kopf steht „Diese Woche“ mit den Themen der laufenden Kalenderwoche nach dem Stundenplan; ihre Lektionen sind direkt antippbar, Praxisaufträge nur bei eingeschaltetem Link (`PRAXISAUFGABE_LINK`). Zugewiesene Praxisaufträge stehen einmal, beim Praxistag. Darunter bleiben „x von y Modulen erledigt“, „Dein Weg“ mit allen Modulen und die Gruppe wie bisher. Ohne Termine in dieser Woche fällt der Abschnitt weg. „Inhalte ansehen“ ist der eine Hauptknopf in Lime; Lektionen von heute tragen einen dunklen Rand und das Wort „heute“ statt Lime.
+- **Begründung:** Zur Lektion von heute führte der Weg bisher über Modul, „Inhalte ansehen“ und Woche. Viele Texte waren klein und grau.
+- **Folgen:** Keine Migration, keine zusätzliche Abfrage. Das Fenster mit den Inhalten hat einen weißen Kopf wie das Kompetenz-Fenster.
+- **Belegt:** `src/app/(learner)/content/`, `themenDieserWoche` in `src/lib/programm-inhalte.ts` mit Test, `src/app/vorschau/programm/page.tsx`
 
 ## Offene technische Schulden
 

@@ -20,7 +20,6 @@ import { ChatOeffnenKnopf } from "./chat-oeffnen-knopf";
 // Beantworten oder das Feld "Gespräch starten"; bei den Trainer:innen eine
 // ungelesene Ankündigung. Keine Kanalnamen und keine Zahlen auf der Karte.
 
-const KLEIN = "text-xs font-semibold tracking-[0.08em] text-ink-subtle uppercase";
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
 function Gruppe({ kohortenName, mitglieder }: { kohortenName: string; mitglieder: KohortenMitglied[] }) {
@@ -34,17 +33,17 @@ function Gruppe({ kohortenName, mitglieder }: { kohortenName: string; mitglieder
                 name={m.anzeigename}
                 fotoUrl={m.fotoUrl}
                 className="size-10 border-[3px] border-brand-tint"
-                fallbackClassName="bg-white text-sm"
+                fallbackClassName="bg-white text-[16px]"
               />
             </li>
           ))}
           {mitglieder.length > KOHORTE_AVATARE_MAX && (
-            <li className="-mr-2 flex size-10 items-center justify-center rounded-full border-[3px] border-brand-tint bg-white text-[13px] font-bold">
+            <li className="-mr-2 flex size-10 items-center justify-center rounded-full border-[3px] border-brand-tint bg-white text-[16px] font-bold">
               +{mitglieder.length - KOHORTE_AVATARE_MAX}
             </li>
           )}
         </ul>
-        <p className="pl-2 text-sm font-semibold">
+        <p className="pl-2 text-[16px] font-semibold">
           {kohortenAnzahlText(mitglieder.length)} · {kohortenName}
           <span className="sr-only">. Dabei: {avatarReiheLabel(mitglieder.map((m) => m.anzeigename))}</span>
         </p>
@@ -52,7 +51,7 @@ function Gruppe({ kohortenName, mitglieder }: { kohortenName: string; mitglieder
       <details className="group/liste">
         <summary
           className={cn(
-            "inline-flex min-h-11 w-fit cursor-pointer items-center rounded-sm text-sm font-semibold text-ink marker:content-none hover:text-brand [&::-webkit-details-marker]:hidden",
+            "inline-flex min-h-11 w-fit cursor-pointer items-center rounded-sm text-[16px] font-semibold underline underline-offset-4 text-ink marker:content-none hover:decoration-2 [&::-webkit-details-marker]:hidden",
             FOKUS
           )}
         >
@@ -62,8 +61,8 @@ function Gruppe({ kohortenName, mitglieder }: { kohortenName: string; mitglieder
         <ul className="mt-1 grid gap-3 sm:grid-cols-2">
           {mitglieder.map((m) => (
             <li key={m.personId} className="flex items-center gap-3">
-              <PersonAvatar name={m.anzeigename} fotoUrl={m.fotoUrl} className="size-9" fallbackClassName="bg-subtle text-sm" />
-              <span className="min-w-0 truncate text-[15px] font-medium">{m.anzeigename}</span>
+              <PersonAvatar name={m.anzeigename} fotoUrl={m.fotoUrl} className="size-9" fallbackClassName="bg-subtle text-[16px]" />
+              <span className="min-w-0 text-[17px] break-words">{m.anzeigename}</span>
             </li>
           ))}
         </ul>
@@ -111,13 +110,13 @@ export function MitWemDuLernst({
           <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-lernhilfe-chat text-white">
             <MessageCircle className="size-[22px]" />
           </span>
-          <h2 id="mit-wem-titel" className="text-xl font-bold">
+          <h2 id="mit-wem-titel" className="text-[19px] font-bold">
             Deine Gruppe
           </h2>
         </div>
         <h3 className="sr-only">Mitglieder der Gruppe</h3>
         {mitglieder.length === 0 ? (
-          <p className="text-[15px]">Du bist die erste Person hier. Die anderen folgen.</p>
+          <p className="text-[17px]">Du bist die erste Person hier. Die anderen folgen.</p>
         ) : (
           <>
             {chat && neu && (
@@ -130,7 +129,7 @@ export function MitWemDuLernst({
                 label={`Neu im Chat. ${neu.name ?? "Jemand"}, ${neu.vor}: ${anfang(neu.text, 160)}. Antworten.`}
                 className={cn("flex w-full flex-col gap-2.5 rounded-zeile bg-white p-4 text-left hover:bg-white/80", FOKUS)}
               >
-                <span className="flex items-center gap-1.5 text-xs font-bold text-brand">
+                <span className="flex items-center gap-1.5 text-[16px] font-bold text-brand">
                   <MessageCircle className="size-4" />
                   Neu im Chat
                 </span>
@@ -139,13 +138,13 @@ export function MitWemDuLernst({
                     name={neu.name ?? "?"}
                     fotoUrl={neu.personId ? (foto.get(neu.personId) ?? null) : null}
                     className="size-8"
-                    fallbackClassName="bg-brand-tint text-[13px]"
+                    fallbackClassName="bg-brand-tint text-[16px]"
                   />
-                  <span className="text-[15px] font-semibold">{neu.name ?? "Jemand"}</span>
-                  <span className="text-[13px] text-ink-muted">{neu.vor}</span>
+                  <span className="text-[17px] font-semibold">{neu.name ?? "Jemand"}</span>
+                  <span className="text-[16px]">{neu.vor}</span>
                 </span>
-                <span className="line-clamp-2 text-[15px] break-words">{neu.text}</span>
-                <span className="flex items-center gap-0.5 self-end text-sm font-semibold text-brand">
+                <span className="line-clamp-2 text-[17px] break-words">{neu.text}</span>
+                <span className="flex items-center gap-0.5 self-end text-[16px] font-bold text-brand">
                   Antworten
                   <ChevronRight className="size-4" />
                 </span>
@@ -157,11 +156,11 @@ export function MitWemDuLernst({
                   wunsch={{ kanal: "treffpunkt", schreiben: true }}
                   label="Gespräch starten. Öffnet den Chat."
                   className={cn(
-                    "flex h-[52px] w-full items-center gap-3 rounded-full bg-white pr-1.5 pl-5 text-left hover:bg-white/80",
+                    "flex min-h-14 w-full items-center gap-3 rounded-full bg-white py-1.5 pr-1.5 pl-5 text-left hover:bg-white/80",
                     FOKUS
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate text-[15px] text-ink-muted">Etwas unklar? Frag deine Gruppe …</span>
+                  <span className="min-w-0 flex-1 text-[16px] leading-snug">Etwas unklar? Frag deine Gruppe …</span>
                   <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-white">
                     <MessageCircle className="size-5" />
                   </span>
@@ -175,12 +174,12 @@ export function MitWemDuLernst({
 
       {trainer.length > 0 && (
         <div className="flex min-w-0 flex-col gap-4 border-t border-line p-5 md:border-t-0 md:p-7">
-          <h3 className={KLEIN}>Deine Trainer:innen</h3>
+          <h3 className="text-[17px] font-bold">Deine Trainer:innen</h3>
           <ul className="flex flex-col gap-3">
             {trainer.map((t) => (
               <li key={t.personId} className="flex items-center gap-3">
-                <PersonAvatar name={t.rufname} fotoUrl={t.fotoUrl} className="size-10" fallbackClassName="bg-subtle text-sm" />
-                <span className="min-w-0 truncate text-[15px] font-semibold">{t.rufname}</span>
+                <PersonAvatar name={t.rufname} fotoUrl={t.fotoUrl} className="size-10" fallbackClassName="bg-subtle text-[16px]" />
+                <span className="min-w-0 text-[17px] font-semibold break-words">{t.rufname}</span>
               </li>
             ))}
           </ul>
@@ -194,10 +193,10 @@ export function MitWemDuLernst({
               )}
             >
               <Megaphone className="size-4 shrink-0 text-brand" />
-              <span className="min-w-0 flex-1 truncate text-sm">
+              <span className="min-w-0 flex-1 truncate text-[16px]">
                 <span className="font-semibold">{ankuendigungVon}:</span> {ankuendigung.text}
               </span>
-              <span className="shrink-0 text-sm font-semibold text-brand">Lesen</span>
+              <span className="shrink-0 text-[16px] font-bold text-brand">Lesen</span>
             </ChatOeffnenKnopf>
           )}
         </div>
