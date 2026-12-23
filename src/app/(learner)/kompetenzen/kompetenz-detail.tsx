@@ -1,4 +1,4 @@
-import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { LeerHinweis } from "@/components/leer-hinweis";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -113,10 +113,17 @@ function TeilschrittZeile({
     </>
   );
   if (aktivitaeten.length === 0) {
-    return <li className="flex items-center gap-3.5 border-b border-line py-2.5 last:border-b-0">{kopf}</li>;
+    return (
+      <li className="border-b border-line last:border-b-0">
+        <VokabelPlatz>
+          <div className="flex items-center gap-3.5 py-2.5">{kopf}</div>
+        </VokabelPlatz>
+      </li>
+    );
   }
   return (
     <li className="border-b border-line last:border-b-0">
+      <VokabelPlatz>
       <details className="group/schritt">
         <summary className="flex cursor-pointer list-none items-center gap-3.5 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
           {kopf}
@@ -135,6 +142,7 @@ function TeilschrittZeile({
           ))}
         </ul>
       </details>
+      </VokabelPlatz>
     </li>
   );
 }

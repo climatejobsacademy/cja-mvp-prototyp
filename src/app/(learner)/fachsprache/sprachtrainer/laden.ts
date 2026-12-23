@@ -17,9 +17,9 @@ export type SprachtrainerParameter = {
   modul?: string;
   warmup?: string;
   reiter?: string | string[];
-  /** Wort-Kennung aus dem Erklärfenster (SR-24 Ergänzung E): Tag des Warm-ups bzw. ganzes Modul */
+  /** Wort-Kennung aus der Worterklärung (SR-24 Ergänzung E): Tag des Warm-ups bzw. ganzes Modul */
   vokabel?: string | string[];
-  /** Seite einer Lektion, von der man kam (Erklärfenster); nur geprüfte Adressen, siehe zurueckZiel */
+  /** Seite einer Lektion, von der man kam (Worterklärung); nur geprüfte Adressen, siehe zurueckZiel */
   zurueck?: string | string[];
   woche?: string | string[];
   tag?: string | string[];
@@ -46,7 +46,7 @@ export type SprachtrainerDaten = {
   heuteWarmupsAlle: string[];
   /** "&now=…", wenn ein simuliertes Datum aktiv ist; sonst "" (für Reiter- und Listen-Links) */
   nowZusatz: string;
-  /** Einstieg aus dem Erklärfenster eines Worts; die Messung meldet dann das Ziel `vokabel` */
+  /** Einstieg aus der Worterklärung eines Worts; die Messung meldet dann das Ziel `vokabel` */
   vonVokabel: boolean;
   /** Wohin „Zurück“ führt; null = Startseite */
   zurueck: { href: string; label: string } | null;

@@ -32,6 +32,8 @@ export default function VorschauPage() {
         <Zeile titel="Prüfungstrainer: Frage" href="/vorschau/pruefungstrainer?art=frage" />
         <Zeile titel="Prüfungstrainer: Ergebnis" href="/vorschau/pruefungstrainer?art=ergebnis" />
         <Zeile titel="Sprachtrainer" href="/vorschau/sprachtrainer" />
+        <Zeile titel="Worterklärung" href="/vorschau/woerter" />
+        <Zeile titel="Worterklärung im Kompetenz-Fenster" href="/vorschau/woerter?art=panel" />
         <Zeile titel="Kopf mit Chat" href="/vorschau/kopf" />
         <Zeile titel="Fokus-Rahmen: Video" href="/vorschau/fokus" />
         <Zeile titel="Fokus-Rahmen: Abschluss" href="/vorschau/fokus?art=abschluss" />

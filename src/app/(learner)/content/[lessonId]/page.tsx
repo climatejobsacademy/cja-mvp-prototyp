@@ -16,7 +16,7 @@ import { getLessonDetail } from "@/lib/queries/content";
 import { getFestigenUeberblick } from "@/lib/queries/festigen";
 import { getHeutigeKompetenzen } from "@/lib/queries/home";
 import { getLektionThread } from "@/lib/queries/lektion-thread";
-import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelBereich, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { getVokabelnFuerLektion } from "@/lib/queries/fachsprache";
 import { youtubeId } from "@/lib/youtube";
 import { getLessonMaterialien } from "@/lib/queries/materialien";
@@ -181,15 +181,17 @@ export default async function LessonPage({
           )}
           {lesson.modul && <ModulZeichen ueberzeile={lesson.modul.ueberzeile} name={lesson.modul.name} />}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Groß das Thema (lesson.thema, 0029), sonst der Titel. */}
-          <VokabelBereich vokabeln={vokabeln} ort="lektion">
-            <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">
-              <MarkierterText text={lesson.thema ?? lesson.name} />
-            </h1>
-          </VokabelBereich>
-          <UnitProgressBadge status={lesson.status} />
-        </div>
+        <VokabelBereich vokabeln={vokabeln} ort="lektion">
+          <VokabelPlatz>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Groß das Thema (lesson.thema, 0029), sonst der Titel. */}
+              <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">
+                <MarkierterText text={lesson.thema ?? lesson.name} />
+              </h1>
+              <UnitProgressBadge status={lesson.status} />
+            </div>
+          </VokabelPlatz>
+        </VokabelBereich>
         {/* Selbstlern-Lektion: zugehöriger Live-Unterricht (SR-15, 0029). */}
         {lesson.liveLektion && (
           <Link

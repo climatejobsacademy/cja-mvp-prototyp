@@ -8,7 +8,7 @@
 import { ArrowRight, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { Knopf, KnopfLink } from "@/components/lernen/knopf";
 import { Text, Titel } from "@/components/lernen/text";
 import { ausschnittText } from "@/lib/youtube";
@@ -34,9 +34,11 @@ export function VideoFokus({ video, lessonId, weiter }: { video: LektionsVideo; 
 
   return (
     <>
-      <Titel>
-        <MarkierterText text={video.titel} />
-      </Titel>
+      <VokabelPlatz>
+        <Titel>
+          <MarkierterText text={video.titel} />
+        </Titel>
+      </VokabelPlatz>
       {ausschnitt && <Text>{ausschnitt}</Text>}
       {/* Über dem Video, damit er vor dem Klick zu lesen ist. */}
       {!geladen && <p className="text-[16px]">{YOUTUBE_HINWEIS}</p>}

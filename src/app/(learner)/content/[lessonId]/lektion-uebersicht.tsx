@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ChevronDown, CircleCheck, CircleDashed, GraduationCap, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { Ring } from "@/components/fortschritts-ring";
 import { EmpfehlungLink, PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 import { Hauptkarte } from "@/components/lernen/hauptkarte";
@@ -242,9 +242,11 @@ export function LektionUebersicht({
             {lesson.modul.ueberzeile} · {lesson.modul.name}
           </p>
         )}
-        <Titel>
-          <MarkierterText text={lesson.thema ?? lesson.name} ort="lektion" />
-        </Titel>
+        <VokabelPlatz>
+          <Titel>
+            <MarkierterText text={lesson.thema ?? lesson.name} ort="lektion" />
+          </Titel>
+        </VokabelPlatz>
       </div>
 
       {/* Am Handy untereinander, am Laptop zwei Spalten. Die Reihenfolge im Code ist überall die sichtbare. */}

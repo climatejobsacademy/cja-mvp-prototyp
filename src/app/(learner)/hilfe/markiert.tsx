@@ -1,6 +1,6 @@
 import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from "react";
 
-import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 
 // Vokabelklick in der Hilfe (SR-24 Ergänzung C): Texte der Antworten durchgehen und
 // Fachwörter markieren. Nicht markiert werden Links, Knöpfe und Bauteile (z. B. die
@@ -14,5 +14,25 @@ export function hilfeMarkiert(knoten: ReactNode): ReactNode {
   // Fragmente und HTML-Elemente durchgehen; eigene Bauteile (z. B. <Nr>), Links und Knöpfe bleiben.
   if (knoten.type !== Fragment && (typeof knoten.type !== "string" || AUSGENOMMEN.has(knoten.type))) return knoten;
   if (knoten.props.children === undefined) return knoten;
-  return cloneElement(knoten, undefined, ...Children.toArray(knoten.props.children).map(hilfeMarkiert));
+  const kinder = Children.toArray(knoten.props.children).map(hilfeMarkiert);
+  // Erklärung nach dem Satz; endet er erst in einem anderen Textstück (fett, Link), unter dem Absatz bzw. im Listenpunkt.
+  if (knoten.type === "li") {
+    return cloneElement(
+      knoten,
+      undefined,
+      <VokabelPlatz nurOhneSatz>
+        {kinder.map((k, i) => (
+          <Fragment key={i}>{k}</Fragment>
+        ))}
+      </VokabelPlatz>
+    );
+  }
+  const element = cloneElement(knoten, undefined, ...kinder);
+  return knoten.type === "p" ? (
+    <VokabelPlatz key={knoten.key} nurOhneSatz>
+      {element}
+    </VokabelPlatz>
+  ) : (
+    element
+  );
 }
