@@ -30,7 +30,8 @@ export function BegonnenMarker({ lessonId }: { lessonId: string }) {
       });
     return () => {
       abbruch.abort();
-      // Der Eintrag kann trotz Abbruch schon gespeichert sein.
+      // Der Eintrag kann trotz Abbruch schon gespeichert sein. Speichert der Server
+      // erst nach diesem Neuladen, bleibt der alte Stand höchstens eine Minute stehen.
       if (!beantwortet && navigator.onLine) router.refresh();
     };
   }, [lessonId, router]);

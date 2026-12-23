@@ -11,7 +11,7 @@ Gilt für alle Seiten unter `src/app/(learner)` und für Bausteine, die dort ers
 | Lernende | Lila (`--brand`), Lime nur für die Hauptaktion | dieses Dokument |
 | Trainer:innen und Verwaltung | Grün (eigene Werte derselben Tokens in `globals.css`) | `design-specifications.md`, Abschnitt 1 |
 
-Der Unterschied ist gewollt. Lila kommt nicht in den Trainer-Bereich, Grün wird bei Lernenden nicht zur Hauptfarbe; dort steht es nur für „erledigt“.
+Der Unterschied ist gewollt. Lila kommt nicht in den Trainer-Bereich, Grün wird bei Lernenden nicht zur Hauptfarbe; dort steht es für „erledigt“ und für kleine Symbole.
 
 ## Grundregeln
 
@@ -20,20 +20,20 @@ Jede Seite beantwortet: Was mache ich jetzt? Wann bin ich fertig? Was bringt es 
 1. Eine Hauptaktion je Ansicht, in Lime. Alles andere ist ein Nebenknopf oder ein Link.
 2. Höchstens eine große farbige Fläche je Seite, einfarbig, ohne Verlauf.
 3. Ordnen und weglassen statt dazustellen: ein kurzer Titel, höchstens eine Angabe daneben, keine Erklärtexte auf Vorrat.
-4. Freiwilliges heißt „Freiwillig“ und bekommt keine Nummern. Nummerierte Schritte nur für eine feste Reihenfolge.
+4. Nummerierte Schritte nur für eine feste Reihenfolge, denn Nummern wirken wie Pflicht. Ist etwas darin freiwillig, steht „Freiwillig“ dabei.
 5. „Noch nicht geschafft“ steht freundlich auf Coral hell (`--praxis-tint`), nie rot.
 6. Nichts schwebt über dem Inhalt. Am Handy sind Aufgabe und Hauptaktion ohne Scrollen sichtbar.
 7. Keine Serien, Ranglisten oder Punkte fürs Klicken.
 
 ## Maße und Farben
 
-- Text ist dunkel und mindestens 16 px groß, normaler Text 17 px. Ausnahmen: Beschriftungen in Navigation und Kopf sowie das Zeitraster des Stundenplans.
+- Text ist dunkel und mindestens 16 px groß, normaler Text 17 px. Ausnahmen: Beschriftungen in Navigation und Kopf, das Zeitraster des Stundenplans, die Zahl im Fortschrittsring und Bildquellen.
 - Tippflächen sind mindestens 44 px hoch und breit. Ziel ist WCAG 2.2 AA.
 - Überschriften in Anton, Text in Work Sans.
 - Farben nur über Tokens aus `globals.css`, keine Hex-Werte und keine Tailwind-Farben im Code.
 - Lime (`--lime`) nur als Fläche mit dunkler Schrift, nie als Text oder Symbol auf hellem Grund.
-- Listen und Karten sind weiß mit Rand (`--line`), ohne Schatten. Der Rand von Bedienelementen ist `--control` (mindestens 3:1; der Token kommt mit den Bausteinen).
-- Ein Status steht nie nur in Farbe: immer Symbol und Wort.
+- Listen und Karten sind weiß mit Rand (`--line`), ohne Schatten. Der Rand von Bedienelementen ist `--control` (mindestens 3:1; der Token kommt mit den Bausteinen, bis dahin gilt der Rand der vorhandenen Knöpfe).
+- Ein Status steht nie nur in Farbe: immer mit Symbol, das Wort steht sichtbar dabei oder mindestens für Screenreader.
 - Jede Seite passt auf 320 px Breite. Lange Fachwörter bekommen `UMBRUCH` aus `text.tsx`.
 
 ## Welcher Baustein wofür
