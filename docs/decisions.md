@@ -726,6 +726,8 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ### 2026-12-07 – Einheitlichkeit Paket 1: Knöpfe, Tippflächen, Lime, Statuswort
 
+**Status:** teilweise ersetzt durch „Live-, Material- und Kapitel-Lektionen: gleiche Knöpfe und Schriftgrößen“ (2026-12-23), nur Knopffarbe und Lime in Lektionen
+
 **Kontext:** Nach dem Bau der Programmseite zeigte ein Durchgang über alle Lernenden-Seiten Abweichungen: Login und ältere Bausteine (Erledigt-Knopf, Profil-Dialog) im alten Stil, Tippflächen unter 44 px, Lime auch für Dinge, die nicht „jetzt“ sind, Auswahl im Praxis-Ablauf in Schwarz, drei Wörter für denselben Status.
 
 **Entscheidung:**
@@ -739,7 +741,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 
 ### 2026-12-07 – Einheitlichkeit Paket 2: ein Hauptknopf je Ort, Rückfrage im Chat, Kompetenz-Panel
 
-**Status:** teilweise ersetzt durch „Kompetenzseite: ein Prozentwert, ein Aussehen“ (2026-12-22), nur der Punkt zum Kompetenz-Panel
+**Status:** teilweise ersetzt durch „Kompetenzseite: ein Prozentwert, ein Aussehen“ (2026-12-22), nur der Punkt zum Kompetenz-Panel; „Live-, Material- und Kapitel-Lektionen: gleiche Knöpfe und Schriftgrößen“ (2026-12-23), nur die Knopffarben in der Lektion
 
 **Kontext:** Nach Paket 1 blieben Stellen, an denen mehrere Knöpfe gleich laut waren, ein Browser-Dialog im Chat und ein Panel im alten Look.
 
@@ -1143,6 +1145,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Zur Lektion von heute führte der Weg bisher über Modul, „Inhalte ansehen“ und Woche. Viele Texte waren klein und grau.
 - **Folgen:** Keine Migration, keine zusätzliche Abfrage. Das Fenster mit den Inhalten hat einen weißen Kopf wie das Kompetenz-Fenster.
 - **Belegt:** `src/app/(learner)/content/`, `themenDieserWoche` in `src/lib/programm-inhalte.ts` mit Test, `src/app/vorschau/programm/page.tsx`
+
+## 2026-12-23 – Live-, Material- und Kapitel-Lektionen: gleiche Knöpfe und Schriftgrößen
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-15, SR-68, SR-85, SR-102, SR-105, SR-114) Lektionen ohne den neuen Aufbau in Schritten nutzen dieselben Bausteine: Lime für die Hauptaktion („Beitreten“, „Weiter“, „Als erledigt markieren“, Prüfungsfragen starten). Hat eine Live-Lektion auch Prüfungsfragen, sind „Beitreten“ und der Start der Prüfungsfragen beide Lime, jeweils in der eigenen Karte. Weiß mit Rand sind Freiwilliges und Nebenwege (Übung starten, „Üben (zählt nicht)“, Video laden, „Wissen festigen“, Unterlagen). Text ab 16 px und dunkel. Ausnahmen in 14 px: Bildquellen an Antworten und Beschriftungen im Bild. Der Hinweis zu YouTube steht direkt unter der Videofläche statt darin, weil er am Handy abgeschnitten war.
+- **Begründung:** Neue und ältere Lektionen sollen gleich aussehen. Viele Texte waren klein und grau.
+- **Folgen:** Aufbau, Ablauf und Daten bleiben gleich, keine Migration. Videos laden weiterhin erst nach dem Klick.
+- **Belegt:** `src/app/(learner)/content/[lessonId]/`, `src/components/zaehlt-nicht-etikett.tsx`, `src/app/vorschau/lektion/bausteine/page.tsx`
 
 ## Offene technische Schulden
 

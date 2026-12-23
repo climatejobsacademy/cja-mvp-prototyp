@@ -39,7 +39,7 @@ import {
 } from "@/lib/uebung";
 import { cn } from "@/lib/utils";
 import { Abschluss } from "@/components/lernen/abschluss";
-import { Knopf, KnopfLink } from "@/components/lernen/knopf";
+import { Knopf, KnopfLink, knopfStil } from "@/components/lernen/knopf";
 import { Text, Titel as SeitenTitel } from "@/components/lernen/text";
 
 import { FokusFuss, springeZu, zumAnfang } from "./fokus-seite";
@@ -48,15 +48,8 @@ import { uebungAntworten, uebungLoesungZeigen } from "./uebung-actions";
 
 const FOKUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
-const KNOPF = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold transition-[background-color] disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
-  FOKUS,
-);
-const PRIMAER = cn(KNOPF, "bg-brand text-white hover:bg-brand/90");
-const SEKUNDAER = cn(
-  KNOPF,
-  "border border-border bg-white text-ink hover:bg-subtle",
-);
+const PRIMAER = knopfStil("haupt");
+const SEKUNDAER = knopfStil("neben");
 const FLAECHE = "flex flex-col gap-4 rounded-zeile bg-self-tint p-5 md:p-6";
 const NOCHMAL: Meldung[] = [
   { emoji: "🤔", text: "Fast!" },
@@ -70,7 +63,7 @@ export function UebungenAbschnitt({ uebungen }: { uebungen: Uebung[] }) {
     <section aria-labelledby="uebungen-titel" className="flex flex-col gap-3">
       <h2
         id="uebungen-titel"
-        className="flex items-center gap-2 font-heading text-[22px] text-ink"
+        className="flex items-center gap-2 text-[19px] font-bold text-ink"
       >
         <Puzzle className="size-5 text-self" aria-hidden="true" />
         {uebungen.length === 1 ? "Übung" : "Übungen"}
@@ -190,7 +183,7 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
             </h3>
           </VokabelPlatz>
           {uebung.anleitung && (
-            <p className="text-[15px] whitespace-pre-line text-ink">
+            <p className="text-[17px] whitespace-pre-line text-ink">
               <MarkierterText text={uebung.anleitung} />
             </p>
           )}
@@ -215,19 +208,19 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
             </p>
           ) : (
             begonnen && (
-              <p className="text-sm text-ink-muted">
+              <p className="text-[16px] text-ink">
                 {zahl} von {n} Aufgaben gelöst
               </p>
             )
           )}
           <div className="flex flex-wrap gap-2">
             {fertig || (begonnen && zahl === n) ? (
-              <button type="button" className={PRIMAER} onClick={neuStarten}>
+              <button type="button" className={SEKUNDAER} onClick={neuStarten}>
                 <RotateCcw aria-hidden="true" />
                 Übung neu starten
               </button>
             ) : (
-              <button type="button" className={PRIMAER} onClick={starten}>
+              <button type="button" className={SEKUNDAER} onClick={starten}>
                 {begonnen ? "Weitermachen" : "Übung starten"}
                 <ArrowRight aria-hidden="true" />
               </button>
@@ -638,10 +631,7 @@ function StationAnsicht({
           {nummer > 1 || station.versuche > 0 ? (
             <button
               type="button"
-              className={cn(
-                KNOPF,
-                "text-ink-muted hover:bg-white hover:text-ink",
-              )}
+              className={knopfStil("text")}
               onClick={onNeuStarten}
               disabled={laedt}
             >
@@ -762,7 +752,7 @@ function ReihenfolgeEingabe({
           <span
             aria-hidden="true"
             className={cn(
-              "flex size-7 flex-none items-center justify-center rounded-full text-sm font-bold",
+              "flex size-7 flex-none items-center justify-center rounded-full text-[16px] font-bold",
               loesung ? "bg-brand text-white" : "bg-self-tint text-self",
             )}
           >
@@ -913,7 +903,7 @@ function FehlerImBild({
           : ""}
       </p>
       {bild.quelle && (
-        <figcaption className="text-[13px] leading-snug break-words text-ink">
+        <figcaption className="text-[16px] leading-snug break-words text-ink">
           {bild.quelle}
         </figcaption>
       )}
@@ -976,7 +966,7 @@ function StellenBild({
                 ) : (
                   <span
                     className={cn(
-                      "block max-w-36 rounded-full bg-white px-2.5 py-1 text-center text-[13px] leading-tight font-semibold text-ink shadow-card",
+                      "block max-w-36 rounded-full bg-white px-2.5 py-1 text-center text-[14px] leading-tight font-semibold text-ink shadow-card",
                       istAktuell && "ring-2 ring-brand"
                     )}
                   >
@@ -986,12 +976,12 @@ function StellenBild({
               ) : istAktuell ? (
                 <span className="relative flex size-8 items-center justify-center">
                   <span className="absolute inset-0 rounded-full bg-brand/40 motion-safe:animate-ping" />
-                  <span className="relative flex size-8 items-center justify-center rounded-full border-2 border-white bg-brand text-sm font-bold text-white shadow-card">
+                  <span className="relative flex size-8 items-center justify-center rounded-full border-2 border-white bg-brand text-[16px] font-bold text-white shadow-card">
                     {j + 1}
                   </span>
                 </span>
               ) : (
-                <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-ink/60 text-xs font-bold text-white shadow-card">
+                <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-ink/60 text-[16px] font-bold text-white shadow-card">
                   {j + 1}
                 </span>
               )}
@@ -1001,7 +991,7 @@ function StellenBild({
       </div>
       {/* Vergrößern unter dem Bild, damit der Knopf keine Stelle oben rechts verdeckt. */}
       <div className="flex items-start justify-between gap-3">
-        {bild.quelle ? <figcaption className="text-[13px] leading-snug break-words text-ink">{bild.quelle}</figcaption> : <span />}
+        {bild.quelle ? <figcaption className="text-[16px] leading-snug break-words text-ink">{bild.quelle}</figcaption> : <span />}
         <ZoomFenster
           src={bild.url}
           alt={bild.alt}
@@ -1160,7 +1150,7 @@ function LueckenText({
             key={i}
             className={cn(
               "mx-0.5 inline-flex min-w-20 items-baseline justify-center rounded-md border-b-2 px-2 text-[16px] font-bold",
-              istAktuell ? "border-brand bg-brand text-white" : "border-ink-muted bg-subtle text-ink-muted"
+              istAktuell ? "border-brand bg-brand text-white" : "border-ink-muted bg-subtle text-ink"
             )}
           >
             {istAktuell ? `Lücke ${j + 1}` : <><span aria-hidden="true">___ ({j + 1})</span><span className="sr-only">Lücke {j + 1}</span></>}
@@ -1211,7 +1201,7 @@ function ZuordnenKarte({
             {paare.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-2">
                 <span>{p.links}</span>
-                <ArrowRight className="size-3.5 text-ink-muted" aria-hidden="true" />
+                <ArrowRight className="size-3.5 text-ink" aria-hidden="true" />
                 <span className="sr-only">passt zu</span>
                 <span className="font-semibold">{p.rechts}</span>
               </li>

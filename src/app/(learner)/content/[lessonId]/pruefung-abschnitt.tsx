@@ -10,6 +10,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ClipboardCheck, GraduationCap, Maximize2, X } from "lucide-react";
 
+import { knopfStil } from "@/components/lernen/knopf";
 import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
 import { PruefungstrainerLink } from "@/components/lern-ereignis/lern-ereignis";
 import { ZoomFenster } from "@/components/bild-zoom";
@@ -37,10 +38,7 @@ import { LOB, Rueckmeldung, type Meldung } from "./native-lektion";
 import { pruefungAntworten, pruefungStarten } from "./pruefung-actions";
 
 const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
-const PRIMAER = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-brand px-5 text-[15px] font-bold text-white transition-[background-color] hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-[17px] motion-reduce:transition-none",
-  FOKUS
-);
+const PRIMAER = knopfStil("haupt", false, "self-start");
 const FLAECHE = "flex flex-col gap-5 rounded-zeile bg-self-tint p-5 md:p-6";
 // Eine abgegebene Antwort bleibt; daher kein „Versuch’s nochmal“ wie in der Lektion.
 const DANEBEN: Meldung[] = [
@@ -96,7 +94,7 @@ export function PruefungAbschnitt({
 
   return (
     <section aria-labelledby="pruefung-titel" className="flex flex-col gap-3">
-      <h2 id="pruefung-titel" tabIndex={-1} className="flex scroll-mt-24 items-center gap-2 font-heading text-[22px] text-ink outline-none">
+      <h2 id="pruefung-titel" tabIndex={-1} className="flex scroll-mt-24 items-center gap-2 text-[19px] font-bold text-ink outline-none">
         <ClipboardCheck className="size-5 text-self" aria-hidden="true" />
         Prüfungsfragen
       </h2>
@@ -166,7 +164,7 @@ function Uebersicht({
     <div className={FLAECHE}>
       {r && letzter ? (
         <div className="flex flex-col gap-2" role="status">
-          <p className="text-sm font-semibold text-ink-muted">{durchgangText(letzter, fertige)}</p>
+          <p className="text-[16px] font-semibold text-ink">{durchgangText(letzter, fertige)}</p>
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-heading text-[28px] leading-tight text-ink">{r.titel}</span>
             <span className="text-[17px] font-semibold text-ink">
@@ -174,23 +172,23 @@ function Uebersicht({
             </span>
           </p>
           {r.anerkennung && <p className="text-[16px] font-semibold text-ink">{r.anerkennung}</p>}
-          <p className="text-[15px] text-ink">{r.text}</p>
+          <p className="text-[17px] text-ink">{r.text}</p>
         </div>
       ) : (
-        <p className="text-[15px] text-ink">
+        <p className="text-[17px] text-ink">
           Zum Abschluss der Lektion beantwortest du {anzahl} Fragen. Bestanden hast du ab {mindestRichtig(anzahl)} richtigen Antworten (70
           %). Du kannst jederzeit unterbrechen und später weitermachen, auch auf einem anderen Gerät.
         </p>
       )}
 
       {g.gewertet > 0 && (
-        <dl className="grid grid-cols-2 gap-3 text-sm">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 text-[16px]">
           <div className="rounded-xl bg-white p-3">
-            <dt className="text-ink-muted">Abschlussergebnis</dt>
+            <dt className="text-ink">Abschlussergebnis</dt>
             <dd className="text-[20px] font-bold text-ink">{g.abschlussProzent} %</dd>
           </div>
           <div className="rounded-xl bg-white p-3">
-            <dt className="text-ink-muted">Gewertete Durchgänge</dt>
+            <dt className="text-ink">Gewertete Durchgänge</dt>
             <dd className="text-[20px] font-bold text-ink">
               {g.gewertet} von {GEWERTETE_DURCHGAENGE}
             </dd>
@@ -199,7 +197,7 @@ function Uebersicht({
       )}
 
       {fertige.length > 1 && (
-        <ul className="flex flex-col gap-1 text-sm text-ink-muted" aria-label="Bisherige Durchgänge">
+        <ul className="flex flex-col gap-1 text-[16px] text-ink" aria-label="Bisherige Durchgänge">
           {fertige.map((d) => (
             <li key={d.id} className="flex justify-between gap-3">
               <span>{durchgangText(d, fertige)}</span>
@@ -212,7 +210,7 @@ function Uebersicht({
       )}
 
       {vorbei ? (
-        <p className="text-[15px] text-ink">
+        <p className="text-[17px] text-ink">
           Alle {GEWERTETE_DURCHGAENGE} Versuche genutzt. Diese Lektion zählt jetzt nicht für deine Kompetenz.
         </p>
       ) : (
@@ -220,14 +218,14 @@ function Uebersicht({
           {!g.offen && !g.naechsterZaehlt && fertige.length > 0 && (
             <ZaehltNichtEtikett>Übung, ändert dein Ergebnis nicht</ZaehltNichtEtikett>
           )}
-          <button type="button" className={PRIMAER} onClick={onStart} disabled={laedt}>
+          <button type="button" className={g.offen || g.naechsterZaehlt ? PRIMAER : knopfStil("neben", false, "self-start")} onClick={onStart} disabled={laedt}>
             {laedt ? "Wird geladen …" : knopf}
             {!laedt && <ArrowRight aria-hidden="true" />}
           </button>
         </>
       )}
       {fehler && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-[16px] text-destructive" role="alert">
           {fehler}
         </p>
       )}
@@ -237,7 +235,7 @@ function Uebersicht({
           einstieg="abschlusstest"
           href={pruefungstrainerHref}
           className={cn(
-            "flex min-h-11 items-center gap-3 self-start rounded-full bg-white px-4 py-2 text-[15px] font-semibold text-ink transition-[box-shadow] hover:shadow-card motion-reduce:transition-none",
+            "flex min-h-11 items-center gap-3 self-start rounded-full bg-white px-4 py-2 text-[17px] font-semibold text-ink transition-[box-shadow] hover:shadow-card motion-reduce:transition-none",
             FOKUS
           )}
         >
@@ -299,7 +297,7 @@ function DurchgangAnsicht({
   return (
     <div className={FLAECHE}>
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3 text-sm font-semibold text-ink-muted">
+        <div className="flex items-center justify-between gap-3 text-[16px] font-semibold text-ink">
           <span>
             Frage {lauf.index + 1} von {n}
           </span>
@@ -333,9 +331,9 @@ function DurchgangAnsicht({
           {speichert ? "Wird gespeichert …" : "Antwort abgeben"}
         </button>
       )}
-      {!antwort && <p className="-mt-2 text-sm text-ink-muted">Eine abgegebene Antwort lässt sich nicht mehr ändern.</p>}
+      {!antwort && <p className="-mt-2 text-[16px] text-ink">Eine abgegebene Antwort lässt sich nicht mehr ändern.</p>}
       {fehler && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-[16px] text-destructive" role="alert">
           {fehler}
         </p>
       )}
@@ -413,7 +411,7 @@ export function FrageOptionen({
                     className="max-h-40 w-auto max-w-full self-start rounded-lg bg-white object-contain"
                   />
                   {o.text && <FormelText text={o.text} />}
-                  {o.bild.quelle && <span className="text-[11px] leading-snug font-normal break-words opacity-80">{o.bild.quelle}</span>}
+                  {o.bild.quelle && <span className="text-[14px] leading-snug font-normal break-words">{o.bild.quelle}</span>}
                 </span>
               ) : (
                 <FormelText text={o.text} />

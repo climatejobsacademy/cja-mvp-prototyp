@@ -143,14 +143,14 @@ export function ScormPlayer({ lessonId, entryPointPfad, zipSignedUrl, done }: Pr
 
   if (status === "fehler") {
     return (
-      <p className="text-sm text-destructive" role="alert">
+      <p className="text-[16px] text-destructive" role="alert">
         Die Lektion konnte nicht geladen werden{errorMessage ? `: ${errorMessage}` : "."}
       </p>
     );
   }
 
   if (status === "laedt") {
-    return <p className="text-sm text-muted-foreground">Lektion wird geladen …</p>;
+    return <p className="text-[16px] text-ink">Lektion wird geladen …</p>;
   }
 
   return (

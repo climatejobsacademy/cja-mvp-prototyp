@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { preload } from "react-dom";
 import { ArrowLeft, Video } from "lucide-react";
 
+import { Titel } from "@/components/lernen/text";
 import { ModulZeichen } from "@/components/modul-zeichen";
 import { UnitProgressBadge } from "@/components/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -166,7 +167,7 @@ export default async function LessonPage({
     <div className="flex flex-col gap-4">
       <Link
         href={zurueck.href}
-        className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-ink"
+        className="flex min-h-11 w-fit items-center gap-1 text-[16px] font-semibold underline-offset-4 hover:underline"
       >
         <ArrowLeft className="size-4" /> {zurueck.label}
       </Link>
@@ -175,7 +176,7 @@ export default async function LessonPage({
         <div className="flex flex-wrap items-center gap-3">
           {/* Typ als Pill in der Typfarbe; Live ohne Pill (Symbol in der Termin-Karte). */}
           {TYP_LABEL[lesson.contentType] && lesson.contentType !== "live" && (
-            <p className={cn("self-start rounded-full px-2.5 py-0.5 text-xs font-semibold", TYP_PILL[lesson.contentType])}>
+            <p className={cn("self-start rounded-full px-2.5 py-0.5 text-[16px] font-semibold", TYP_PILL[lesson.contentType])}>
               {TYP_LABEL[lesson.contentType]}
             </p>
           )}
@@ -185,9 +186,9 @@ export default async function LessonPage({
           <VokabelPlatz>
             <div className="flex flex-wrap items-center gap-3">
               {/* Groß das Thema (lesson.thema, 0029), sonst der Titel. */}
-              <h1 className="font-heading text-[28px] leading-tight text-ink md:text-[36px]">
+              <Titel>
                 <MarkierterText text={lesson.thema ?? lesson.name} />
-              </h1>
+              </Titel>
               <UnitProgressBadge status={lesson.status} />
             </div>
           </VokabelPlatz>
@@ -196,7 +197,7 @@ export default async function LessonPage({
         {lesson.liveLektion && (
           <Link
             href={lektionHref(lesson.liveLektion.id)}
-            className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-ink"
+            className="flex min-h-11 w-fit items-center gap-1.5 text-[16px] underline-offset-4 hover:underline"
           >
             <Video className="size-4" aria-hidden="true" />
             Gehört zum Live-Unterricht: {lesson.liveLektion.titel}

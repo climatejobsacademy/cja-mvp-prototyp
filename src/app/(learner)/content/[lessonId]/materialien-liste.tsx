@@ -16,12 +16,12 @@ const downloadMarker = erstelleDownloadMarker(() =>
 
 // Hauptaktion je Zeile: "Herunterladen" bzw. bei Links "Öffnen"; immer mit
 // sichtbarem Text, auch auf dem Smartphone (SR-68, ergänzt 26.11.2026). Seit 07.12.2026
-// weiß mit Rand: Hauptknopf der Lektion ist „Weiter“ in Lila, Material ist Nebenweg.
+// weiß mit Rand: Hauptknopf der Lektion ist „Weiter“ in Lime, Material ist Nebenweg.
 const HAUPTKNOPF =
-  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-white px-4 text-sm font-semibold text-ink outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
+  "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] border-control bg-white px-4 text-[16px] font-semibold text-ink outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 // Nebenaktion "Vorschau": auf dem Smartphone nur das Symbol (Name per sr-only).
 const NEBENKNOPF =
-  "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-subtle px-3 text-sm font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand";
+  "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-subtle px-3 text-[16px] font-semibold text-ink outline-none hover:bg-brand-tint hover:text-brand focus-visible:ring-2 focus-visible:ring-brand";
 
 /**
  * Abschnitt „Unterlagen“ einer Lektion (SR-68). Steht direkt unter dem Titel
@@ -50,10 +50,10 @@ export function MaterialienListe({ lessonId, materialien }: { lessonId: string; 
       aria-labelledby="unterlagen-ueberschrift"
       className="flex scroll-mt-4 flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5"
     >
-      <h2 id="unterlagen-ueberschrift" className="flex items-center gap-2 text-base font-bold text-ink">
+      <h2 id="unterlagen-ueberschrift" className="flex items-center gap-2 text-[19px] font-bold text-ink">
         <Download className="size-[18px] text-brand" aria-hidden="true" />
         Unterlagen
-        <span className="text-sm font-normal text-ink-muted">({materialien.length})</span>
+        <span className="text-[16px] font-normal text-ink">({materialien.length})</span>
       </h2>
       <ul className="flex flex-col divide-y divide-line">
         {sichtbar.map((m) => {
@@ -68,8 +68,8 @@ export function MaterialienListe({ lessonId, materialien }: { lessonId: string; 
                 )}
               </span>
               <span className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
-                <span className="text-[15px] leading-snug font-semibold break-words text-ink">{m.titel}</span>
-                <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">
+                <span className="text-[17px] leading-snug font-semibold break-words text-ink">{m.titel}</span>
+                <span className="flex flex-wrap items-center gap-x-2 text-[16px] text-ink">
                   {m.art === "datei" ? dateiInfo(m.format, m.groesse) : "Link"}
                   {heruntergeladen.has(m.id) && (
                     <span className="flex items-center gap-1">
@@ -128,7 +128,7 @@ export function MaterialienListe({ lessonId, materialien }: { lessonId: string; 
         <button
           type="button"
           onClick={() => setAufgeklappt(true)}
-          className="flex min-h-11 w-fit items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand"
+          className="flex min-h-11 w-fit items-center gap-1.5 rounded-full px-2 text-[16px] font-semibold text-ink underline underline-offset-4 outline-none hover:decoration-2 focus-visible:ring-2 focus-visible:ring-brand"
         >
           <ChevronDown className="size-4" aria-hidden="true" />
           Alle anzeigen ({weitere} weitere)
