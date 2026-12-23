@@ -2,11 +2,11 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { FileText, Link2, Search, Trash2 } from "lucide-react";
+import { Camera, FileText, FileUp, Link2, Search, Trash2 } from "lucide-react";
 
-import { KnopfLink, knopfStil, type KnopfArt } from "@/components/lernen/knopf";
+import { Knopf, KnopfLink, knopfStil, type KnopfArt } from "@/components/lernen/knopf";
 import { Text, Titel, UMBRUCH } from "@/components/lernen/text";
-import { ZEILE_ANTIPPBAR, ZEILE_STIL, ZeileInhalt } from "@/components/lernen/zeile";
+import { Liste, ZEILE_ANTIPPBAR, ZEILE_STIL, ZeileInhalt } from "@/components/lernen/zeile";
 import { FOKUS } from "@/components/praxisflow/stile";
 import type { PraxisDatei } from "@/lib/praxisflow-shared";
 import { cn } from "@/lib/utils";
@@ -20,31 +20,47 @@ import type { Flow } from "./praxisflow-flow";
 /** Platz für die Knöpfe des Schritts in der Fußleiste des Rahmens */
 export const FussKontext = createContext<HTMLElement | null>(null);
 
+/** Fokus auf die neue Frage, aber nicht aus dem Chat oder einem offenen Fenster heraus. */
+export function fokusAufFrage(): boolean {
+  const aktiv = document.activeElement;
+  if (aktiv && aktiv !== document.body && !aktiv.closest("[data-fokus-rahmen]")) return false;
+  document.getElementById("frage")?.focus();
+  return true;
+}
+
+/** Knöpfe in die Fußleiste setzen, für Ansichten ohne `Schritt` */
+export function Fuss({ children }: { children: ReactNode }) {
+  const fuss = useContext(FussKontext);
+  return fuss ? createPortal(children, fuss) : null;
+}
+
 export function Schritt({
   k,
   frage,
   text,
+  breit = false,
   aktionen,
   children,
 }: {
   k: Flow["k"];
   frage: string;
   text?: string;
+  /** Ganze Breite, für Tabellen */
+  breit?: boolean;
   /** Zuerst die eine Hauptaktion, dann höchstens eine Nebenaktion */
-  aktionen: ReactNode;
+  aktionen?: ReactNode;
   children?: ReactNode;
 }) {
-  const fuss = useContext(FussKontext);
   // Neue Frage im selben Schritt, zum Beispiel nach dem Hochladen: Fokus dorthin,
   // denn der benutzte Knopf ist dann weg.
   const letzteFrage = useRef(frage);
   useEffect(() => {
     if (letzteFrage.current === frage) return;
     letzteFrage.current = frage;
-    document.getElementById("frage")?.focus();
+    fokusAufFrage();
   }, [frage]);
   return (
-    <section aria-labelledby="frage" className="flex max-w-2xl flex-col gap-4">
+    <section aria-labelledby="frage" className={cn("flex flex-col gap-4", !breit && "max-w-2xl")}>
       <div className="flex flex-col gap-2">
         <p className="text-[16px] font-semibold">{k.von > 1 ? `${k.phase}: Schritt ${k.nr} von ${k.von}` : k.phase}</p>
         <Titel ebene={2} fokusId="frage">
@@ -53,7 +69,7 @@ export function Schritt({
         {text && <Text>{text}</Text>}
       </div>
       {children}
-      {fuss && createPortal(aktionen, fuss)}
+      <Fuss>{aktionen}</Fuss>
     </section>
   );
 }
@@ -118,6 +134,28 @@ export function DateiKnopf({
         }}
       />
     </label>
+  );
+}
+
+/** Hauptknopf zum Hochladen: mit Touch öffnet er die Kamera, mit Maus die Dateiauswahl. */
+export function FotoKnopf({ accept, gesperrt, onDateien }: { accept: string; gesperrt: boolean; onDateien: (dateien: File[]) => void }) {
+  return (
+    <>
+      <DateiKnopf art="haupt" accept="image/*" kamera gesperrt={gesperrt} onDateien={onDateien} className="not-pointer-coarse:hidden">
+        <Camera aria-hidden="true" /> Foto machen
+      </DateiKnopf>
+      <DateiKnopf art="haupt" accept={accept} mehrere gesperrt={gesperrt} onDateien={onDateien} className="pointer-coarse:hidden">
+        <FileUp aria-hidden="true" /> Foto oder Datei hochladen
+      </DateiKnopf>
+    </>
+  );
+}
+
+export function Laedt({ laeuft }: { laeuft: boolean }) {
+  return (
+    <p role="status" className={cn("text-[17px] font-semibold", !laeuft && "sr-only")}>
+      {laeuft ? "Einen Moment, wird gespeichert …" : ""}
+    </p>
   );
 }
 
@@ -199,6 +237,55 @@ export function DateiBild({ datei }: { datei: PraxisDatei }) {
   );
 }
 
+/** Hochgeladene Dateien: eine groß zum Prüfen, mehrere als Liste. Dazu Hinzufügen und Löschen (SR-88). */
+export function EigeneDateien({
+  dateien,
+  name,
+  offen,
+  gesperrt,
+  accept,
+  dazu,
+  hochladen,
+  loeschen,
+}: {
+  dateien: PraxisDatei[];
+  /** Vor dem Dateinamen bei mehreren, zum Beispiel „Seite“: Fotos vom Handy heißen oft gleich */
+  name: string;
+  offen: boolean;
+  gesperrt: boolean;
+  accept: string;
+  dazu: string;
+  hochladen: (liste: File[]) => void;
+  loeschen: (datei: PraxisDatei) => void;
+}) {
+  const einzig = dateien.length === 1 ? dateien[0] : null;
+  return (
+    <>
+      {einzig ? (
+        <DateiBild key={`${einzig.id}${einzig.url}`} datei={einzig} />
+      ) : (
+        <Liste>
+          {dateien.map((d, i) => (
+            <DateiZeile key={d.id} datei={d} titel={`${name} ${i + 1}: ${d.dateiname}`} gesperrt={gesperrt} onLoeschen={offen ? () => loeschen(d) : undefined} />
+          ))}
+        </Liste>
+      )}
+      {offen && (
+        <div className="flex flex-wrap justify-center gap-x-6">
+          <DateiKnopf art="text" breit={false} accept={accept} mehrere gesperrt={gesperrt} onDateien={hochladen}>
+            {dazu}
+          </DateiKnopf>
+          {einzig && (
+            <Knopf art="text" disabled={gesperrt} onClick={() => loeschen(einzig)}>
+              Löschen<span className="sr-only">: {einzig.dateiname}</span>
+            </Knopf>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** So soll das Foto aussehen: ein ganzes Blatt mit Unterschrift. */
 export function BlattZeichnung() {
   return (
@@ -206,6 +293,21 @@ export function BlattZeichnung() {
       <svg viewBox="0 0 90 120" className="h-44 w-auto rounded-lg border border-line bg-white md:h-60">
         <path d="M10 14h40M10 28h70M10 38h70M10 48h55M10 64h70M10 74h70M10 84h40" className="stroke-control" strokeWidth="3" />
         <path d="M50 106c6-10 8 6 13-3s6 4 15-2" className="stroke-ink" strokeWidth="2.5" fill="none" />
+      </svg>
+    </div>
+  );
+}
+
+/** Beispiel für eine Zeichnung: ein kleiner Schaltplan. */
+export function PlanZeichnung() {
+  return (
+    <div className={FLAECHE} aria-hidden="true">
+      <svg viewBox="0 0 200 130" className="h-36 w-auto rounded-lg border border-line bg-white md:h-52">
+        <g className="stroke-ink" strokeWidth="2.5" fill="none">
+          <path d="M34 16v24L22 62M34 62v46M69 16v24L57 62M69 62v46M104 16v24L92 62M104 62v46M155 16v26M155 82v26" />
+          <path d="M139 42h32v40h-32z" />
+          <path d="M17 52h80" strokeDasharray="4 4" />
+        </g>
       </svg>
     </div>
   );

@@ -1,20 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Sparkles } from "lucide-react";
 
 import { Knopf } from "@/components/lernen/knopf";
 import { Text, Titel } from "@/components/lernen/text";
 import {
+  arbeitsZeileFertig,
   arbeitsZeileLeer,
+  arbeitsplanUnvollstaendig,
   leereArbeitsZeile,
   leereMaterialZeile,
+  materialUnvollstaendig,
+  materialZeileFertig,
   materialZeileLeer,
   type ArbeitsZeile,
   type MaterialZeile,
 } from "@/components/praxisflow/plan-tabellen";
 import { PlanUebersicht } from "@/components/praxisflow/plan-uebersicht";
 import { SEKUNDAER } from "@/components/praxisflow/stile";
+import type { PraxisFortschritt } from "@/lib/database.types";
 import { ereignisseMelden, type Einstieg } from "@/lib/praxisflow-ereignis";
 import { PHASEN, TEXTE } from "@/lib/praxisflow-inhalte";
 import type { AktionErgebnis, PraxisflowDaten } from "@/lib/praxisflow-shared";
@@ -26,13 +32,15 @@ import { Durchfuehren } from "./phasen/durchfuehren";
 import { Entscheiden } from "./phasen/entscheiden";
 import { Informieren } from "./phasen/informieren";
 import { Kontrollieren } from "./phasen/kontrollieren";
-import { Planen, type PlanEingaben } from "./phasen/planen";
+import { Planen } from "./phasen/planen";
 import { Reflexion, type Einschaetzungen } from "./phasen/reflexion";
 import { Rueckblick, type RueckblickWerte } from "./phasen/rueckblick";
 import { abschliessen, notizenSpeichern, phaseWeiter, plan2Speichern, version2Starten } from "./praxisflow-actions";
 import { Fertig } from "./praxisflow-fertig";
 import type { Flow } from "./praxisflow-flow";
+import type { PlanEingaben } from "./praxisflow-plan";
 import { momentKnopf, PhasenMoment, PraxisRahmen, SchlichterRahmen } from "./praxisflow-rahmen";
+import { SchliessenFenster, type SchliessenGrund } from "./praxisflow-schliessen";
 import { Unterlagen } from "./praxisflow-unterlagen";
 
 // Geführter Praxisflow (SR-64, SR-65, SR-88, SR-89, SR-90): die Ansicht
@@ -49,6 +57,37 @@ import { Unterlagen } from "./praxisflow-unterlagen";
 
 /** Zahlen aus der Datenbank und aus der Eingabe gleich schreiben (12.5 = 12,5), für den Vergleich auf Änderungen */
 const normal = (v: unknown) => String(v ?? "").trim().replace(/^(\d+)\.(\d+)$/, "$1,$2");
+
+const zahl = (v: unknown) => (v === undefined || v === null ? "" : String(v).replace(/^(\d+)\.(\d+)$/, "$1,$2"));
+
+function materialAus(f: PraxisFortschritt): MaterialZeile[] {
+  const zeilen = (f.materialplan ?? []).map((m) => ({ id: m.id, bezeichnung: m.bezeichnung, stueck: zahl(m.stueck), masse: m.masse ?? "", preis: zahl(m.preis) }));
+  // Feste Kennung: Server und Browser müssen dieselbe Zeile zeigen
+  return zeilen.length > 0 ? zeilen : [leereMaterialZeile("neu")];
+}
+function arbeitAus(f: PraxisFortschritt): ArbeitsZeile[] {
+  const zeilen = (f.arbeitsplan ?? []).map((a) => ({ id: a.id, schritt: a.schritt, hilfsmittel: a.hilfsmittel ?? "" }));
+  return zeilen.length > 0 ? zeilen : [leereArbeitsZeile("neu")];
+}
+/** Der Inhalt des Plans zum Vergleichen, ohne Kennungen und leere Zeilen (der Server vergibt Kennungen neu) */
+function planSchluessel(material: MaterialZeile[], arbeit: ArbeitsZeile[]): string {
+  return JSON.stringify([
+    material.filter((z) => !materialZeileLeer(z)).map((z) => [z.bezeichnung, z.stueck, z.masse, z.preis].map(normal)),
+    arbeit.filter((z) => !arbeitsZeileLeer(z)).map((z) => [z.schritt, z.hilfsmittel].map(normal)),
+  ]);
+}
+
+const KEINE_VERBINDUNG = "Das hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal.";
+
+/** Ohne Verbindung eine Meldung zeigen statt der Fehlerseite, die Eingaben bleiben stehen. */
+async function versuchen<T>(aufruf: () => Promise<AktionErgebnis<T>>): Promise<AktionErgebnis<T>> {
+  try {
+    return await aufruf();
+  } catch (e) {
+    unstable_rethrow(e);
+    return { ok: false, fehler: KEINE_VERBINDUNG };
+  }
+}
 
 function vibrieren() {
   try {
@@ -84,6 +123,11 @@ export function PraxisflowAblauf({
   const [alleOffen, setAlleOffen] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, starten] = useTransition();
+  const router = useRouter();
+  const [schliessenGrund, setSchliessenGrund] = useState<SchliessenGrund | null>(null);
+  const [schliesst, setSchliesst] = useState(false);
+  // Nach „Zeile fertig machen“: das fehlende Feld markieren
+  const [zeilePruefen, setZeilePruefen] = useState(false);
 
   // Reflexion: Punkte der laufenden Einschätzung, beim letzten Kriterium speichern.
   const [werte, setWerte] = useState<Einschaetzungen>({ selbst: {}, peer: {} });
@@ -97,23 +141,27 @@ export function PraxisflowAblauf({
 
   // Material- und Arbeitsplan als Tabellen, Notizen (0094)
   const neueId = () => crypto.randomUUID();
-  const [material, setMaterial] = useState<MaterialZeile[]>(() =>
-    (f.materialplan ?? []).length > 0
-      ? (f.materialplan ?? []).map((m) => ({
-          id: m.id,
-          bezeichnung: m.bezeichnung,
-          stueck: String(m.stueck).replace(/^(\d+)\.(\d+)$/, "$1,$2"),
-          masse: m.masse ?? "",
-          preis: m.preis === undefined || m.preis === null ? "" : String(m.preis).replace(/^(\d+)\.(\d+)$/, "$1,$2"),
-        }))
-      : [leereMaterialZeile(crypto.randomUUID())]
-  );
-  const [arbeit, setArbeit] = useState<ArbeitsZeile[]>(() =>
-    (f.arbeitsplan ?? []).length > 0
-      ? (f.arbeitsplan ?? []).map((a) => ({ id: a.id, schritt: a.schritt, hilfsmittel: a.hilfsmittel ?? "" }))
-      : [leereArbeitsZeile(crypto.randomUUID())]
-  );
+  const [material, setMaterial] = useState<MaterialZeile[]>(() => materialAus(f));
+  const [arbeit, setArbeit] = useState<ArbeitsZeile[]>(() => arbeitAus(f));
   const [notizen, setNotizen] = useState(f.notizen ?? "");
+
+  // Zweites Gerät: Kommt ein neuerer Stand vom Server und hier ist nichts
+  // geändert, gilt der neue. Sonst würde der alte Stand ihn beim Weiter überschreiben.
+  const planLokal = planSchluessel(material, arbeit);
+  const planServer = planSchluessel(materialAus(f), arbeitAus(f));
+  const [planBasis, setPlanBasis] = useState(planServer);
+  if (planServer !== planBasis) {
+    setPlanBasis(planServer);
+    if (planLokal === planBasis) {
+      setMaterial(materialAus(f));
+      setArbeit(arbeitAus(f));
+    }
+  }
+  const [notizenBasis, setNotizenBasis] = useState(f.notizen ?? "");
+  if ((f.notizen ?? "") !== notizenBasis) {
+    setNotizenBasis(f.notizen ?? "");
+    if (normal(notizen) === normal(notizenBasis)) setNotizen(f.notizen ?? "");
+  }
 
   // Unberührter Auftrag: auf den neuen Ablauf stellen; die Seite lädt danach neu.
   useEffect(() => {
@@ -169,6 +217,11 @@ export function PraxisflowAblauf({
     return () => clearTimeout(t);
   }, [meldung]);
 
+  // Die Meldung steht über der Aufgabe: hinscrollen, wenn die Seite weiter unten steht.
+  useEffect(() => {
+    if (fehler) document.getElementById("praxis-fehler")?.scrollIntoView({ block: "nearest" });
+  }, [fehler]);
+
   const schritte = alleSchritte(daten.pruefliste);
   const index = Math.max(0, schritte.findIndex((s) => s.id === position));
   const aktuell = schritte[index];
@@ -190,6 +243,7 @@ export function PraxisflowAblauf({
     vibrieren();
     if (phasenMeldung) setMeldung(phasenMeldung);
     setFehler(null);
+    setZeilePruefen(false);
     setPosition(id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -202,18 +256,19 @@ export function PraxisflowAblauf({
   function aktion<T>(aufruf: () => Promise<AktionErgebnis<T>>, danach: (wert: T) => void) {
     setFehler(null);
     starten(async () => {
-      const r = await aufruf();
+      const r = await versuchen(aufruf);
       if (r.ok) danach(r.wert);
       else setFehler(r.fehler);
     });
   }
 
-  function phaseAbschliessen(von: Phase, ziel: string) {
+  function phaseAbschliessen(von: Phase, ziel: string, direkt = false) {
     // Phase liegt schon hinter uns (Navigation zurück): weiter ohne Serveraufruf und ohne „geschafft“-Moment.
     if (phaseNr(von) < phaseNr(daten.phase)) return gehe(ziel);
     aktion(
       () => phaseWeiter(daten.fieldJobId, von),
       () => {
+        if (direkt) return gehe(ziel);
         vibrieren();
         setFehler(null);
         setAlleOffen(false);
@@ -223,39 +278,62 @@ export function PraxisflowAblauf({
     );
   }
 
-  /** Material- und Arbeitsplan speichern (Planen; Entscheiden bis zur Freigabe). */
-  function plan2Eingaben() {
+  /** Material- und Arbeitsplan speichern (Planen; Entscheiden bis zur Anfrage). */
+  function plan2Eingaben(m = material, a = arbeit) {
     return {
-      material: material.filter((z) => !materialZeileLeer(z)).map((z) => ({ bezeichnung: z.bezeichnung, stueck: z.stueck, masse: z.masse, preis: z.preis })),
-      arbeit: arbeit.filter((z) => !arbeitsZeileLeer(z)).map((z) => ({ schritt: z.schritt, hilfsmittel: z.hilfsmittel })),
+      material: m.filter((z) => !materialZeileLeer(z)).map((z) => ({ bezeichnung: z.bezeichnung, stueck: z.stueck, masse: z.masse, preis: z.preis })),
+      arbeit: a.filter((z) => !arbeitsZeileLeer(z)).map((z) => ({ schritt: z.schritt, hilfsmittel: z.hilfsmittel })),
     };
   }
-  function plan2Sichern(danach: () => void) {
-    const e = plan2Eingaben();
-    aktion(() => plan2Speichern(daten.fieldJobId, e.material, e.arbeit), danach);
+  function planSpeichern(m = material, a = arbeit) {
+    const e = plan2Eingaben(m, a);
+    return plan2Speichern(daten.fieldJobId, e.material, e.arbeit);
   }
 
   // Plan und Notizen: beim Wechsel automatisch speichern, wenn sich etwas geändert hat und es noch geht.
-  const planBearbeitbar = v2 && !f.plan_freigegeben_am && (daten.phase === "planen" || daten.phase === "entscheiden");
-  const planUnveraendert = (() => {
-    const e = plan2Eingaben();
-    const lokal = JSON.stringify([e.material.map((z) => [normal(z.bezeichnung), normal(z.stueck), normal(z.masse), normal(z.preis)]), e.arbeit.map((z) => [normal(z.schritt), normal(z.hilfsmittel)])]);
-    const gespeichert = JSON.stringify([
-      (f.materialplan ?? []).map((z) => [normal(z.bezeichnung), normal(z.stueck), normal(z.masse), normal(z.preis)]),
-      (f.arbeitsplan ?? []).map((z) => [normal(z.schritt), normal(z.hilfsmittel)]),
-    ]);
-    return lokal === gespeichert;
-  })();
-  function verlassen(ziel: string) {
+  // Solange die Trainer:in prüft, ist der Plan gesperrt (SR-64).
+  const planWartet = daten.angefragt.includes("plan");
+  const planBearbeitbar = v2 && !f.plan_freigegeben_am && !planWartet && (daten.phase === "planen" || daten.phase === "entscheiden");
+  const planUnveraendert = planLokal === planServer;
+  /** Was im aktuellen Schritt noch nicht gespeichert ist, sonst null */
+  function ungesichert(): "plan" | "notizen" | null {
     const art = aktuell.id.split(":")[0];
-    if (["materialplan", "arbeitsplan", "plan-pruefen"].includes(art) && planBearbeitbar && !planUnveraendert) {
-      const e = plan2Eingaben();
-      return aktion(() => plan2Speichern(daten.fieldJobId, e.material, e.arbeit), () => gehe(ziel));
-    }
-    if (art === "notizen" && daten.phase !== "abgeschlossen" && normal(notizen) !== normal(f.notizen)) {
-      return aktion(() => notizenSpeichern(daten.fieldJobId, notizen), () => gehe(ziel));
-    }
-    gehe(ziel);
+    if (["materialplan", "arbeitsplan", "plan-pruefen"].includes(art) && planBearbeitbar && !planUnveraendert) return "plan";
+    if (art === "notizen" && daten.phase !== "abgeschlossen" && normal(notizen) !== normal(f.notizen)) return "notizen";
+    return null;
+  }
+  function verlassen(ziel: string) {
+    const was = ungesichert();
+    if (!was) return gehe(ziel);
+    aktion<unknown>(() => (was === "plan" ? planSpeichern() : notizenSpeichern(daten.fieldJobId, notizen)), () => gehe(ziel));
+  }
+  /** „Schließen“: erst sichern, dann zur Seite davor. Neuer Tab und Ähnliches bleibt beim Browser. */
+  function schliessen(e: MouseEvent<HTMLAnchorElement>) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const was = ungesichert();
+    if (!was) return;
+    e.preventDefault();
+    if (schliesst) return;
+    if (was === "plan" && (materialUnvollstaendig(material) || arbeitsplanUnvollstaendig(arbeit))) return setSchliessenGrund({ art: "zeile" });
+    sichernUndSchliessen();
+  }
+  /** Halb fertige Zeilen kommen hier nur an, wenn die Person sie bewusst weglässt. */
+  function sichernUndSchliessen() {
+    setSchliesst(true);
+    starten(async () => {
+      const zuLangsam = new Promise<AktionErgebnis<unknown>>((fertig) => setTimeout(() => fertig({ ok: false, fehler: KEINE_VERBINDUNG }), 10_000));
+      const r = await Promise.race([
+        zuLangsam,
+        versuchen<unknown>(() =>
+          ungesichert() === "notizen"
+            ? notizenSpeichern(daten.fieldJobId, notizen)
+            : planSpeichern(material.filter(materialZeileFertig), arbeit.filter(arbeitsZeileFertig))
+        ),
+      ]);
+      if (r.ok) return router.push(zurueck.href);
+      setSchliesst(false);
+      setSchliessenGrund({ art: "fehler", text: r.fehler });
+    });
   }
   /** Phasenleiste (Version 2): zu einer bereits erreichten Phase springen, zu ihrem ersten Schritt. */
   function zuPhase(id: string) {
@@ -303,12 +381,21 @@ export function PraxisflowAblauf({
     arbeit,
     setArbeit,
     neueId,
-    sichern: plan2Sichern,
-    speichern: () => {
-      const e = plan2Eingaben();
-      return plan2Speichern(daten.fieldJobId, e.material, e.arbeit);
+    uebernehmen: (teil) => {
+      const m = teil.material ?? material;
+      const a = teil.arbeit ?? arbeit;
+      setMaterial(m);
+      setArbeit(a);
+      // Steht anderswo noch eine halbe Zeile, speichert erst der Hauptknopf.
+      if (materialUnvollstaendig(m) || arbeitsplanUnvollstaendig(a)) return;
+      aktion(() => planSpeichern(m, a), () => setMeldung("Gespeichert"));
     },
+    sichern: (danach) => (planUnveraendert ? danach() : aktion(() => planSpeichern(), danach)),
+    // Unverändert heißt: nichts schreiben. Jedes Speichern zöge eine offene Anfrage zurück (0105).
+    speichern: async () => (planUnveraendert ? { ok: true, wert: undefined } : planSpeichern()),
     bearbeitbar: planBearbeitbar,
+    wartet: planWartet,
+    pruefen: zeilePruefen,
   };
 
   /** Die Karte zum aktuellen Schritt, eine Datei je Phase (./phasen). */
@@ -322,7 +409,7 @@ export function PraxisflowAblauf({
       case "planen":
         return <Planen flow={flow} art={art} plan={plan} />;
       case "entscheiden":
-        return <Entscheiden flow={flow} plan={plan} setMeldung={setMeldung} />;
+        return <Entscheiden flow={flow} plan={plan} />;
       case "ausfuehren":
         return <Durchfuehren flow={flow} />;
       case "kontrollieren":
@@ -373,8 +460,9 @@ export function PraxisflowAblauf({
 
   const hinweise = (
     <>
-      <p role="status" aria-live="polite" className={cn("text-[16px] font-semibold text-progress print:hidden", !meldung && "sr-only")}>
-        {meldung && (
+      <p role="status" aria-live="polite" className={cn("text-[16px] font-semibold text-progress print:hidden", !meldung && !schliesst && "sr-only")}>
+        {schliesst && "Wird gespeichert …"}
+        {meldung && !schliesst && (
           <span className="inline-flex items-center gap-1.5">
             <Check className="size-5" strokeWidth={3} aria-hidden="true" /> {meldung}
           </span>
@@ -407,21 +495,24 @@ export function PraxisflowAblauf({
   }
 
   // Am Ende einer Phase ist sie schon geschafft, auch bevor der neue Stand vom Server da ist.
-  const erreicht = phasenMoment ? Math.max(phasenIndex, phaseNr(phasenMoment.von) + 1) : phasenIndex;
-  const angezeigt = phasenMoment ? PHASEN[Math.min(phaseNr(phasenMoment.von) + 1, PHASEN.length - 1)].id : reflexion ? "bewerten" : aktuell.phase;
+  // Bei Entscheiden ist die Freigabe selbst dieser Moment.
+  const freigabeMoment = !phasenMoment && aktuell.id === "plan-pruefen" && daten.phase === "entscheiden" && !!f.plan_freigegeben_am;
+  const erreicht = freigabeMoment ? phasenIndex + 1 : phasenMoment ? Math.max(phasenIndex, phaseNr(phasenMoment.von) + 1) : phasenIndex;
+  const angezeigt = freigabeMoment ? "ausfuehren" : phasenMoment ? PHASEN[Math.min(phaseNr(phasenMoment.von) + 1, PHASEN.length - 1)].id : reflexion ? "bewerten" : aktuell.phase;
   return (
     <PraxisRahmen
       titel={daten.titel}
       zurueck={zurueck}
+      onSchliessen={schliessen}
       erreicht={erreicht}
       angezeigt={angezeigt}
-      onPhase={v2 && daten.phase !== "abgeschlossen" && !phasenMoment ? zuPhase : undefined}
+      onPhase={v2 && daten.phase !== "abgeschlossen" && !phasenMoment && !freigabeMoment ? zuPhase : undefined}
       planFrei={!!f.plan_freigegeben_am}
-      moment={!!phasenMoment}
+      moment={!!phasenMoment || freigabeMoment}
       alleOffen={alleOffen}
       onAlle={setAlleOffen}
       unterlagen={
-        <Unterlagen
+        !phasenMoment && <Unterlagen
           dateien={daten.dateien}
           mitProtokoll={!daten.pruefliste.ohnePruefung || daten.dateien.some((d) => d.art === "protokoll")}
           onGeoeffnet={(art) => ereignisseMelden(daten.fieldJobId, [{ art: art === "hilfe" ? "hilfe_geoeffnet" : "vorschau_geoeffnet", schritt: art }])}
@@ -454,13 +545,26 @@ export function PraxisflowAblauf({
         </div>
       )}
       <div key={phasenMoment ? `moment-${phasenMoment.von}` : aktuell.id}>{phasenMoment ? <PhasenMoment von={phasenMoment.von} ohnePruefung={!!daten.pruefliste.ohnePruefung} /> : karte()}</div>
+      <SchliessenFenster
+        grund={schliessenGrund}
+        onZu={() => setSchliessenGrund(null)}
+        onBleiben={() => {
+          if (schliessenGrund?.art === "zeile") setZeilePruefen(true);
+          setSchliessenGrund(null);
+        }}
+        onWeg={() => {
+          setSchliessenGrund(null);
+          if (schliessenGrund?.art === "zeile") sichernUndSchliessen();
+          else router.push(zurueck.href);
+        }}
+      />
     </PraxisRahmen>
   );
 }
 
 function Fehler({ children }: { children: string }) {
   return (
-    <p role="alert" className="flex items-start gap-2 rounded-zeile border border-destructive/40 bg-destructive/10 px-4 py-3 text-[16px] print:hidden">
+    <p id="praxis-fehler" role="alert" className="flex items-start gap-2 rounded-zeile border border-destructive/40 bg-destructive/10 px-4 py-3 text-[16px] print:hidden">
       <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
       {children}
     </p>

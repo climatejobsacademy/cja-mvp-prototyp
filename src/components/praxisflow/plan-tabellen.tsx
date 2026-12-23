@@ -3,17 +3,18 @@
 import { useRef } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 
+import { Knopf } from "@/components/lernen/knopf";
 import { cn } from "@/lib/utils";
 
-import { EINGABE, ICON_BUTTON, SEKUNDAER } from "./stile";
+import { FOKUS, ICON_BUTTON } from "./stile";
 
 // Planen und Entscheiden (SR-64, 14.12.2026): Materialplan und Arbeitsplan als
-// echte Tabellen (Spalten, eine Zeile je Eintrag); auf dem Handy stapeln sich
-// die Felder einer Zeile. Pflicht: Bezeichnung und Menge, bzw. der
-// Arbeitsschritt; alles andere ist freiwillig. Menge und Preis sind Freitext
-// („5 m“, „3 Stück“, „12,50 €“). Geprüft wird in der Datenbank, hier nur, was
-// die Oberfläche zum Weiterklicken braucht. Enter springt in die nächste Zeile,
-// in der letzten Zeile legt es eine neue an.
+// Tabellen (Spalten, eine Zeile je Eintrag), ab Tablet-Breite. Am Handy gibt es
+// dafür eine Liste mit Bearbeiten-Fenster (praxisflow-plan.tsx). Pflicht:
+// Bezeichnung und Menge, bzw. der Arbeitsschritt; alles andere ist freiwillig.
+// Menge und Preis sind Freitext („5 m“, „3 Stück“, „12,50 €“). Geprüft wird in
+// der Datenbank, hier nur, was die Oberfläche zum Weiterklicken braucht. Enter
+// springt in die nächste Zeile, in der letzten Zeile legt es eine neue an.
 
 export type MaterialZeile = { id: string; bezeichnung: string; stueck: string; masse: string; preis: string };
 export type ArbeitsZeile = { id: string; schritt: string; hilfsmittel: string };
@@ -25,27 +26,25 @@ const leer = (t: string) => t.trim() === "";
 export const materialZeileLeer = (z: MaterialZeile) => leer(z.bezeichnung) && leer(z.stueck) && leer(z.masse) && leer(z.preis);
 export const arbeitsZeileLeer = (z: ArbeitsZeile) => leer(z.schritt) && leer(z.hilfsmittel);
 
+export const materialZeileFertig = (z: MaterialZeile) => !leer(z.bezeichnung) && !leer(z.stueck);
+export const arbeitsZeileFertig = (z: ArbeitsZeile) => !leer(z.schritt);
+
 /** Fehlt in einer angefangenen Zeile ein Pflichtfeld? */
 export function materialUnvollstaendig(zeilen: MaterialZeile[]): boolean {
-  return zeilen.some((z) => !materialZeileLeer(z) && (leer(z.bezeichnung) || leer(z.stueck)));
+  return zeilen.some((z) => !materialZeileLeer(z) && !materialZeileFertig(z));
 }
 export function arbeitsplanUnvollstaendig(zeilen: ArbeitsZeile[]): boolean {
-  return zeilen.some((z) => !arbeitsZeileLeer(z) && leer(z.schritt));
+  return zeilen.some((z) => !arbeitsZeileLeer(z) && !arbeitsZeileFertig(z));
 }
 
-const FELD = cn(EINGABE, "w-full min-w-0");
-const TH = "px-1 pb-2 text-left text-sm font-semibold text-ink";
-const TD = "px-1 py-1 align-top max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:px-0";
-const ZEILE = "max-sm:mb-3 max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:rounded-zeile max-sm:bg-subtle max-sm:p-3";
-
-function Etikett({ text, pflicht }: { text: string; pflicht?: boolean }) {
-  return (
-    <span className="text-sm font-semibold text-ink sm:hidden">
-      {text}
-      {pflicht && <span aria-hidden="true"> *</span>}
-    </span>
-  );
-}
+/** Eingabefeld im Plan, in der Tabelle und im Fenster am Handy */
+export const PLAN_FELD = cn(
+  "min-h-12 w-full min-w-0 rounded-zeile border-[1.5px] border-control bg-white px-3 py-2 text-[17px] text-ink aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive",
+  FOKUS
+);
+const TH = "px-1 pb-2 text-left align-bottom text-[16px] leading-snug font-bold";
+const TD = "px-1 py-1 align-top";
+const KARTE = "flex flex-col gap-3 rounded-karte border border-line bg-white p-5 text-ink";
 
 /** Enter: in die gleiche Spalte der nächsten Zeile; in der letzten Zeile eine neue anlegen. */
 function useEnter(tabelle: React.RefObject<HTMLTableElement | null>, neueZeile: () => void, anzahl: number) {
@@ -62,69 +61,75 @@ function useEnter(tabelle: React.RefObject<HTMLTableElement | null>, neueZeile: 
   };
 }
 
-/** Hinweis im Spaltenkopf statt eines Satzes über der Tabelle: „*“ = Pflicht, „freiwillig“ steht an den übrigen Spalten. */
-function Frei() {
-  return <span className="font-normal text-ink-muted">(freiwillig)</span>;
+/** Pflicht steht als Wort an der Spalte, nicht als Sternchen. */
+function Pflicht() {
+  return <span className="font-normal">(Pflicht)</span>;
 }
 
+/** `pruefen`: fehlende Pflichtfelder markieren, erst nachdem jemand weiter wollte. */
 export function MaterialTabelle({
   zeilen,
   onChange,
   neueId,
+  pruefen = false,
 }: {
   zeilen: MaterialZeile[];
   onChange: (zeilen: MaterialZeile[]) => void;
   neueId: () => string;
+  pruefen?: boolean;
 }) {
   const tabelle = useRef<HTMLTableElement>(null);
   const aendern = (id: string, teil: Partial<MaterialZeile>) => onChange(zeilen.map((z) => (z.id === id ? { ...z, ...teil } : z)));
   const neu = () => onChange([...zeilen, leereMaterialZeile(neueId())]);
   const enter = useEnter(tabelle, neu, zeilen.length);
-  const feld = (z: MaterialZeile, i: number, spalte: number, key: keyof Omit<MaterialZeile, "id">, label: string, max: number) => (
+  const feld = (z: MaterialZeile, i: number, spalte: number, key: keyof Omit<MaterialZeile, "id">, label: string, max: number, pflicht = false) => (
     <input
       type="text"
+      id={`plan-${z.id}-${key}`}
       data-z={i}
       data-s={spalte}
       aria-label={`${label}, Zeile ${i + 1}`}
+      aria-required={pflicht || undefined}
+      aria-invalid={(pruefen && pflicht && !materialZeileLeer(z) && leer(z[key])) || undefined}
       maxLength={max}
       value={z[key]}
       onChange={(e) => aendern(z.id, { [key]: e.target.value })}
       onKeyDown={(e) => enter(e, i, spalte)}
-      className={FELD}
+      className={PLAN_FELD}
     />
   );
   return (
-    <div className="flex flex-col gap-3">
+    <div className={KARTE}>
       <table ref={tabelle} className="w-full border-collapse">
         <caption className="sr-only">Materialplan</caption>
-        <thead className="max-sm:sr-only">
+        <thead>
           <tr>
-            <th scope="col" className={cn(TH, "w-[34%]")}>Bezeichnung *</th>
-            <th scope="col" className={cn(TH, "w-[18%]")}>Menge *</th>
-            <th scope="col" className={cn(TH, "w-[26%]")}>Maße oder Daten <Frei /></th>
-            <th scope="col" className={cn(TH, "w-[16%]")}>Preis <Frei /></th>
-            <th scope="col" className="w-11"><span className="sr-only">Zeile entfernen</span></th>
+            <th scope="col" className={cn(TH, "w-[36%]")}>Was? <Pflicht /></th>
+            <th scope="col" className={cn(TH, "w-[21%]")}>Wie viel? <Pflicht /></th>
+            <th scope="col" className={cn(TH, "w-[22%]")}>Maße, Daten</th>
+            <th scope="col" className={TH}>Preis</th>
+            <th scope="col" className="w-11"><span className="sr-only">Zeile löschen</span></th>
           </tr>
         </thead>
         <tbody>
           {zeilen.map((z, i) => (
-            <tr key={z.id} className={ZEILE}>
-              <td className={TD}><Etikett text="Bezeichnung" pflicht />{feld(z, i, 0, "bezeichnung", "Bezeichnung", 200)}</td>
-              <td className={TD}><Etikett text="Menge, z. B. 5 m oder 3 Stück" pflicht />{feld(z, i, 1, "stueck", "Menge", 30)}</td>
-              <td className={TD}><Etikett text="Maße oder Daten (freiwillig)" />{feld(z, i, 2, "masse", "Maße oder Daten", 200)}</td>
-              <td className={TD}><Etikett text="Preis (freiwillig)" />{feld(z, i, 3, "preis", "Preis", 30)}</td>
-              <td className={cn(TD, "max-sm:items-end")}>
-                <button type="button" aria-label={`Zeile ${i + 1} entfernen`} onClick={() => onChange(zeilen.filter((x) => x.id !== z.id))} className={ICON_BUTTON}>
-                  <Trash2 className="size-[18px]" aria-hidden="true" />
+            <tr key={z.id}>
+              <td className={TD}>{feld(z, i, 0, "bezeichnung", "Was?", 200, true)}</td>
+              <td className={TD}>{feld(z, i, 1, "stueck", "Wie viel?", 30, true)}</td>
+              <td className={TD}>{feld(z, i, 2, "masse", "Maße, Daten", 200)}</td>
+              <td className={TD}>{feld(z, i, 3, "preis", "Preis", 30)}</td>
+              <td className={TD}>
+                <button type="button" aria-label={`Zeile ${i + 1} löschen`} onClick={() => onChange(zeilen.filter((x) => x.id !== z.id))} className={cn(ICON_BUTTON, "text-ink")}>
+                  <Trash2 aria-hidden="true" />
                 </button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <button type="button" onClick={neu} className={cn(SEKUNDAER, "sm:self-start")}>
-        <Plus aria-hidden="true" /> Zeile hinzufügen
-      </button>
+      <Knopf art="neben" onClick={neu} className="self-start">
+        <Plus aria-hidden="true" /> Material hinzufügen
+      </Knopf>
     </div>
   );
 }
@@ -133,10 +138,12 @@ export function ArbeitsTabelle({
   zeilen,
   onChange,
   neueId,
+  pruefen = false,
 }: {
   zeilen: ArbeitsZeile[];
   onChange: (zeilen: ArbeitsZeile[]) => void;
   neueId: () => string;
+  pruefen?: boolean;
 }) {
   const tabelle = useRef<HTMLTableElement>(null);
   const aendern = (id: string, teil: Partial<ArbeitsZeile>) => onChange(zeilen.map((z) => (z.id === id ? { ...z, ...teil } : z)));
@@ -149,70 +156,61 @@ export function ArbeitsTabelle({
     [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
     onChange(kopie);
   };
+  const feld = (z: ArbeitsZeile, i: number, spalte: number, key: keyof Omit<ArbeitsZeile, "id">, label: string, pflicht = false) => (
+    <input
+      type="text"
+      id={`plan-${z.id}-${key}`}
+      data-z={i}
+      data-s={spalte}
+      aria-label={`${label}, Zeile ${i + 1}`}
+      aria-required={pflicht || undefined}
+      // Ohne einen einzigen Schritt fehlt der erste
+      aria-invalid={(pruefen && pflicht && leer(z[key]) && (!arbeitsZeileLeer(z) || (i === 0 && zeilen.every(arbeitsZeileLeer)))) || undefined}
+      maxLength={300}
+      value={z[key]}
+      onChange={(e) => aendern(z.id, { [key]: e.target.value })}
+      onKeyDown={(e) => enter(e, i, spalte)}
+      className={PLAN_FELD}
+    />
+  );
   return (
-    <div className="flex flex-col gap-3">
+    <div className={KARTE}>
       <table ref={tabelle} className="w-full border-collapse">
         <caption className="sr-only">Arbeitsplan</caption>
-        <thead className="max-sm:sr-only">
+        <thead>
           <tr>
-            <th scope="col" className={cn(TH, "w-10")}>Nr.</th>
-            <th scope="col" className={cn(TH, "w-[48%]")}>Arbeitsschritt *</th>
-            <th scope="col" className={cn(TH, "w-[34%]")}>Werkzeug, Hilfsmittel oder Vorschrift <Frei /></th>
-            <th scope="col" className="w-[132px]"><span className="sr-only">Zeile verschieben oder entfernen</span></th>
+            <th scope="col" className="w-10"><span className="sr-only">Nummer</span></th>
+            <th scope="col" className={cn(TH, "w-[42%]")}>Was machst du? <Pflicht /></th>
+            <th scope="col" className={TH}>Werkzeug, Hilfsmittel oder Vorschrift</th>
+            <th scope="col" className="w-[132px]"><span className="sr-only">Zeile verschieben oder löschen</span></th>
           </tr>
         </thead>
         <tbody>
           {zeilen.map((z, i) => (
-            <tr key={z.id} className={ZEILE}>
-              <td className={cn(TD, "pt-3 sm:text-center")}>
-                <span className="flex size-7 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{i + 1}</span>
+            <tr key={z.id}>
+              <td className={cn(TD, "pt-3")}>
+                <span className="flex size-8 items-center justify-center rounded-full border-[1.5px] border-control text-[16px] font-bold">{i + 1}</span>
               </td>
-              <td className={TD}>
-                <Etikett text="Arbeitsschritt" pflicht />
-                <input
-                  type="text"
-                  data-z={i}
-                  data-s={0}
-                  aria-label={`Arbeitsschritt, Zeile ${i + 1}`}
-                  maxLength={300}
-                  value={z.schritt}
-                  onChange={(e) => aendern(z.id, { schritt: e.target.value })}
-                  onKeyDown={(e) => enter(e, i, 0)}
-                  className={FELD}
-                />
-              </td>
-              <td className={TD}>
-                <Etikett text="Werkzeug, Hilfsmittel oder Vorschrift (freiwillig)" />
-                <input
-                  type="text"
-                  data-z={i}
-                  data-s={1}
-                  aria-label={`Werkzeug, Hilfsmittel oder Vorschrift, Zeile ${i + 1}`}
-                  maxLength={300}
-                  value={z.hilfsmittel}
-                  onChange={(e) => aendern(z.id, { hilfsmittel: e.target.value })}
-                  onKeyDown={(e) => enter(e, i, 1)}
-                  className={FELD}
-                />
-              </td>
-              <td className={cn(TD, "whitespace-nowrap max-sm:flex-row max-sm:justify-end")}>
-                <button type="button" aria-label={`Zeile ${i + 1} nach oben`} disabled={i === 0} onClick={() => schieben(i, -1)} className={ICON_BUTTON}>
-                  <ArrowUp className="size-[18px]" aria-hidden="true" />
+              <td className={TD}>{feld(z, i, 0, "schritt", "Was machst du?", true)}</td>
+              <td className={TD}>{feld(z, i, 1, "hilfsmittel", "Werkzeug, Hilfsmittel oder Vorschrift")}</td>
+              <td className={cn(TD, "whitespace-nowrap")}>
+                <button type="button" aria-label={`Zeile ${i + 1} nach oben`} disabled={i === 0} onClick={() => schieben(i, -1)} className={cn(ICON_BUTTON, "text-ink")}>
+                  <ArrowUp aria-hidden="true" />
                 </button>
-                <button type="button" aria-label={`Zeile ${i + 1} nach unten`} disabled={i === zeilen.length - 1} onClick={() => schieben(i, 1)} className={ICON_BUTTON}>
-                  <ArrowDown className="size-[18px]" aria-hidden="true" />
+                <button type="button" aria-label={`Zeile ${i + 1} nach unten`} disabled={i === zeilen.length - 1} onClick={() => schieben(i, 1)} className={cn(ICON_BUTTON, "text-ink")}>
+                  <ArrowDown aria-hidden="true" />
                 </button>
-                <button type="button" aria-label={`Zeile ${i + 1} entfernen`} onClick={() => onChange(zeilen.filter((x) => x.id !== z.id))} className={ICON_BUTTON}>
-                  <Trash2 className="size-[18px]" aria-hidden="true" />
+                <button type="button" aria-label={`Zeile ${i + 1} löschen`} onClick={() => onChange(zeilen.filter((x) => x.id !== z.id))} className={cn(ICON_BUTTON, "text-ink")}>
+                  <Trash2 aria-hidden="true" />
                 </button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <button type="button" onClick={neu} className={cn(SEKUNDAER, "sm:self-start")}>
-        <Plus aria-hidden="true" /> Zeile hinzufügen
-      </button>
+      <Knopf art="neben" onClick={neu} className="self-start">
+        <Plus aria-hidden="true" /> Schritt hinzufügen
+      </Knopf>
     </div>
   );
 }

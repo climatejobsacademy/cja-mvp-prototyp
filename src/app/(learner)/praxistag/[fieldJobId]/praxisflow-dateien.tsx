@@ -7,7 +7,7 @@ import { Check, Download, ExternalLink, FileText, FileUp, Link2, Trash2 } from "
 import { FOKUS } from "@/components/praxisflow/stile";
 import type { PraxisDateiArt } from "@/lib/database.types";
 import { MAX_DATEI_BYTES, UPLOAD_FORMATE, dateiTyp } from "@/lib/praxisflow-inhalte";
-import type { PraxisDatei } from "@/lib/praxisflow-shared";
+import type { PraxisDatei, PraxisflowDaten } from "@/lib/praxisflow-shared";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,14 @@ function endung(name: string) {
   const e = name.toLowerCase().split(".").pop() ?? "";
   return /^[a-z0-9]{1,5}$/.test(e) ? e : "bin";
 }
+
+/** Wohin die Dateien einer Art gehören, für useDateiAblage */
+export const ablageVon = (daten: PraxisflowDaten, art: PraxisDateiArt) => ({
+  art,
+  fieldJobId: daten.fieldJobId,
+  learnerId: daten.learnerId,
+  organisationId: daten.organisationId,
+});
 
 /** Hochladen und Löschen einer Art, für alle Ansichten mit eigenen Dateien. */
 export function useDateiAblage({ art, fieldJobId, learnerId, organisationId }: { art: PraxisDateiArt; fieldJobId: string; learnerId: string; organisationId: string }) {

@@ -1,86 +1,122 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 
-import {
-  ArbeitsTabelle,
-  MaterialTabelle,
-  PlanLesen,
-  arbeitsZeileLeer,
-  arbeitsplanUnvollstaendig,
-  materialUnvollstaendig,
-  type ArbeitsZeile,
-  type MaterialZeile,
-} from "@/components/praxisflow/plan-tabellen";
-import { TEXTE } from "@/lib/praxisflow-inhalte";
-import type { AktionErgebnis } from "@/lib/praxisflow-shared";
+import { Knopf } from "@/components/lernen/knopf";
+import { useNeuLaden } from "@/components/praxisflow/freigabe-anfrage";
+import { TEXTE, UPLOAD_FORMATE } from "@/lib/praxisflow-inhalte";
 
-import { DateiUpload } from "../praxisflow-dateien";
+import { ablageVon, useDateiAblage } from "../praxisflow-dateien";
 import type { Flow } from "../praxisflow-flow";
-import { GROSS, Karte } from "../praxisflow-karten";
+import { ArbeitTeil, MaterialTeil, PlanAnsicht, type PlanEingaben } from "../praxisflow-plan";
+import { DateiKnopf, EigeneDateien, FotoKnopf, Laedt, PlanZeichnung, Schritt, UploadFehler, useFokusNach } from "../praxisflow-schritt";
 
-// Planen: Pläne hochladen, Materialplan, Arbeitsplan.
+// Planen: Zeichnung hochladen, Material, Arbeitsschritte.
 
-export type PlanEingaben = {
-  material: MaterialZeile[];
-  setMaterial: (zeilen: MaterialZeile[]) => void;
-  arbeit: ArbeitsZeile[];
-  setArbeit: (zeilen: ArbeitsZeile[]) => void;
-  neueId: () => string;
-  /** Plan speichern, dann weiter */
-  sichern: (danach: () => void) => void;
-  /** Plan speichern und das Ergebnis zurückgeben (vor der Anfrage zur Freigabe) */
-  speichern: () => Promise<AktionErgebnis<unknown>>;
-  /** Bis zur Freigabe änderbar */
-  bearbeitbar: boolean;
-};
+const T = TEXTE.planen;
+const PFEIL = <ArrowRight aria-hidden="true" />;
 
 export function Planen({ flow, art, plan }: { flow: Flow; art: string; plan: PlanEingaben }) {
-  const { daten, f, k, offen, laeuft, gehe, phaseAbschliessen } = flow;
-  const { material, setMaterial, arbeit, setArbeit, neueId, sichern, bearbeitbar } = plan;
+  const { daten, gehe, phaseAbschliessen } = flow;
+  useNeuLaden(plan.wartet);
   if (art === "plaene") {
-    const hat = daten.dateien.some((x) => x.art === "plan");
-    return (
-      <Karte {...k} frage="Zeichne deinen Plan" hinweis="Foto oder Datei deines Plans hochladen.">
-        <DateiUpload id="upload-plan" art="plan" fieldJobId={daten.fieldJobId} learnerId={daten.learnerId} organisationId={daten.organisationId} dateien={daten.dateien} offen={offen} />
-        <button type="button" disabled={laeuft} onClick={() => gehe("materialplan")} className={GROSS}>
-          {hat ? "Weiter" : "Ohne Plan weiter"} <ArrowRight aria-hidden="true" />
-        </button>
-      </Karte>
-    );
+    return <Zeichnung flow={flow} plan={plan} weiter={<>Weiter {PFEIL}</>} ohne="Ohne Plan weiter" onWeiter={() => gehe("materialplan")} />;
   }
-  if ((art === "materialplan" || art === "arbeitsplan") && !bearbeitbar) {
-    return (
-      <Karte {...k} frage={art === "materialplan" ? "Dein Material" : "Deine Arbeitsschritte"} hinweis="Dein Plan ist freigegeben und lässt sich nicht mehr ändern.">
-        <PlanLesen material={f.materialplan ?? []} arbeit={f.arbeitsplan ?? []} />
-        <button type="button" onClick={() => gehe(art === "materialplan" ? "arbeitsplan" : "plan-pruefen")} className={GROSS}>
-          Weiter <ArrowRight aria-hidden="true" />
-        </button>
-      </Karte>
-    );
-  }
+  if (art !== "materialplan" && art !== "arbeitsplan") return null;
+  if (!plan.bearbeitbar) return <Gesperrt flow={flow} plan={plan} art={art} />;
   if (art === "materialplan") {
-    const unvollstaendig = materialUnvollstaendig(material);
+    return <MaterialTeil flow={flow} plan={plan} weiter={<>Weiter {PFEIL}</>} onWeiter={() => gehe("arbeitsplan")} />;
+  }
+  return (
+    <ArbeitTeil
+      flow={flow}
+      plan={plan}
+      weiter={
+        <>
+          {daten.phase === "planen" ? "Plan abschließen" : "Weiter"} {PFEIL}
+        </>
+      }
+      onWeiter={() => phaseAbschliessen("planen", "plan-pruefen")}
+    />
+  );
+}
+
+/** Zeichnung hochladen, auch in Entscheiden. `ohne`: Knopf, um ohne Datei weiterzugehen. */
+export function Zeichnung({ flow, plan, weiter, ohne, onWeiter }: { flow: Flow; plan: PlanEingaben; weiter: ReactNode; ohne: string; onWeiter: () => void }) {
+  const { daten, k, laeuft: speichert } = flow;
+  const { laeuft, fehler, hochladen, loeschen } = useDateiAblage(ablageVon(daten, "plan"));
+  useFokusNach(laeuft);
+  const eigene = daten.dateien.filter((x) => x.art === "plan");
+  const gesperrt = laeuft || speichert;
+  const offen = flow.offen && !plan.wartet;
+  const accept = UPLOAD_FORMATE.plan;
+
+  if (eigene.length === 0 && offen) {
     return (
-      <Karte {...k} frage="Welches Material brauchst du?" hinweis="Mit * = Pflicht, z. B. Menge „5 m“.">
-        <MaterialTabelle zeilen={material} onChange={setMaterial} neueId={neueId} />
-        {unvollstaendig && <p className="text-sm text-ink-muted">Trag bei jeder Zeile Bezeichnung und Menge ein oder entferne die Zeile.</p>}
-        <button type="button" disabled={unvollstaendig || laeuft} onClick={() => sichern(() => gehe("arbeitsplan"))} className={GROSS}>
-          Weiter <ArrowRight aria-hidden="true" />
-        </button>
-      </Karte>
+      <Schritt
+        k={k}
+        frage={T.zeichnungTitel}
+        text={T.zeichnungText}
+        aktionen={
+          <>
+            <FotoKnopf accept={accept} gesperrt={gesperrt} onDateien={hochladen} />
+            <Knopf art="neben" breit disabled={gesperrt} onClick={onWeiter}>
+              {ohne}
+            </Knopf>
+          </>
+        }
+      >
+        <UploadFehler fehler={fehler} />
+        <Laedt laeuft={laeuft} />
+        <PlanZeichnung />
+        <DateiKnopf art="text" breit={false} accept={accept} mehrere gesperrt={gesperrt} onDateien={hochladen} className="self-center not-pointer-coarse:hidden">
+          Datei wählen
+        </DateiKnopf>
+      </Schritt>
     );
   }
-  if (art === "arbeitsplan") {
-    const unvollstaendig = arbeitsplanUnvollstaendig(arbeit);
-    const gesperrt = unvollstaendig || arbeit.every(arbeitsZeileLeer);
-    return (
-      <Karte {...k} frage="In welchen Schritten arbeitest du?">
-        <ArbeitsTabelle zeilen={arbeit} onChange={setArbeit} neueId={neueId} />
-        <button type="button" disabled={gesperrt || laeuft} onClick={() => sichern(() => phaseAbschliessen("planen", "plan-pruefen"))} className={GROSS}>
-          Plan abschließen <ArrowRight aria-hidden="true" />
-        </button>
-        {gesperrt && <p className="text-center text-sm text-ink-muted">{TEXTE.planen.gesperrt}</p>}
-      </Karte>
-    );
-  }
-  return null;
+  return (
+    <Schritt
+      k={k}
+      frage={eigene.length > 0 ? T.zeichnungDa : "Du hast keine Zeichnung"}
+      text={plan.wartet ? T.gesperrtWartet : undefined}
+      aktionen={
+        <Knopf art="haupt" breit disabled={gesperrt} onClick={onWeiter}>
+          {weiter}
+        </Knopf>
+      }
+    >
+      <UploadFehler fehler={fehler} />
+      <Laedt laeuft={laeuft} />
+      {eigene.length > 0 && (
+        <EigeneDateien dateien={eigene} name="Datei" offen={offen} gesperrt={gesperrt} accept={accept} dazu="Weitere Datei hinzufügen" hochladen={hochladen} loeschen={loeschen} />
+      )}
+    </Schritt>
+  );
+}
+
+/** Während die Trainer:in prüft und nach der Freigabe: nur lesen. */
+function Gesperrt({ flow, plan, art }: { flow: Flow; plan: PlanEingaben; art: "materialplan" | "arbeitsplan" }) {
+  const { f, k, gehe } = flow;
+  const material = art === "materialplan";
+  return (
+    <Schritt
+      k={k}
+      frage={material ? "Dein Material" : "Deine Arbeitsschritte"}
+      text={plan.wartet ? T.gesperrtWartet : f.plan_freigegeben_am ? T.gesperrtFrei : undefined}
+      aktionen={
+        <>
+          <Knopf art="haupt" breit onClick={() => gehe(material ? "arbeitsplan" : "plan-pruefen")}>
+            Weiter {PFEIL}
+          </Knopf>
+          <Knopf art="neben" breit onClick={k.zurueck}>
+            Zurück
+          </Knopf>
+        </>
+      }
+    >
+      <PlanAnsicht f={f} nur={material ? "material" : "arbeit"} />
+    </Schritt>
+  );
 }
