@@ -51,14 +51,14 @@ export function ChatRegelnLink({ className }: { className?: string }) {
         Chat-Regeln
       </button>
       <Dialog open={offen} onOpenChange={setOffen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="max-h-[85vh] overflow-y-auto text-[17px] leading-relaxed sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Chat-Regeln</DialogTitle>
+            <DialogTitle className="text-[24px]">Chat-Regeln</DialogTitle>
           </DialogHeader>
           {ABSCHNITTE.map((a) => (
             <section key={a.titel} className="flex flex-col gap-1.5">
-              <h3 className="font-semibold text-ink">{a.titel}</h3>
-              <ul className="flex list-disc flex-col gap-1 pl-5 text-ink">
+              <h3 className="font-bold text-ink">{a.titel}</h3>
+              <ul className="flex list-disc flex-col gap-2 pl-5 text-ink">
                 {a.punkte.map((p) => (
                   <li key={p}>{p}</li>
                 ))}

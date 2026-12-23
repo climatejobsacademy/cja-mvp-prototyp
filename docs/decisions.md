@@ -1222,6 +1222,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Fußzeile und Anmeldung gelten auch für Trainer:innen und Admins. Der Trainer-Bereich sagt weiter „Kohorte“.
 - **Belegt:** `src/app/login/`, `src/components/nav/`, `src/app/(learner)/hilfe/`, `src/app/(learner)/fachsprache/`
 
+## 2026-12-23 – Chat-Fenster: größere Schrift, „Gruppe“ für Lernende
+
+- **Status:** gültig
+- **Kontext:** Im Chat waren viele Texte 11 bis 14 px groß und grau, die Knöpfe an der Nachricht schwer zu treffen.
+- **Entscheidung:** (Produkt-Lead, SR-83, SR-106, SR-117) Text ab 16 px und dunkel (nur Kürzel im Kreis kleiner), „Antworten“, „Melden“, „Löschen“ und Reaktionen mit 44 px Tippfläche und immer voll sichtbar. Für Lernende heißt es „Chat deiner Gruppe“ und „Für alle in deiner Gruppe“. Aufbau, Rechte und Reaktionen bleiben. Der Wortlaut der Chat-Regeln bleibt unverändert.
+- **Folgen:** Dieselbe Komponente steht im Trainer-Bereich; dort bleibt „Kohorte“.
+- **Belegt:** `src/components/chat/kohorten-chat.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.
