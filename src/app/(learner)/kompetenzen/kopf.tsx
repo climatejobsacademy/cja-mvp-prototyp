@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 
+import { Titel } from "@/components/lernen/text";
 import { ProgrammZeile } from "@/components/programm-zeile";
 import { cn } from "@/lib/utils";
 
@@ -35,9 +36,9 @@ export function KompetenzenKopf({
 }) {
   return (
     <section className="flex flex-wrap items-end justify-between gap-6">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1 text-ink">
         <ProgrammZeile name={programmName} />
-        <h1 className="font-heading text-[40px] leading-none text-ink md:text-[52px]">Deine Kompetenzen</h1>
+        <Titel>Deine Kompetenzen</Titel>
       </div>
 
       {modulTabs.length > 0 && (
@@ -52,13 +53,13 @@ export function KompetenzenKopf({
                     href={`/kompetenzen?modul=${m.id}${zusatz}`}
                     aria-current={gewaehlt ? "true" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm whitespace-nowrap outline-none transition-[background-color,box-shadow,color] duration-150 focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
-                      gewaehlt ? "bg-white font-semibold text-ink shadow-segment" : "text-ink-muted hover:text-ink"
+                      "flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[16px] whitespace-nowrap outline-none transition-[background-color,box-shadow,color] duration-150 focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
+                      gewaehlt ? "bg-white font-semibold text-ink shadow-segment" : "text-ink hover:bg-white/60"
                     )}
                   >
                     {m.abgeschlossen && (
                       <>
-                        <Check className="size-3.5 shrink-0 text-progress" strokeWidth={3} aria-hidden="true" />
+                        <Check className="size-4 shrink-0 text-progress" strokeWidth={3} aria-hidden="true" />
                         <span className="sr-only">erledigt: </span>
                       </>
                     )}
@@ -100,20 +101,20 @@ export function ModulFortschrittZeile({
 }) {
   if (anzahl === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3.5 rounded-karte bg-anchor-brand px-6 py-5 text-[15px] text-white/85 shadow-anchor-brand">
+    <div className="flex flex-col gap-3 rounded-karte bg-anchor-brand p-5 text-[17px] leading-snug text-white shadow-anchor-brand">
+      <span>
+        Im Schnitt <span className="font-bold">{prozent} %</span> über{" "}
+        {anzahl === 1 ? "deine Kompetenz" : `alle ${anzahl} Kompetenzen`} in {ueberzeile}
+      </span>
       <span
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={prozent}
         aria-label={`Fortschritt deiner Kompetenzen in ${ueberzeile}`}
-        className="h-1.5 max-w-80 flex-[1_1_260px] rounded-full bg-white/25"
+        className="h-2 rounded-full bg-white/25"
       >
-        <span className="block h-1.5 rounded-full bg-white" style={{ width: `${prozent}%` }} />
-      </span>
-      <span>
-        Im Schnitt <span className="font-semibold text-white">{prozent} %</span> über{" "}
-        {anzahl === 1 ? "deine Kompetenz" : `alle ${anzahl} Kompetenzen`} in {ueberzeile}
+        <span className="block h-2 rounded-full bg-white" style={{ width: `${prozent}%` }} />
       </span>
     </div>
   );

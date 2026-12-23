@@ -125,7 +125,7 @@ export default async function KompetenzenPage({
     : [];
 
   return (
-    <div data-breit className="flex flex-col gap-8">
+    <div data-breit className="flex flex-col gap-6">
       <KompetenzenKopf programmName={learner.programmeName} modulTabs={tabs} gewaehltId={gewaehlt?.id ?? null} zusatz={zusatz} />
       {gewaehlt && gewaehltTab && gewaehlt.kompetenzIds.size > 0 && (
         <ModulFortschrittZeile
@@ -145,6 +145,7 @@ export default async function KompetenzenPage({
           key={detail.id}
           ueberzeile={gewaehltTab ? `Kompetenz · ${gewaehltTab.ueberzeile}` : "Kompetenz"}
           titel={detail.name}
+          prozent={detail.fortschrittProzent}
           erreicht={detail.teilschritteErfuellt}
           gesamt={detail.teilschritteGesamt}
           schliessenHref={`/kompetenzen${modulZusatz ? `?${modulZusatz.slice(1)}` : ""}`}

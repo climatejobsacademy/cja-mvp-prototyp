@@ -1,11 +1,11 @@
 import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
+import { UMBRUCH } from "@/components/lernen/text";
 import { LeerHinweis } from "@/components/leer-hinweis";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { praxisaufgabeHref } from "@/lib/schalter";
 import { BookOpen, Check, ChevronDown, ChevronRight, Clock, ThumbsDown, Video, Wrench } from "lucide-react";
 
-import { ModulZeichen } from "@/components/modul-zeichen";
 import { AKTIVITAET_ART, aktivitaetMeta } from "@/lib/kompetenz-aktivitaet";
 import type { CompetencyStepView, CompetencyView } from "@/lib/queries/competencies";
 import type { Lernaktivitaet } from "@/lib/queries/kompetenzen-seite";
@@ -26,7 +26,7 @@ const STATUS: Record<
   { text: string; symbol: ReactNode }
 > = {
   abgeschlossen: {
-    text: "erreicht",
+    text: "Erreicht",
     symbol: (
       <span className="flex size-6 flex-none items-center justify-center rounded-full bg-progress text-white">
         <Check className="size-[13px]" strokeWidth={3.2} aria-hidden="true" />
@@ -34,7 +34,7 @@ const STATUS: Record<
     ),
   },
   "in Prüfung": {
-    text: "in Prüfung",
+    text: "In Prüfung",
     symbol: (
       <span className="flex size-6 flex-none items-center justify-center rounded-full bg-brand-tint text-brand">
         <Clock className="size-[13px]" strokeWidth={2.6} aria-hidden="true" />
@@ -42,7 +42,7 @@ const STATUS: Record<
     ),
   },
   abgelehnt: {
-    text: "abgelehnt",
+    text: "Abgelehnt",
     symbol: (
       <span className="flex size-6 flex-none items-center justify-center rounded-full bg-praxis-tint text-praxis-text">
         <ThumbsDown className="size-[13px]" strokeWidth={2.6} aria-hidden="true" />
@@ -61,7 +61,7 @@ const STATUS: Record<
  * behalten ihr eigenes Symbol.
  */
 const HEUTE_DRAN = {
-  text: "heute dran",
+  text: "Heute dran",
   symbol: <span className="size-6 flex-none rounded-full border-[3px] border-lime shadow-glow-charge-sm" />,
 };
 
@@ -87,36 +87,35 @@ function TeilschrittZeile({
 }) {
   const { text, symbol } = heute && step.status === "offen" ? HEUTE_DRAN : STATUS[step.status];
   const typ = step.typ === "praktisch" ? "Praxis" : "Theorie";
+  // SR-62: Zusatzinfo nur bei offen / in Prüfung.
+  const stand = step.fortschritt && (step.status === "offen" || step.status === "in Prüfung") ? step.fortschritt : null;
   const kopf = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn("text-[15px]", step.status === "offen" && !heute ? "text-ink-muted" : "text-ink")}>
-          <MarkierterText text={step.name} ort="teilschritt" />
-          <span className="sr-only">
-            {" "}
-            · {typ} · {text || "offen"}
-          </span>
-        </span>
-        {/* SR-62: Zusatzinfo nur bei offen / in Prüfung. */}
-        {step.fortschritt && (step.status === "offen" || step.status === "in Prüfung") && (
-          <span className="text-[13px] text-ink-muted tabular-nums">
-            {step.fortschritt.abgeschlossen} von {step.fortschritt.gesamt} {step.fortschritt.einheit}
-          </span>
-        )}
+      <span className="flex shrink-0" aria-hidden="true">
+        {symbol}
       </span>
-      {text && (
-        <span className="text-[13px] text-ink-muted" aria-hidden="true">
-          {text}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-ink">
+        <span className={cn(UMBRUCH, "text-[17px] leading-snug font-semibold")}>
+          <MarkierterText text={step.name} ort="teilschritt" />
+          <span className="sr-only"> · {typ}</span>
         </span>
-      )}
-      <span aria-hidden="true">{symbol}</span>
+        <span className="text-[16px] tabular-nums">
+          {text ? <span className="font-bold">{text}</span> : <span className="sr-only">Offen</span>}
+          {stand && (
+            <>
+              <span className={cn(!text && "sr-only")}> · </span>
+              {stand.abgeschlossen} von {stand.gesamt} {stand.einheit}
+            </>
+          )}
+        </span>
+      </span>
     </>
   );
   if (aktivitaeten.length === 0) {
     return (
       <li className="border-b border-line last:border-b-0">
         <VokabelPlatz>
-          <div className="flex items-center gap-3.5 py-2.5">{kopf}</div>
+          <div className="flex items-center gap-3 py-3">{kopf}</div>
         </VokabelPlatz>
       </li>
     );
@@ -125,15 +124,15 @@ function TeilschrittZeile({
     <li className="border-b border-line last:border-b-0">
       <VokabelPlatz>
       <details className="group/schritt">
-        <summary className="flex cursor-pointer list-none items-center gap-3.5 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
           {kopf}
           <ChevronDown
-            className="size-[18px] shrink-0 text-ink-muted transition-transform group-open/schritt:rotate-180 motion-reduce:transition-none"
+            className="size-5 shrink-0 transition-transform group-open/schritt:rotate-180 motion-reduce:transition-none"
             aria-hidden="true"
           />
         </summary>
         {/* Dezente Überschrift, damit klar ist, was die Links sind (Geschäftsführung 2026-10-27). */}
-        <p className="pb-2 text-[13px] font-semibold text-ink">Hier lernst du das</p>
+        <p className="pb-2 text-[16px] font-semibold text-ink">Hier lernst du das</p>
         <ul className="flex flex-col gap-2 pb-3">
           {aktivitaeten.map((a) => (
             <li key={`${a.art}-${a.id}`}>
@@ -189,10 +188,10 @@ function AktivitaetZeile({
         <Icon className="size-[17px]" aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] leading-snug font-semibold">{a.thema ?? a.titel}</span>
-        <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-ink-muted">
+        <span className="text-[17px] leading-snug font-semibold">{a.thema ?? a.titel}</span>
+        <span className="flex flex-wrap items-center gap-x-1.5 text-[16px]">
           <span className="sr-only">{AKTIVITAET_ART[a.art]}: </span>
-          {modul && <ModulZeichen klein ueberzeile={modul.ueberzeile} name={modul.name} />}
+          {modul && <span>{modul.ueberzeile}</span>}
           {modul && wann && <span aria-hidden="true">·</span>}
           {wann && <span>{wann}</span>}
         </span>
@@ -210,7 +209,7 @@ function AktivitaetZeile({
       )}
     >
       {inhalt}
-      <ChevronRight className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
     </Link>
   );
 }
@@ -233,10 +232,10 @@ export function KompetenzDetail({
   // Reihenfolge je Kompetenz aus competency_competency_step.reihenfolge (0027).
   const steps = [...kompetenz.steps].sort((a, b) => a.reihenfolge - b.reihenfolge);
   return (
-    // Name und Fortschritt stehen seit 07.12.2026 im lila Kopf des Panels (kompetenz-panel.tsx).
-    <section className="flex min-w-0 flex-col gap-7 rounded-karte bg-card p-6 text-ink shadow-card md:p-8">
+    // Name und Fortschritt stehen seit 07.12.2026 im Kopf des Panels (kompetenz-panel.tsx).
+    <section className="flex min-w-0 flex-col gap-7 rounded-karte bg-card p-4 text-ink shadow-card md:p-6">
       <div className="flex flex-col gap-1">
-        <h3 className="mb-2 text-[15px] font-bold">Kompetenzschritte</h3>
+        <h3 className="mb-1 text-[19px] font-bold">Kompetenzschritte</h3>
         {steps.length > 0 ? (
           <ul>
             {steps.map((s) => (

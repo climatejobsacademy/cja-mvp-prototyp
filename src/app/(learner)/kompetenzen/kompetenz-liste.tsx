@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
+import { UMBRUCH } from "@/components/lernen/text";
 import { Ring } from "@/components/fortschritts-ring";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ export function KompetenzListe({
   label?: string;
 }) {
   if (kompetenzen.length === 0) {
-    return <p className="text-[15px] text-ink-muted">{leerText}</p>;
+    return <p className="text-[17px] leading-relaxed text-ink">{leerText}</p>;
   }
   return (
     <section aria-label={label}>
@@ -51,21 +52,19 @@ export function KompetenzListe({
               href={`/kompetenzen?kompetenz=${k.id}${zusatz}`}
               // Übersicht bleibt, wo sie war -- das Panel legt sich darüber.
               scroll={false}
-              className="flex w-full items-center gap-4 rounded-karte bg-card px-5 py-5 text-ink shadow-card outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none"
+              className="flex w-full items-center gap-4 rounded-karte bg-card p-4 text-ink shadow-card outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none"
             >
-              <Ring prozent={k.prozent} glow={k.heute} groesse={56} />
+              <Ring prozent={k.prozent} glow={k.heute} groesse={64} />
               <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                <span className={cn("text-base leading-snug", k.heute ? "font-semibold" : "font-medium")}>
-                  {k.name}
-                  {k.heute && <span className="sr-only"> · heute dran</span>}
-                </span>
+                <span className={cn(UMBRUCH, "text-[17px] leading-snug font-semibold")}>{k.name}</span>
                 {k.gesamt > 0 && (
-                  <span className="text-[13px] text-ink-muted">
-                    {k.erreicht} von {k.gesamt} Kompetenzschritten
+                  <span className="text-[16px]">
+                    <span className="sr-only">{k.prozent} Prozent, </span>
+                    {k.erreicht} von {k.gesamt} Kompetenzschritten{k.heute && <span className="font-bold"> · Heute dran</span>}
                   </span>
                 )}
               </span>
-              <ChevronRight className="size-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
+              <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
             </Link>
           </li>
         ))}

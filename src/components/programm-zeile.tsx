@@ -9,8 +9,8 @@ export function ProgrammZeile({ name }: { name: string }) {
   const programm = name.trim();
   if (!programm) return null;
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
-      <GraduationCap className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-ink">
+      <GraduationCap className="size-5 shrink-0" aria-hidden="true" />
       {programm}
     </span>
   );

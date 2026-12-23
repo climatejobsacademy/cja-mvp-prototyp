@@ -398,7 +398,10 @@ export const HILFE: HilfeGruppe[] = [
               Eine <b>Kompetenz</b> ist etwas, das du am Ende sicher kannst, z. B. „Fünf Sicherheitsregeln anwenden“. Jede
               Kompetenz besteht aus mehreren <b>Kompetenzschritten</b>.
             </p>
-            <p>Der Ring zeigt, wie viele Kompetenzschritte du schon erreicht hast. Ein Kompetenzschritt zählt, wenn</p>
+            <p>
+              Der Ring zeigt, wie weit du bist. Auch angefangene Kompetenzschritte zählen schon zum Teil. Ganz erreicht ist
+              ein Kompetenzschritt, wenn
+            </p>
             <ul>
               <li>
                 deine Teilnahme am Live-Unterricht bestätigt ist <b>und</b> du die Selbstlern-Lektion dazu geschafft hast
