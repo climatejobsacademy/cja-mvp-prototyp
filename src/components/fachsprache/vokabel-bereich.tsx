@@ -91,20 +91,31 @@ export function MarkierteAbschnitte({ abschnitte, ort, hell = false }: { abschni
           const wort = bereich.vokabeln.get(a.vokabelId)?.wort;
           return (
             <span key={i}>
-              <button
-                type="button"
+              {/* Kein <button>: der bricht nicht im Satz um, mehrteilige Fachwörter stünden dann allein in der Zeile. */}
+              <span
+                role="button"
+                tabIndex={0}
                 aria-expanded={istOffen}
                 aria-controls={istOffen ? stellen[i] : undefined}
                 aria-label={`${a.text}, Fachwort erklären${wort && wort !== a.text ? ` (${wort})` : ""}`}
-                onClick={(e) => antippen(i, a.vokabelId, e.currentTarget)}
+                onClick={(e) => {
+                  // Steht das Wort in einer aufklappbaren Zeile, soll sie nicht mit umklappen.
+                  e.preventDefault();
+                  antippen(i, a.vokabelId, e.currentTarget);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  if (!e.repeat) antippen(i, a.vokabelId, e.currentTarget);
+                }}
                 className={cn(
-                  "inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2",
+                  "cursor-help rounded-sm box-decoration-clone underline decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2",
                   hell ? "decoration-white/80 hover:bg-white/15 focus-visible:ring-white" : "decoration-self hover:bg-self-tint focus-visible:ring-brand",
                   istOffen && (hell ? "bg-white/20" : "bg-brand-tint")
                 )}
               >
                 {a.text}
-              </button>
+              </span>
               {hierTrennen && erklaerung}
             </span>
           );

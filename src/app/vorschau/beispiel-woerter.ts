@@ -30,4 +30,14 @@ export const WOERTER: Vokabel[] = [
     bildAlt: null,
     formen: ["freischalten"],
   },
+  {
+    // mehrere Wörter: muss mitten im Satz umbrechen
+    id: "stromlaufplan",
+    wort: "der Stromlaufplan in aufgelöster Darstellung",
+    erklaerung: "Ein Plan, der zeigt, wie der Strom durch eine Schaltung fließt.",
+    beispiel: "Im Stromlaufplan in aufgelöster Darstellung finde ich die Spule.",
+    bildUrl: null,
+    bildAlt: null,
+    formen: [],
+  },
 ];

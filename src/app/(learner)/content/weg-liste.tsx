@@ -316,7 +316,7 @@ export function WegListe({
                     </span>
                     {aktuell && <HierChip />}
                   </span>
-                  <span className="truncate text-[17px] font-bold">
+                  <span className="relative truncate text-[17px] font-bold">
                     {m.name}
                     {m.status === "kommend" && statusText}
                   </span>

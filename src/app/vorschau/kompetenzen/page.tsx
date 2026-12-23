@@ -66,7 +66,7 @@ export default async function VorschauKompetenzenPage({ searchParams }: { search
         <KompetenzenKopf
           programmName="Elektrofachkraft Erneuerbare Energien"
           gewaehltId="m4"
-          modulTabs={["Modul II", "Modul III", "Modul IV", "Modul V"].map((ueberzeile, i) => ({ id: `m${i + 2}`, ueberzeile, aktuell: i === 2, abgeschlossen: i === 0, zukuenftig: i > 2 }))}
+          modulTabs={["Modul I", "Modul II", "Modul III", "Modul IV", "Modul V"].map((ueberzeile, i) => ({ id: `m${i + 1}`, ueberzeile, aktuell: i === 3, abgeschlossen: i < 2, zukuenftig: i > 3 }))}
         />
         <ModulFortschrittZeile ueberzeile="Modul IV" prozent={24} anzahl={4} />
         <KompetenzListe
