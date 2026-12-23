@@ -1,9 +1,7 @@
-import { ArrowLeft, ArrowRight, Check, KeyRound, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, KeyRound, ShieldCheck, type LucideIcon } from "lucide-react";
 
 import { FOKUS, PRIMAER, TEXT } from "@/components/praxisflow/stile";
 import { jetztInBerlin } from "@/lib/date";
-import { PHASEN, TEXTE } from "@/lib/praxisflow-inhalte";
-import { phasenName, type Phase } from "@/lib/praxisflow-weg";
 import { cn } from "@/lib/utils";
 
 // Karten des Praxisflows, von allen Phasen genutzt.
@@ -147,60 +145,6 @@ export function TrainerBadge() {
     <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-praxis-tint px-3 py-1 text-sm font-bold text-ink">
       <KeyRound className="size-4" aria-hidden="true" /> Trainer:in ist dran
     </span>
-  );
-}
-
-const ALS_NAECHSTES: Record<Exclude<Phase, "informieren">, string> = {
-  planen: "Du zeichnest deinen Plan und schreibst Material, Werkzeuge und Arbeitsschritte auf.",
-  entscheiden: "Deine Trainer:in schaut sich deinen Plan an und gibt ihn frei.",
-  ausfuehren: "Du arbeitest nach deinem Plan.",
-  kontrollieren: "Du misst, lädst das Prüfprotokoll hoch und schaust auf deine Arbeit zurück.",
-  bewerten: "Du deutest deine Messwerte.",
-  reflexion: "Du, eine Person aus deiner Gruppe und deine Trainer:in schätzen die Arbeit ein.",
-};
-
-/** Ende einer Phase: immer derselbe große Moment (dunkelgrün, Häkchen, was als Nächstes kommt, ein Knopf). */
-export function PhasenMoment({ von, onWeiter }: { von: Phase; onWeiter: () => void }) {
-  const nr = PHASEN.findIndex((p) => p.id === von);
-  const naechste = PHASEN[nr + 1];
-  // Nach Bewerten: Ende der vollständigen Handlung, dann die Reflexion (SR-64, 13.11.2026).
-  if (von === "bewerten") {
-    return (
-      <section aria-labelledby="frage" className="flex flex-col items-center gap-4 rounded-karte bg-progress p-7 text-center text-white shadow-card md:p-10">
-        <span className="flex size-20 items-center justify-center rounded-full bg-white/15" aria-hidden="true">
-          <Check className="size-10" strokeWidth={3} />
-        </span>
-        <span className="text-sm font-semibold text-white/85">
-          {PHASEN.length} von {PHASEN.length} Phasen
-        </span>
-        <h2 id="frage" tabIndex={-1} className="font-heading text-[36px] leading-none outline-none md:text-[44px]">
-          {TEXTE.rueckblick.momentTitel}
-        </h2>
-        <p className="max-w-sm text-[16px] text-white/90">{TEXTE.rueckblick.momentText}</p>
-        <button type="button" onClick={onWeiter} className={cn(GROSS, "max-w-sm")}>
-          {TEXTE.rueckblick.momentButton} <ArrowRight aria-hidden="true" />
-        </button>
-      </section>
-    );
-  }
-  return (
-    <section aria-labelledby="frage" className="flex flex-col items-center gap-4 rounded-karte bg-progress p-7 text-center text-white shadow-card md:p-10">
-      <span className="flex size-20 items-center justify-center rounded-full bg-white/15" aria-hidden="true">
-        <Check className="size-10" strokeWidth={3} />
-      </span>
-      <span className="text-sm font-semibold text-white/85">Phase {nr + 1} von {PHASEN.length}</span>
-      <h2 id="frage" tabIndex={-1} className="font-heading text-[36px] leading-none outline-none md:text-[44px]">
-        {phasenName(von)} geschafft
-      </h2>
-      {naechste && naechste.id !== "informieren" && (
-        <p className="max-w-sm text-[16px] text-white/90">
-          Als Nächstes: <strong>{naechste.name}</strong>. {ALS_NAECHSTES[naechste.id]}
-        </p>
-      )}
-      <button type="button" onClick={onWeiter} className={cn(GROSS, "max-w-sm")}>
-        {naechste ? `Weiter zu ${naechste.name}` : "Weiter"} <ArrowRight aria-hidden="true" />
-      </button>
-    </section>
   );
 }
 

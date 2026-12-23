@@ -17,6 +17,7 @@ import { UMBRUCH } from "./text";
 
 export function FokusRahmen({
   zurueck,
+  zurueckZu,
   ort,
   chat,
   aktion,
@@ -25,6 +26,8 @@ export function FokusRahmen({
 }: {
   /** Wohin „Schließen“ führt, immer eine feste Seite */
   zurueck: string;
+  /** Nennt Screenreadern das Ziel von „Schließen“, zum Beispiel „Zurück zum Stundenplan“ */
+  zurueckZu?: string;
   /** Kurzer Name oder ein WegBalken */
   ort: ReactNode;
   /** Platz für den Chat-Knopf, oben rechts wie auf allen Seiten */
@@ -37,7 +40,7 @@ export function FokusRahmen({
 }) {
   return (
     <div data-fokus data-fokus-rahmen className="flex min-h-dvh w-full flex-col bg-page text-ink">
-      <header className="sticky top-0 z-20 border-b border-line bg-white [@media(max-height:480px)]:static">
+      <header className="sticky top-0 z-20 border-b border-line bg-white print:hidden [@media(max-height:480px)]:static">
         <div className="mx-auto flex min-h-15 w-full max-w-[1120px] items-center gap-2 px-2 py-1 md:grid md:min-h-17 md:grid-cols-[1fr_minmax(0,36rem)_1fr] md:px-10">
           <Link
             href={zurueck}
@@ -45,6 +48,7 @@ export function FokusRahmen({
           >
             <X className="size-6" aria-hidden="true" />
             <span className="sr-only md:not-sr-only">Schließen</span>
+            {zurueckZu && <span className="sr-only">, {zurueckZu}</span>}
           </Link>
           <div className={cn(UMBRUCH, "flex flex-1 justify-center text-center text-[17px] font-bold")}>{ort}</div>
           {/* Auch ohne Chat so breit wie „Schließen“ am Handy, damit der Ort in der Mitte bleibt */}
@@ -55,10 +59,10 @@ export function FokusRahmen({
       {(aktion || nebenwege) && (
         // Kein <footer>: das ist die Aktionsleiste, nicht die Fußzeile der Website.
         // Tastatur: zuerst die Hauptaktion, dann die Nebenwege, am Laptop wie am Handy.
-        <div className="sticky bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] [@media(max-height:480px)]:static">
+        <div className="sticky bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] print:hidden [@media(max-height:480px)]:static">
           <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-1 px-4 py-3 md:flex-row-reverse md:items-center md:justify-between md:px-10">
             {aktion && <div className="flex flex-col md:min-w-64">{aktion}</div>}
-            {nebenwege && <div className="flex justify-between gap-6">{nebenwege}</div>}
+            {nebenwege && <div className="flex justify-between gap-6 md:mr-auto">{nebenwege}</div>}
           </div>
         </div>
       )}

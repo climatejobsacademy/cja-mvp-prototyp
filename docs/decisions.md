@@ -1161,6 +1161,16 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** Die Bearbeitung im früheren Ablauf (Version 1) ist aus der Oberfläche entfernt: Listen für Werkzeuge und Material, einzelne Arbeitsschritte abhaken, Codewort-Felder, Diktat. Sie war seit dem 14.12.2026 nicht mehr erreichbar. Begonnene alte Aufträge bleiben lesbar und melden für die Auswertung (SR-92) nur noch das Öffnen, keine Schritte; abgeschlossene zeigen weiter ihre Auftragsakte. Die Funktionen in der Datenbank bleiben unverändert.
 - **Vorschau:** `/vorschau/praxisflow` zeigt jeden Schritt mit Beispieldaten.
 
+## 2026-12-23 – Praxisauftrag: Rahmen wie in der Lektion, „Alle Phasen“ und „Unterlagen“
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-88, SR-107) Der Praxisauftrag nutzt den Fokus-Rahmen: oben Schließen, „2 von 6“ und Chat, die Navigation ist ausgeblendet. Unten stehen „Unterlagen“ und am Handy „Alle Phasen“, am Laptop stehen die Phasen links. Erreichte Phasen sind antippbar wie bisher, gesperrte tragen ein Schloss, dazu steht in einem Satz, was zuerst fertig sein muss.
+- **Unterlagen:** Ein Fenster mit Auftrag, Hilfen, Plänen und Protokoll ersetzt die vier Kacheln. Bei Aufgaben ohne Prüfung fehlt „Protokoll“.
+- **Ende einer Phase:** eine lila Fläche mit dem nächsten Schritt, darunter der Weg, unten „Weiter: Planen“. Nach Bewerten steht „Alle 6 Phasen geschafft!“ statt „Vollständige Handlung geschafft!“.
+- **Schließen statt „Zurück zum …“:** Das Ziel bleibt die Seite, von der aus der Auftrag geöffnet wurde; Screenreader hören es dazu. SR-64 nennt noch den früheren Wortlaut.
+- **Folgen:** Keine Migration. Für die Auswertung (SR-92) melden nur noch geöffnete Fächer mit Dateien `hilfe_geoeffnet` und `vorschau_geoeffnet`, leere Fächer nicht mehr. Labortage bleiben unverändert.
+- **Belegt:** `praxisflow-rahmen.tsx` und `praxisflow-unterlagen.tsx` in `src/app/(learner)/praxistag/[fieldJobId]/`, `src/components/lernen/weg.tsx`, `/vorschau/praxisflow`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

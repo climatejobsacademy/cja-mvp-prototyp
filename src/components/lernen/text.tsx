@@ -8,10 +8,23 @@ import { cn } from "@/lib/utils";
 /** Trennt nur lange Fachwörter; kurze Wörter bleiben ganz, das liest sich leichter. */
 export const UMBRUCH = "min-w-0 break-words hyphens-auto [hyphenate-limit-chars:14_5_5]";
 
-export function Titel({ children, ebene = 1, klein = false, className }: { children: ReactNode; ebene?: 1 | 2; klein?: boolean; className?: string }) {
+export function Titel({
+  children,
+  ebene = 1,
+  klein = false,
+  fokusId,
+  className,
+}: {
+  children: ReactNode;
+  ebene?: 1 | 2;
+  klein?: boolean;
+  /** Kennung, wenn der Fokus per Skript auf diese Überschrift springen soll (neuer Schritt auf derselben Seite) */
+  fokusId?: string;
+  className?: string;
+}) {
   const Tag = ebene === 1 ? "h1" : "h2";
   return (
-    <Tag className={cn(UMBRUCH, "font-heading text-balance", klein ? "text-[26px]" : "text-[32px] md:text-[40px]", "leading-tight", className)}>
+    <Tag id={fokusId} tabIndex={fokusId ? -1 : undefined} className={cn(UMBRUCH, "font-heading text-balance outline-hidden", klein ? "text-[26px]" : "text-[32px] md:text-[40px]", "leading-tight", className)}>
       {children}
     </Tag>
   );

@@ -8,6 +8,7 @@ import { Text, Titel } from "./text";
 export function Abschluss({
   titel = "Geschafft!",
   ebene = 1,
+  fokusId,
   ergebnis,
   kannJetzt,
   children,
@@ -15,13 +16,15 @@ export function Abschluss({
   titel?: string;
   /** 2, wenn die Seite schon eine Hauptüberschrift hat */
   ebene?: 1 | 2;
+  /** siehe Titel */
+  fokusId?: string;
   ergebnis?: string;
   kannJetzt?: string;
   children?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-karte bg-brand p-5 text-white md:p-8">
-      <Titel ebene={ebene}>{titel}</Titel>
+      <Titel ebene={ebene} fokusId={fokusId}>{titel}</Titel>
       {ergebnis && <p className="font-heading text-[40px] leading-tight md:text-[48px]">{ergebnis}</p>}
       {kannJetzt && (
         <Text>
