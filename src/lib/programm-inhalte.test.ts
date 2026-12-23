@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { panelWochen, wochenTitel } from "./programm-inhalte.ts";
+import { panelWochen, themenDieserWoche, wochenTitel } from "./programm-inhalte.ts";
 
 const lektion = (id: string, contentType: string, status = "offen") => ({ id, name: `Lektion ${id}`, contentType, status });
 const gruppen = [
@@ -158,4 +158,31 @@ test("SR-120/121: Praxistage mit Zuweisung als eigene Gruppe, „Praxistag“ bi
   assert.equal(zugewiesen.label, "Zählerplatz");
   assert.equal(zugewiesen.status, "erledigt");
   assert.equal(gruppe.offen, true);
+});
+
+test("SR-14: „Diese Woche“ nach Terminen, zugewiesene Praxisaufträge nur einmal", () => {
+  const l = (id: string, tage: string[], status = "offen") => ({ id, typ: "live", label: id, meta: null, status, href: null, extern: false, tage });
+  const thema = (id: string, lektionen: unknown[]) => ({ id, titel: id, lektionen, erledigt: 0, offen: false });
+  const wochen = [
+    {
+      themen: [
+        thema("kurs", [l("live", ["2027-01-19"], "erledigt"), l("selbst", [])]),
+        thema("spaeter", [l("live2", ["2027-01-26"]), l("selbst2", [])]),
+        thema("ohne-termin", [l("selbst3", [])]),
+        // Pool: j1 am 19.01. zugewiesen, j2 nicht zugewiesen; j3 fest im Plan am 21.01.
+        thema("praxis-w1", [l("j1", ["2027-01-19"]), l("j2", []), l("j3", ["2027-01-21"])]),
+      ],
+    },
+    { themen: [thema("praxistage-2027-01-18", [l("praxistag-2027-01-19", ["2027-01-19"])]), thema("praxistage-2027-01-25", [l("praxistag-2027-01-25", ["2027-01-25"])])] },
+  ];
+  const themen = themenDieserWoche(wochen as never, "2027-01-20");
+  assert.deepEqual(
+    themen.map((t) => [t.id, t.lektionen.map((x) => x.id), t.erledigt]),
+    [
+      ["kurs", ["live", "selbst"], 1],
+      ["praxis-w1", ["j3"], 0],
+      ["praxistage-2027-01-18", ["praxistag-2027-01-19"], 0],
+    ]
+  );
+  assert.deepEqual(themenDieserWoche(wochen as never, "2027-02-10"), []);
 });

@@ -427,6 +427,10 @@ export const HILFE: HilfeGruppe[] = [
             </p>
             <ul>
               <li>
+                Hast du diese Woche Termine, stehen sie oben unter <Ui>Diese Woche</Ui>. Tippe auf eine Lektion, dann öffnet sie
+                sich direkt.
+              </li>
+              <li>
                 <Ui>Hier bist du</Ui> zeigt dein aktuelles Modul, darunter wie viele Kompetenzschritte und Lerntage du
                 im Modul schon erledigt hast.
               </li>

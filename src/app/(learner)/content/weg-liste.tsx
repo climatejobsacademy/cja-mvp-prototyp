@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, ChevronUp, GraduationCap } from "lucide-react";
 
+import { knopfStil } from "@/components/lernen/knopf";
 import type { ModulStatus } from "@/lib/programm";
 import type { PanelWoche } from "@/lib/programm-inhalte";
 import { cn } from "@/lib/utils";
@@ -72,12 +73,12 @@ function Marker({ m }: { m: Pick<WegModul, "status" | "nummer" | "ziel"> }) {
   return (
     <span
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold tabular-nums md:size-10 md:text-[15px]",
+        "flex size-8 shrink-0 items-center justify-center rounded-full text-[16px] font-bold tabular-nums md:size-10 md:text-[17px]",
         erledigt
           ? "bg-progress text-white"
           : m.status === "aktuell"
             ? "bg-brand text-white"
-            : "border-2 border-progress-track bg-white text-ink-muted"
+            : "border-2 border-progress-track bg-white text-ink"
       )}
     >
       {erledigt ? (
@@ -117,10 +118,10 @@ function Zeile({
 function Kennzahlen({ kacheln }: { kacheln: Kachel[] }) {
   if (kacheln.length === 0) return null;
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-2">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2">
       {kacheln.map((k) => (
         <div key={k.label} className="flex min-w-0 flex-col gap-2 rounded-xl bg-background p-3 sm:px-4">
-          <dt className="text-[13px] leading-snug text-ink-muted hyphens-auto break-words">
+          <dt className="text-[16px] leading-snug hyphens-auto break-words">
             {k.kurz ? (
               <>
                 <span className="sm:hidden">{k.kurz}</span>
@@ -133,7 +134,7 @@ function Kennzahlen({ kacheln }: { kacheln: Kachel[] }) {
           <dd className="order-first font-heading text-[26px] leading-none whitespace-nowrap tabular-nums sm:text-[30px]">{k.wert}</dd>
           {k.anteil !== undefined && (
             // Fortschritt immer in Eco Deep Green, nie Lila (Regel „Fortschritt neutral“); Zahl steht als Text daneben.
-            <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-progress-track">
+            <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-progress-track">
               <span className="block h-full rounded-full bg-progress" style={{ width: `${Math.round(k.anteil * 100)}%` }} />
             </span>
           )}
@@ -244,10 +245,10 @@ export function WegListe({
                   className="flex w-full items-center gap-3 px-5 pt-4 pb-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset md:px-7 md:pt-5"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.08em] text-ink-subtle uppercase">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px]">
                       <span>
-                        {m.ueberzeile} · <span className="tracking-normal normal-case tabular-nums">{zeitraum}</span>
-                        {m.status === "abgeschlossen" && <span className="tracking-normal normal-case"> · Erledigt</span>}
+                        {m.ueberzeile} · <span className="tabular-nums">{zeitraum}</span>
+                        {m.status === "abgeschlossen" && <span> · Erledigt</span>}
                       </span>
                       {aktuell && <HierChip />}
                     </span>
@@ -256,7 +257,7 @@ export function WegListe({
                       {m.status === "kommend" && statusText}
                     </span>
                   </span>
-                  <ChevronUp className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+                  <ChevronUp className="size-5 shrink-0" aria-hidden="true" />
                 </button>
               </h3>
               <div
@@ -266,7 +267,7 @@ export function WegListe({
                 <Kennzahlen kacheln={m.kacheln} />
                 {/* Leeres Modul: beide Knöpfe fallen weg, wie die Kennzahlen (Produkt-Lead 10.12.2026). */}
                 {m.kacheln.length === 0 && !m.kompetenzenHref && m.wochen.length === 0 && (
-                  <p className="text-[15px] text-ink-muted">Inhalte und Kompetenzen folgen.</p>
+                  <p className="text-[17px]">Inhalte und Kompetenzen folgen.</p>
                 )}
                 {(m.kompetenzenHref || m.wochen.length > 0) && (
                   // Reihenfolge nach Gewicht (SR-111, 11.12.2026): Inhalte ist der Hauptknopf.
@@ -276,22 +277,16 @@ export function WegListe({
                         ref={inhalteKnopf}
                         type="button"
                         onClick={() => panelSetzen(true)}
-                        className={cn(
-                          "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-6 text-base font-bold text-white hover:bg-brand/90",
-                          FOKUS
-                        )}
+                        className={knopfStil("haupt")}
                       >
                         Inhalte ansehen
-                        <ArrowRight className="size-4" aria-hidden="true" />
+                        <ArrowRight aria-hidden="true" />
                       </button>
                     )}
                     {m.kompetenzenHref && (
                       <Link
                         href={m.kompetenzenHref}
-                        className={cn(
-                          "inline-flex min-h-12 items-center justify-center rounded-full border border-border bg-white px-5 text-[15px] font-semibold text-ink hover:bg-subtle",
-                          FOKUS
-                        )}
+                        className={knopfStil("neben", false, "text-center")}
                       >
                         Kompetenzen im Modul
                       </Link>
@@ -313,28 +308,28 @@ export function WegListe({
                 )}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-[0.08em] text-ink-subtle uppercase">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px]">
                     <span>
                       {m.ueberzeile}
-                      <span className="tracking-normal normal-case tabular-nums md:hidden"> · {zeitraum}</span>
-                      {m.status === "abgeschlossen" && <span className="tracking-normal normal-case"> · Erledigt</span>}
+                      <span className="tabular-nums md:hidden"> · {zeitraum}</span>
+                      {m.status === "abgeschlossen" && <span> · Erledigt</span>}
                     </span>
                     {aktuell && <HierChip />}
                   </span>
-                  <span className={cn("truncate text-[15px] font-bold", m.status === "kommend" && "text-ink-muted")}>
+                  <span className="truncate text-[17px] font-bold">
                     {m.name}
                     {m.status === "kommend" && statusText}
                   </span>
                 </span>
                 {m.status === "abgeschlossen" ? (
-                  <span className="hidden items-center gap-1 text-[13px] font-bold whitespace-nowrap md:flex">
+                  <span className="hidden items-center gap-1 text-[16px] font-bold whitespace-nowrap md:flex">
                     <Check className="size-4" strokeWidth={3} aria-hidden="true" />
                     Erledigt
                   </span>
                 ) : (
-                  <span className="hidden text-[13px] whitespace-nowrap text-ink-subtle tabular-nums md:block">{zeitraum}</span>
+                  <span className="hidden text-[16px] whitespace-nowrap tabular-nums md:block">{zeitraum}</span>
                 )}
-                <ChevronDown className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+                <ChevronDown className="size-5 shrink-0" aria-hidden="true" />
               </button>
             </h3>
           )}
@@ -346,7 +341,7 @@ export function WegListe({
   return (
     <section aria-labelledby="dein-weg" className="flex flex-col gap-4 text-ink">
       <Fortschritt module={module} />
-      <h2 id="dein-weg" className="text-xl font-bold">
+      <h2 id="dein-weg" className="text-[19px] font-bold">
         Dein Weg
       </h2>
       <ol className="flex flex-col">{module.map((m, i) => modulZeile(m, i === module.length - 1))}</ol>
