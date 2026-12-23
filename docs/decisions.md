@@ -1214,6 +1214,12 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92). Aufträge aus dem früheren Ablauf bleiben lesbar.
 - **Belegt:** `phasen/bewerten.tsx`, `phasen/reflexion.tsx`, `praxisflow-fertig.tsx`, `praxisflow-akte.tsx` und `praxisflow-punkte.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
 
+## 2026-12-23 – Kleine Seiten: gleiche Knöpfe und Schriftgrößen, „Gruppe“ statt „Kohorte“ im Profil
+
+- **Kontext:** Anmeldung, Hilfe, Profil, Konto-Menü, Navigation, Fußzeile, Fachsprache-Einheit, Warm-up und Tagesübersicht hatten noch graue Texte unter 16 px und eigene Knöpfe.
+- **Entscheidung:** Sie nutzen die Bausteine aus `src/components/lernen/`: Text ab 16 px und dunkel, Lime nur für die eine Hauptaktion (auch „Anmeldelink anfordern“), Fortschritt in Lila. Im Profil und in der Foto-Einwilligung heißt es „Gruppe“. Im Quiz steht bei einer falschen Antwort „Das stimmt noch nicht. Versuch es noch einmal.“ Kleiner bleiben nur die Wörter der unteren Leiste (13 px) und Bildquellen (14 px).
+- **Folgen:** Fußzeile und Anmeldung gelten auch für Trainer:innen und Admins. Der Trainer-Bereich sagt weiter „Kohorte“.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

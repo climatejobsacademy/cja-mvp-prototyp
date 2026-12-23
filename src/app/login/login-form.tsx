@@ -3,17 +3,11 @@
 import { useActionState, useState } from "react";
 import { CircleAlert, Mail, MailCheck } from "lucide-react";
 
+import { Knopf } from "@/components/lernen/knopf";
+
 import { sendMagicLink } from "./actions";
 
 type State = { ok: boolean; error?: string } | null;
-
-const FOKUS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
-// Button-Varianten laut Handoff 2a ("genau drei Varianten"), seit 07.12.2026
-// im Knopfstil der Plattform (Lila, rund), damit Login und App aus einem Guss sind.
-const PRIMAER = `inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50 ${FOKUS}`;
-const SEKUNDAER = `inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-white px-5 text-[15px] font-semibold text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50 ${FOKUS}`;
-const TERTIAER = `inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold text-ink-muted hover:bg-subtle hover:text-ink ${FOKUS}`;
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -31,17 +25,17 @@ export function LoginForm() {
           <MailCheck className="size-5 text-brand" aria-hidden="true" />
         </span>
         {/* K3: neutral, keine Aussage darüber, ob die Adresse registriert ist. */}
-        <p className="text-[15px] font-semibold text-ink">Prüfe dein Postfach</p>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <p className="text-[19px] font-bold text-ink">Prüfe dein Postfach</p>
+        <div className="flex w-full flex-col items-center gap-2">
           <form action={formAction} className="contents">
             <input type="hidden" name="email" value={email} />
-            <button type="submit" disabled={pending} className={`${SEKUNDAER} w-full sm:w-auto`}>
+            <Knopf type="submit" art="neben" breit disabled={pending}>
               {pending ? "Wird verschickt …" : "Erneut senden"}
-            </button>
+            </Knopf>
           </form>
-          <button type="button" onClick={() => setAusgeblendet(state)} className={TERTIAER}>
+          <Knopf art="text" onClick={() => setAusgeblendet(state)}>
             Andere E-Mail-Adresse
-          </button>
+          </Knopf>
         </div>
       </div>
     );
@@ -50,7 +44,7 @@ export function LoginForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-sm font-medium text-ink">
+        <label htmlFor="email" className="text-[17px] font-semibold text-ink">
           E-Mail-Adresse
         </label>
         <input
@@ -64,20 +58,20 @@ export function LoginForm() {
           placeholder="name@beispiel.de"
           aria-describedby={state?.error ? "email-fehler" : undefined}
           aria-invalid={state?.error ? true : undefined}
-          className={`h-11 rounded-zeile border border-border bg-white px-4 text-[15px] text-ink placeholder:text-muted-foreground aria-invalid:border-2 aria-invalid:border-coral ${FOKUS}`}
+          className="h-12 rounded-zeile border-[1.5px] border-control bg-white px-4 text-[17px] text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 aria-invalid:border-2 aria-invalid:border-coral-text"
         />
         {/* Nur noch die Pflichtfeld-Prüfung -- kein Fehler zur Adresse selbst (K3). */}
         {state?.error && (
-          <p id="email-fehler" className="flex items-center gap-1.5 text-sm text-ink" role="alert">
-            <CircleAlert className="size-4 shrink-0 text-coral" aria-hidden="true" />
+          <p id="email-fehler" className="flex items-center gap-1.5 text-[16px] text-ink" role="alert">
+            <CircleAlert className="size-5 shrink-0 text-coral-text" aria-hidden="true" />
             {state.error}
           </p>
         )}
       </div>
-      <button type="submit" disabled={pending} className={PRIMAER}>
-        <Mail className="size-[18px]" aria-hidden="true" />
+      <Knopf type="submit" art="haupt" breit disabled={pending}>
+        <Mail aria-hidden="true" />
         {pending ? "Wird verschickt …" : "Anmeldelink anfordern"}
-      </button>
+      </Knopf>
     </form>
   );
 }

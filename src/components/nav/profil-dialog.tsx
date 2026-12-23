@@ -5,6 +5,7 @@ import { Camera, Trash2 } from "lucide-react";
 
 import { profilfotoEntfernen, profilfotoSpeichern, rufnameSpeichern, type ProfilErgebnis } from "@/app/(learner)/profil-actions";
 import { PersonAvatar } from "@/components/person-avatar";
+import { Knopf } from "@/components/lernen/knopf";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   FOTO_ANNEHMEN,
@@ -13,13 +14,6 @@ import {
   FOTO_MAX_BYTES,
   mittigerAusschnitt,
 } from "@/lib/profilfoto";
-
-const FOKUS = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
-// Knopfstil der Plattform (Lila, rund, mindestens 44 px), wie Login und Programmseite.
-const KNOPF = `inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${FOKUS}`;
-const PRIMAER = `${KNOPF} bg-brand text-white hover:bg-brand/90`;
-const SEKUNDAER = `${KNOPF} border border-border bg-white text-ink hover:bg-subtle`;
-const TERTIAER = `${KNOPF} text-ink-muted hover:bg-subtle hover:text-ink`;
 
 /** Bild laden (HEIC nur in Safari), Orientierung übernimmt der Browser. */
 function bildLaden(datei: File): Promise<HTMLImageElement> {
@@ -113,9 +107,9 @@ export function ProfilDialog({
     >
       <DialogContent className="gap-5">
         <DialogHeader>
-          <DialogTitle className="text-ink">Profil bearbeiten</DialogTitle>
-          <DialogDescription>
-            Dein Foto sehen du, die anderen Lernenden deiner Kohorte und das Team der Akademie.
+          <DialogTitle className="text-[26px] leading-tight text-ink">Profil bearbeiten</DialogTitle>
+          <DialogDescription className="text-[17px] leading-relaxed text-ink">
+            Dein Foto sehen du, deine Gruppe, deine Trainer:innen und die Academy for Climate Jobs.
           </DialogDescription>
         </DialogHeader>
 
@@ -140,30 +134,28 @@ export function ProfilDialog({
                 if (datei) fotoGewaehlt(datei);
               }}
             />
-            <button type="button" className={SEKUNDAER} disabled={laeuft} onClick={() => eingabe.current?.click()}>
-              <Camera className="size-[18px]" aria-hidden="true" />
+            <Knopf art="neben" className="px-4 whitespace-nowrap" disabled={laeuft} onClick={() => eingabe.current?.click()}>
+              <Camera aria-hidden="true" />
               {fotoUrl ? "Foto ändern" : "Foto hinzufügen"}
-            </button>
+            </Knopf>
             {fotoUrl && (
-              <button
-                type="button"
-                className={TERTIAER}
+              <Knopf
+                art="text"
                 disabled={laeuft}
                 onClick={() => {
                   setMeldung(null);
                   startTransition(async () => melden(await profilfotoEntfernen(), "Profilfoto entfernt."));
                 }}
               >
-                <Trash2 className="size-[18px]" aria-hidden="true" />
+                <Trash2 aria-hidden="true" />
                 Foto entfernen
-              </button>
+              </Knopf>
             )}
-            <span className="text-xs text-muted-foreground">JPEG, PNG, WebP oder HEIC, quadratisch zugeschnitten</span>
           </div>
         </div>
         {/* Der Upload ist die Freigabe (SR-30, Entscheidung 2026-10-14): klar sagen, wer das Foto sieht. */}
-        <p className="rounded-zeile bg-subtle px-4 py-3 text-sm text-ink">
-          Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Kohorte sichtbar ist. Du kannst
+        <p className="rounded-zeile bg-subtle px-4 py-3 text-[16px] leading-relaxed text-ink">
+          Mit dem Hochladen bist du einverstanden, dass dein Foto für Mitglieder deiner Gruppe sichtbar ist. Du kannst
           es jederzeit entfernen.
         </p>
 
@@ -175,10 +167,11 @@ export function ProfilDialog({
             startTransition(async () => melden(await rufnameSpeichern(entwurf), "Rufname gespeichert."));
           }}
         >
-          <label htmlFor="rufname" className="text-sm font-medium text-ink">
+          <label htmlFor="rufname" className="text-[17px] font-semibold text-ink">
             Rufname
           </label>
-          <div className="flex gap-2">
+          <span id="rufname-hilfe" className="text-[16px] text-ink">So begrüßt dich die Plattform.</span>
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               id="rufname"
               name="rufname"
@@ -187,18 +180,18 @@ export function ProfilDialog({
               required
               autoComplete="given-name"
               onChange={(e) => setEntwurf(e.target.value)}
-              className={`h-11 min-w-0 flex-1 rounded-zeile border border-border bg-white px-3 text-[15px] text-ink ${FOKUS}`}
+              aria-describedby="rufname-hilfe"
+              className="h-12 min-w-0 rounded-zeile border-[1.5px] border-control bg-white px-3 text-[17px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:flex-1"
             />
-            <button type="submit" className={PRIMAER} disabled={laeuft || entwurf.trim() === rufname.trim()}>
+            <Knopf type="submit" art="haupt" disabled={laeuft || entwurf.trim() === rufname.trim()}>
               Speichern
-            </button>
+            </Knopf>
           </div>
-          <span className="text-xs text-muted-foreground">So begrüßt dich die Plattform.</span>
         </form>
 
         <p
           role={meldung?.fehler ? "alert" : "status"}
-          className={meldung?.fehler ? "text-sm text-destructive" : "text-sm text-ink"}
+          className={meldung?.fehler ? "text-[16px] font-semibold text-destructive" : "text-[16px] text-ink"}
         >
           {laeuft ? "Wird gespeichert …" : (meldung?.text ?? "")}
         </p>

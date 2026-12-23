@@ -122,9 +122,9 @@ export function AppNav({
                       href={href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-9 items-center rounded-full px-4 text-sm transition-[background-color,box-shadow,color] duration-150 motion-reduce:transition-none",
+                        "flex min-h-11 items-center rounded-full px-4 text-[16px] transition-[background-color,box-shadow,color] duration-150 motion-reduce:transition-none",
                         FOKUS,
-                        active ? "bg-brand font-semibold text-white" : "text-ink-muted hover:text-ink"
+                        active ? "bg-brand font-semibold text-white" : "text-ink hover:bg-subtle"
                       )}
                     >
                       {label}
@@ -160,9 +160,9 @@ export function AppNav({
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg text-xs",
+                    "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg text-[13px]",
                     FOKUS,
-                    active ? "font-semibold text-brand" : "text-ink-muted"
+                    active ? "font-semibold text-brand" : "text-ink"
                   )}
                 >
                   <span
