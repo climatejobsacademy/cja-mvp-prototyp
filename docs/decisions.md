@@ -1220,6 +1220,12 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** Sie nutzen die Bausteine aus `src/components/lernen/`: Text ab 16 px und dunkel, Lime nur für die eine Hauptaktion (auch „Anmeldelink anfordern“), Fortschritt in Lila. Im Profil und in der Foto-Einwilligung heißt es „Gruppe“. Im Quiz steht bei einer falschen Antwort „Das stimmt noch nicht. Versuch es noch einmal.“ Kleiner bleiben nur die Wörter der unteren Leiste (13 px) und Bildquellen (14 px).
 - **Folgen:** Fußzeile und Anmeldung gelten auch für Trainer:innen und Admins. Der Trainer-Bereich sagt weiter „Kohorte“.
 
+## 2026-12-23 – Chat-Fenster: größere Schrift, „Gruppe“ für Lernende
+
+- **Kontext:** Im Chat waren viele Texte 11 bis 14 px groß und grau, die Knöpfe an der Nachricht schwer zu treffen.
+- **Entscheidung:** Text ab 16 px und dunkel (nur Kürzel im Kreis kleiner), „Antworten“, „Melden“, „Löschen“ und Reaktionen mit 44 px Tippfläche und immer voll sichtbar. Für Lernende heißt es „Chat deiner Gruppe“ und „Für alle in deiner Gruppe“. Aufbau, Rechte und Reaktionen bleiben. Der Wortlaut der Chat-Regeln bleibt unverändert.
+- **Folgen:** Dieselbe Komponente steht im Trainer-Bereich; dort bleibt „Kohorte“.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

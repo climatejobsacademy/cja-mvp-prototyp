@@ -53,7 +53,12 @@ import { cn } from "@/lib/utils";
 
 const KANAL_ICON = { ankuendigungen: Megaphone, treffpunkt: Coffee } as const;
 const KANAL_FARBE = { ankuendigungen: "bg-brand-tint text-brand", treffpunkt: "bg-praxis-tint text-praxis-text" } as const;
-const AKTION = "inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand";
+// Sichtbar 36 px hoch, antippbar 44 px (unsichtbarer Rand oben und unten): sonst würde jede Nachricht sehr lang.
+const TIPP = "relative after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']";
+const AKTION = cn(
+  "inline-flex min-h-9 items-center gap-1.5 rounded-full text-[16px] font-semibold text-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand [&_svg]:size-4 [&_svg]:shrink-0",
+  TIPP
+);
 
 type Vorlage = NonNullable<ChatNachricht["antwortAuf"]>;
 
@@ -62,8 +67,8 @@ function Kreis({ name, eigene }: { name: string | null; eigene: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-        eigene ? "bg-brand-tint text-brand" : "bg-subtle text-ink-muted"
+        "flex size-9 shrink-0 items-center justify-center rounded-full text-[14px] font-bold",
+        eigene ? "bg-brand-tint text-brand" : "bg-subtle text-ink"
       )}
     >
       {eigene ? "Du" : kuerzel(name)}
@@ -77,14 +82,14 @@ function Zitat({ vorlage, onClick }: { vorlage: Vorlage; onClick: () => void }) 
     <button
       type="button"
       onClick={onClick}
-      className="flex max-w-full flex-col rounded-lg border-l-[3px] border-brand/50 bg-subtle/70 px-2.5 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      className="flex max-w-full flex-col rounded-lg border-l-[3px] border-brand/50 bg-subtle/70 px-3 py-2 text-left text-[16px] leading-snug outline-none focus-visible:ring-2 focus-visible:ring-brand"
     >
       {vorlage.text === null ? (
-        <span className="text-muted-foreground italic">Nachricht gelöscht</span>
+        <span className="italic">Nachricht gelöscht</span>
       ) : (
         <>
           <span className="font-semibold text-ink">{vorlage.eigene ? "Du" : (vorlage.name ?? "Gelöschtes Konto")}</span>
-          <span className="line-clamp-2 text-muted-foreground">{anfang(vorlage.text, 120)}</span>
+          <span className="line-clamp-2 break-words">{anfang(vorlage.text, 120)}</span>
         </>
       )}
     </button>
@@ -107,7 +112,7 @@ function Reaktionen({
   const sichtbar = aktiv ? summen : summen.filter((s) => s.anzahl > 0);
   if (sichtbar.length === 0) return null;
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className="flex flex-wrap gap-x-1.5 gap-y-2">
       {sichtbar.map((s) => {
         const info = REAKTIONEN.find((r) => r.art === s.art)!;
         const inhalt = (
@@ -117,8 +122,8 @@ function Reaktionen({
           </>
         );
         const klasse = cn(
-          "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs",
-          s.eigene ? "border-brand/40 bg-brand-tint font-semibold text-brand" : "border-border bg-white text-ink-muted"
+          "inline-flex h-9 items-center gap-1 rounded-full border px-3 text-[16px]",
+          s.eigene ? "border-brand/40 bg-brand-tint font-semibold text-brand" : "border-control bg-white text-ink"
         );
         const label = `${info.name}: ${s.anzahl}${s.eigene ? ", auch von dir" : ""}`;
         return aktiv ? (
@@ -128,7 +133,7 @@ function Reaktionen({
             aria-pressed={s.eigene}
             aria-label={label}
             onClick={() => onReagieren(s.art)}
-            className={cn(klasse, "outline-none hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand")}
+            className={cn(klasse, TIPP, "outline-none hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand")}
           >
             {inhalt}
           </button>
@@ -455,7 +460,7 @@ export function KohortenChat({
           className={
             eingebettet
               ? "flex h-[min(720px,calc(100dvh-220px))] min-h-[420px] flex-col rounded-2xl border border-border bg-white text-ink outline-none"
-              : "outline-none fixed inset-0 z-50 flex flex-col bg-white text-ink md:inset-auto md:right-8 md:bottom-8 md:h-[min(620px,calc(100dvh-64px))] md:w-[400px] md:rounded-2xl md:border md:border-border md:shadow-[0_12px_40px_rgb(35_50_30/0.22)]"
+              : "outline-none fixed inset-0 z-50 flex flex-col bg-white text-ink md:inset-auto md:right-8 md:bottom-8 md:h-[min(680px,calc(100dvh-64px))] md:w-[440px] md:rounded-2xl md:border md:border-border md:shadow-[0_12px_40px_rgb(35_50_30/0.22)]"
           }
         >
           {/* Kopf */}
@@ -471,7 +476,7 @@ export function KohortenChat({
                 aria-label="Zurück zu den Kanälen"
                 className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
               >
-                <ArrowLeft className="size-[18px]" aria-hidden="true" />
+                <ArrowLeft className="size-5" aria-hidden="true" />
               </button>
             ) : (
               <span className="flex size-11 items-center justify-center">
@@ -479,8 +484,8 @@ export function KohortenChat({
               </span>
             )}
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[15px] font-bold">{aktiv ? aktiv.titel : "Chat deiner Kohorte"}</span>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-[17px] font-bold">{aktiv ? aktiv.titel : trainer ? "Chat deiner Kohorte" : "Chat deiner Gruppe"}</span>
+              <span className="line-clamp-2 text-[16px] leading-snug">
                 {aktiv
                   ? trainer
                     ? (kohorten.find((k) => k.id === kohorteId)?.name ?? aktiv.zusatz)
@@ -504,7 +509,7 @@ export function KohortenChat({
               aria-label="Chat schließen"
               className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <X className="size-[18px]" aria-hidden="true" />
+              <X className="size-5" aria-hidden="true" />
             </button>
             )}
           </div>
@@ -513,12 +518,12 @@ export function KohortenChat({
           {!kanal && (
             <div className="flex-1 overflow-y-auto px-2 py-3">
               {trainer && kohorten.length > 1 && (
-                <label className="mb-3 flex flex-col gap-1 px-3 text-xs font-semibold text-muted-foreground">
+                <label className="mb-3 flex flex-col gap-1 px-3 text-[16px] font-semibold">
                   Kohorte
                   <select
                     value={kohorteId ?? ""}
                     onChange={(e) => kohorteWaehlen(e.target.value)}
-                    className="min-h-10 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="min-h-11 rounded-xl border border-control bg-white px-3 text-[16px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     {kohorten.map((k) => (
                       <option key={k.id} value={k.id}>
@@ -529,7 +534,7 @@ export function KohortenChat({
                 </label>
               )}
               {!stand ? (
-                <p className="mt-8 text-center text-sm text-muted-foreground">Chat wird geladen …</p>
+                <p className="mt-8 text-center text-[17px]">Chat wird geladen …</p>
               ) : (
                 <ul className="flex flex-col">
                   {stand.kanaele.map((k) => {
@@ -539,19 +544,19 @@ export function KohortenChat({
                         <button
                           type="button"
                           onClick={() => kanalWaehlen(k.kanal)}
-                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand"
                         >
-                          <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-[10px]", KANAL_FARBE[k.kanal])}>
-                            <Icon className="size-[17px]" />
+                          <span aria-hidden="true" className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", KANAL_FARBE[k.kanal])}>
+                            <Icon className="size-5" />
                           </span>
                           <span className="flex min-w-0 flex-1 flex-col">
-                            <span className={cn("truncate text-sm", k.ungelesen ? "font-bold" : "font-semibold")}>{k.titel}</span>
-                            <span className="truncate text-xs text-muted-foreground">
+                            <span className={cn("truncate text-[17px]", k.ungelesen ? "font-bold" : "font-semibold")}>{k.titel}</span>
+                            <span className="truncate text-[16px]">
                               {k.letzte ? vorschau(k.letzte.eigene ? "Du" : (k.letzte.name ?? "Jemand"), k.letzte.text) : "Noch keine Nachrichten"}
                             </span>
                           </span>
                           {k.ungelesen > 0 && (
-                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">
+                            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-brand px-2 text-[16px] font-bold text-white">
                               {k.ungelesen}
                               <span className="sr-only"> ungelesen</span>
                             </span>
@@ -565,7 +570,7 @@ export function KohortenChat({
             </div>
           )}
           {!kanal && !trainer && (
-            <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+            <p className="border-t border-border px-4 py-3 text-[16px] leading-relaxed">
               Bitte beachte unsere <ChatRegelnLink />. Fragen zur Plattform? <HilfeLink className="rounded underline underline-offset-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand" />
             </p>
           )}
@@ -582,8 +587,8 @@ export function KohortenChat({
                   >
                     <Pin className="size-4 shrink-0 text-brand" aria-hidden="true" />
                     <span className="flex min-w-0 flex-col">
-                      <span className="text-[11px] font-semibold text-brand">Angeheftet</span>
-                      <span className="truncate text-xs text-ink">
+                      <span className="text-[16px] font-semibold text-brand">Angeheftet</span>
+                      <span className="truncate text-[16px]">
                         {stand.angeheftet.eigene ? "Du" : (stand.angeheftet.name ?? "Gelöschtes Konto")}: {anfang(stand.angeheftet.text)}
                       </span>
                     </span>
@@ -592,41 +597,41 @@ export function KohortenChat({
                     <button
                       type="button"
                       onClick={() => anheftenUmschalten(stand.angeheftet!.id, false)}
-                      className={cn(AKTION, "shrink-0 px-1 text-xs text-muted-foreground")}
+                      className={cn(AKTION, "shrink-0 px-1")}
                     >
-                      <PinOff className="size-3.5" aria-hidden="true" /> Lösen
+                      <PinOff aria-hidden="true" /> Lösen
                     </button>
                   )}
                 </div>
               )}
               <div ref={listeRef} className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
                 {stand?.nachrichten == null ? (
-                  <p className="mt-8 text-center text-sm text-muted-foreground">Nachrichten werden geladen …</p>
+                  <p className="mt-8 text-center text-[17px]">Nachrichten werden geladen …</p>
                 ) : nachrichten.length === 0 ? (
-                  <p className="mt-8 text-center text-sm text-muted-foreground">Noch keine Nachrichten.</p>
+                  <p className="mt-8 text-center text-[17px]">Noch keine Nachrichten.</p>
                 ) : (
-                  <ul className="flex flex-col gap-3.5">
+                  <ul className="flex flex-col gap-6">
                     {nachrichten.map((n) => (
                       <VokabelPlatz key={n.id} als="li">
-                      <li id={`chat-nachricht-${n.id}`} className={cn("group flex scroll-mt-4 gap-2.5", n.eigene && "flex-row-reverse")}>
+                      <li id={`chat-nachricht-${n.id}`} className={cn("flex scroll-mt-4 gap-2.5", n.eigene && "flex-row-reverse")}>
                         <Kreis name={n.name} eigene={n.eigene} />
-                        <span className={cn("flex max-w-[78%] flex-col gap-1", n.eigene && "items-end")}>
-                          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className={cn("flex max-w-[84%] min-w-0 flex-col gap-1.5", n.eigene && "items-end")}>
+                          <span className="flex flex-wrap items-center gap-x-1.5 text-[16px]">
                             <span className="font-semibold text-ink">{n.eigene ? "Du" : (n.name ?? "Gelöschtes Konto")}</span>
                             <span>{zeitpunktKurzInBerlin(n.zeit)}</span>
                             {n.angeheftet && (
                               <span className="inline-flex items-center gap-0.5 font-semibold text-brand">
-                                <Pin className="size-3" aria-hidden="true" /> Angeheftet
+                                <Pin className="size-4" aria-hidden="true" /> Angeheftet
                               </span>
                             )}
                           </span>
                           {n.antwortAuf && <Zitat vorlage={n.antwortAuf} onClick={() => zurNachricht(n.antwortAuf!.id)} />}
                           {n.text === null ? (
-                            <span className="rounded-2xl bg-subtle px-3.5 py-2.5 text-sm text-muted-foreground italic">Nachricht gelöscht</span>
+                            <span className="rounded-2xl bg-subtle px-3.5 py-2.5 text-[17px] italic">Nachricht gelöscht</span>
                           ) : (
                             <span
                               className={cn(
-                                "rounded-2xl px-3.5 py-2.5 text-sm leading-snug break-words whitespace-pre-wrap",
+                                "rounded-2xl px-3.5 py-2.5 text-[17px] leading-snug break-words hyphens-auto whitespace-pre-wrap",
                                 n.eigene ? "rounded-tr-md bg-brand text-white" : "rounded-tl-md bg-subtle"
                               )}
                             >
@@ -637,24 +642,24 @@ export function KohortenChat({
                             <Reaktionen summen={n.reaktionen} aktiv={darfReagieren} onReagieren={(art) => reaktion(n.id, art)} />
                           )}
                           {n.text !== null && (
-                            <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground opacity-70 group-focus-within:opacity-100 group-hover:opacity-100">
+                            <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[16px]">
                               {darfAntworten && (
                                 <button type="button" onClick={() => antworten(n)} className={AKTION}>
-                                  <Reply className="size-3.5" aria-hidden="true" /> Antworten
+                                  <Reply aria-hidden="true" /> Antworten
                                 </button>
                               )}
                               {stand?.moderation && (
                                 <button type="button" onClick={() => anheftenUmschalten(n.id, !n.angeheftet)} className={AKTION}>
-                                  {n.angeheftet ? <PinOff className="size-3.5" aria-hidden="true" /> : <Pin className="size-3.5" aria-hidden="true" />}
+                                  {n.angeheftet ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
                                   {n.angeheftet ? "Lösen" : "Anheften"}
                                 </button>
                               )}
                               {n.meldungIds.length > 0 && (
                                 <>
-                                  <span className="rounded-full bg-praxis-tint px-1.5 font-semibold text-praxis-text">
+                                  <span className="rounded-full bg-praxis-tint px-2 font-semibold text-praxis-text">
                                     Gemeldet{n.meldungIds.length > 1 ? ` (${n.meldungIds.length})` : ""}
                                   </span>
-                                  <button type="button" onClick={() => erledigen(n.meldungIds)} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
+                                  <button type="button" onClick={() => erledigen(n.meldungIds)} className={AKTION}>
                                     Erledigt
                                   </button>
                                 </>
@@ -683,14 +688,14 @@ export function KohortenChat({
                                   </button>
                                 </span>
                               ) : n.eigene || stand?.moderation ? (
-                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "loeschen" })} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
-                                  <Trash2 className="size-3.5" aria-hidden="true" /> Löschen
+                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "loeschen" })} className={AKTION}>
+                                  <Trash2 aria-hidden="true" /> Löschen
                                 </button>
                               ) : gemeldet.has(n.id) ? (
                                 <span>Gemeldet</span>
                               ) : (
-                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "melden" })} className="inline-flex items-center gap-1 rounded outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
-                                  <Flag className="size-3.5" aria-hidden="true" /> Melden
+                                <button type="button" data-rueckfrage-knopf={n.id} onClick={() => setRueckfrage({ id: n.id, art: "melden" })} className={AKTION}>
+                                  <Flag aria-hidden="true" /> Melden
                                 </button>
                               )}
                             </span>
@@ -704,15 +709,15 @@ export function KohortenChat({
               </div>
 
               {fehler && (
-                <p role="alert" className="border-t border-border px-4 py-2 text-xs text-destructive">
+                <p role="alert" className="border-t border-border px-4 py-2 text-[16px] font-semibold text-coral-text">
                   {fehler}
                 </p>
               )}
 
               {aktiv?.darfSchreiben && antwortAuf && (
                 <div className="flex items-center gap-2 border-t border-border bg-subtle/60 px-3 py-2">
-                  <Reply className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-xs">
+                  <Reply className="size-5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate text-[16px]">
                     <span className="font-semibold">Antwort an {antwortAuf.eigene ? "dich" : (antwortAuf.name ?? "Gelöschtes Konto")}</span>
                     {antwortAuf.text ? `: ${anfang(antwortAuf.text)}` : ""}
                   </span>
@@ -751,26 +756,26 @@ export function KohortenChat({
                     rows={1}
                     maxLength={NACHRICHT_MAX}
                     placeholder={`Nachricht an ${aktiv.titel}`}
-                    className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border border-border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-control px-3 py-2.5 text-[17px] placeholder:text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                   <button
                     type="submit"
                     disabled={!entwurf.trim() || senden}
                     aria-label="Senden"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
+                    className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white outline-none hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
                   >
-                    <Send className="size-[18px]" aria-hidden="true" />
+                    <Send className="size-5" aria-hidden="true" />
                   </button>
                 </form>
               ) : null}
               {aktiv?.darfSchreiben && !trainer && (
-                <p className="-mt-1 px-4 pb-3 text-xs text-muted-foreground">
+                <p className="-mt-1 px-4 pb-3 text-[16px] leading-relaxed">
                   Bitte beachte unsere <ChatRegelnLink />. Fragen zur Plattform? <HilfeLink className="rounded underline underline-offset-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-brand" />
                 </p>
               )}
               {aktiv?.darfSchreiben ? null : (
                 aktiv && (
-                  <p className="border-t border-border px-4 py-3 text-center text-xs text-muted-foreground">
+                  <p className="border-t border-border px-4 py-3 text-center text-[16px]">
                     Nur Trainer:innen und Team schreiben hier.
                     {!trainer && (
                       <>
