@@ -1,20 +1,18 @@
 "use client";
 
-import { ArrowRight, Camera, FileUp } from "lucide-react";
+import { ArrowRight, FileUp } from "lucide-react";
 
 import { Knopf, KnopfLink } from "@/components/lernen/knopf";
 import { Abschnitt, Text } from "@/components/lernen/text";
 import { Liste } from "@/components/lernen/zeile";
 import { FOKUS } from "@/components/praxisflow/stile";
-import type { PraxisDateiArt } from "@/lib/database.types";
 import { TEXTE, UPLOAD_FORMATE } from "@/lib/praxisflow-inhalte";
-import type { PraxisflowDaten } from "@/lib/praxisflow-shared";
 import { cn } from "@/lib/utils";
 
 import { notizenSpeichern } from "../praxisflow-actions";
-import { istBild, useDateiAblage } from "../praxisflow-dateien";
+import { ablageVon, istBild, useDateiAblage } from "../praxisflow-dateien";
 import type { Flow } from "../praxisflow-flow";
-import { BlattZeichnung, DateiBild, DateiKnopf, DateiZeile, LinkZeile, Schritt, UploadFehler, useFokusNach } from "../praxisflow-schritt";
+import { BlattZeichnung, DateiKnopf, DateiZeile, EigeneDateien, FotoKnopf, Laedt, LinkZeile, Schritt, UploadFehler, useFokusNach } from "../praxisflow-schritt";
 
 // Informieren: Auftrag, Hilfsunterlagen, Notizen.
 
@@ -33,20 +31,10 @@ export function Informieren({ flow, art, notizen, setNotizen }: Teil & { art: st
   return null;
 }
 
-const ablage = (daten: PraxisflowDaten, art: PraxisDateiArt) => ({ art, fieldJobId: daten.fieldJobId, learnerId: daten.learnerId, organisationId: daten.organisationId });
-
-function Laedt({ laeuft }: { laeuft: boolean }) {
-  return (
-    <p role="status" className={cn("text-[17px] font-semibold", !laeuft && "sr-only")}>
-      {laeuft ? "Einen Moment, wird gespeichert …" : ""}
-    </p>
-  );
-}
-
 /** Der eigene Auftrag: erst das Foto, dann prüfen, ob man alles lesen kann. */
 function Auftrag({ flow }: Teil) {
   const { daten, k, offen, laeuft: speichert, gehe } = flow;
-  const { laeuft, fehler, hochladen, loeschen } = useDateiAblage(ablage(daten, "auftrag"));
+  const { laeuft, fehler, hochladen, loeschen } = useDateiAblage(ablageVon(daten, "auftrag"));
   useFokusNach(laeuft);
   const eigene = daten.dateien.filter((x) => x.art === "auftrag");
   const gesperrt = laeuft || speichert;
@@ -60,15 +48,9 @@ function Auftrag({ flow }: Teil) {
         text={T.auftragText}
         aktionen={
           <>
-            {/* Mit Touch: Kamera und Dateien getrennt. Mit Maus: ein Knopf. */}
-            <DateiKnopf art="haupt" accept="image/*" kamera gesperrt={gesperrt} onDateien={hochladen} className="not-pointer-coarse:hidden">
-              <Camera aria-hidden="true" /> Foto machen
-            </DateiKnopf>
+            <FotoKnopf accept={accept} gesperrt={gesperrt} onDateien={hochladen} />
             <DateiKnopf art="neben" accept={accept} mehrere gesperrt={gesperrt} onDateien={hochladen} className="not-pointer-coarse:hidden">
               Datei wählen
-            </DateiKnopf>
-            <DateiKnopf art="haupt" accept={accept} mehrere gesperrt={gesperrt} onDateien={hochladen} className="pointer-coarse:hidden">
-              <FileUp aria-hidden="true" /> Foto oder Datei hochladen
             </DateiKnopf>
           </>
         }
@@ -106,28 +88,7 @@ function Auftrag({ flow }: Teil) {
     >
       <UploadFehler fehler={fehler} />
       <Laedt laeuft={laeuft} />
-      {einzig ? (
-        <DateiBild key={`${einzig.id}${einzig.url}`} datei={einzig} />
-      ) : (
-        <Liste>
-          {eigene.map((d, i) => (
-            <DateiZeile key={d.id} datei={d} titel={`Seite ${i + 1}: ${d.dateiname}`} gesperrt={gesperrt} onLoeschen={offen ? () => loeschen(d) : undefined} />
-          ))}
-        </Liste>
-      )}
-      {offen && (
-        <div className="flex flex-wrap justify-center gap-x-6">
-          <DateiKnopf art="text" breit={false} accept={accept} mehrere gesperrt={gesperrt} onDateien={hochladen}>
-            Weitere Seite hinzufügen
-          </DateiKnopf>
-          {/* Eigene Dateien lassen sich bis zum Abschluss löschen (SR-88) */}
-          {einzig && (
-            <Knopf art="text" disabled={gesperrt} onClick={() => loeschen(einzig)}>
-              Löschen<span className="sr-only">: {einzig.dateiname}</span>
-            </Knopf>
-          )}
-        </div>
-      )}
+      <EigeneDateien dateien={eigene} name="Seite" offen={offen} gesperrt={gesperrt} accept={accept} dazu="Weitere Seite hinzufügen" hochladen={hochladen} loeschen={loeschen} />
     </Schritt>
   );
 }
@@ -166,7 +127,7 @@ function Auftragsblatt({ flow }: Teil) {
 
 function Hilfen({ flow }: Teil) {
   const { daten, k, offen, laeuft: speichert, gehe } = flow;
-  const { laeuft, fehler, hochladen, loeschen } = useDateiAblage(ablage(daten, "hilfe"));
+  const { laeuft, fehler, hochladen, loeschen } = useDateiAblage(ablageVon(daten, "hilfe"));
   useFokusNach(laeuft);
   const hilfen = daten.dateien.filter((x) => x.art === "hilfe");
   const vonAfcj = hilfen.filter((x) => x.vonAfcj);

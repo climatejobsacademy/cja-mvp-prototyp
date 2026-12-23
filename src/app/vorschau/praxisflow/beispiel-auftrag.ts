@@ -98,10 +98,13 @@ export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?:
   { id: "ende-informieren", titel: "Ende einer Phase: Informieren", daten: planen, moment: { von: "informieren", ziel: "plaene" } },
   { id: "ende-bewerten", titel: "Ende einer Phase: Bewerten, alle geschafft", daten: reflexion, moment: { von: "bewerten", ziel: "uebergabe-selbst" } },
   { id: "plaene", titel: "Planen: Pläne", daten: planen },
+  { id: "plaene-leer", titel: "Planen: noch keine Zeichnung", daten: daten({ phase: "planen" }), start: "plaene" },
   { id: "materialplan", titel: "Planen: Material", daten: planen, start: "materialplan" },
+  { id: "materialplan-leer", titel: "Planen: noch kein Material", daten: daten({ phase: "planen" }), start: "materialplan" },
   { id: "arbeitsplan", titel: "Planen: Arbeitsschritte", daten: planen, start: "arbeitsplan" },
   { id: "arbeitsplan-leer", titel: "Planen: noch keine Arbeitsschritte", daten: daten({ phase: "planen" }), start: "arbeitsplan" },
   { id: "plan-pruefen", titel: "Entscheiden: Plan prüfen", daten: entscheiden },
+  { id: "material-wartet", titel: "Planen: gesperrt, wartet auf Freigabe", daten: { ...entscheiden, angefragt: ["plan"] }, start: "materialplan" },
   { id: "plan-wartet", titel: "Entscheiden: wartet auf Freigabe", daten: { ...entscheiden, angefragt: ["plan"] } },
   {
     id: "plan-nicht-frei",

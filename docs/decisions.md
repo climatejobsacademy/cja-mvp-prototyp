@@ -1181,6 +1181,18 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Die Zahl der Schritte und ihre Kennungen bleiben, damit auch die Auswertung (SR-92).
 - **Belegt:** `praxisflow-schritt.tsx`, `phasen/informieren.tsx` und `useDateiAblage` in `praxisflow-dateien.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
 
+## 2026-12-23 – Praxisauftrag: Planen und Entscheiden, Freigabe als eigene Ansicht
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-65, SR-119) Material und Arbeitsschritte stehen am Handy als Liste, ein Tipp öffnet eine Zeile zum Bearbeiten; ab Tablet-Breite bleibt es eine Tabelle. Entscheiden fragt „Stimmt dein Plan?“ und hat danach je Stand eine eigene Ansicht: wartet, nicht freigegeben mit Kommentar, freigegeben.
+- **Gesperrt beim Warten:** Solange die Anfrage offen ist, lassen sich Plan und Zeichnung in der Oberfläche nicht ändern (SR-64). Die Datenbank sperrt nicht: Speichert ein zweites Gerät mit eigenen Änderungen, zieht der Trigger aus `0105` die Anfrage zurück.
+- **Zwei Geräte:** Ein neuerer Stand vom Server ersetzt den lokalen, solange hier nichts geändert ist. Haben beide Geräte geändert, gilt das letzte Speichern.
+- **Hauptknopf:** Er ist nie gesperrt, weil etwas fehlt; er führt zum fehlenden Feld. Gesperrt ist er nur, während gespeichert wird.
+- **Freigabe:** Sie ist selbst der Moment am Ende von Entscheiden, „Ich fange an“ führt direkt zu Durchführen. Bei zwei Trainer:innen steht kein Name, weil jede von beiden freigeben kann (SR-78).
+- **Schließen:** Plan und Notizen werden vorher gespeichert. Klappt das nicht oder ist eine Zeile halb fertig, fragt ein Fenster nach. Der Zurück-Knopf des Browsers und das Schließen des Tabs speichern nicht; am Handy ist jede übernommene Zeile schon gespeichert.
+- **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92).
+- **Belegt:** `praxisflow-plan.tsx`, `praxisflow-freigabe.tsx`, `praxisflow-schliessen.tsx`, `phasen/planen.tsx` und `phasen/entscheiden.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

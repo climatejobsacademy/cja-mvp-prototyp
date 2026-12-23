@@ -15,6 +15,7 @@ export type Flow = {
   gehe: (id: string, phasenMeldung?: string) => void;
   naechster: () => string;
   aktion: <T>(aufruf: () => Promise<AktionErgebnis<T>>, danach: (wert: T) => void) => void;
-  phaseAbschliessen: (von: Phase, ziel: string) => void;
+  /** `direkt`: ohne den Moment am Ende der Phase, wenn die Ansicht selbst schon einer ist */
+  phaseAbschliessen: (von: Phase, ziel: string, direkt?: boolean) => void;
   vibrieren: () => void;
 };

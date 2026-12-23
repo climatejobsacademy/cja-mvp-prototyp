@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { CircleAlert, Clock, Send, Undo2 } from "lucide-react";
 
 import type { AktionErgebnis } from "@/lib/praxisflow-shared";
@@ -16,6 +16,47 @@ import { PRIMAER } from "./stile";
 // Zutun erscheint.
 
 const NEU_LADEN_MS = 5000;
+
+/** Solange eine Anfrage offen ist, alle 5 Sekunden den Stand holen. */
+export function useNeuLaden(angefragt: boolean) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!angefragt) return;
+    const t = window.setInterval(() => {
+      // Ohne Netz nicht: Next lädt sonst die ganze Seite neu und zeigt die Fehlerseite des Browsers.
+      if (document.visibilityState === "visible" && navigator.onLine) router.refresh();
+    }, NEU_LADEN_MS);
+    return () => window.clearInterval(t);
+  }, [angefragt, router]);
+}
+
+/** Anfrage schicken und auf die Entscheidung warten, ohne eigene Darstellung. */
+export function useFreigabe(angefragt: boolean, anfragen: () => Promise<AktionErgebnis<unknown>>) {
+  const router = useRouter();
+  const [schickt, setSchickt] = useState(false);
+  // Bis die Seite den neuen Stand zeigt, bleibt der Knopf gesperrt.
+  const [aktualisiert, aktualisieren] = useTransition();
+  const [fehler, setFehler] = useState<string | null>(null);
+
+  async function schicken() {
+    setSchickt(true);
+    setFehler(null);
+    try {
+      const r = await anfragen();
+      if (r.ok) aktualisieren(() => router.refresh());
+      else setFehler(r.fehler);
+    } catch (e) {
+      unstable_rethrow(e);
+      setFehler("Das hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal.");
+    } finally {
+      setSchickt(false);
+    }
+  }
+
+  useNeuLaden(angefragt);
+
+  return { laeuft: schickt || aktualisiert, fehler, schicken };
+}
 
 export function FreigabeAnfrage({
   angefragt,
@@ -39,19 +80,8 @@ export function FreigabeAnfrage({
   /** Letzte Entscheidung war „Nicht freigegeben“ (SR-119); Kommentar optional */
   nichtFreigegeben?: { kommentar: string | null } | null;
 }) {
-  const router = useRouter();
-  const [laeuft, setLaeuft] = useState(false);
-  const [fehler, setFehler] = useState<string | null>(null);
+  const { laeuft, fehler, schicken } = useFreigabe(angefragt, anfragen);
   const gestartet = useRef(false);
-
-  async function schicken() {
-    setLaeuft(true);
-    setFehler(null);
-    const r = await anfragen();
-    setLaeuft(false);
-    if (!r.ok) setFehler(r.fehler);
-    else router.refresh();
-  }
 
   // Ohne AbortController: Server-Aktionen lassen sich nicht abbrechen, die
   // Anfrage ist auf dem Server idempotent; der ref verhindert Doppelaufrufe.
@@ -62,14 +92,6 @@ export function FreigabeAnfrage({
     // schicken ändert sich je Render; einmal beim Anzeigen genügt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [automatisch, angefragt]);
-
-  useEffect(() => {
-    if (!angefragt) return;
-    const t = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, NEU_LADEN_MS);
-    return () => window.clearInterval(t);
-  }, [angefragt, router]);
 
   if (angefragt || (automatisch && !fehler)) {
     return (

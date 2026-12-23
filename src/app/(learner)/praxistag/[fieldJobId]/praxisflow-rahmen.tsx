@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { Abschluss } from "@/components/lernen/abschluss";
 import { FokusRahmen } from "@/components/lernen/fokus-rahmen";
@@ -43,6 +43,7 @@ function sperrGrund(erreicht: number, planFrei: boolean): string | null {
 export function PraxisRahmen({
   titel,
   zurueck,
+  onSchliessen,
   erreicht,
   angezeigt,
   onPhase,
@@ -57,13 +58,15 @@ export function PraxisRahmen({
 }: {
   titel: string;
   zurueck: Zurueck;
+  /** Sichert Eingaben, bevor die Seite schließt */
+  onSchliessen: (e: MouseEvent<HTMLAnchorElement>) => void;
   erreicht: number;
   angezeigt: Phase;
   /** Fehlt, wenn man nicht springen kann (abgeschlossen) */
   onPhase?: (id: Phase) => void;
   /** Die Trainer:in hat den Plan freigegeben */
   planFrei: boolean;
-  /** Ende einer Phase: Der Weg steht gleich darunter, Nebenwege entfallen */
+  /** Ende einer Phase: Der Weg steht gleich darunter, „Alle Phasen“ entfällt */
   moment?: boolean;
   /** „Alle Phasen“ am Handy geöffnet */
   alleOffen: boolean;
@@ -82,6 +85,7 @@ export function PraxisRahmen({
     <FokusRahmen
       zurueck={zurueck.href}
       zurueckZu={zurueck.label}
+      onSchliessen={onSchliessen}
       ort={<WegBalken was={`Phase ${phasenName(angezeigt)},`} aktuell={nr} gesamt={PHASEN.length} erledigt={erreicht} />}
       chat={<ChatImFokus />}
       aktion={
@@ -96,12 +100,14 @@ export function PraxisRahmen({
       }
       nebenwege={
         !alleOffen &&
-        !moment && (
+        (unterlagen || !moment) && (
           <>
             {unterlagen}
-            <Knopf art="text" className="min-[1024px]:hidden" onClick={() => onAlle(true)}>
-              Alle Phasen
-            </Knopf>
+            {!moment && (
+              <Knopf art="text" className="min-[1024px]:hidden" onClick={() => onAlle(true)}>
+                Alle Phasen
+              </Knopf>
+            )}
           </>
         )
       }

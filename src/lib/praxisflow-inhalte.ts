@@ -187,10 +187,16 @@ export const TEXTE = {
     notizenText: "Schreib auf, was dir wichtig ist. Das ist freiwillig.",
   },
   planen: {
-    unterschritt: (nr: number, gesamt: number) => `Schritt ${nr} von ${gesamt}`,
-    gesperrt: "Trage mindestens einen Arbeitsschritt ein, dann geht es weiter zu Entscheiden.",
-    plaeneTitel: "Pläne und Zeichnungen (wenn du welche hast)",
-    plaeneText: "Hast du auf Papier gezeichnet oder mit einem Programm geplant? Lade Fotos oder Dateien hier hoch.",
+    zeichnungTitel: "Zeichne deinen Plan",
+    zeichnungText: "Auf Papier oder am Computer. Dann lade ihn hier hoch.",
+    zeichnungDa: "Deine Zeichnung ist gespeichert",
+    materialTitel: "Welches Material brauchst du?",
+    materialText: "Schreib dazu, wie viel: zum Beispiel 3\u00a0Stück oder 12\u00a0m.",
+    arbeitTitel: "Wie gehst du vor?",
+    arbeitText: "Schreib deine Arbeitsschritte in der richtigen Reihenfolge auf.",
+    // SR-64, SR-119: gesperrt, solange die Anfrage offen ist, und nach der Freigabe
+    gesperrtWartet: "Deine Trainer:in prüft den Plan gerade. Solange kannst du ihn nicht ändern.",
+    gesperrtFrei: "Dein Plan ist freigegeben. Du kannst ihn nicht mehr ändern.",
   },
   // Eingabezeile in Planen (Tippen oder Diktat)
   eingabe: {
@@ -274,7 +280,12 @@ export const TEXTE = {
     reflexionHinweis: "Nach der vollständigen Handlung",
   },
   entscheiden: {
-    bestaetigen: "Gib das Gerät deiner Trainer:in. Sie schaut sich deinen Plan an und gibt ihn mit dem Codewort frei.",
+    pruefenTitel: "Stimmt dein Plan?",
+    pruefenText: "Schau alles noch einmal an. Nach dem Abschicken ist dein Plan gesperrt.",
+    wartenText: "Du musst jetzt nichts tun. Nach der Freigabe geht es hier weiter.",
+    nichtFreiTitel: "Bitte ändere deinen Plan",
+    nichtFreiText: "Sprich kurz mit deiner Trainer:in. Danach schickst du den Plan noch einmal.",
+    freiTitel: "Dein Plan ist freigegeben",
     button: "Ich fange an",
   },
   ausfuehren: {

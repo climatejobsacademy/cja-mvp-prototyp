@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,7 @@ import { UMBRUCH } from "./text";
 export function FokusRahmen({
   zurueck,
   zurueckZu,
+  onSchliessen,
   ort,
   chat,
   aktion,
@@ -28,6 +29,8 @@ export function FokusRahmen({
   zurueck: string;
   /** Nennt Screenreadern das Ziel von „Schließen“, zum Beispiel „Zurück zum Stundenplan“ */
   zurueckZu?: string;
+  /** Vor dem Schließen, zum Beispiel um Eingaben zu sichern; hält mit preventDefault an */
+  onSchliessen?: (e: MouseEvent<HTMLAnchorElement>) => void;
   /** Kurzer Name oder ein WegBalken */
   ort: ReactNode;
   /** Platz für den Chat-Knopf, oben rechts wie auf allen Seiten */
@@ -41,9 +44,10 @@ export function FokusRahmen({
   return (
     <div data-fokus data-fokus-rahmen className="flex min-h-dvh w-full flex-col bg-page text-ink">
       <header className="sticky top-0 z-20 border-b border-line bg-white print:hidden [@media(max-height:480px)]:static">
-        <div className="mx-auto flex min-h-15 w-full max-w-[1120px] items-center gap-2 px-2 py-1 md:grid md:min-h-17 md:grid-cols-[1fr_minmax(0,36rem)_1fr] md:px-10">
+        <div className="mx-auto flex min-h-15 w-full max-w-[1120px] items-center gap-2 px-2 py-1 md:grid md:min-h-17 md:grid-cols-[minmax(max-content,1fr)_minmax(0,36rem)_minmax(max-content,1fr)] md:px-10">
           <Link
             href={zurueck}
+            onClick={onSchliessen}
             className="flex min-h-11 min-w-11 shrink-0 items-center md:justify-self-start justify-center gap-2 rounded-full text-[16px] font-semibold outline-hidden hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand md:px-3"
           >
             <X className="size-6" aria-hidden="true" />
