@@ -43,7 +43,9 @@ page "Wofür wir es bauen".
   field-workflow routes are mobile-first. The app is not installable as a
   PWA yet (no manifest, no app service worker; SR-02)
 - shadcn/ui (on Base UI, not Radix) + Tailwind for components; design tokens
-  and flows in /docs/design-specifications.md — respect them, don't invent new ones
+  and flows in /docs/design-specifications.md — respect them, don't invent new ones.
+  Learner pages (`src/app/(learner)`) follow /docs/design-lernende.md: read it
+  before building or changing one, and use its building blocks
 - Supabase: Postgres, Auth (magic link), Storage. pgvector is not enabled yet;
   it is planned for field guidance (rule 8). Region EU: Production
   in Frankfurt (AWS eu-central-1, ref vqfnmkcfjsudsujiuoqm), Staging in Ireland
