@@ -133,7 +133,7 @@ function Reaktionen({
             aria-pressed={s.eigene}
             aria-label={label}
             onClick={() => onReagieren(s.art)}
-            className={cn(klasse, TIPP, "outline-none hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand")}
+            className={cn(klasse, TIPP, "after:-inset-y-[5px] outline-none hover:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand")}
           >
             {inhalt}
           </button>
@@ -485,7 +485,7 @@ export function KohortenChat({
             )}
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[17px] font-bold">{aktiv ? aktiv.titel : trainer ? "Chat deiner Kohorte" : "Chat deiner Gruppe"}</span>
-              <span className="line-clamp-2 text-[16px] leading-snug">
+              <span className="line-clamp-3 text-[16px] leading-snug">
                 {aktiv
                   ? trainer
                     ? (kohorten.find((k) => k.id === kohorteId)?.name ?? aktiv.zusatz)
@@ -615,7 +615,7 @@ export function KohortenChat({
                       <VokabelPlatz key={n.id} als="li">
                       <li id={`chat-nachricht-${n.id}`} className={cn("flex scroll-mt-4 gap-2.5", n.eigene && "flex-row-reverse")}>
                         <Kreis name={n.name} eigene={n.eigene} />
-                        <span className={cn("flex max-w-[84%] min-w-0 flex-col gap-1.5", n.eigene && "items-end")}>
+                        <span className={cn("flex max-w-[84%] min-w-0 flex-col gap-2.5", n.eigene && "items-end")}>
                           <span className="flex flex-wrap items-center gap-x-1.5 text-[16px]">
                             <span className="font-semibold text-ink">{n.eigene ? "Du" : (n.name ?? "Gelöschtes Konto")}</span>
                             <span>{zeitpunktKurzInBerlin(n.zeit)}</span>
@@ -631,7 +631,7 @@ export function KohortenChat({
                           ) : (
                             <span
                               className={cn(
-                                "rounded-2xl px-3.5 py-2.5 text-[17px] leading-snug break-words hyphens-auto whitespace-pre-wrap",
+                                "rounded-2xl px-3.5 py-2.5 text-[17px] max-w-full leading-snug break-words hyphens-auto whitespace-pre-wrap",
                                 n.eigene ? "rounded-tr-md bg-brand text-white" : "rounded-tl-md bg-subtle"
                               )}
                             >
