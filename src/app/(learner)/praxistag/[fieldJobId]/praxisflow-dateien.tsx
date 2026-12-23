@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog } from "@base-ui/react/dialog";
-import { Check, ClipboardList, Download, ExternalLink, FileCheck2, FileText, FileUp, Library, Link2, PencilRuler, Trash2, X, type LucideIcon } from "lucide-react";
+import { Check, Download, ExternalLink, FileText, FileUp, Link2, Trash2 } from "lucide-react";
 
 import { FOKUS } from "@/components/praxisflow/stile";
 import type { PraxisDateiArt } from "@/lib/database.types";
@@ -229,16 +228,7 @@ export function AfcjHilfen({
   );
 }
 
-type Art = { id: PraxisDateiArt; titel: string; kurz: string; Icon: LucideIcon; leer: string };
-
-const ARTEN: Art[] = [
-  { id: "auftrag", titel: "Dein Auftrag", kurz: "Auftrag", Icon: ClipboardList, leer: "Lade deinen Auftrag im ersten Schritt hoch, dann findest du ihn hier." },
-  { id: "hilfe", titel: "Hilfsunterlagen", kurz: "Hilfen", Icon: Library, leer: "Eigene Hilfsunterlagen kannst du im zweiten Schritt hochladen." },
-  { id: "plan", titel: "Pläne und Zeichnungen", kurz: "Pläne", Icon: PencilRuler, leer: "Deine Pläne und Zeichnungen lädst du beim Planen hoch." },
-  { id: "protokoll", titel: "Prüfprotokoll", kurz: "Protokoll", Icon: FileCheck2, leer: "Das Prüfprotokoll lädst du am Ende der Kontrolle hoch." },
-];
-
-function istBild(mime: string) {
+export function istBild(mime: string) {
   return mime.startsWith("image/") && !mime.includes("dwg") && !mime.includes("dxf");
 }
 
@@ -254,7 +244,7 @@ const AKTION = cn("inline-flex min-h-11 items-center gap-2 rounded-full bg-subtl
  * des Geräts, eingebettet klappt das nicht überall) und herunterladen. Für
  * Formate ohne Vorschau (Word, Excel, CAD) ein kurzer Hinweis.
  */
-function DateiAktionen({ datei, ohneVorschau }: { datei: PraxisDatei; ohneVorschau: boolean }) {
+export function DateiAktionen({ datei, ohneVorschau }: { datei: PraxisDatei; ohneVorschau: boolean }) {
   if (!datei.url) return null;
   return (
     <div className="flex flex-col items-center gap-2">
@@ -279,113 +269,7 @@ function DateiAktionen({ datei, ohneVorschau }: { datei: PraxisDatei; ohneVorsch
   );
 }
 
-const hatVorschau = (mime: string) => istBild(mime) || mime === "application/pdf";
-
-/** Unterlagen-Leiste: je Art ein Symbol, ein Klick öffnet die Vorschau im Fenster. */
-export function UnterlagenLeiste({ dateien, onGeoeffnet }: { dateien: PraxisDatei[]; onGeoeffnet?: (art: PraxisDateiArt) => void }) {
-  return (
-    <nav
-      aria-label="Deine Unterlagen"
-      className="flex gap-2 overflow-x-auto md:sticky md:top-6 md:flex-col md:overflow-visible md:rounded-karte md:bg-card md:p-2 md:shadow-card print:hidden"
-    >
-      {ARTEN.map((art) => (
-        <UnterlagenFenster key={art.id} art={art} dateien={dateien.filter((d) => d.art === art.id)} onGeoeffnet={onGeoeffnet} />
-      ))}
-    </nav>
-  );
-}
-
-function UnterlagenFenster({ art, dateien, onGeoeffnet }: { art: Art; dateien: PraxisDatei[]; onGeoeffnet?: (art: PraxisDateiArt) => void }) {
-  const [gewaehlt, setGewaehlt] = useState(0);
-  const datei = dateien.length > 0 ? dateien[Math.min(gewaehlt, dateien.length - 1)] : null;
-  // Kommt eine Datei dazu (Upload), leuchtet das Fach kurz in Charge Green
-  // auf (Lime = jetzt, design-specifications.md), nicht beim ersten Laden.
-  const vorher = useRef(dateien.length);
-  const [neu, setNeu] = useState(false);
-  useEffect(() => {
-    const mehr = dateien.length > vorher.current;
-    vorher.current = dateien.length;
-    if (!mehr) return;
-    setNeu(true);
-    const t = setTimeout(() => setNeu(false), 2200);
-    return () => clearTimeout(t);
-  }, [dateien.length]);
-  return (
-    <Dialog.Root
-      onOpenChange={(offen) => {
-        if (!offen) return;
-        setGewaehlt(0);
-        onGeoeffnet?.(art.id);
-      }}
-    >
-      <Dialog.Trigger
-        className={cn(
-          "relative flex min-h-14 min-w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-zeile px-2 py-1.5 text-[12px] font-semibold shadow-card transition-[background-color,box-shadow] duration-500 hover:bg-subtle md:shadow-none motion-reduce:transition-none",
-          dateien.length === 0 ? "bg-card text-ink-muted" : "bg-card text-ink",
-          neu && "bg-lime/40 shadow-glow-charge-sm md:shadow-glow-charge-sm",
-          FOKUS
-        )}
-      >
-        <art.Icon className={cn("size-5", dateien.length === 0 ? "text-ink-muted opacity-60" : "text-ink")} aria-hidden="true" />
-        {art.kurz}
-        <span className="sr-only">, {dateien.length} {dateien.length === 1 ? "Dokument" : "Dokumente"}</span>
-        {/* Belegt: immer eine kleine Zahl in der Fortschrittsfarbe, auch bei einer Datei. */}
-        {dateien.length > 0 && (
-          <span aria-hidden="true" className="absolute top-1 right-1 min-w-4 rounded-full bg-progress px-1 text-center text-[11px] leading-4 text-white tabular-nums">
-            {dateien.length}
-          </span>
-        )}
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-ink/40" />
-        <Dialog.Popup className="fixed inset-2 z-50 mx-auto flex max-w-5xl flex-col overflow-hidden rounded-karte bg-page text-ink shadow-card outline-none md:inset-8">
-          <div className="flex items-center gap-3 border-b border-line px-4 py-3 md:px-6">
-            <art.Icon className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
-            <Dialog.Title className="min-w-0 flex-1 truncate text-base font-bold">{art.titel}</Dialog.Title>
-            <Dialog.Close aria-label="Schließen" className={cn("flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-card hover:bg-subtle", FOKUS)}>
-              <X className="size-[18px]" aria-hidden="true" />
-            </Dialog.Close>
-          </div>
-          {dateien.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto border-b border-line px-4 py-2 md:px-6" role="group" aria-label={`${art.titel}: Datei wählen`}>
-              {dateien.map((d, i) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  aria-pressed={i === gewaehlt}
-                  onClick={() => setGewaehlt(i)}
-                  className={cn(
-                    "max-w-[16rem] shrink-0 truncate rounded-full px-3 py-1.5 text-[13px] font-semibold",
-                    i === gewaehlt ? "bg-brand text-white" : "bg-subtle text-ink hover:bg-line",
-                    FOKUS
-                  )}
-                >
-                  {d.dateiname}
-                </button>
-              ))}
-            </div>
-          )}
-          {datei && (
-            <p className="px-4 pt-2 text-xs text-ink-muted md:px-6">Öffnet sich die Datei nicht, lade die Seite neu.</p>
-          )}
-          <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 md:px-6">
-            {!datei ? (
-              <p className="m-auto max-w-sm text-center text-[15px] text-ink-muted">{art.leer}</p>
-            ) : !datei.url ? (
-              <p className="m-auto max-w-sm text-center text-sm text-ink-muted">Die Datei lässt sich gerade nicht öffnen. Lade die Seite neu.</p>
-            ) : istBild(datei.mimeType) ? (
-              // eslint-disable-next-line @next/next/no-img-element -- signierter Link aus Supabase Storage, kein Bildoptimierer
-              <img src={datei.url} alt={datei.dateiname} className="mx-auto min-h-0 max-w-full flex-1 object-contain" />
-            ) : datei.mimeType === "application/pdf" ? (
-              <iframe src={datei.url} title={`Vorschau: ${datei.dateiname}`} className="min-h-0 w-full flex-1 rounded-zeile bg-white" />
-            ) : null}
-            {datei && <div className={hatVorschau(datei.mimeType) ? "" : "m-auto"}><DateiAktionen datei={datei} ohneVorschau={!hatVorschau(datei.mimeType)} /></div>}
-          </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
+export const hatVorschau = (mime: string) => istBild(mime) || mime === "application/pdf";
 
 /**
  * Vorschau direkt auf der Seite, ohne Fenster: für die Plan-Freigabe, damit

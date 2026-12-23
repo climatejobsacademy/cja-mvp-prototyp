@@ -18,27 +18,27 @@ export default async function VorschauPraxisflowPage({ searchParams }: { searchP
   if (process.env.VERCEL_ENV === "production") notFound();
   const { lage: id } = await searchParams;
   const lage = LAGEN.find((l) => l.id === id);
+  if (lage) {
+    return (
+      <PraxisflowAblauf
+        key={lage.id}
+        daten={lage.daten}
+        start={lage.start}
+        moment={lage.moment}
+        zurueck={{ href: "/vorschau/praxisflow", label: "Zurück zur Übersicht" }}
+        einstieg="direkt"
+      />
+    );
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 text-ink">
-      {lage ? (
-        <PraxisflowAblauf
-          key={lage.id}
-          daten={lage.daten}
-          start={lage.start}
-          zurueck={{ href: "/vorschau/praxisflow", label: "Zurück zur Übersicht" }}
-          einstieg="direkt"
-        />
-      ) : (
-        <>
-          <Titel>Praxisauftrag, alle Schritte</Titel>
-          <Liste>
-            {LAGEN.map((l) => (
-              <Zeile key={l.id} titel={l.titel} href={`/vorschau/praxisflow?lage=${l.id}`} />
-            ))}
-          </Liste>
-        </>
-      )}
+      <Titel>Praxisauftrag, alle Schritte</Titel>
+      <Liste>
+        {LAGEN.map((l) => (
+          <Zeile key={l.id} titel={l.titel} href={`/vorschau/praxisflow?lage=${l.id}`} />
+        ))}
+      </Liste>
     </main>
   );
 }

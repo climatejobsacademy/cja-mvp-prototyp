@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
-import { ArrowLeft, Check, CircleAlert, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Sparkles } from "lucide-react";
 
-import { PhasenAnzeige } from "@/components/praxisflow/phasen-anzeige";
+import { Knopf } from "@/components/lernen/knopf";
+import { Text, Titel } from "@/components/lernen/text";
 import {
   arbeitsZeileLeer,
   leereArbeitsZeile,
@@ -14,7 +14,7 @@ import {
   type MaterialZeile,
 } from "@/components/praxisflow/plan-tabellen";
 import { PlanUebersicht } from "@/components/praxisflow/plan-uebersicht";
-import { FOKUS, SEKUNDAER } from "@/components/praxisflow/stile";
+import { SEKUNDAER } from "@/components/praxisflow/stile";
 import { ereignisseMelden, type Einstieg } from "@/lib/praxisflow-ereignis";
 import { PHASEN, TEXTE } from "@/lib/praxisflow-inhalte";
 import type { AktionErgebnis, PraxisflowDaten } from "@/lib/praxisflow-shared";
@@ -30,10 +30,10 @@ import { Planen, type PlanEingaben } from "./phasen/planen";
 import { Reflexion, type Einschaetzungen } from "./phasen/reflexion";
 import { Rueckblick, type RueckblickWerte } from "./phasen/rueckblick";
 import { abschliessen, notizenSpeichern, phaseWeiter, plan2Speichern, version2Starten } from "./praxisflow-actions";
-import { UnterlagenLeiste } from "./praxisflow-dateien";
 import { Fertig } from "./praxisflow-fertig";
 import type { Flow } from "./praxisflow-flow";
-import { PhasenMoment } from "./praxisflow-karten";
+import { momentKnopf, PhasenMoment, PraxisRahmen, SchlichterRahmen } from "./praxisflow-rahmen";
+import { Unterlagen } from "./praxisflow-unterlagen";
 
 // Geführter Praxisflow (SR-64, SR-65, SR-88, SR-89, SR-90): die Ansicht
 // "Jetzt dran" aus dem Prototyp auf `demo`, mit Stand auf dem Server. Jeder
@@ -63,6 +63,7 @@ export function PraxisflowAblauf({
   zurueck,
   einstieg,
   start,
+  moment,
 }: {
   daten: PraxisflowDaten;
   zurueck: { href: string; label: string };
@@ -70,6 +71,8 @@ export function PraxisflowAblauf({
   einstieg: Einstieg;
   /** Nur für /vorschau: mit diesem Schritt beginnen statt aus dem Stand */
   start?: string;
+  /** Nur für /vorschau: mit dem Ende einer Phase beginnen */
+  moment?: { von: Phase; ziel: string };
 }) {
   const f = daten.fortschritt;
   const v2 = daten.ablauf === "v2";
@@ -77,7 +80,8 @@ export function PraxisflowAblauf({
   const [meldung, setMeldung] = useState<string | null>(null);
   const [protokollOffen, setProtokollOffen] = useState(false);
   // Ende einer Phase: immer derselbe große Moment, dann weiter (ein Muster für alle Phasen).
-  const [phasenMoment, setPhasenMoment] = useState<{ von: Phase; ziel: string } | null>(null);
+  const [phasenMoment, setPhasenMoment] = useState<{ von: Phase; ziel: string } | null>(moment ?? null);
+  const [alleOffen, setAlleOffen] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, starten] = useTransition();
 
@@ -150,12 +154,14 @@ export function PraxisflowAblauf({
   }, [position]);
 
   // Beim Schrittwechsel den Fokus auf die neue Frage, damit Screenreader sie ansagen.
-  const erstePosition = useRef(position);
+  // Gilt auch für das Ende einer Phase und für „Alle Phasen“.
+  const ansicht = `${position}|${phasenMoment?.von ?? ""}|${alleOffen}`;
+  const letzteAnsicht = useRef(ansicht);
   useEffect(() => {
-    if (position === erstePosition.current) return;
-    erstePosition.current = "";
-    document.getElementById("frage")?.focus();
-  }, [position]);
+    if (ansicht === letzteAnsicht.current) return;
+    letzteAnsicht.current = ansicht;
+    document.getElementById(alleOffen ? "alle-phasen" : "frage")?.focus();
+  }, [ansicht, alleOffen]);
 
   useEffect(() => {
     if (!meldung) return;
@@ -210,6 +216,7 @@ export function PraxisflowAblauf({
       () => {
         vibrieren();
         setFehler(null);
+        setAlleOffen(false);
         setPhasenMoment({ von, ziel });
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -256,6 +263,7 @@ export function PraxisflowAblauf({
     if (!ziel) return;
     setPhasenMoment(null);
     setAnsehen(false);
+    setAlleOffen(false);
     verlassen(ziel);
   }
 
@@ -339,121 +347,122 @@ export function PraxisflowAblauf({
   // Version 2 wird gerade gestartet (unberührter Auftrag), die Seite lädt gleich neu.
   if (daten.ablauf === "neu") {
     return (
-      <div className="flex flex-col gap-4" aria-busy={!fehler}>
-        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
-          <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
-        </Link>
-        <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">{daten.titel}</h1>
-        {fehler ? (
-          <p role="alert" className="rounded-zeile border border-destructive/40 bg-destructive/10 px-4 py-3 text-[15px] text-ink">{fehler}</p>
-        ) : (
-          <p role="status" className="text-[15px] text-ink-muted">Dein Praxisauftrag wird vorbereitet …</p>
-        )}
-      </div>
+      <SchlichterRahmen ort="Praxisauftrag" zurueck={zurueck}>
+        <Titel>{daten.titel}</Titel>
+        <div aria-busy={!fehler}>
+          {fehler ? <Fehler>{fehler}</Fehler> : <p role="status" className="text-[17px]">Dein Praxisauftrag wird vorbereitet …</p>}
+        </div>
+      </SchlichterRahmen>
     );
   }
   // Nach dem bisherigen Ablauf begonnen: nur noch lesbar (Entscheidung 14.12.2026).
   if (nurLesen) {
     return (
-      <div className="flex flex-col gap-4">
-        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
-          <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
-        </Link>
-        <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">{daten.titel}</h1>
-        <section aria-labelledby="alt-titel" className="flex flex-col gap-4 rounded-karte bg-card p-5 text-ink shadow-card md:p-7">
-          <h2 id="alt-titel" className="font-heading text-[26px] leading-tight md:text-[32px]">Dieser Auftrag ist nur noch zum Lesen</h2>
-          <p className="text-[15px] text-ink">
-            Du hast ihn nach dem alten Ablauf begonnen. Er lässt sich nicht weiterführen, deine Eingaben und Dateien bleiben. Fragen? Melde dich bei der Academy for Climate Jobs.
-          </p>
-          <PlanUebersicht werkzeuge={f.werkzeuge ?? []} materialien={f.materialien ?? []} schritte={f.schritte ?? []} />
-        </section>
-      </div>
+      <SchlichterRahmen ort="Praxisauftrag" zurueck={zurueck}>
+        <Titel>{daten.titel}</Titel>
+        <Titel ebene={2} klein>
+          Dieser Auftrag ist nur noch zum Lesen
+        </Titel>
+        <Text>
+          Du hast ihn nach dem alten Ablauf begonnen. Er lässt sich nicht weiterführen, deine Eingaben und Dateien bleiben. Fragen? Melde dich bei der Academy for Climate Jobs.
+        </Text>
+        <PlanUebersicht werkzeuge={f.werkzeuge ?? []} materialien={f.materialien ?? []} schritte={f.schritte ?? []} />
+      </SchlichterRahmen>
     );
   }
 
-  // Version 2: Die Reflexion ist ein eigener Screen ohne Phasenleiste, Unterlagen und Auftragskopf,
-  // damit man optisch nicht mehr in der Struktur der Handlung steckt (Rückmeldung 14.12.2026).
-  const eigener = v2 && (reflexion || aktuell.id === "fertig");
-
-  return (
-    <div className={cn("flex flex-col gap-4", eigener && "rounded-karte bg-subtle p-4 md:p-8")}>
-      {eigener && !phasenMoment && aktuell.id !== "fertig" && (
-        <header className="flex flex-col items-center gap-3 py-2 text-center print:hidden">
-          <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink" aria-hidden="true">
-            <Sparkles className="size-7" />
-          </span>
-          <h1 className="font-heading text-[32px] leading-tight text-ink md:text-[40px]">{TEXTE.rueckblick.reflexion}</h1>
-          <p className="max-w-md text-[15px] text-ink-muted">Dein Auftrag ist erledigt. Jetzt schaust du mit deiner Gruppe und deiner Trainer:in zurück.</p>
-        </header>
-      )}
-      <div className={cn("flex flex-col gap-1 print:hidden", eigener && "hidden")}>
-        <Link href={zurueck.href} className={cn("inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink", FOKUS)}>
-          <ArrowLeft className="size-4" aria-hidden="true" /> {zurueck.label}
-        </Link>
-        {/* Titel zur Orientierung wie in der Tagesübersicht (22/26 px, Work Sans);
-            die Frage der Karte bleibt die größte Zeile (Anton). */}
-        <span className="mt-1 text-sm text-ink-muted">Praxisauftrag</span>
-        <h1 className="text-[22px] leading-tight font-semibold text-ink md:text-[26px]">{daten.titel}</h1>
-      </div>
-      <div className={cn("flex flex-col gap-3 rounded-karte bg-card px-4 pt-4 pb-3 text-ink shadow-card md:px-6 print:hidden", eigener && "hidden")}>
-        <PhasenAnzeige
-          phasen={PHASEN}
-          aktuell={phasenIndex}
-          hell
-          onPhase={v2 && daten.phase !== "abgeschlossen" ? zuPhase : undefined}
-          angezeigt={v2 ? aktuell.phase : undefined}
-        />
-        {v2 && daten.phase !== "abgeschlossen" && (
-          <p className="text-center text-xs text-ink-muted">
-            <span className="font-semibold text-ink sm:hidden">{PHASEN.find((p) => p.id === aktuell.phase)?.name} · </span>
-            Tippe auf eine Phase, um dorthin zu springen.
-          </p>
-        )}
-      </div>
-      <p role="status" aria-live="polite" className={cn("min-h-6 text-center text-sm font-semibold text-progress print:hidden", !meldung && "sr-only")}>
+  const hinweise = (
+    <>
+      <p role="status" aria-live="polite" className={cn("text-[16px] font-semibold text-progress print:hidden", !meldung && "sr-only")}>
         {meldung && (
           <span className="inline-flex items-center gap-1.5">
-            <Check className="size-4" strokeWidth={3} aria-hidden="true" /> {meldung}
+            <Check className="size-5" strokeWidth={3} aria-hidden="true" /> {meldung}
           </span>
         )}
       </p>
-      {fehler && (
-        <p role="alert" className="flex items-start gap-2 rounded-zeile border border-destructive/40 bg-destructive/10 px-4 py-3 text-[15px] text-ink print:hidden">
-          <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
-          {fehler}
-        </p>
-      )}
+      {fehler && <Fehler>{fehler}</Fehler>}
+    </>
+  );
+
+  // Die Reflexion und der Abschluss sind ein eigener Screen ohne Phasen und Unterlagen,
+  // damit man optisch nicht mehr in der Handlung steckt (Rückmeldung 14.12.2026).
+  if (v2 && !phasenMoment && (reflexion || aktuell.id === "fertig")) {
+    return (
+      <SchlichterRahmen ort={aktuell.id === "fertig" ? "Praxisauftrag" : TEXTE.rueckblick.reflexion} zurueck={zurueck}>
+        {aktuell.id === "fertig" ? (
+          <h1 className="sr-only">{daten.titel}</h1>
+        ) : (
+          <header className="flex flex-col items-center gap-3 py-2 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink" aria-hidden="true">
+              <Sparkles className="size-7" />
+            </span>
+            <Titel>{TEXTE.rueckblick.reflexion}</Titel>
+            <Text className="max-w-md">Dein Auftrag ist erledigt. Jetzt schaust du mit deiner Gruppe und deiner Trainer:in zurück.</Text>
+          </header>
+        )}
+        {hinweise}
+        <div key={aktuell.id}>{karte()}</div>
+      </SchlichterRahmen>
+    );
+  }
+
+  // Am Ende einer Phase ist sie schon geschafft, auch bevor der neue Stand vom Server da ist.
+  const erreicht = phasenMoment ? Math.max(phasenIndex, phaseNr(phasenMoment.von) + 1) : phasenIndex;
+  const angezeigt = phasenMoment ? PHASEN[Math.min(phaseNr(phasenMoment.von) + 1, PHASEN.length - 1)].id : reflexion ? "bewerten" : aktuell.phase;
+  return (
+    <PraxisRahmen
+      titel={daten.titel}
+      zurueck={zurueck}
+      erreicht={erreicht}
+      angezeigt={angezeigt}
+      onPhase={v2 && daten.phase !== "abgeschlossen" && !phasenMoment ? zuPhase : undefined}
+      planFrei={!!f.plan_freigegeben_am}
+      moment={!!phasenMoment}
+      alleOffen={alleOffen}
+      onAlle={setAlleOffen}
+      unterlagen={
+        <Unterlagen
+          dateien={daten.dateien}
+          mitProtokoll={!daten.pruefliste.ohnePruefung || daten.dateien.some((d) => d.art === "protokoll")}
+          onGeoeffnet={(art) => ereignisseMelden(daten.fieldJobId, [{ art: art === "hilfe" ? "hilfe_geoeffnet" : "vorschau_geoeffnet", schritt: art }])}
+        />
+      }
+      aktion={
+        phasenMoment && (
+          <Knopf
+            art="haupt"
+            breit
+            onClick={() => {
+              const ziel = phasenMoment.ziel;
+              setPhasenMoment(null);
+              gehe(ziel);
+            }}
+          >
+            {momentKnopf(phasenMoment.von)} <ArrowRight aria-hidden="true" />
+          </Knopf>
+        )
+      }
+      hinweise={hinweise}
+    >
       {/* Rückblick: eine frühere Phase nur ansehen (SR-64, 13.11.2026). */}
       {ansehen && aktuell.phase !== "bewerten" && aktuell.id !== "handlung" && !phasenMoment && (
-        <div className="flex flex-col gap-3 rounded-zeile border border-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
-          <p className="text-[15px] text-ink">{TEXTE.rueckblick.ansehen}</p>
+        <div className="flex flex-col gap-3 rounded-zeile border border-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[16px]">{TEXTE.rueckblick.ansehen}</p>
           <button type="button" onClick={() => { setAnsehen(false); gehe("handlung"); }} className={cn(SEKUNDAER, "shrink-0")}>
             <ArrowLeft aria-hidden="true" /> Zurück zum Rückblick
           </button>
         </div>
       )}
-      <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        {!eigener && (
-          <UnterlagenLeiste
-            dateien={daten.dateien}
-            onGeoeffnet={(art) => ereignisseMelden(daten.fieldJobId, [{ art: art === "hilfe" ? "hilfe_geoeffnet" : "vorschau_geoeffnet", schritt: art }])}
-          />
-        )}
-        <div key={phasenMoment ? `moment-${phasenMoment.von}` : aktuell.id} className="min-w-0 flex-1 md:order-first">
-          {phasenMoment ? (
-            <PhasenMoment
-              von={phasenMoment.von}
-              onWeiter={() => {
-                const ziel = phasenMoment.ziel;
-                setPhasenMoment(null);
-                gehe(ziel);
-              }}
-            />
-          ) : (
-            karte()
-          )}
-        </div>
-      </div>
-    </div>
+      <div key={phasenMoment ? `moment-${phasenMoment.von}` : aktuell.id}>{phasenMoment ? <PhasenMoment von={phasenMoment.von} ohnePruefung={!!daten.pruefliste.ohnePruefung} /> : karte()}</div>
+    </PraxisRahmen>
+  );
+}
+
+function Fehler({ children }: { children: string }) {
+  return (
+    <p role="alert" className="flex items-start gap-2 rounded-zeile border border-destructive/40 bg-destructive/10 px-4 py-3 text-[16px] print:hidden">
+      <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
+      {children}
+    </p>
   );
 }

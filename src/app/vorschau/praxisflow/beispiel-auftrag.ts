@@ -1,6 +1,7 @@
 import type { PraxisFortschritt } from "@/lib/database.types";
 import { BEWERTUNGSBOGEN_STANDARD as BOGEN, PRUEFLISTE_STANDARD } from "@/lib/praxisflow-inhalte";
 import type { PraxisflowDaten } from "@/lib/praxisflow-shared";
+import type { Phase } from "@/lib/praxisflow-weg";
 
 // Erfundener Praxisauftrag für die Vorschau: je Schritt ein passender Stand.
 
@@ -80,11 +81,13 @@ const ERSTER_C = PRUEFLISTE_STANDARD.unterSpannung[0].id;
 const KRITERIUM = BOGEN[0].id;
 const KO = BOGEN.find((k) => k.ko)?.id ?? KRITERIUM;
 
-export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?: string }[] = [
+export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?: string; moment?: { von: Phase; ziel: string } }[] = [
   { id: "auftrag", titel: "Informieren: Auftrag hochladen", daten: daten({ dateien: [HILFE] }) },
   { id: "auftragsblatt", titel: "Informieren: Auftragsblatt der Trainer:in", daten: daten({ dateien: [{ ...AUFTRAG, vonAfcj: true }, HILFE] }) },
   { id: "hilfen", titel: "Informieren: Hilfsunterlagen", daten: daten({}) },
   { id: "notizen", titel: "Informieren: Notizen", daten: daten({}), start: "notizen" },
+  { id: "ende-informieren", titel: "Ende einer Phase: Informieren", daten: planen, moment: { von: "informieren", ziel: "plaene" } },
+  { id: "ende-bewerten", titel: "Ende einer Phase: Bewerten, alle geschafft", daten: reflexion, moment: { von: "bewerten", ziel: "uebergabe-selbst" } },
   { id: "plaene", titel: "Planen: Pläne", daten: planen },
   { id: "materialplan", titel: "Planen: Material", daten: planen, start: "materialplan" },
   { id: "arbeitsplan", titel: "Planen: Arbeitsschritte", daten: planen, start: "arbeitsplan" },

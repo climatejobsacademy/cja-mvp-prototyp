@@ -31,7 +31,8 @@ an einer Stelle gesetzt. Stand `dev` (fd3b279).
 | Bereich | Maximale Breite | Seitenrand | Wo gesetzt |
 |---|---|---|---|
 | Inhalt und Header der Lernenden-Seiten Home, Stundenplan, Kompetenzen, Programm und der Übersicht einer Selbstlern-Lektion ohne SCORM-Paket (seit 2026-12-22) | 1120 px | 40 px (`md:px-10`, mobil 16 px) | `src/app/(learner)/layout.tsx` (`has-[[data-breit]]:max-w-[1120px]`), Header in `src/components/nav/app-nav.tsx` (`max-w-[1120px]`, `px-10`) |
-| Übrige Lektionsseiten und Praxistag | 768 px (`max-w-3xl`, Standard des Layouts) | 16 px (`px-4`) | `src/app/(learner)/layout.tsx` (ohne `data-breit`) |
+| Praxisauftrag (Fokus-Rahmen) | 1120 px, Reflexion und Abschluss 768 px | 16 px, ab 768 px 40 px (`md:px-10`) | `src/components/lernen/fokus-rahmen.tsx` |
+| Übrige Lektionsseiten, Praxistag und Labortag | 768 px (`max-w-3xl`, Standard des Layouts) | 16 px (`px-4`) | `src/app/(learner)/layout.tsx` (ohne `data-breit`) |
 | Footer | 1280 px (`max-w-7xl`) | 24 px (`px-6`) | `src/components/footer.tsx`, einmal global in `src/app/layout.tsx` eingebunden |
 | Trainer-Bereich | 768 px (`max-w-3xl`) | 16 px, ab 768 px 24 px (`md:px-6`) | `src/app/(trainer)/layout.tsx` |
 
