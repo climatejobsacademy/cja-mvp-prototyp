@@ -27,7 +27,7 @@ import type { AktionErgebnis, PraxisDatei } from "@/lib/praxisflow-shared";
 import { cn } from "@/lib/utils";
 
 import type { Flow } from "./praxisflow-flow";
-import { DateiZeile, Schritt } from "./praxisflow-schritt";
+import { DateiZeile, Schritt, ZurueckKnopf } from "./praxisflow-schritt";
 
 // Material und Arbeitsschritte eintragen (SR-64), in Planen und in Entscheiden
 // gleich. Ab Tablet-Breite eine Tabelle, am Handy eine Liste: Ein Tipp auf eine
@@ -178,11 +178,7 @@ function Knoepfe({ flow, text, onClick }: { flow: Flow; text: ReactNode; onClick
       <Knopf art="haupt" breit disabled={flow.laeuft} onClick={onClick}>
         {text}
       </Knopf>
-      {flow.k.zurueck && (
-        <Knopf art="neben" breit disabled={flow.laeuft} onClick={flow.k.zurueck}>
-          Zurück
-        </Knopf>
-      )}
+      <ZurueckKnopf flow={flow} />
     </>
   );
 }
@@ -391,10 +387,38 @@ function Verschieben({ label, gesperrt, onClick, children }: { label: string; ge
   );
 }
 
+export function MaterialListe({ f }: { f: PraxisFortschritt }) {
+  const material = f.materialplan ?? [];
+  if (material.length === 0) return <Text>Kein Material eingetragen.</Text>;
+  return (
+    <Liste>
+      {material.map((m) => (
+        <Zeile key={m.id} titel={materialTitel(m)} zusatz={materialZusatz(m)} />
+      ))}
+    </Liste>
+  );
+}
+
+export function ArbeitsListe({ f }: { f: PraxisFortschritt }) {
+  const arbeit = f.arbeitsplan ?? [];
+  if (arbeit.length === 0) return <Text>Keine Arbeitsschritte eingetragen.</Text>;
+  return (
+    <Liste>
+      {arbeit.map((a, i) => (
+        <div key={a.id} className={ZEILE_STIL}>
+          <Nummer>{i + 1}</Nummer>
+          <span className={cn(UMBRUCH, "flex-1 text-[17px] font-semibold")}>
+            {a.schritt}
+            {a.hilfsmittel && <span className="block text-[16px] font-normal">{a.hilfsmittel}</span>}
+          </span>
+        </div>
+      ))}
+    </Liste>
+  );
+}
+
 /** Der Plan zum Lesen, ganz oder nur ein Teil. */
 export function PlanAnsicht({ f, dateien = [], nur }: { f: PraxisFortschritt; dateien?: PraxisDatei[]; nur?: "material" | "arbeit" }) {
-  const material = f.materialplan ?? [];
-  const arbeit = f.arbeitsplan ?? [];
   return (
     <div className="flex flex-col gap-5">
       {dateien.length > 0 && (
@@ -408,34 +432,12 @@ export function PlanAnsicht({ f, dateien = [], nur }: { f: PraxisFortschritt; da
       )}
       {nur !== "arbeit" && (
         <Abschnitt id="plan-material" titel="Material">
-          {material.length === 0 ? (
-            <Text>Kein Material eingetragen.</Text>
-          ) : (
-            <Liste>
-              {material.map((m) => (
-                <Zeile key={m.id} titel={materialTitel(m)} zusatz={materialZusatz(m)} />
-              ))}
-            </Liste>
-          )}
+          <MaterialListe f={f} />
         </Abschnitt>
       )}
       {nur !== "material" && (
         <Abschnitt id="plan-arbeit" titel="Arbeitsschritte">
-          {arbeit.length === 0 ? (
-            <Text>Keine Arbeitsschritte eingetragen.</Text>
-          ) : (
-            <Liste>
-              {arbeit.map((a, i) => (
-                <div key={a.id} className={ZEILE_STIL}>
-                  <Nummer>{i + 1}</Nummer>
-                  <span className={cn(UMBRUCH, "flex-1 text-[17px] font-semibold")}>
-                    {a.schritt}
-                    {a.hilfsmittel && <span className="block text-[16px] font-normal">{a.hilfsmittel}</span>}
-                  </span>
-                </div>
-              ))}
-            </Liste>
-          )}
+          <ArbeitsListe f={f} />
         </Abschnitt>
       )}
     </div>

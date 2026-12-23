@@ -1,7 +1,6 @@
-import { ArrowLeft, Check, KeyRound, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, KeyRound, type LucideIcon } from "lucide-react";
 
 import { FOKUS, PRIMAER, TEXT } from "@/components/praxisflow/stile";
-import { jetztInBerlin } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 // Karten des Praxisflows, von allen Phasen genutzt.
@@ -145,15 +144,5 @@ export function TrainerBadge() {
     <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-praxis-tint px-3 py-1 text-sm font-bold text-ink">
       <KeyRound className="size-4" aria-hidden="true" /> Trainer:in ist dran
     </span>
-  );
-}
-
-/** Freigabe der Trainer:in: schlichte Bestätigung auf der Karte, kein großer Moment. */
-export function Freigegeben({ am }: { am: string | undefined }) {
-  return (
-    <p className="flex items-center gap-2 rounded-zeile bg-subtle px-4 py-3 text-[15px] font-semibold text-ink">
-      <ShieldCheck className="size-5 shrink-0 text-progress" aria-hidden="true" />
-      Freigegeben von deiner Trainer:in{am ? `, ${jetztInBerlin(new Date(am)).slice(11, 16)} Uhr` : ""}
-    </p>
   );
 }

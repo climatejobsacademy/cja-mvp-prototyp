@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Download, ExternalLink, FileText, FileUp, Link2, Trash2 } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
 
 import { FOKUS } from "@/components/praxisflow/stile";
 import type { PraxisDateiArt } from "@/lib/database.types";
-import { MAX_DATEI_BYTES, UPLOAD_FORMATE, dateiTyp } from "@/lib/praxisflow-inhalte";
+import { MAX_DATEI_BYTES, dateiTyp } from "@/lib/praxisflow-inhalte";
 import type { PraxisDatei, PraxisflowDaten } from "@/lib/praxisflow-shared";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -125,146 +125,6 @@ export function useDateiAblage({ art, fieldJobId, learnerId, organisationId }: {
   }
 
   return { laeuft, fehler, hochladen, loeschen };
-}
-
-/** Liste der eigenen Dateien einer Art mit Hochladen und Löschen. */
-export function DateiUpload({
-  id,
-  art,
-  fieldJobId,
-  learnerId,
-  dateien,
-  offen,
-  organisationId,
-}: {
-  id: string;
-  art: PraxisDateiArt;
-  fieldJobId: string;
-  learnerId: string;
-  organisationId: string;
-  dateien: PraxisDatei[];
-  /** false nach dem Abschluss: nur ansehen */
-  offen: boolean;
-}) {
-  const { laeuft, fehler, hochladen, loeschen } = useDateiAblage({ art, fieldJobId, learnerId, organisationId });
-  // Hilfsunterlagen von AfCJ (SR-68) stehen nicht in der eigenen Liste und sind nicht löschbar.
-  const eigene = dateien.filter((d) => d.art === art && !d.vonAfcj);
-
-  return (
-    <div className="flex flex-col gap-2">
-      {eigene.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {eigene.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 rounded-zeile bg-subtle px-4 py-2.5 text-[15px] text-ink">
-              <Check className="size-4 shrink-0 text-brand" strokeWidth={3} aria-hidden="true" />
-              {d.url ? (
-                <a href={d.url} target="_blank" rel="noopener noreferrer" className={cn("relative min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS)}>
-                  {d.dateiname}
-                  <span className="sr-only"> (öffnet in neuem Tab)</span>
-                </a>
-              ) : (
-                <span className="min-w-0 flex-1 truncate">{d.dateiname}</span>
-              )}
-              {offen && (
-                <button
-                  type="button"
-                  disabled={laeuft}
-                  onClick={() => loeschen(d)}
-                  aria-label={`${d.dateiname} löschen`}
-                  className={cn("rounded-sm text-ink-muted hover:text-ink disabled:opacity-50", FOKUS)}
-                >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {offen && (
-        <label
-          htmlFor={id}
-          className={cn(
-            "inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-full bg-subtle px-5 text-[15px] font-semibold text-ink hover:bg-brand-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand has-[:focus-visible]:ring-offset-2",
-            laeuft && "pointer-events-none opacity-60"
-          )}
-        >
-          <FileUp className="size-[18px]" aria-hidden="true" />
-          {laeuft ? "Wird hochgeladen …" : eigene.length > 0 ? "Weitere Datei hochladen" : "Foto oder Datei hochladen"}
-          <input
-            id={id}
-            type="file"
-            multiple
-            accept={UPLOAD_FORMATE[art]}
-            disabled={laeuft}
-            className="sr-only"
-            onChange={(e) => {
-              const liste = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              if (liste.length > 0) void hochladen(liste);
-            }}
-          />
-        </label>
-      )}
-      <p role="status" aria-live="polite" className="sr-only">
-        {laeuft ? "Datei wird hochgeladen" : ""}
-      </p>
-      {fehler.length > 0 && (
-        <ul role="alert" className="flex flex-col gap-1 text-sm text-ink">
-          {fehler.map((f, i) => (
-            <li key={i}>{f}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/**
- * Hilfsunterlagen von AfCJ zur Praxisaufgabe (SR-68): Dateien und Links,
- * nur ansehen. Gleiche Zeilen wie die eigenen Dateien, öffnen im neuen Tab.
- */
-export function AfcjHilfen({
-  dateien,
-  links,
-  titel = "Unterlagen zu deinem Auftrag",
-}: {
-  dateien: PraxisDatei[];
-  links: { id: string; titel: string; url: string }[];
-  titel?: string;
-}) {
-  const afcj = dateien.filter((d) => d.vonAfcj);
-  if (afcj.length === 0 && links.length === 0) return null;
-  const zeile = "flex items-center gap-3 rounded-zeile bg-subtle px-4 py-2.5 text-[15px] text-ink";
-  const link = cn("relative min-w-0 flex-1 truncate underline-offset-2 hover:underline", FOKUS);
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[15px] font-semibold text-ink">{titel}</span>
-      <ul className="flex flex-col gap-2">
-        {afcj.map((d) => (
-          <li key={d.id} className={zeile}>
-            <FileText className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-            {d.url ? (
-              <a href={d.url} target="_blank" rel="noopener noreferrer" className={link}>
-                {d.dateiname}
-                <span className="sr-only"> (öffnet in neuem Tab)</span>
-              </a>
-            ) : (
-              <span className="min-w-0 flex-1 truncate">{d.dateiname}</span>
-            )}
-          </li>
-        ))}
-        {links.map((l) => (
-          <li key={l.id} className={zeile}>
-            <Link2 className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-            <a href={l.url} target="_blank" rel="noopener noreferrer" className={link}>
-              {l.titel}
-              <span className="sr-only"> (externer Link, öffnet in neuem Tab)</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 }
 
 export function istBild(mime: string) {

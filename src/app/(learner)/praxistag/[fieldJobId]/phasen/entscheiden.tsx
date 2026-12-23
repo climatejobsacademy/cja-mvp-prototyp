@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, FileText, ListChecks, PencilRuler } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { Abschluss } from "@/components/lernen/abschluss";
 import { Knopf } from "@/components/lernen/knopf";
@@ -9,15 +9,14 @@ import { Text } from "@/components/lernen/text";
 import { Liste, ZEILE_ANTIPPBAR, ZEILE_STIL, ZeileInhalt } from "@/components/lernen/zeile";
 import { useFreigabe } from "@/components/praxisflow/freigabe-anfrage";
 import { arbeitsZeileLeer, materialZeileLeer } from "@/components/praxisflow/plan-tabellen";
-import { jetztInBerlin } from "@/lib/date";
 import { TEXTE } from "@/lib/praxisflow-inhalte";
 import { cn } from "@/lib/utils";
 
 import { freigabeAnfragen } from "../praxisflow-actions";
 import type { Flow } from "../praxisflow-flow";
-import { NichtFreigegeben, Wartet, werPrueft } from "../praxisflow-freigabe";
+import { FreigabeAnsicht, freigegebenText, NichtFreigegeben, Wartet, werPrueft } from "../praxisflow-freigabe";
 import { ArbeitTeil, MaterialTeil, PlanAnsicht, type PlanEingaben } from "../praxisflow-plan";
-import { fokusAufFrage, Fuss, Schritt, UploadFehler } from "../praxisflow-schritt";
+import { Fuss, Schritt, UploadFehler } from "../praxisflow-schritt";
 import { Zeichnung } from "./planen";
 
 // Entscheiden (SR-64, SR-65, SR-119): Plan prüfen und abschicken, dann eine
@@ -26,8 +25,6 @@ import { Zeichnung } from "./planen";
 
 const T = TEXTE.entscheiden;
 type Teil = "zeichnung" | "material" | "arbeit";
-
-const ANSAGE: Partial<Record<string, string>> = { wartet: "Wartet auf Freigabe", "nicht-frei": "Nicht freigegeben", frei: "Freigegeben" };
 
 const anzahl = (n: number, einzahl: string, mehrzahl: string) => (n === 1 ? `1 ${einzahl}` : `${n} ${mehrzahl}`);
 
@@ -54,22 +51,7 @@ export function Entscheiden({ flow, plan }: { flow: Flow; plan: PlanEingaben }) 
 
   const nichtFrei = daten.nichtFreigegeben.plan;
   const sicht = f.plan_freigegeben_am ? "frei" : wartet ? "wartet" : (teil ?? (nichtFrei && !aendern ? "nicht-frei" : "pruefen"));
-  const letzteSicht = useRef(sicht);
-  useEffect(() => {
-    if (letzteSicht.current === sicht) return;
-    letzteSicht.current = sicht;
-    if (fokusAufFrage()) window.scrollTo({ top: 0 });
-  }, [sicht]);
-
-  return (
-    <>
-      {/* Bleibt über alle Ansichten stehen: sagt die Entscheidung auch an, wenn der Fokus gerade im Chat ist */}
-      <p role="status" className="sr-only">
-        {ANSAGE[sicht] ?? ""}
-      </p>
-      {inhalt()}
-    </>
-  );
+  return <FreigabeAnsicht sicht={sicht}>{inhalt()}</FreigabeAnsicht>;
 
   function inhalt() {
     if (sicht === "frei") return <Freigegeben flow={flow} />;
@@ -148,8 +130,7 @@ export function Entscheiden({ flow, plan }: { flow: Flow; plan: PlanEingaben }) 
 /** Die Freigabe ist selbst der Moment am Ende der Phase, danach geht es gleich in die Arbeit. */
 function Freigegeben({ flow }: { flow: Flow }) {
   const { daten, f, k, laeuft, gehe, phaseAbschliessen } = flow;
-  const am = jetztInBerlin(new Date(f.plan_freigegeben_am!));
-  const text = `Freigegeben am ${am.slice(8, 10)}.${am.slice(5, 7)}. um ${am.slice(11, 16)} Uhr.`;
+  const text = `${freigegebenText(f.plan_freigegeben_am!)}.`;
   if (daten.phase === "entscheiden") {
     return (
       <>

@@ -19,7 +19,6 @@ import {
   type MaterialZeile,
 } from "@/components/praxisflow/plan-tabellen";
 import { PlanUebersicht } from "@/components/praxisflow/plan-uebersicht";
-import { SEKUNDAER } from "@/components/praxisflow/stile";
 import type { PraxisFortschritt } from "@/lib/database.types";
 import { ereignisseMelden, type Einstieg } from "@/lib/praxisflow-ereignis";
 import { PHASEN, TEXTE } from "@/lib/praxisflow-inhalte";
@@ -374,7 +373,7 @@ export function PraxisflowAblauf({
     zurueck: vorher ? () => verlassen(vorher) : undefined,
   };
 
-  const flow: Flow = { daten, f, k, offen, laeuft, gehe, naechster, aktion, phaseAbschliessen, vibrieren };
+  const flow: Flow = { daten, f, k, offen, laeuft, gehe, naechster, aktion, phaseAbschliessen };
   const plan: PlanEingaben = {
     material,
     setMaterial,
@@ -539,9 +538,9 @@ export function PraxisflowAblauf({
       {ansehen && aktuell.phase !== "bewerten" && aktuell.id !== "handlung" && !phasenMoment && (
         <div className="flex flex-col gap-3 rounded-zeile border border-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[16px]">{TEXTE.rueckblick.ansehen}</p>
-          <button type="button" onClick={() => { setAnsehen(false); gehe("handlung"); }} className={cn(SEKUNDAER, "shrink-0")}>
-            <ArrowLeft aria-hidden="true" /> Zurück zum Rückblick
-          </button>
+          <Knopf art="neben" className="shrink-0" onClick={() => { setAnsehen(false); gehe("handlung"); }}>
+            <ArrowLeft aria-hidden="true" /> Zum Rückblick
+          </Knopf>
         </div>
       )}
       <div key={phasenMoment ? `moment-${phasenMoment.von}` : aktuell.id}>{phasenMoment ? <PhasenMoment von={phasenMoment.von} ohnePruefung={!!daten.pruefliste.ohnePruefung} /> : karte()}</div>

@@ -1193,6 +1193,16 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92).
 - **Belegt:** `praxisflow-plan.tsx`, `praxisflow-freigabe.tsx`, `praxisflow-schliessen.tsx`, `phasen/planen.tsx` und `phasen/entscheiden.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
 
+## 2026-12-23 – Praxisauftrag: Durchführen und Kontrollieren, Rückblick je Phase eine Frage
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-65, SR-91, SR-123) Durchführen zeigt den ganzen Plan zum Lesen. Kontrollieren beginnt mit einem Überblick über die Teile, danach ein Prüfschritt je Ansicht. Der Rückblick stellt je Phase eine eigene Frage; „Noch nicht“ führt in die Phase, die bestätigten Phasen bleiben bestätigt.
+- **Spannung:** Vor der Freigabe und beim Warten steht groß, dass noch nichts eingeschaltet wird. Auch nach der Freigabe heißt es „nur, wenn die Trainer:in dabei ist“, weil die App das nicht wissen kann. Beim Nachsehen fordert nichts mehr zum Einschalten auf.
+- **Doppeltipp:** Der Hauptknopf liegt in jedem Schritt an derselben Stelle. Deshalb nimmt ein neuer Schritt 500 ms lang keine Klicks an, sonst wäre die nächste Prüfung abgehakt; zurücknehmen lässt sie sich nicht.
+- **Prüfprotokoll:** Nach dem Hochladen fragt „Ist alles ausgefüllt?“ nach Mängeln, Name, Datum und Unterschrift.
+- **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92).
+- **Belegt:** `phasen/durchfuehren.tsx`, `phasen/kontrollieren.tsx`, `phasen/rueckblick.tsx` und `praxisflow-schritt.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

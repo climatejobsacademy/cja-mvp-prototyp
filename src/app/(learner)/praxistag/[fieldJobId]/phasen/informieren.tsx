@@ -10,9 +10,9 @@ import { TEXTE, UPLOAD_FORMATE } from "@/lib/praxisflow-inhalte";
 import { cn } from "@/lib/utils";
 
 import { notizenSpeichern } from "../praxisflow-actions";
-import { ablageVon, istBild, useDateiAblage } from "../praxisflow-dateien";
+import { ablageVon, useDateiAblage } from "../praxisflow-dateien";
 import type { Flow } from "../praxisflow-flow";
-import { BlattZeichnung, DateiKnopf, DateiZeile, EigeneDateien, FotoKnopf, Laedt, LinkZeile, Schritt, UploadFehler, useFokusNach } from "../praxisflow-schritt";
+import { BlattZeichnung, DateiKnopf, DateiZeile, EigeneDateien, ErsetzenKnopf, FotoKnopf, Laedt, LinkZeile, Schritt, UploadFehler, useFokusNach, ZurueckKnopf } from "../praxisflow-schritt";
 
 // Informieren: Auftrag, Hilfsunterlagen, Notizen.
 
@@ -73,15 +73,7 @@ function Auftrag({ flow }: Teil) {
             {T.lesbarJa} <ArrowRight aria-hidden="true" />
           </Knopf>
           {offen && einzig && (
-            <DateiKnopf
-              art="neben"
-              accept={istBild(einzig.mimeType) ? "image/*" : accept}
-              kamera={istBild(einzig.mimeType)}
-              gesperrt={gesperrt}
-              onDateien={(liste) => hochladen(liste, einzig)}
-            >
-              {istBild(einzig.mimeType) ? T.lesbarNein : T.lesbarNeinDatei}
-            </DateiKnopf>
+            <ErsetzenKnopf datei={einzig} art="neben" accept={accept} gesperrt={gesperrt} onDateien={(liste) => hochladen(liste, einzig)} foto={T.lesbarNein} sonst={T.lesbarNeinDatei} />
           )}
         </>
       }
@@ -143,9 +135,7 @@ function Hilfen({ flow }: Teil) {
           <Knopf art="haupt" breit disabled={speichert} onClick={() => gehe("notizen")}>
             Weiter <ArrowRight aria-hidden="true" />
           </Knopf>
-          <Knopf art="neben" breit disabled={speichert} onClick={k.zurueck}>
-            Zurück
-          </Knopf>
+          <ZurueckKnopf flow={flow} />
         </>
       }
     >
@@ -197,9 +187,7 @@ function Notizen({ flow, notizen, setNotizen }: Teil & { notizen: string; setNot
           >
             {daten.phase === "informieren" ? "Informieren abschließen" : "Weiter"} <ArrowRight aria-hidden="true" />
           </Knopf>
-          <Knopf art="neben" breit disabled={laeuft} onClick={k.zurueck}>
-            Zurück
-          </Knopf>
+          <ZurueckKnopf flow={flow} />
         </>
       }
     >
