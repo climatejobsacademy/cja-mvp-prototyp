@@ -159,6 +159,13 @@ export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?:
   { id: "reflexion-gruppe", titel: "Reflexion: Gruppe", daten: reflexion, start: "uebergabe-peer" },
   { id: "reflexion-gruppe-kriterium", titel: "Reflexion: Gruppe, ein Kriterium", daten: reflexion, start: `peer:${KRITERIUM}` },
   { id: "reflexion-trainer", titel: "Reflexion: wartet auf Trainer:in", daten: { ...reflexion, angefragt: ["bewertung"] } },
+  {
+    id: "reflexion-uebersprungen",
+    titel: "Reflexion: wartet auf eine von zwei Trainer:innen",
+    daten: { ...reflexion, angefragt: ["bewertung"], trainer2: { name: "Kim", fotoUrl: null } },
+  },
+  { id: "reflexion-da", titel: "Reflexion: Einschätzung ist da", daten: { ...reflexion, fortschritt: { ...GEDEUTET, einschaetzung: bewertet } }, start: "uebergabe-trainer" },
+  { id: "ergebnis-allein", titel: "Reflexion: Ergebnis nur von der Trainer:in", daten: { ...reflexion, fortschritt: { ...GEDEUTET, einschaetzung: { trainer: bewertet.trainer } } } },
   { id: "ergebnis", titel: "Reflexion: Ergebnis", daten: { ...reflexion, fortschritt: { ...GEDEUTET, einschaetzung: bewertet } } },
   {
     id: "ergebnis-ko",
@@ -173,6 +180,21 @@ export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?:
       phase: "abgeschlossen",
       fortschritt: { ...GEDEUTET, einschaetzung: bewertet, abgeschlossen_am: am("15:10"), ergebnis: "angerechnet", verlauf: [{ zeit: am("08:20"), ereignis: "phase:planen" }] },
       naechster: { fieldJobId: "vorschau", titel: "Schützschaltung Tippbetrieb" },
+    },
+  },
+  {
+    id: "fertig-wiederholt",
+    titel: "Abschluss nach K.-o., kein weiterer Auftrag",
+    daten: {
+      ...reflexion,
+      phase: "abgeschlossen",
+      fortschritt: {
+        ...GEDEUTET,
+        einschaetzung: bewertet,
+        abgeschlossen_am: am("15:10"),
+        ergebnis: "angerechnet",
+        durchlaeufe: [{ nr: 1, ergebnis: "ko", am: am("11:00"), einschaetzung: { trainer: { ...bewertet.trainer, [KO]: 0 } } }],
+      },
     },
   },
   {

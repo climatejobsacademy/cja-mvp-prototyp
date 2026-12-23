@@ -76,7 +76,7 @@ export function Schritt({
     // Gilt auch für die Knöpfe in der Fußleiste: Das Portal gehört in React hierher.
     <section aria-labelledby="frage" onClickCapture={doppeltippAbfangen} className={cn("flex flex-col gap-4", !breit && "max-w-2xl")}>
       <div className="flex flex-col gap-2">
-        <p className="text-[16px] font-semibold">{k.von > 1 ? `${k.phase}: Schritt ${k.nr} von ${k.von}` : k.phase}</p>
+        {k.phase && <p className="text-[16px] font-semibold">{k.von > 1 ? `${k.phase}: Schritt ${k.nr} von ${k.von}` : k.phase}</p>}
         <Titel ebene={2} fokusId="frage">
           {frage}
         </Titel>

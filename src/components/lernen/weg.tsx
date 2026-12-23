@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { UMBRUCH } from "./text";
 
 // Der Weg durch eine feste Reihenfolge, zum Beispiel die sechs Phasen im
-// Praxisauftrag. Nicht für Freiwilliges: Nummern wirken wie Pflicht.
+// Praxisauftrag. Nummern wirken wie Pflicht: Freiwilliges nur, wenn es dabeisteht.
 
 export type Schritt = {
   titel: string;

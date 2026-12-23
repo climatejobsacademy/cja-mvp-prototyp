@@ -1203,6 +1203,17 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92).
 - **Belegt:** `phasen/durchfuehren.tsx`, `phasen/kontrollieren.tsx`, `phasen/rueckblick.tsx` und `praxisflow-schritt.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
 
+## 2026-12-23 – Praxisauftrag: Bewerten, Reflexion und Abschluss, Auftragsakte auf Tipp
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-64, SR-89, SR-90) Nach dem Abschluss steht „Praxisauftrag geschafft!“ mit dem nächsten Auftrag; die Auftragsakte öffnet sich auf Tipp. Gedruckt wird immer die Akte, auch wenn sie zu ist.
+- **Bewerten:** Eine angefangene Deutung wird bei „Zurück“, „Alle Phasen“ und „Schließen“ gespeichert, wie Plan und Notizen.
+- **Reflexion:** Jedes Kriterium ist eine kurze Frage, die für die eigene Einschätzung und die der Gruppe passt. Übersprungenes bekommt keinen Haken. Im Ergebnis stehen nur Spalten von Personen, die Punkte gegeben haben.
+- **Namen:** Die zweite Person heißt „eine Person aus deiner Gruppe“ statt „Peer“. Über den Punkten steht „Trainer:in“ ohne Namen, weil auch eine andere berechtigte Person einschätzen darf.
+- **Punkte 10 bis 0:** Die Beschreibungen sind gekürzt und gelten für Lernende und Trainer:innen gleich, damit beide nach derselben Skala einschätzen. Kriterien, Skala und K.-o.-Regel bleiben.
+- **Folgen:** Keine Migration. Schritte und Kennungen bleiben, damit auch die Auswertung (SR-92). Aufträge aus dem früheren Ablauf bleiben lesbar.
+- **Belegt:** `phasen/bewerten.tsx`, `phasen/reflexion.tsx`, `praxisflow-fertig.tsx`, `praxisflow-akte.tsx` und `praxisflow-punkte.tsx` unter `src/app/(learner)/praxistag/[fieldJobId]/`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

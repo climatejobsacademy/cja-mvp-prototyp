@@ -139,17 +139,26 @@ export const PRUEFLISTE_STANDARD: { spannungsfrei: Pruefpunkt[]; unterSpannung: 
 };
 
 
-export type BogenKriterium = { id: string; titel: string; skala: readonly number[]; ko?: boolean };
+export type BogenKriterium = {
+  id: string;
+  titel: string;
+  /** Kurzer Name für Tabellen am Handy */
+  kurz: string;
+  /** Frage für Lernende; passt für die eigene Einschätzung und die der Gruppe */
+  frage: string;
+  skala: readonly number[];
+  ko?: boolean;
+};
 
 const GESTUFT = [10, 9, 7, 5, 3, 0] as const;
 const JA_NEIN = [10, 0] as const;
 
 export const BEWERTUNGSBOGEN_STANDARD: BogenKriterium[] = [
-  { id: "funktion", titel: "Funktion: Die Anlage funktioniert wie vorgesehen", skala: JA_NEIN, ko: true },
-  { id: "ausfuehrung", titel: "Fachgerechte Ausführung: Bauteile richtig montiert und angeschlossen", skala: GESTUFT },
-  { id: "schutz", titel: "Schutzmaßnahmen sind erfüllt", skala: JA_NEIN, ko: true },
-  { id: "protokoll", titel: "Prüfprotokoll: Messungen dokumentiert, Werte plausibel", skala: GESTUFT },
-  { id: "unterlagen", titel: "Unterlagen vollständig: Pläne, Protokolle, Materialliste", skala: GESTUFT },
+  { id: "funktion", titel: "Funktion: Die Anlage funktioniert wie vorgesehen", kurz: "Funktion", frage: "Funktioniert die Anlage?", skala: JA_NEIN, ko: true },
+  { id: "ausfuehrung", titel: "Fachgerechte Ausführung: Bauteile richtig montiert und angeschlossen", kurz: "Ausführung", frage: "Ist alles richtig montiert und angeschlossen?", skala: GESTUFT },
+  { id: "schutz", titel: "Schutzmaßnahmen sind erfüllt", kurz: "Schutz", frage: "Sind die Schutzmaßnahmen erfüllt?", skala: JA_NEIN, ko: true },
+  { id: "protokoll", titel: "Prüfprotokoll: Messungen dokumentiert, Werte plausibel", kurz: "Protokoll", frage: "Stimmt das Prüfprotokoll?", skala: GESTUFT },
+  { id: "unterlagen", titel: "Unterlagen vollständig: Pläne, Protokolle, Materialliste", kurz: "Unterlagen", frage: "Sind alle Unterlagen da?", skala: GESTUFT },
 ];
 
 /** Texte der Stufen bei Ja/Nein-Kriterien. */
@@ -159,12 +168,12 @@ export const JA_NEIN_BESCHREIBUNGEN: Record<number, string> = {
 };
 
 export const NOTEN_BESCHREIBUNGEN: Record<number, string> = {
-  10: "Vollständig und fehlerfrei, ohne Hilfe. (Platzhalter)",
-  9: "Fast vollständig, kleine Ungenauigkeiten. (Platzhalter)",
-  7: "Überwiegend richtig, einzelne Fehler. (Platzhalter)",
-  5: "Teilweise richtig, mehrere Fehler oder Hilfe nötig. (Platzhalter)",
-  3: "Nur in Ansätzen erfüllt. (Platzhalter)",
-  0: "Nicht erfüllt. (Platzhalter)",
+  10: "Alles richtig, ohne Hilfe",
+  9: "Fast alles richtig",
+  7: "Das meiste richtig",
+  5: "Mehrere Fehler oder Hilfe nötig",
+  3: "Nur ein Anfang",
+  0: "Nicht erfüllt",
 };
 
 
@@ -231,23 +240,14 @@ export const TEXTE = {
     ohneTitel: "Hier misst du nicht",
     ohneText: "Bei diesem Auftrag gibt es keine Messung und kein Protokoll. Schau nur kurz zurück.",
   },
-  reflexion: {
-    titel: "Das nehme ich mit",
-    frage: "Was machst du beim nächsten Mal anders?",
-    anfaenge: ["Gut lief …", "Nächstes Mal …"],
-    hinweis: "Ein, zwei Sätze reichen. Das steht danach in deiner Zusammenfassung.",
-  },
   deuten: {
-    startTitel: "Jetzt kontrollierst du deine Prüfpunkte",
-    startText:
-      "Schreib zu jedem Prüfpunkt kurz, was er zeigt: Messwert und Grenzwert, sonst worauf es ankommt.",
-    frage:
-      "Messwert, Grenzwert, eingehalten? Sonst: Worauf kommt es an?",
-    leer: "Schreib ein, zwei Sätze, dann geht es weiter.",
+    startTitel: "Was zeigen deine Messwerte?",
+    startText: "Schreib zu jeder Prüfung ein bis zwei Sätze.",
+    text: "Was zeigt dein Messwert? Hältst du den Grenzwert ein? Kein Messwert? Dann schreib, worauf es hier ankommt.",
+    leer: "Schreib zuerst ein bis zwei Sätze.",
     // „Ohne Prüfung“ (SR-123, 0111)
-    ohnePruefungTitel: "Hier gibt es nichts zu messen",
-    ohnePruefungText: "Bei diesem Praxisauftrag misst du nicht. Deshalb gibt es auch keine Messwerte zu deuten.",
-    ohnePruefungButton: "Bewerten abschließen",
+    ohnePruefungTitel: "Hier gibt es nichts zu bewerten",
+    ohnePruefungText: "Bei diesem Auftrag hast du nichts gemessen.",
     ohnePruefungZeile: "Ohne Messung und ohne Prüfprotokoll",
   },
   // Bewerten (SR-64, geändert 13.11.2026): Rückblick auf die vollständige Handlung.
@@ -266,7 +266,6 @@ export const TEXTE = {
     momentText: "Als Nächstes schaut ihr zusammen auf deine Arbeit.",
     momentButton: "Weiter: Reflexion",
     reflexion: "Reflexion",
-    reflexionHinweis: "Nach der vollständigen Handlung",
   },
   entscheiden: {
     pruefenTitel: "Stimmt dein Plan?",
@@ -277,36 +276,16 @@ export const TEXTE = {
     freiTitel: "Dein Plan ist freigegeben",
     button: "Ich fange an",
   },
-  ausfuehren: {
-    fertig: "Durchführung fertig – Kontrolle beginnen",
-  },
-  bewerten: {
-    selbstTitel: "Deine Einschätzung",
-    selbstText: "Prüfe dein Ergebnis und wähle je Kriterium die Punkte.",
-    peerTitel: "Einschätzung durch einen Peer",
-    peerText: "Gib das Gerät einer Person aus deiner Gruppe. Sie wählt je Kriterium die Punkte.",
-    peerWeiter: "Weiter zur Trainer:in",
-    fremdTitel: "Einschätzung durch die Trainer:in",
-    fremdText: "Die Trainer:in prüft dein Ergebnis und wählt je Kriterium die Punkte.",
-    ko: "K.-o.-Kriterium",
-    nacharbeitTitel: "Noch einmal von vorn",
-    nacharbeitText:
-      "K.-o.-Kriterium: 0 Punkte. Der Auftrag zählt noch nicht für deine Kompetenzen. Du beginnst bei Informieren, Plan und Dateien bleiben.",
-    nacharbeitButton: "Neu beginnen",
-    status: "Wird von der Academy for Climate Jobs bestätigt",
-  },
-  // Hinweis direkt am jeweiligen Codewort-Feld
-  gates: {
-    entscheiden: "Deine Trainer:in gibt den Plan mit dem Codewort frei.",
-    durchfuehren: "Wenn alle Schritte abgehakt sind, gibt eine Trainer:in die Durchführung mit dem Codewort frei.",
-    kontrolle: "Eine Trainer:in prüft die Anlage und gibt die Inbetriebnahme mit dem Codewort frei.",
-    bewerten: "Die Trainer:in bestätigt mit dem Codewort.",
-  },
-  codewort: {
-    label: "Codewort der Trainer:in",
-    falsch: "Das Codewort stimmt nicht.",
-    gesperrtDurchfuehren: "Erst alle Schritte abhaken.",
-    gesperrtBewerten: "Erst die Selbsteinschätzung für alle Kriterien ausfüllen.",
+  einschaetzung: {
+    selbstTitel: "Wie gut ist dir der Auftrag gelungen?",
+    selbstText: "Drei Personen schätzen deine Arbeit ein. Du fängst an.",
+    gruppeTitel: "Gib dein Handy weiter",
+    gruppeText: "Eine Person aus deiner Gruppe schätzt deine Arbeit ein. Danach bekommst du dein Handy zurück.",
+    zurueckgeben: "Gib das Handy jetzt zurück.",
+    trainerText: "Du musst jetzt nichts tun. Danach geht es hier weiter.",
+    koTitel: "Noch einmal von vorn",
+    koText: "Das muss erfüllt sein. Der Auftrag zählt deshalb noch nicht.",
+    koWeiter: "Du beginnst wieder bei Informieren. Dein Plan und deine Dateien bleiben.",
   },
 };
 
