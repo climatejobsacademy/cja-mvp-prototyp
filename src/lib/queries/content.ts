@@ -57,7 +57,15 @@ export async function getContentLibrary(
 ): Promise<ModuleGroup[]> {
   const supabase = await createClient();
 
-  const [{ data: modules }, { data: coursesViaProgramme }, { data: fieldJobTypesViaProgramme }] = await Promise.all([
+  // Eigener Stand und eigene Praxistage hängen nur an der Person: gleich in der
+  // ersten Welle, statt auf die Lektionslisten zu warten (Ladezeit, 23.12.2026).
+  const [
+    { data: modules },
+    { data: coursesViaProgramme },
+    { data: fieldJobTypesViaProgramme },
+    { data: progress },
+    { data: meineEinsaetze },
+  ] = await Promise.all([
     supabase
       .from("module")
       .select("id, name, reihenfolge, modul_id, wochentyp, lage")
@@ -75,6 +83,12 @@ export async function getContentLibrary(
       // Labortage (SR-94) sind keine Praxisaufgaben im Programm; sie stehen nur im Stundenplan.
       .neq("ablauf", "labor")
       .order("reihenfolge", { ascending: true }),
+    supabase.from("unit_progress").select("lesson_id, status").eq("learner_id", learnerId),
+    supabase
+      .from("field_job")
+      .select("id, datum, status, field_job_type_id")
+      .eq("learner_id", learnerId)
+      .order("datum", { ascending: true }),
   ]);
 
   const moduleIds = (modules ?? []).map((m) => m.id);
@@ -125,15 +139,6 @@ export async function getContentLibrary(
         }[],
       };
 
-  const lessonIds = (lessons ?? []).map((l) => l.id);
-  const { data: progress } = lessonIds.length
-    ? await supabase
-        .from("unit_progress")
-        .select("lesson_id, status")
-        .eq("learner_id", learnerId)
-        .in("lesson_id", lessonIds)
-    : { data: [] as { lesson_id: string; status: UnitProgressStatus }[] };
-
   const statusByLesson = new Map((progress ?? []).map((p) => [p.lesson_id, p.status]));
 
   function buildCourse(course: { id: string; name: string }): CourseListItem {
@@ -160,16 +165,6 @@ export async function getContentLibrary(
   // Programm direkt in den Praxis-Flow führen: bevorzugt der nächste noch
   // geplante Einsatz ab heute, sonst der früheste geplante, sonst der letzte.
   const heute = heuteInBerlin();
-  const typeIds = allFieldJobTypes.map((ft) => ft.id);
-  const { data: meineEinsaetze } = typeIds.length
-    ? await supabase
-        .from("field_job")
-        .select("id, datum, status, field_job_type_id")
-        .eq("learner_id", learnerId)
-        .in("field_job_type_id", typeIds)
-        .order("datum", { ascending: true })
-    : { data: [] as { id: string; datum: string; status: string; field_job_type_id: string }[] };
-
   function einsatzFuer(typeId: string): string | null {
     const eigene = (meineEinsaetze ?? []).filter((j) => j.field_job_type_id === typeId);
     const offen = eigene.filter((j) => j.status === "geplant");
@@ -268,38 +263,31 @@ export async function getLessonDetail(
     .single();
   if (!lesson) return null;
 
-  // Modul über Kurs und Woche (module.modul_id, 0028) -- nicht über das
-  // Datum und eine feste Gliederung. Unveröffentlichtes filtert RLS heraus.
-  const { data: kurs } = await supabase.from("course").select("module_id").eq("id", lesson.course_id).maybeSingle();
-  const { data: woche } = kurs?.module_id
-    ? await supabase.from("module").select("modul_id").eq("id", kurs.module_id).maybeSingle()
-    : { data: null };
-  const { data: modul } = woche?.modul_id
-    ? await supabase.from("modul").select("ueberzeile, name").eq("id", woche.modul_id).maybeSingle()
-    : { data: null };
-
+  // Ladezeit (23.12.2026): alles, was nur an der Lektion hängt, gleichzeitig statt nacheinander.
+  const ladeModul = async () => {
+    // Modul über Kurs und Woche (module.modul_id, 0028) -- nicht über das
+    // Datum und eine feste Gliederung. Unveröffentlichtes filtert RLS heraus.
+    const { data: kurs } = await supabase.from("course").select("module_id").eq("id", lesson.course_id).maybeSingle();
+    if (!kurs?.module_id) return null;
+    const { data: woche } = await supabase.from("module").select("modul_id").eq("id", kurs.module_id).maybeSingle();
+    if (!woche?.modul_id) return null;
+    const { data } = await supabase.from("modul").select("ueberzeile, name").eq("id", woche.modul_id).maybeSingle();
+    return data;
+  };
   // Selbstlernen <-> Live (SR-15, Datenlücke Nr. 8): über live_lektion_id an
   // der Selbstlern-Lektion, 1:1 -- nicht mehr über gleichen Titel am selben
   // Tag. Unveröffentlichte Lektionen filtert RLS heraus.
-  const { data: verknuepft } =
-    lesson.content_type === "live"
-      ? await supabase.from("lesson").select("id, name, thema").eq("live_lektion_id", lesson.id).maybeSingle()
-      : lesson.live_lektion_id
-        ? await supabase.from("lesson").select("id, name, thema").eq("id", lesson.live_lektion_id).maybeSingle()
-        : { data: null };
-  const verknuepfteLektion: VerknuepfteLektion | null = verknuepft
-    ? { id: verknuepft.id, titel: lektionTitel(verknuepft.name, verknuepft.thema).titel }
-    : null;
-
-  const { data: progress } = await supabase
-    .from("unit_progress")
-    .select("status, stand")
-    .eq("learner_id", learnerId)
-    .eq("lesson_id", lessonId)
-    .maybeSingle();
-
-  let liveSession: LessonDetail["liveSession"] = null;
-  if (lesson.content_type === "live") {
+  const ladeVerknuepfte = async (): Promise<VerknuepfteLektion | null> => {
+    if (lesson.content_type !== "live" && !lesson.live_lektion_id) return null;
+    const abfrage = supabase.from("lesson").select("id, name, thema");
+    const { data } = await (lesson.content_type === "live"
+      ? abfrage.eq("live_lektion_id", lesson.id)
+      : abfrage.eq("id", lesson.live_lektion_id!)
+    ).maybeSingle();
+    return data ? { id: data.id, titel: lektionTitel(data.name, data.thema).titel } : null;
+  };
+  const ladeTermin = async (): Promise<LessonDetail["liveSession"]> => {
+    if (lesson.content_type !== "live") return null;
     // SR-15, SR-21: Termin aus dem Plan der eigenen Kohorte bzw. Einschreibung,
     // nicht der früheste Termin der Lektion (Kohorten können sich eine
     // Lektion teilen). Nichts im eigenen Plan → kein Termin.
@@ -316,30 +304,35 @@ export async function getLessonDetail(
           .or(`cohort_id.eq.${plan.cohortId},enrolment_id.eq.${plan.enrolmentId}`)
       : { data: [] };
     const session = eigenerLiveTermin(sessions ?? [], eintraege ?? [], plan);
-    if (session) {
-      // SR-63: erledigt, sobald die Anwesenheit bestätigt ist (aktueller Wert ohne Storno)
-      const { data: anwesenheit } = await supabase
-        .from("attendance_aktuell")
-        .select("status")
-        .eq("learner_id", learnerId)
-        .eq("live_session_id", session.id)
-        .maybeSingle();
-      liveSession = {
-        datum: session.datum,
-        start: session.start,
-        ende: session.ende,
-        joinLink: session.join_link,
-        trainerId: session.trainer_id,
-        teilgenommen: anwesenheit?.status === "anwesend",
-      };
-    }
-  }
+    if (!session) return null;
+    // SR-63: erledigt, sobald die Anwesenheit bestätigt ist (aktueller Wert ohne Storno)
+    const { data: anwesenheit } = await supabase
+      .from("attendance_aktuell")
+      .select("status")
+      .eq("learner_id", learnerId)
+      .eq("live_session_id", session.id)
+      .maybeSingle();
+    return {
+      datum: session.datum,
+      start: session.start,
+      ende: session.ende,
+      joinLink: session.join_link,
+      trainerId: session.trainer_id,
+      teilgenommen: anwesenheit?.status === "anwesend",
+    };
+  };
 
   // SCORM (SR-50/51/52, Architektur-Entscheidung 2026-09-16): Entry-Point und
   // eine kurzlebige signierte URL fuers Zip laden, mit der Session der
   // Person (RLS 0016/0017, kein Service-Role-Key). Speicherpfad fuer die
   // native Ansicht (SR-85).
-  const scorm: LessonDetail["scorm"] = lesson.content_type === "scorm" ? await scormPaketSignieren(lessonId) : null;
+  const [modul, verknuepfteLektion, { data: progress }, liveSession, scorm] = await Promise.all([
+    ladeModul(),
+    ladeVerknuepfte(),
+    supabase.from("unit_progress").select("status, stand").eq("learner_id", learnerId).eq("lesson_id", lessonId).maybeSingle(),
+    ladeTermin(),
+    lesson.content_type === "scorm" ? scormPaketSignieren(lessonId) : null,
+  ]);
 
   const titel = lektionTitel(lesson.name, lesson.thema);
   return {

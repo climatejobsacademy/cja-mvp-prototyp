@@ -23,6 +23,10 @@ import { TestzeitHinweis } from "./testzeit-hinweis";
 // Home (SR-73, SR-93, SR-109): lädt die Daten und übergibt sie an HomeAnsicht.
 // Welche Hauptaufgabe gilt, entscheiden getDayState und freieLage.
 
+// Ladezeit (23.12.2026): eine Minute im Browser merken, damit Hin- und Herspringen
+// sofort geht. Speichern (Server Actions mit revalidatePath) und router.refresh() leeren ihn.
+export const unstable_dynamicStaleTime = 60;
+
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ now?: string }> }) {
   const learner = await requireCurrentLearner();
   const { now } = await searchParams;
@@ -36,10 +40,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const nowZusatz = testNow ? `&now=${encodeURIComponent(testNow)}` : "";
   const { organisationId, cohortId, enrolmentId, personId } = learner;
 
-  const [tag, naechster, modul, alleKompetenzen, trainer, einstiege, ptAb, ptStand, geschlossen] = await Promise.all([
+  // Hängt nur am Modul, nicht an den übrigen Abfragen (Ladezeit, 23.12.2026).
+  const modulLaden = getAktuellesModul(learner.programmeId, cohortId, heute);
+  const [tag, naechster, modul, alleKompetenzen, trainer, einstiege, ptAb, ptStand, geschlossen, modulKompetenzen, modulWoerter] = await Promise.all([
     getTagesAgendaHeute(organisationId, cohortId, enrolmentId, personId, heute),
     getNaechsterTermin(organisationId, cohortId, enrolmentId, heute),
-    getAktuellesModul(learner.programmeId, cohortId, heute),
+    modulLaden,
     getKompetenzFortschritt(personId, learner.programmeId),
     getMeineTrainer(),
     getEinstiegeHeute(organisationId, cohortId, enrolmentId, personId, heute),
@@ -47,6 +53,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     // Das simulierte Datum übernimmt die Datenbank nur mit Testschalter (Staging).
     getPruefungstrainerStand(null, testNow ? heute : null),
     geschlosseneLektionen(personId),
+    modulLaden.then((m) => getModulKompetenzen(m ? [m.id] : [])),
+    modulLaden.then((m) => (m ? modulHatWoerter(cohortId, enrolmentId, m) : false)),
   ]);
 
   // Wörter von heute öffnen den Reiter „Heute“ (SR-109), sonst gilt die Startlogik (SR-110).
@@ -55,12 +63,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const vorlaeufig = getDayState(jetzt, heuteAktiv);
   const istFrei = vorlaeufig.zustand === "F";
 
-  const [modulKompetenzen, nachholen, mitWoertern] = await Promise.all([
-    getModulKompetenzen(modul ? [modul.id] : []),
-    // Offenes von früher gibt es nur am freien Tag: am Wochenende die zuletzt geplante, sonst die älteste Lektion.
-    istFrei ? getNachholLektion(organisationId, cohortId, enrolmentId, personId, heute, geschlossen, !istWochenende(heute)) : null,
-    warmup || !modul ? !!warmup : modulHatWoerter(cohortId, enrolmentId, modul),
-  ]);
+  // Offenes von früher gibt es nur am freien Tag: am Wochenende die zuletzt geplante, sonst die älteste Lektion.
+  const nachholen = istFrei
+    ? await getNachholLektion(organisationId, cohortId, enrolmentId, personId, heute, geschlossen, !istWochenende(heute))
+    : null;
+  const mitWoertern = !!warmup || modulWoerter;
   const zustand = getDayState(jetzt, { ...heuteAktiv, nachholen });
 
   const pruefungstrainer: HomeDaten["pruefungstrainer"] =

@@ -12,8 +12,8 @@ export type CurrentLearner = {
   name: string;
   /** Rufname für Begrüßung und Anzeige (person.rufname, 0029) */
   rufname: string;
-  /** Eigenes Profilfoto als signierter Link (SR-77, 1 Stunde), null = keins */
-  fotoUrl: string | null;
+  /** Pfad des eigenen Profilfotos (SR-77); den Link holt nur das Layout (getEigenesFoto) */
+  fotoPfad: string | null;
   email: string;
   enrolmentId: string;
   cohortId: string;
@@ -23,6 +23,14 @@ export type CurrentLearner = {
   cohortName: string;
   /** Logo der Organisation für den Header (SR-76), null = Fallback. */
   organisationLogo: HeaderLogo | null;
+};
+
+type EinschreibungZeile = {
+  id: string;
+  organisation_id: string;
+  cohort_id: string;
+  cohort: { name: string; programme: { id: string; name: string } | null } | null;
+  organisation: { name: string; logo_pfad: string | null } | null;
 };
 
 /**
@@ -52,20 +60,20 @@ export const requireCurrentLearner = cache(async (): Promise<CurrentLearner> => 
     redirect("/login");
   }
 
-  // Person und Einschreibung hängen beide nur an der Nutzer-ID: gleichzeitig
-  // laden statt nacheinander (Ladezeit, Geschäftsführung 2026-10-21).
-  // Bewusst als einfache Abfragen statt eines verschachtelten Selects:
-  // hält die Typinferenz robust, ohne von den (hier von Hand geschriebenen,
-  // nicht generierten) Relationships-Metadaten abhängig zu sein.
+  // Eine Welle statt drei (Ladezeit, 23.12.2026): Kohorte, Programm und
+  // Organisation hängen per Fremdschlüssel an der Einschreibung und kommen in
+  // derselben Abfrage mit. RLS gilt je Tabelle wie bei einzelnen Abfragen;
+  // nicht lesbar heißt null.
   const [{ data: person, error: personError }, { data: enrolment, error: enrolmentError }] = await Promise.all([
     supabase.from("person").select("id, name, rufname, foto_pfad").eq("id", userId).single(),
     supabase
       .from("enrolment")
-      .select("id, organisation_id, cohort_id")
+      .select("id, organisation_id, cohort_id, cohort(name, programme(id, name)), organisation(name, logo_pfad)")
       .eq("learner_id", userId)
       .eq("status", "aktiv")
       .order("created_at", { ascending: true })
       .limit(1)
+      .returns<EinschreibungZeile[]>()
       .maybeSingle(),
   ]);
 
@@ -86,27 +94,11 @@ export const requireCurrentLearner = cache(async (): Promise<CurrentLearner> => 
     redirect(zielOhneEinschreibung((rollen ?? []).length > 0));
   }
 
-  // Organisation und Profilfoto parallel zur Kohorte: kein zusätzlicher
-  // Roundtrip. Organisation lesbar nur bei Mitgliedschaft
-  // (organisation_learner_select, 0009). Fehler oder keine Zeile -> kein
-  // Logo, die Seite bricht daran nicht.
-  const [{ data: cohort, error: cohortError }, { data: organisation }, fotoLinks] = await Promise.all([
-    supabase.from("cohort").select("programme_id, name").eq("id", enrolment.cohort_id).single(),
-    supabase.from("organisation").select("name, logo_pfad").eq("id", enrolment.organisation_id).maybeSingle(),
-    signierteFotoLinks(supabase, person.foto_pfad ? [person.foto_pfad] : []),
-  ]);
-
-  if (cohortError || !cohort) {
-    redirect("/login?error=keine-einschreibung");
-  }
-
-  const { data: programme, error: programmeError } = await supabase
-    .from("programme")
-    .select("id, name")
-    .eq("id", cohort.programme_id)
-    .single();
-
-  if (programmeError || !programme) {
+  // Organisation nur bei Mitgliedschaft lesbar (organisation_learner_select,
+  // 0009): ohne Zeile kein Logo, die Seite bricht daran nicht.
+  const { cohort, organisation } = enrolment;
+  const programme = cohort?.programme;
+  if (!cohort || !programme) {
     redirect("/login?error=keine-einschreibung");
   }
 
@@ -114,7 +106,7 @@ export const requireCurrentLearner = cache(async (): Promise<CurrentLearner> => 
     personId: person.id,
     name: person.name,
     rufname: person.rufname,
-    fotoUrl: person.foto_pfad ? (fotoLinks.get(person.foto_pfad) ?? null) : null,
+    fotoPfad: person.foto_pfad,
     email: typeof anmeldung?.claims.email === "string" ? anmeldung.claims.email : "",
     enrolmentId: enrolment.id,
     cohortId: enrolment.cohort_id,
@@ -128,3 +120,9 @@ export const requireCurrentLearner = cache(async (): Promise<CurrentLearner> => 
     ),
   };
 });
+
+/** Eigenes Profilfoto als signierter Link (SR-77, 1 Stunde), null = keins. Nur für den Kopf im Layout. */
+export async function getEigenesFoto(fotoPfad: string | null): Promise<string | null> {
+  if (!fotoPfad) return null;
+  return (await signierteFotoLinks(await createClient(), [fotoPfad])).get(fotoPfad) ?? null;
+}

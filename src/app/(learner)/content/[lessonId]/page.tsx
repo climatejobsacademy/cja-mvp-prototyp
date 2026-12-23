@@ -75,6 +75,10 @@ export default async function LessonPage({
   const { von, datum, ansicht } = await searchParams;
   const zurueck = zurueckZiel(von, datum);
   const learner = await requireCurrentLearner();
+  // Wartet auf nichts anderes, startet deshalb zuerst (Ladezeit, 23.12.2026).
+  const vokabelnLaden = getVokabelnFuerLektion(lessonId);
+  // Den Fehler meldet das await weiter unten; hier kein zweites Mal, falls die Seite vorher endet.
+  vokabelnLaden.catch(() => {});
   const [lesson, materialien] = await Promise.all([
     getLessonDetail(lessonId, learner.personId, { cohortId: learner.cohortId, enrolmentId: learner.enrolmentId }),
     getLessonMaterialien(lessonId),
@@ -92,7 +96,7 @@ export default async function LessonPage({
     const daten = await baueLektionLayout(lesson, materialien);
     // Vokabelklick (SR-24 Ergänzung F): Fachwörter in Lektionstitel und Teilschritten.
     const [uebersichtVokabeln, trainerAb, lektionAb] = await Promise.all([
-      getVokabelnFuerLektion(lesson.id),
+      vokabelnLaden,
       getPruefungstrainerAb(learner.cohortId),
       getLektionAb(lesson.id, learner),
     ]);
@@ -156,7 +160,7 @@ export default async function LessonPage({
       : null;
   // Vokabelklick (SR-24): Fachwörter des Moduls, nur für die native Ansicht.
   // Auch für Live- und Material-Lektionen: der Lektionstitel zeigt Fachwörter (SR-24 Ergänzung F).
-  const vokabeln = await getVokabelnFuerLektion(lesson.id);
+  const vokabeln = await vokabelnLaden;
   if (nativKurs) {
     // Der Browser fragt die ersten Bilder schon aus dem Seitenkopf an.
     const ersteBilder = nativKurs.kapitel.flatMap((k) => k.schritte).slice(0, 2).flatMap(schrittBilder).slice(0, 4);

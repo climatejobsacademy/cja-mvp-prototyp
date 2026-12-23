@@ -27,13 +27,9 @@ const v = (id: string, wort: string, extra: Partial<QuellVokabel> = {}): QuellVo
 function quelle(opt: { warmups?: string[]; zuordnung?: Record<string, string[]>; vokabeln?: QuellVokabel[]; links?: boolean }) {
   const aufrufe: string[] = [];
   const q: VokabelklickQuelle = {
-    async veroeffentlichteWarmups() {
-      aufrufe.push("warmups");
-      return opt.warmups ?? ["w1"];
-    },
-    async vokabelIdsIn(ids) {
+    async veroeffentlichteVokabelIds() {
       aufrufe.push("ids");
-      return ids.flatMap((w) => (opt.zuordnung ?? { w1: ["v1", "v2"] })[w] ?? []);
+      return (opt.warmups ?? ["w1"]).flatMap((w) => (opt.zuordnung ?? { w1: ["v1", "v2"] })[w] ?? []);
     },
     async vokabeln(ids) {
       aufrufe.push("vokabeln");
@@ -65,7 +61,7 @@ test("SR-24 Vokabelquelle: Schalter aus oder ohne Programm -> leer, ohne Abfrage
 test("SR-24 Vokabelquelle: ohne veröffentlichtes Warm-up keine Markierung", async () => {
   const { q, aufrufe } = quelle({ warmups: [] });
   assert.deepEqual(await vokabelnFuerProgramm({ schalterAn: true, programmeId: P1 }, q), []);
-  assert.deepEqual(aufrufe, ["warmups"]);
+  assert.deepEqual(aufrufe, ["ids"]);
 });
 
 test("SR-24 Vokabelquelle: Wörter anderer Programme und ohne veröffentlichtes Warm-up fallen weg", async () => {

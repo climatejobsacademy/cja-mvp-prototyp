@@ -47,6 +47,10 @@ import { planModell } from "./plan-modell";
 
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 
+// Ladezeit (23.12.2026): eine Minute im Browser merken, damit Hin- und Herspringen
+// sofort geht. Speichern (Server Actions mit revalidatePath) und router.refresh() leeren ihn.
+export const unstable_dynamicStaleTime = 60;
+
 export default async function SchedulePage({
   searchParams,
 }: {

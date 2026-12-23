@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, Coffee, Flag, Megaphone, MessageCircle, Pin, PinOff, Reply, Send, Trash2, X } from "lucide-react";
 
@@ -219,6 +220,11 @@ export function KohortenChat({
     else [...document.querySelectorAll<HTMLElement>("[data-chat-knopf]")].find((k) => k.getClientRects().length > 0)?.focus();
   }
 
+  // Neues gelesen: Zwischenspeicher der Seiten leeren, sonst stünde die Nachricht
+  // auf der Programmseite noch bis zu eine Minute als „Neu im Chat“ (Ladezeit, 23.12.2026).
+  const router = useRouter();
+  const ungelesenRef = useRef<Map<ChatKanal, number> | null>(null);
+
   // Stand holen: sofort, dann regelmäßig; bei Kanalwechsel, Öffnen und nach
   // eigenen Aktionen neu. Jede Abfrage wird beim Aufräumen abgebrochen.
   useEffect(() => {
@@ -233,7 +239,13 @@ export function KohortenChat({
         const basis = trainer ? `/trainer/chat/stand?kohorte=${kohorteId}` : "/chat/stand?";
         const adresse = kanal && offen ? `${basis}&kanal=${kanal}&gelesen=1` : basis;
         const antwort = await fetch(adresse, { signal: eigener.signal, cache: "no-store" });
-        if (antwort.ok) setStand((await antwort.json()) as ChatStand);
+        if (antwort.ok) {
+          const neu = (await antwort.json()) as ChatStand;
+          setStand(neu);
+          const geradeGelesen = !trainer && offen && kanal !== null && ungelesenRef.current?.get(kanal) !== 0;
+          ungelesenRef.current = new Map(neu.kanaele.map((k) => [k.kanal, k.ungelesen]));
+          if (geradeGelesen) router.refresh();
+        }
       } catch {
         // abgebrochen oder offline: beim nächsten Durchlauf erneut
       }
@@ -255,7 +267,7 @@ export function KohortenChat({
       controller.abort();
       document.removeEventListener("visibilitychange", sichtbar);
     };
-  }, [offen, kanal, neuLaden, trainer, kohorteId]);
+  }, [offen, kanal, neuLaden, trainer, kohorteId, router]);
 
   // Chat-Knopf und Programmseite (SR-107, SR-113) öffnen das Fenster, auf Wunsch
   // gleich in einem Kanal, bei einer Nachricht (als Antwort-Bezug) oder mit
