@@ -1,0 +1,163 @@
+import type { PraxisFortschritt } from "@/lib/database.types";
+import { BEWERTUNGSBOGEN_STANDARD as BOGEN, PRUEFLISTE_STANDARD } from "@/lib/praxisflow-inhalte";
+import type { PraxisflowDaten } from "@/lib/praxisflow-shared";
+
+// Erfundener Praxisauftrag für die Vorschau: je Schritt ein passender Stand.
+
+const am = (uhr: string) => `2027-01-18T${uhr}:00+01:00`;
+const datei = (id: string, art: PraxisflowDaten["dateien"][number]["art"], dateiname: string, vonAfcj = false): PraxisflowDaten["dateien"][number] => ({
+  id,
+  art,
+  dateiname,
+  mimeType: "application/pdf",
+  storagePfad: "",
+  url: null,
+  vonAfcj,
+});
+
+const AUFTRAG = datei("d1", "auftrag", "Arbeitsauftrag.pdf");
+const HILFE = datei("d2", "hilfe", "Schaltplan Stern-Dreieck.pdf", true);
+const PLAN = datei("d3", "plan", "Mein Schaltplan.pdf");
+const PROTOKOLL = datei("d4", "protokoll", "Prüfprotokoll.pdf");
+
+const PUNKTE = [...PRUEFLISTE_STANDARD.spannungsfrei, ...PRUEFLISTE_STANDARD.unterSpannung];
+const alle = (punkte: number) => Object.fromEntries(BOGEN.map((k) => [k.id, k.skala.includes(punkte) ? punkte : 10]));
+
+const PLANUNG: PraxisFortschritt = {
+  version: 2,
+  notizen: "Leitungen vorher ablängen. Nach dem Auslösewert fragen.",
+  materialplan: [
+    { id: "m1", pos: 1, bezeichnung: "Leistungsschütz 230 V", stueck: "3 Stück" },
+    { id: "m2", pos: 2, bezeichnung: "Leitung H07V-K", stueck: "12 m", masse: "1,5 mm²" },
+  ],
+  arbeitsplan: [
+    { id: "s1", schritt: "Betriebsmittel auf der Platte anordnen", hilfsmittel: "Schaltplan, Schraubendreher" },
+    { id: "s2", schritt: "Hauptstromkreis verdrahten", hilfsmittel: "Abisolierzange" },
+    { id: "s3", schritt: "Steuerstromkreis verdrahten" },
+  ],
+};
+const FREI = { ...PLANUNG, plan_freigegeben_am: am("09:40") };
+const GEMESSEN = {
+  ...FREI,
+  zuschalten_freigegeben_am: am("13:10"),
+  kontrolle: PUNKTE.map((p) => ({ id: p.id, am: am("13:30") })),
+};
+const GEDEUTET = {
+  ...GEMESSEN,
+  rueckblick_am: am("14:00"),
+  deutungen: PUNKTE.map((p) => ({ id: p.id, text: "Der Messwert liegt unter dem Grenzwert, die Anlage ist in Ordnung.", am: am("14:20") })),
+};
+
+const daten = (teil: Partial<PraxisflowDaten>): PraxisflowDaten => ({
+  fieldJobId: "vorschau",
+  learnerId: "vorschau",
+  organisationId: "vorschau",
+  titel: "Stern-Dreieck-Schaltung (SPS)",
+  beschreibung: "Baue eine Stern-Dreieck-Schaltung auf und nimm sie in Betrieb.",
+  datum: "2027-01-18",
+  phase: "informieren",
+  fortschritt: { version: 2 },
+  dateien: [AUFTRAG, HILFE],
+  hilfeLinks: [],
+  trainer: { name: "Alex", fotoUrl: null },
+  trainer2: null,
+  pruefliste: PRUEFLISTE_STANDARD,
+  ablauf: "v2",
+  angefragt: [],
+  nichtFreigegeben: {},
+  naechster: null,
+  ...teil,
+});
+
+const planen = daten({ phase: "planen", fortschritt: PLANUNG, dateien: [AUFTRAG, HILFE, PLAN] });
+const entscheiden = daten({ ...planen, phase: "entscheiden" });
+const kontrollieren = daten({ ...planen, phase: "kontrollieren", fortschritt: FREI });
+const bewerten = daten({ ...planen, phase: "bewerten", fortschritt: { ...GEMESSEN, rueckblick_am: am("14:00") }, dateien: [AUFTRAG, HILFE, PLAN, PROTOKOLL] });
+const reflexion = daten({ ...bewerten, phase: "reflexion", fortschritt: GEDEUTET });
+const bewertet = { selbst: alle(9), peer: alle(9), trainer: alle(7) };
+const ERSTER_A = PRUEFLISTE_STANDARD.spannungsfrei[1].id;
+const ERSTER_C = PRUEFLISTE_STANDARD.unterSpannung[0].id;
+const KRITERIUM = BOGEN[0].id;
+const KO = BOGEN.find((k) => k.ko)?.id ?? KRITERIUM;
+
+export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?: string }[] = [
+  { id: "auftrag", titel: "Informieren: Auftrag hochladen", daten: daten({ dateien: [HILFE] }) },
+  { id: "auftragsblatt", titel: "Informieren: Auftragsblatt der Trainer:in", daten: daten({ dateien: [{ ...AUFTRAG, vonAfcj: true }, HILFE] }) },
+  { id: "hilfen", titel: "Informieren: Hilfsunterlagen", daten: daten({}) },
+  { id: "notizen", titel: "Informieren: Notizen", daten: daten({}), start: "notizen" },
+  { id: "plaene", titel: "Planen: Pläne", daten: planen },
+  { id: "materialplan", titel: "Planen: Material", daten: planen, start: "materialplan" },
+  { id: "arbeitsplan", titel: "Planen: Arbeitsschritte", daten: planen, start: "arbeitsplan" },
+  { id: "arbeitsplan-leer", titel: "Planen: noch keine Arbeitsschritte", daten: daten({ phase: "planen" }), start: "arbeitsplan" },
+  { id: "plan-pruefen", titel: "Entscheiden: Plan prüfen", daten: entscheiden },
+  { id: "plan-wartet", titel: "Entscheiden: wartet auf Freigabe", daten: { ...entscheiden, angefragt: ["plan"] } },
+  {
+    id: "plan-nicht-frei",
+    titel: "Entscheiden: nicht freigegeben",
+    daten: { ...entscheiden, nichtFreigegeben: { plan: { kommentar: "Beim Material fehlt das Motorschutzrelais." } } },
+  },
+  { id: "plan-frei", titel: "Entscheiden: freigegeben", daten: { ...entscheiden, fortschritt: FREI } },
+  { id: "durchfuehren", titel: "Durchführen", daten: { ...kontrollieren, phase: "ausfuehren" } },
+  { id: "material-lesen", titel: "Durchführen: Material nachlesen", daten: { ...kontrollieren, phase: "ausfuehren" }, start: "materialplan" },
+  { id: "messen-start", titel: "Kontrollieren: Start", daten: kontrollieren },
+  { id: "messen-ohne", titel: "Kontrollieren: ohne Spannung", daten: kontrollieren, start: `a:${ERSTER_A}` },
+  { id: "zuschalten", titel: "Kontrollieren: Zuschalten anfragen", daten: kontrollieren, start: "freigabe" },
+  { id: "zuschalten-wartet", titel: "Kontrollieren: wartet auf Freigabe", daten: { ...kontrollieren, angefragt: ["zuschalten"] }, start: "freigabe" },
+  {
+    id: "zuschalten-nicht-frei",
+    titel: "Kontrollieren: Zuschalten nicht freigegeben",
+    daten: { ...kontrollieren, nichtFreigegeben: { zuschalten: { kommentar: "Schutzleiter an der Klemme prüfen." } } },
+    start: "freigabe",
+  },
+  { id: "zuschalten-frei", titel: "Kontrollieren: Zuschalten freigegeben", daten: { ...kontrollieren, fortschritt: GEMESSEN }, start: "freigabe" },
+  { id: "messen-unter", titel: "Kontrollieren: unter Spannung", daten: { ...kontrollieren, fortschritt: GEMESSEN }, start: `c:${ERSTER_C}` },
+  { id: "protokoll", titel: "Kontrollieren: Prüfprotokoll", daten: { ...kontrollieren, fortschritt: GEMESSEN } },
+  { id: "rueckblick", titel: "Kontrollieren: Rückblick", daten: { ...kontrollieren, fortschritt: GEMESSEN }, start: "handlung" },
+  {
+    id: "rueckblick-ohne",
+    titel: "Kontrollieren: Auftrag ohne Prüfung",
+    daten: { ...kontrollieren, pruefliste: { spannungsfrei: [], unterSpannung: [], ohnePruefung: true } },
+  },
+  { id: "deuten-start", titel: "Bewerten: Start", daten: bewerten },
+  { id: "deuten", titel: "Bewerten: Messwert deuten", daten: bewerten, start: `deuten:${ERSTER_A}` },
+  {
+    id: "deuten-ohne",
+    titel: "Bewerten: Auftrag ohne Prüfung",
+    daten: { ...bewerten, pruefliste: { spannungsfrei: [], unterSpannung: [], ohnePruefung: true } },
+  },
+  { id: "reflexion-du", titel: "Reflexion: du", daten: reflexion },
+  { id: "reflexion-kriterium", titel: "Reflexion: ein Kriterium", daten: reflexion, start: `selbst:${KRITERIUM}` },
+  { id: "reflexion-gruppe", titel: "Reflexion: Gruppe", daten: reflexion, start: "uebergabe-peer" },
+  { id: "reflexion-gruppe-kriterium", titel: "Reflexion: Gruppe, ein Kriterium", daten: reflexion, start: `peer:${KRITERIUM}` },
+  { id: "reflexion-trainer", titel: "Reflexion: wartet auf Trainer:in", daten: { ...reflexion, angefragt: ["bewertung"] } },
+  { id: "ergebnis", titel: "Reflexion: Ergebnis", daten: { ...reflexion, fortschritt: { ...GEDEUTET, einschaetzung: bewertet } } },
+  {
+    id: "ergebnis-ko",
+    titel: "Reflexion: K.-o.-Kriterium nicht erfüllt",
+    daten: { ...reflexion, fortschritt: { ...GEDEUTET, einschaetzung: { ...bewertet, trainer: { ...bewertet.trainer, [KO]: 0 } } } },
+  },
+  {
+    id: "fertig",
+    titel: "Abschluss und Auftragsakte",
+    daten: {
+      ...reflexion,
+      phase: "abgeschlossen",
+      fortschritt: { ...GEDEUTET, einschaetzung: bewertet, abgeschlossen_am: am("15:10"), ergebnis: "angerechnet", verlauf: [{ zeit: am("08:20"), ereignis: "phase:planen" }] },
+      naechster: { fieldJobId: "vorschau", titel: "Schützschaltung Tippbetrieb" },
+    },
+  },
+  {
+    id: "alt-lesen",
+    titel: "Alter Ablauf: nur noch lesen",
+    daten: daten({ ablauf: "alt", phase: "ausfuehren", fortschritt: { werkzeuge: [{ id: "w1", text: "Zange" }], materialien: [], schritte: [{ id: "s1", text: "Verdrahten" }] } }),
+  },
+  {
+    id: "alt-fertig",
+    titel: "Alter Ablauf: abgeschlossen",
+    daten: daten({
+      ablauf: "alt",
+      phase: "abgeschlossen",
+      fortschritt: { werkzeuge: [{ id: "w1", text: "Zange" }], schritte: [{ id: "s1", text: "Verdrahten" }], einschaetzung: bewertet, naechstes_mal: "Früher messen.", ergebnis: "angerechnet", abgeschlossen_am: am("15:10") },
+    }),
+  },
+];
