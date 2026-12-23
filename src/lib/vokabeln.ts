@@ -163,6 +163,31 @@ export function markieren(text: string, suche: Suche, gesehen: Set<string>): Abs
   return abschnitte;
 }
 
+/** Abkürzungen, nach deren Punkt der Satz weitergeht (klein, ohne Punkt). */
+const ABKUERZUNGEN = new Set("abb abs art bsp bspw bzw ca dr evtl ggf inkl kap max min nr od sog std tab usw vgl zzgl".split(" "));
+
+/**
+ * Ende des Satzes, in dem die Stelle `ab` liegt (Position nach dem Satzzeichen
+ * oder vor dem Zeilenumbruch); null, wenn der Satz im Text nicht endet. Punkte
+ * nach Abkürzungen („z. B.“), einzelnen Buchstaben und Zahlen beenden keinen Satz,
+ * außer sie stehen ganz am Textende.
+ */
+export function satzEnde(text: string, ab: number): number | null {
+  for (const t of text.slice(ab).matchAll(/\n|[.!?…]+["“”»)]*(?=\s|$)/gu)) {
+    const start = ab + (t.index ?? 0);
+    if (t[0] === "\n") return start;
+    const ende = start + t[0].length;
+    const rest = text.slice(ende).trimStart();
+    // Leerzeichen am Ende: Der Satz kann im nächsten Textstück weitergehen (fette Stelle, Link).
+    if (rest === "" && ende === text.length) return ende;
+    if (rest !== "" && !/^["„“»(]*[\p{Lu}\p{N}]/u.test(rest)) continue;
+    const davor = /[\p{L}\p{N}]+$/u.exec(text.slice(0, start))?.[0] ?? "";
+    if (t[0].startsWith(".") && (/^(\p{L}|\p{N}+)$/u.test(davor) || ABKUERZUNGEN.has(klein(davor)))) continue;
+    return ende;
+  }
+  return null;
+}
+
 /** Knoten eines Lektionstexts (wie TextKnoten in src/lib/lernkurs.ts). */
 type Knoten<T extends string> = string | { tag: T; kinder: Knoten<T>[] };
 

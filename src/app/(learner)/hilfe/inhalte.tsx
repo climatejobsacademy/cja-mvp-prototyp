@@ -353,13 +353,13 @@ export const HILFE: HilfeGruppe[] = [
             </p>
             <ul>
               <li>
-                <b>Tippe oder klicke</b> auf so ein Wort. Es öffnet sich ein Fenster mit der Erklärung, einem Beispielsatz und,
+                <b>Tippe oder klicke</b> auf so ein Wort. Direkt darunter klappt die Erklärung auf, mit einem Beispielsatz und,
                 wenn es eines gibt, einem Bild.
               </li>
               <li>
                 Mit <Ui>Im Sprachtrainer wiederholen</Ui> springst du direkt zu den Wörtern zum Üben.
               </li>
-              <li>Schließen kannst du das Fenster mit dem X, mit einem Klick daneben oder mit der Esc-Taste.</li>
+              <li>Zum Schließen tippst du noch einmal auf das Wort oder auf das X. Am Laptop geht auch die Esc-Taste.</li>
             </ul>
             <p>
               In einem Text ist jedes Wort nur beim ersten Mal unterstrichen. Im Abschlusstest ist nichts unterstrichen. Das

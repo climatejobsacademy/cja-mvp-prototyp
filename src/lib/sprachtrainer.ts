@@ -221,7 +221,7 @@ export function auswahlAus(
 }
 
 /**
- * Einstieg aus dem Erklärfenster eines Fachworts (SR-24 Ergänzung E): der
+ * Einstieg aus der Erklärung eines Fachworts (SR-24 Ergänzung E): der
  * früheste Tag, an dem das Wort im Stundenplan des Moduls liegt (ohne Reiter,
  * wie ein Tag-Lesezeichen); ohne Tag oder unbekannt das ganze Modul.
  */
@@ -231,7 +231,7 @@ export function vokabelEinstieg(vokabeln: TrainerVokabel[], vokabelId: string): 
 }
 
 /**
- * Rücksprung aus dem Sprachtrainer dorthin, wo man herkam (Erklärfenster, SR-24
+ * Rücksprung aus dem Sprachtrainer dorthin, wo man herkam (Worterklärung, SR-24
  * Ergänzung E): nur Seiten einer Lektion (`/content/<id>` und darunter), nie
  * fremde Adressen. Sonst null, die Seite führt dann zur Startseite.
  */

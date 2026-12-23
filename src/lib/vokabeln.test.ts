@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // @ts-expect-error TS5097: .ts-Endung für node:test nötig
-import { begriffe, knotenMarkieren, markieren, sucheAus, type Vokabel } from "./vokabeln.ts";
+import { begriffe, knotenMarkieren, markieren, satzEnde, sucheAus, type Vokabel } from "./vokabeln.ts";
 
 const v = (id: string, wort: string, formen: string[] = []): Vokabel => ({
   id, wort, erklaerung: "E", beispiel: "B", bildUrl: null, bildAlt: null, formen,
@@ -76,4 +76,34 @@ test("SR-24 D: kurze Wörter nicht in Zusammensetzungen, Nomen nur großgeschrie
   assert.equal(markiert("Teile vor Wasser schützen", [v("s", "das Schütz")]), "Teile vor Wasser schützen");
   assert.equal(markiert("Mit Schützen schalten", [v("s", "das Schütz")]), "Mit [Schützen] schalten");
   assert.equal(markiert("Wendeschütz und Schütz", [v("s", "das Schütz")]), "Wendeschütz und [Schütz]");
+});
+
+/** Text bis zum Ende des Satzes mit `wort`; null, wenn er nicht endet. */
+const bisSatzende = (text: string, wort: string) => {
+  const ende = satzEnde(text, text.indexOf(wort) + wort.length);
+  return ende === null ? null : text.slice(0, ende);
+};
+
+test("SR-24 Satzende: Erklärung steht nach dem Satz mit dem Wort", () => {
+  assert.equal(bisSatzende("Die Spule zieht an. Dann schaltet das Schütz. Fertig.", "Spule"), "Die Spule zieht an.");
+  assert.equal(bisSatzende("Die Spule zieht an. Dann schaltet das Schütz. Fertig.", "Schütz"), "Die Spule zieht an. Dann schaltet das Schütz.");
+  assert.equal(bisSatzende("Prüfe die Spule! „Und dann?“ Weiter.", "Spule"), "Prüfe die Spule!");
+  assert.equal(bisSatzende("Er sagt: „Miss die Spule.“ Danach geht es weiter.", "Spule"), "Er sagt: „Miss die Spule.“");
+  assert.equal(bisSatzende("1. Spule messen\n2. Schütz prüfen", "Spule"), "1. Spule messen");
+});
+
+test("SR-24 Satzende: Abkürzungen, Zahlen und Punkte im Satz beenden ihn nicht", () => {
+  assert.equal(bisSatzende("Ein Schütz schaltet z. B. Motoren. Danach mehr.", "Schütz"), "Ein Schütz schaltet z. B. Motoren.");
+  assert.equal(bisSatzende("Das Schütz hat ca. 230 V. Es brummt.", "Schütz"), "Das Schütz hat ca. 230 V. Es brummt.");
+  assert.equal(bisSatzende("Das Schütz kommt am 5. Januar an. Gut.", "Schütz"), "Das Schütz kommt am 5. Januar an.");
+  assert.equal(bisSatzende("Das Schütz braucht 0.5 Ampere. Gut.", "Schütz"), "Das Schütz braucht 0.5 Ampere.");
+  assert.equal(bisSatzende("Das Schütz hat Schrauben usw. und Klemmen. Gut.", "Schütz"), "Das Schütz hat Schrauben usw. und Klemmen.");
+});
+
+test("SR-24 Satzende: ohne Satzzeichen null, am Textende zählt jeder Punkt", () => {
+  assert.equal(bisSatzende("Erst das Freischalten", "Freischalten"), null);
+  assert.equal(bisSatzende("Das Schütz hat 230 V.", "Schütz"), "Das Schütz hat 230 V.");
+  // Danach folgt eine fette Stelle oder ein Link: „z. B. “ ist kein Satzende, „an. “ schon.
+  assert.equal(bisSatzende("Ein Schütz schaltet z. B. ", "Schütz"), null);
+  assert.equal(bisSatzende("Das Schütz zieht an. ", "Schütz"), "Das Schütz zieht an.");
 });

@@ -5,8 +5,6 @@
    den Bild-Optimierer ohne Session laden. */
 
 import {
-  createContext,
-  useContext,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -21,13 +19,13 @@ import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Pause, PartyPopper, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 
 import { ZoomFenster } from "@/components/bild-zoom";
-import { VokabelFenster } from "@/components/fachsprache/vokabel-fenster";
+import { MarkierteAbschnitte, useVokabelSuche, VokabelBereich, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { FormelText } from "@/components/formel-text";
 import { jetztInBerlin } from "@/lib/date";
 import { schrittAufgabe, schrittBilder, type Baustein, type Lernkurs, type Schritt, type TextKnoten } from "@/lib/lernkurs";
 import { neuererStand, standPruefen, standSchluessel, type LernStand } from "@/lib/lernstand";
 import { cn } from "@/lib/utils";
-import { knotenMarkieren, sucheAus, type MarkKnoten, type Suche, type Vokabel } from "@/lib/vokabeln";
+import { knotenMarkieren, type MarkKnoten, type Vokabel } from "@/lib/vokabeln";
 
 import { markLessonComplete } from "./actions";
 
@@ -115,13 +113,6 @@ function LektionAblauf({
   vokabeln: Vokabel[];
   mitPruefung: boolean;
 }) {
-  // Vokabelklick (SR-24): ein Suchmuster für die ganze Lektion, ein Fenster.
-  const suche = useMemo(() => sucheAus(vokabeln), [vokabeln]);
-  const [offeneVokabel, setOffeneVokabel] = useState<string | null>(null);
-  const vokabelKontext = useMemo<VokabelKontextWert>(
-    () => ({ suche, oeffnen: setOffeneVokabel, titel: (id) => vokabeln.find((v) => v.id === id)?.wort ?? "" }),
-    [suche, vokabeln]
-  );
   const [kap, setKap] = useState(start?.kap ?? 0);
   const [schritt, setSchritt] = useState(start?.schritt ?? 0);
   const [geloest, setGeloest] = useState<Set<string>>(() => new Set(start?.geloest ?? []));
@@ -239,8 +230,7 @@ function LektionAblauf({
   }, [kurs, kap, schritt, lessonId]);
 
   return (
-    <VokabelKontext.Provider value={vokabelKontext}>
-    <VokabelFenster vokabel={vokabeln.find((v) => v.id === offeneVokabel) ?? null} ort="lektion" onSchliessen={() => setOffeneVokabel(null)} />
+    <VokabelBereich vokabeln={vokabeln} ort="lektion">
     <div ref={oben} className="flex scroll-mt-24 flex-col gap-5">
       {/* Fortschritt: Kapitel-Leiste (erledigt Dunkelgrün, aktuell Lime) + Prozent */}
       <div className="flex flex-col gap-3">
@@ -304,7 +294,7 @@ function LektionAblauf({
         </section>
       )}
     </div>
-    </VokabelKontext.Provider>
+    </VokabelBereich>
   );
 }
 
@@ -323,7 +313,7 @@ function SchrittAnzeige({ s, ...fp }: { s: Schritt } & FrageProps) {
   const inhalt = s.bausteine.filter((b) => b.art !== "audio");
   // Vokabelklick (SR-24): Texte des Schritts in Lesereihenfolge markieren,
   // jedes Fachwort nur beim ersten Vorkommen im Schritt.
-  const { suche } = useContext(VokabelKontext);
+  const suche = useVokabelSuche();
   const markiert = useMemo(() => {
     const gesehen = new Set<string>();
     return inhalt.map((b) => (b.art === "text" && suche.muster ? knotenMarkieren(b.inhalt, suche, gesehen) : null));
@@ -901,50 +891,30 @@ function HtmlInhalt({ knoten, klein }: { knoten: TextKnoten[]; klein?: boolean }
 
 // ---------- Vokabelklick (SR-24) ----------
 
-type VokabelKontextWert = { suche: Suche; oeffnen: (id: string) => void; titel: (id: string) => string };
-
-const VokabelKontext = createContext<VokabelKontextWert>({
-  suche: { muster: null, jeBegriff: new Map() },
-  oeffnen: () => {},
-  titel: () => "",
-});
-
 /** Text mit markierten Fachwörtern (gleiche Gestaltung wie HtmlInhalt). */
 function MarkiertInhalt({ knoten }: { knoten: MarkKnoten<string>[] }) {
   return <div className="flex flex-col gap-3 text-[17px] text-ink">{markiertZeigen(knoten)}</div>;
 }
 
+/** Überschriften: Erklärung darunter. Absätze: nach dem Satz, sonst darunter. Listen: im Listenpunkt. */
 function markiertZeigen(knoten: MarkKnoten<string>[]): ReactNode[] {
   return knoten.map((k, i) => {
-    if ("abschnitte" in k) {
-      return k.abschnitte.map((a, j) =>
-        "vokabelId" in a ? <VokabelKnopf key={`${i}-${j}`} id={a.vokabelId} text={a.text} /> : <FormelText key={`${i}-${j}`} text={a.text} />
-      );
-    }
+    if ("abschnitte" in k) return <MarkierteAbschnitte key={i} abschnitte={k.abschnitte} />;
     if (k.tag === "br") return <br key={i} />;
     const Tag = k.tag as keyof typeof HTML_KLASSE & keyof React.JSX.IntrinsicElements;
-    return (
+    const kinder = markiertZeigen(k.kinder);
+    const element = (
       <Tag key={i} className={HTML_KLASSE[k.tag]}>
-        {markiertZeigen(k.kinder)}
+        {k.tag === "li" ? <VokabelPlatz nurOhneSatz>{kinder}</VokabelPlatz> : kinder}
       </Tag>
     );
+    if (!/^(p|h\d)$/.test(k.tag)) return element;
+    return (
+      <VokabelPlatz key={i} nurOhneSatz={k.tag === "p"}>
+        {element}
+      </VokabelPlatz>
+    );
   });
-}
-
-/** Markiertes Fachwort: gepunktet unterstrichen, öffnet das Erklärfenster. */
-function VokabelKnopf({ id, text }: { id: string; text: string }) {
-  const { oeffnen, titel } = useContext(VokabelKontext);
-  return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      aria-label={`${text}, Fachwort erklären${titel(id) && titel(id) !== text ? ` (${titel(id)})` : ""}`}
-      onClick={() => oeffnen(id)}
-      className="inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-self decoration-dotted decoration-2 underline-offset-4 outline-none hover:bg-self-tint focus-visible:ring-2 focus-visible:ring-brand"
-    >
-      {text}
-    </button>
-  );
 }
 
 function knotenZeigen(knoten: TextKnoten[]): ReactNode[] {

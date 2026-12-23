@@ -1,6 +1,6 @@
 "use client";
 
-import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelBereich, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import type { Vokabel } from "@/lib/vokabeln";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -35,7 +35,7 @@ export function KompetenzPanel({
   gesamt: number;
   /** Adresse der Übersicht ohne ?kompetenz=… */
   schliessenHref: string;
-  /** Fachwörter des Programms (SR-24 Ergänzung F); das Erklärfenster liegt im Panel, damit es über dem Panel steht */
+  /** Fachwörter des Programms (SR-24 Ergänzung F) */
   vokabeln?: Vokabel[];
   children: ReactNode;
 }) {
@@ -55,6 +55,7 @@ export function KompetenzPanel({
           className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[680px] flex-col overflow-y-auto bg-page text-ink shadow-card outline-none data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:animate-none"
         >
           <VokabelBereich vokabeln={vokabeln} ort="kompetenz">
+          <VokabelPlatz>
           <div className="flex flex-col gap-4 bg-anchor-brand px-5 pt-5 pb-6 text-white md:px-8 md:pt-7 md:pb-7">
             <div className="flex items-start justify-between gap-4">
               <div className="flex min-w-0 flex-col gap-1.5">
@@ -79,6 +80,7 @@ export function KompetenzPanel({
               </div>
             )}
           </div>
+          </VokabelPlatz>
           <div className="flex flex-col gap-5 px-4 pt-6 pb-12 md:px-8">{children}</div>
           </VokabelBereich>
         </Dialog.Popup>

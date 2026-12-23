@@ -10,7 +10,7 @@
 // Schaltplan ergänzen (Schritt 3, gelöste Stellen erscheinen im Bild),
 // Lückentext und Zuordnen (Schritt 4).
 
-import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { useEffect, useId, useRef, useState, useTransition, type RefObject } from "react";
 import { ZaehltNichtEtikett } from "@/components/zaehlt-nicht-etikett";
 import { ArrowDown, ArrowRight, ArrowUp, Check, CircleCheck, CircleDashed, Eye, GripVertical, Maximize2, Puzzle, RotateCcw, X } from "lucide-react";
@@ -169,11 +169,13 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
     <div className={fokus ? "flex flex-col gap-5" : FLAECHE}>
       {fokus ? (
         <div className="flex flex-col gap-2">
-          <div ref={titelRef} tabIndex={-1} className="outline-none">
-            <SeitenTitel klein>
-              <MarkierterText text={uebung.titel} />
-            </SeitenTitel>
-          </div>
+          <VokabelPlatz>
+            <div ref={titelRef} tabIndex={-1} className="outline-none">
+              <SeitenTitel klein>
+                <MarkierterText text={uebung.titel} />
+              </SeitenTitel>
+            </div>
+          </VokabelPlatz>
           {uebung.anleitung && (
             <Text className="whitespace-pre-line">
               <MarkierterText text={uebung.anleitung} />
@@ -182,9 +184,11 @@ export function UebungKarte({ uebung, fokus }: { uebung: Uebung; fokus?: UebungF
         </div>
       ) : (
         <div className="flex flex-col gap-1">
-          <h3 ref={titelRef} tabIndex={-1} className="text-[19px] leading-snug font-semibold text-ink outline-none">
-            <MarkierterText text={uebung.titel} />
-          </h3>
+          <VokabelPlatz>
+            <h3 ref={titelRef} tabIndex={-1} className="text-[19px] leading-snug font-semibold text-ink outline-none">
+              <MarkierterText text={uebung.titel} />
+            </h3>
+          </VokabelPlatz>
           {uebung.anleitung && (
             <p className="text-[15px] whitespace-pre-line text-ink">
               <MarkierterText text={uebung.anleitung} />
@@ -441,10 +445,13 @@ function StationAnsicht({
   // Beim Zuordnen und Lückentext steht die Frage zwischen Inhalt und Auswahl.
   const frageUnten = uebung.format === "zuordnen" || uebung.format === "lueckentext";
   const mitLoesungKnopf = fokus && !!ergebnisStand && !fertigMitStation && loesungZeigbar(station.fehlversuche);
+  // Der Absatz ist der Name der Auswahl: Die Erklärung steht darunter, nicht darin.
   const frageAbsatz = (
-    <p id={frageId} className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
-      <MarkierterText text={(mitAuswahl(uebung.format) ? frage : station.text) ?? ""} />
-    </p>
+    <VokabelPlatz>
+      <p id={frageId} className="text-[17px] leading-snug font-semibold whitespace-pre-line text-ink">
+        <MarkierterText text={(mitAuswahl(uebung.format) ? frage : station.text) ?? ""} />
+      </p>
+    </VokabelPlatz>
   );
 
   return (
@@ -1083,9 +1090,11 @@ function Auswahl({
             {/* Erst nach dem Beantworten (Auswahl gesperrt) sind Fachwörter in den Antworten antippbar
                 (SR-24 Ergänzung B2); davor bleibt die Antwort ein einziger Knopf. */}
             {markierbar ? (
-              <div role="radio" aria-checked={gewaehlt} aria-disabled="true" className={klassen}>
-                {inhalt}
-              </div>
+              <VokabelPlatz>
+                <div role="radio" aria-checked={gewaehlt} aria-disabled="true" className={klassen}>
+                  {inhalt}
+                </div>
+              </VokabelPlatz>
             ) : (
               <button type="button" role="radio" aria-checked={gewaehlt} disabled={gesperrt} onClick={() => setWahl(o.wert)} className={klassen}>
                 {inhalt}
@@ -1185,14 +1194,16 @@ function ZuordnenKarte({
   return (
     <div className="flex flex-col gap-3">
       {/* Gehört zum Namen der Auswahl: Screenreader hören, was zugeordnet wird. */}
-      <div id={id} className="flex flex-col gap-3 rounded-xl bg-white p-4">
-        {bild && <KartenBild key={station.id} bild={bild} onFehler={() => setBildFehlt(station.id)} />}
-        {text && (
-          <p className="text-[18px] leading-snug font-semibold whitespace-pre-line text-ink">
-            <MarkierterText text={text} />
-          </p>
-        )}
-      </div>
+      <VokabelPlatz>
+        <div id={id} className="flex flex-col gap-3 rounded-xl bg-white p-4">
+          {bild && <KartenBild key={station.id} bild={bild} onFehler={() => setBildFehlt(station.id)} />}
+          {text && (
+            <p className="text-[18px] leading-snug font-semibold whitespace-pre-line text-ink">
+              <MarkierterText text={text} />
+            </p>
+          )}
+        </div>
+      </VokabelPlatz>
       {paare.length > 0 && (
         <div className="flex flex-col gap-1">
           <p className="text-[16px] font-semibold text-ink">Schon zugeordnet</p>

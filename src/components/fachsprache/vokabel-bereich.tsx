@@ -1,67 +1,134 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useId, useMemo } from "react";
 
+import { useOffenesWort, wortOeffnen, wortSchliessen, wortSchliessenIn } from "@/components/fachsprache/wort-offen";
+import { Worterklaerung } from "@/components/fachsprache/worterklaerung";
 import { FormelText } from "@/components/formel-text";
-import { cn } from "@/lib/utils";
-import { VokabelFenster } from "@/components/fachsprache/vokabel-fenster";
+import { vokabelGeoeffnetMelden } from "@/components/lern-ereignis/lern-ereignis";
 import type { VokabelOrt } from "@/lib/lern-ereignis";
-import { markieren, sucheAus, type Suche, type Vokabel } from "@/lib/vokabeln";
+import { cn } from "@/lib/utils";
+import { markieren, satzEnde, sucheAus, type Abschnitt, type Suche, type Vokabel } from "@/lib/vokabeln";
 
-// Vokabelklick außerhalb der nativen Lektion (SR-24 Ergänzung B, 14.12.2026):
-// Übungen und Wissens-Check. Der Bereich legt Suchmuster und Erklärfenster an,
-// MarkierterText markiert darin Fachwörter. Ohne Bereich (z. B. im
-// Abschlusstest) oder ohne Wörter zeigt MarkierterText den Text unverändert.
-// Je Textstück wird jedes Fachwort nur beim ersten Vorkommen markiert.
+// Vokabelklick (SR-24): Der Bereich legt das Suchmuster an, MarkierterText
+// markiert darin Fachwörter. Ohne Bereich (z. B. im Abschlusstest) oder ohne
+// Wörter bleibt der Text unverändert. Je Textstück wird jedes Fachwort nur beim
+// ersten Vorkommen markiert.
+//
+// Antippen klappt die Erklärung auf (geändert 22.12.2026, vorher ein Fenster):
+// - in Fließtext direkt nach dem Satz,
+// - in einem VokabelPlatz (Titel, Name, Karte, Chat-Nachricht) unter diesem Element.
 
-type Kontext = { suche: Suche; oeffnen: (id: string, ort?: VokabelOrt) => void; titel: (id: string) => string };
+type Kontext = { suche: Suche; vokabeln: ReadonlyMap<string, Vokabel>; ort: VokabelOrt };
 
-const KEIN_KONTEXT: Kontext = { suche: { muster: null, jeBegriff: new Map() }, oeffnen: () => {}, titel: () => "" };
-const BereichKontext = createContext<Kontext>(KEIN_KONTEXT);
+const KEINE_SUCHE: Suche = { muster: null, jeBegriff: new Map() };
+const BereichKontext = createContext<Kontext>({ suche: KEINE_SUCHE, vokabeln: new Map(), ort: "lektion" });
+const PlatzKontext = createContext<{ id: string; nurOhneSatz: boolean } | null>(null);
 
 export function VokabelBereich({ vokabeln, ort, children }: { vokabeln: Vokabel[]; ort: VokabelOrt; children: React.ReactNode }) {
-  const suche = useMemo(() => sucheAus(vokabeln), [vokabeln]);
-  const [offen, setOffen] = useState<{ id: string; ort: VokabelOrt } | null>(null);
-  const wert = useMemo<Kontext>(
-    () => ({ suche, oeffnen: (id, o) => setOffen({ id, ort: o ?? ort }), titel: (id) => vokabeln.find((v) => v.id === id)?.wort ?? "" }),
-    [suche, vokabeln, ort]
-  );
+  const wert = useMemo<Kontext>(() => ({ suche: sucheAus(vokabeln), vokabeln: new Map(vokabeln.map((v) => [v.id, v])), ort }), [vokabeln, ort]);
+  return <BereichKontext.Provider value={wert}>{children}</BereichKontext.Provider>;
+}
+
+export function useVokabelSuche(): Suche {
+  return useContext(BereichKontext).suche;
+}
+
+/**
+ * Element, unter dem die Erklärung seiner Wörter aufklappt. `als="li"` in Listen.
+ * `nurOhneSatz`: für Absätze aus mehreren Textstücken (fett, Links) -- die
+ * Erklärung steht nach dem Satz, wenn er im Textstück endet, sonst unter dem Absatz.
+ */
+export function VokabelPlatz({ children, als: Als = "div", nurOhneSatz = false }: { children: React.ReactNode; als?: "div" | "li"; nurOhneSatz?: boolean }) {
+  const id = useId();
+  const platz = useMemo(() => ({ id, nurOhneSatz }), [id, nurOhneSatz]);
+  const offen = useOffenesWort();
+  const vokabel = useContext(BereichKontext).vokabeln.get(offen?.platz === id ? offen.vokabelId : "");
   return (
-    <BereichKontext.Provider value={wert}>
-      <VokabelFenster vokabel={vokabeln.find((v) => v.id === offen?.id) ?? null} ort={offen?.ort ?? ort} onSchliessen={() => setOffen(null)} />
+    <PlatzKontext.Provider value={platz}>
       {children}
-    </BereichKontext.Provider>
+      {offen && vokabel && (
+        <Als className="w-full">
+          <Worterklaerung key={offen.stelle} id={offen.stelle} vokabel={vokabel} />
+        </Als>
+      )}
+    </PlatzKontext.Provider>
   );
 }
 
-/** Text mit markierten Fachwörtern; Formeln (KaTeX) bleiben unmarkiert. */
-/** `ort` überschreibt den Ort des Bereichs für dieses Textstück (z. B. Teilschritt in der Lektionsübersicht). */
+/** Schon geteilter Text (native Lektion: ein Fachwort nur einmal je Schritt). */
+export function MarkierteAbschnitte({ abschnitte, ort, hell = false }: { abschnitte: Abschnitt[]; ort?: VokabelOrt; hell?: boolean }) {
+  const bereich = useContext(BereichKontext);
+  const platz = useContext(PlatzKontext);
+  const offen = useOffenesWort();
+  const textstueck = useId();
+  const text = abschnitte.map((a) => a.text).join("");
+  useEffect(() => () => wortSchliessenIn(textstueck), [textstueck, text]);
+
+  // Offene Erklärung im Text: nach dem Ende des Satzes, in dem das Wort steht.
+  const hier = offen?.textstueck === textstueck ? offen : null;
+  const erklaert = hier && hier.platz === null ? bereich.vokabeln.get(hier.vokabelId) : undefined;
+  const nachWort = (i: number) => abschnitte.slice(0, i + 1).reduce((n, a) => n + a.text.length, 0);
+  const stellen = abschnitte.map((_, i) => `${textstueck}-${i}`);
+  const trennung = hier && erklaert ? (satzEnde(text, nachWort(stellen.indexOf(hier.stelle))) ?? text.length) : null;
+  const erklaerung = hier && erklaert && <Worterklaerung key={`${hier.stelle}-erklaerung`} id={hier.stelle} vokabel={erklaert} />;
+
+  function antippen(i: number, vokabelId: string, knopf: HTMLElement) {
+    if (hier?.stelle === stellen[i]) return wortSchliessen();
+    const unterElement = platz && (!platz.nurOhneSatz || satzEnde(text, nachWort(i)) === null);
+    wortOeffnen({ stelle: stellen[i], textstueck, platz: unterElement ? platz.id : null, vokabelId }, knopf);
+    vokabelGeoeffnetMelden(vokabelId, ort ?? bereich.ort);
+  }
+
+  return (
+    <>
+      {abschnitte.map((a, i) => {
+        const ende = nachWort(i);
+        const start = ende - a.text.length;
+        const hierTrennen = trennung !== null && trennung > start && trennung <= ende;
+        if ("vokabelId" in a) {
+          const istOffen = hier?.stelle === stellen[i];
+          const wort = bereich.vokabeln.get(a.vokabelId)?.wort;
+          return (
+            <span key={i}>
+              <button
+                type="button"
+                aria-expanded={istOffen}
+                aria-controls={istOffen ? stellen[i] : undefined}
+                aria-label={`${a.text}, Fachwort erklären${wort && wort !== a.text ? ` (${wort})` : ""}`}
+                onClick={(e) => antippen(i, a.vokabelId, e.currentTarget)}
+                className={cn(
+                  "inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2",
+                  hell ? "decoration-white/80 hover:bg-white/15 focus-visible:ring-white" : "decoration-self hover:bg-self-tint focus-visible:ring-brand",
+                  istOffen && (hell ? "bg-white/20" : "bg-brand-tint")
+                )}
+              >
+                {a.text}
+              </button>
+              {hierTrennen && erklaerung}
+            </span>
+          );
+        }
+        if (!hierTrennen) return <FormelText key={i} text={a.text} />;
+        return (
+          <span key={i}>
+            <FormelText text={a.text.slice(0, trennung - start)} />
+            {erklaerung}
+            <FormelText text={a.text.slice(trennung - start).trimStart()} />
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * Text mit markierten Fachwörtern; Formeln (KaTeX) bleiben unmarkiert. `ort`
+ * überschreibt den Ort des Bereichs für dieses Textstück (z. B. Teilschritt).
+ */
 export function MarkierterText({ text, ort, hell = false }: { text: string; ort?: VokabelOrt; hell?: boolean }) {
-  const { suche, oeffnen, titel } = useContext(BereichKontext);
+  const suche = useVokabelSuche();
   const abschnitte = useMemo(() => markieren(text, suche, new Set<string>()), [text, suche]);
   // Immer ein einziges Element, damit der Text in Flex-Zeilen (Icon + Text) nicht in Stücke zerfällt.
-  if (!suche.muster) return <span><FormelText text={text} /></span>;
-  return (
-    <span>
-      {abschnitte.map((a, i) =>
-        "vokabelId" in a ? (
-          <button
-            key={i}
-            type="button"
-            aria-haspopup="dialog"
-            aria-label={`${a.text}, Fachwort erklären${titel(a.vokabelId) && titel(a.vokabelId) !== a.text ? ` (${titel(a.vokabelId)})` : ""}`}
-            onClick={() => oeffnen(a.vokabelId, ort)}
-            className={cn(
-              "inline cursor-help rounded-sm font-[inherit] text-inherit underline decoration-dotted decoration-2 underline-offset-4 outline-none focus-visible:ring-2",
-              hell ? "decoration-white/80 hover:bg-white/15 focus-visible:ring-white" : "decoration-self hover:bg-self-tint focus-visible:ring-brand"
-            )}
-          >
-            {a.text}
-          </button>
-        ) : (
-          <FormelText key={i} text={a.text} />
-        )
-      )}
-    </span>
-  );
+  return <span>{suche.muster ? <MarkierteAbschnitte abschnitte={abschnitte} ort={ort} hell={hell} /> : <FormelText text={text} />}</span>;
 }

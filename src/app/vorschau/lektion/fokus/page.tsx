@@ -6,11 +6,13 @@ import { FokusSeite } from "@/app/(learner)/content/[lessonId]/fokus-seite";
 import { UebungKarte } from "@/app/(learner)/content/[lessonId]/uebungen-abschnitt";
 import { VideoFokus } from "@/app/(learner)/content/[lessonId]/video-fokus";
 import { WissensCheckKarte } from "@/app/(learner)/content/[lessonId]/wissens-check";
+import { VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
 import { LernhilfenProvider } from "@/components/lernhilfen/chat-hinweis-kontext";
 import { naechsterSchritt, zielHref } from "@/lib/lektion-layout";
 import type { Frage } from "@/lib/pruefung";
 import type { Station, Uebung } from "@/lib/uebung";
 
+import { WOERTER as VOKABELN } from "../../beispiel-woerter";
 import { BeispielStand } from "../../kopf/beispiel-stand";
 import { kachel } from "../beispiel-kachel";
 
@@ -109,6 +111,7 @@ export default async function VorschauLektionFokusPage({ searchParams }: { searc
     <LernhilfenProvider chat>
       <BeispielStand stand={{ hinweis: { art: "nachrichten", anzahl: 2 }, gesamt: 2 }} />
       <FokusSeite key={art} lessonId={LEKTION} taetigkeit={t} nr={nr} anzahl={video ? 4 : 5} kacheln={kacheln} weiter={weiter.ziel} mitTest={mitTest}>
+        <VokabelBereich vokabeln={VOKABELN} ort={video ? "video" : "uebung"}>
         {video ? (
           <VideoFokus video={{ id: "v", titel: "So schaltet ein Schütz", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=30&end=90" }} lessonId={LEKTION} weiter={ziel} />
         ) : beispiel ? (
@@ -116,6 +119,7 @@ export default async function VorschauLektionFokusPage({ searchParams }: { searc
         ) : (
           <WissensCheckKarte lessonId={LEKTION} fragen={FRAGEN} weiter={ziel} />
         )}
+        </VokabelBereich>
         <nav aria-label="Zustände der Vorschau" className="mt-16 flex flex-wrap gap-x-5 border-t border-line pt-4">
           {Object.entries(ARTEN).map(([k, name]) => (
             <Link key={k} href={`/vorschau/lektion/fokus?art=${k}`} aria-current={k === art ? "page" : undefined} className="flex min-h-11 items-center text-[16px] underline aria-[current=page]:font-bold">

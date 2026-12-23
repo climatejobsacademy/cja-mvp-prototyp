@@ -1,6 +1,6 @@
 import { ArrowRight, CircleCheck, CircleDashed, Play, Target } from "lucide-react";
 
-import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { EmpfehlungLink } from "@/components/lern-ereignis/lern-ereignis";
 import { empfehlungZiel } from "@/lib/lern-ereignis";
 import { zielHref, type TeilschrittStand } from "@/lib/lektion-layout";
@@ -45,6 +45,7 @@ export function TeilschrittAuswertung({
         <ul className="flex flex-col gap-3">
           {ueben.map((t) => (
             <li key={t.titel} className="flex flex-col gap-2 rounded-xl bg-brand-tint/60 p-3 md:p-4">
+              <VokabelPlatz>
               <div className="flex items-start gap-2.5">
                 <CircleDashed className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden="true" />
                 <div className="flex min-w-0 flex-col">
@@ -56,6 +57,7 @@ export function TeilschrittAuswertung({
                   </span>
                 </div>
               </div>
+              </VokabelPlatz>
               {t.verweise.length > 0 && (
                 <ul className="flex flex-col gap-2 pl-7" aria-label="Passt dazu">
                   {t.verweise.map((v) => {
@@ -87,11 +89,15 @@ export function TeilschrittAuswertung({
       {sitzt.length > 0 && (
         <ul className="flex flex-col gap-1.5" aria-label="Sitzt schon">
           {sitzt.map((t) => (
-            <li key={t.titel} className="flex items-start gap-2.5 text-[16px] text-ink">
+            <li key={t.titel}>
+              <VokabelPlatz>
+              <div className="flex items-start gap-2.5 text-[16px] text-ink">
               <CircleCheck className="mt-0.5 size-[18px] shrink-0 text-progress" aria-hidden="true" />
               <span className="min-w-0">
                 <MarkierterText text={t.titel} ort="teilschritt" /> <span>· sitzt</span>
               </span>
+              </div>
+              </VokabelPlatz>
             </li>
           ))}
         </ul>

@@ -13,7 +13,7 @@ import {
 } from "@/app/(trainer)/trainer/chat-actions";
 import { vokabelnFuerChat } from "@/app/(learner)/vokabeln-actions";
 import { ChatRegelnLink } from "@/components/chat/chat-regeln";
-import { MarkierterText, VokabelBereich } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelBereich, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { HilfeLink } from "@/components/hilfe-link";
 import { useChatImTest, useChatStandMelden } from "@/components/lernhilfen/chat-hinweis-kontext";
 import type { ChatKanal, ChatReaktionArt } from "@/lib/database.types";
@@ -283,9 +283,12 @@ export function KohortenChat({
 
   // Ans Ende scrollen, wenn Nachrichten dazukommen.
   const anzahl = stand?.nachrichten?.length ?? 0;
+  // Nicht bei fremden Nachrichten, solange eine Worterklärung offen ist: Die Leseposition bleibt (SR-24).
+  const letzteEigene = stand?.nachrichten?.at(-1)?.eigene ?? false;
   useEffect(() => {
-    listeRef.current?.scrollTo({ top: listeRef.current.scrollHeight });
-  }, [kanal, anzahl]);
+    const liste = listeRef.current;
+    if (liste && (letzteEigene || !liste.querySelector("[data-worterklaerung]"))) liste.scrollTo({ top: liste.scrollHeight });
+  }, [kanal, anzahl, letzteEigene]);
 
   // SR-113: gewünschte Nachricht zeigen bzw. als Antwort-Bezug setzen und das
   // Schreibfeld fokussieren -- mit dem ersten frischen Stand nach dem Öffnen.
@@ -604,7 +607,8 @@ export function KohortenChat({
                 ) : (
                   <ul className="flex flex-col gap-3.5">
                     {nachrichten.map((n) => (
-                      <li key={n.id} id={`chat-nachricht-${n.id}`} className={cn("group flex scroll-mt-4 gap-2.5", n.eigene && "flex-row-reverse")}>
+                      <VokabelPlatz key={n.id} als="li">
+                      <li id={`chat-nachricht-${n.id}`} className={cn("group flex scroll-mt-4 gap-2.5", n.eigene && "flex-row-reverse")}>
                         <Kreis name={n.name} eigene={n.eigene} />
                         <span className={cn("flex max-w-[78%] flex-col gap-1", n.eigene && "items-end")}>
                           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -693,6 +697,7 @@ export function KohortenChat({
                           )}
                         </span>
                       </li>
+                      </VokabelPlatz>
                     ))}
                   </ul>
                 )}

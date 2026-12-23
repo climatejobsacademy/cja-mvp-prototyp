@@ -839,14 +839,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Umsetzung:** `lern_ereignis.art = 'vokabel_geoeffnet'` mit `vokabel_id` (FK auf `vokabel`, `cascade`) und Ort als Ziel (lektion, uebung, wissens_check, hilfe, chat). Eigene Funktion `fn_lern_ereignis_vokabel`, Einschreibung über das Programm des Worts, ohne Einschreibung nichts, gleiches Wort und Ort höchstens alle 3 Sekunden. Kein Text, kein Satz, keine Antwort.
 - **Folgen:** Datenschutzerklärung (drittes Ereignis, Speicherdauer), Verzeichnis 3d, Löschweg, Auswertungsskript. Kosten vernachlässigbar. Daten gibt es in Modul IV erst mit der Markierung in Übungen und Wissens-Check (SR-24 Ergänzung B).
 - **Status:** gültig
-- **Belegt:** `supabase/migrations/0092_lern_ereignis_vokabel.sql`, `supabase/tests/database/057_lern_ereignis_vokabel.test.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/fachsprache/vokabel-fenster.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
+- **Belegt:** `supabase/migrations/0092_lern_ereignis_vokabel.sql`, `supabase/tests/database/057_lern_ereignis_vokabel.test.sql`, `src/lib/lern-ereignis.ts` (Test), `src/components/fachsprache/worterklaerung.tsx`, `scripts/sql/lern_ereignis_auswertung.sql`
 
 ### 2026-12-14 – Vokabelklick in Übungen und Wissens-Check (SR-24 Ergänzung B)
 
 - **Entscheidung:** (Produkt-Lead und Geschäftsführung, Variante B2) Fachwörter sind auch in den Fokus-Seiten „Üben“ antippbar, weil Modul IV keine nativen Lektionen nutzt und der Vokabelklick dort sonst nirgends greift.
 - **Umsetzung:** `VokabelBereich` und `MarkierterText` (`src/components/fachsprache/vokabel-bereich.tsx`). Markiert werden Aufgabentext, Frage des Wissens-Checks und die Erklärungen nach der Antwort; je Textstück nur das erste Vorkommen. Nicht markiert: Antwortoptionen, Felder, Knöpfe, Texte mit Formeln und der Abschlusstest (ohne Bereich bleibt der Text unverändert). Das Fenster meldet „Vokabel geöffnet“ mit Ort `uebung` bzw. `wissens_check` (0092).
 - **Folgen:** Keine Migration, kein Einfluss auf die Supabase-Kosten (eine Abfrage der Wörter je Seitenaufruf, wie in der Lektion).
-- **Status:** gültig
+- **Status:** teilweise ersetzt durch „Worterklärung klappt unter dem Satz auf“ (2026-12-22)
 - **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `src/app/(learner)/content/[lessonId]/ueben/[nr]/page.tsx`, `uebungen-abschnitt.tsx`, `wissens-check.tsx`
 
 ### 2026-12-14 – Vokabelklick B2: Übungskarten und Antworten nach dem Beantworten
@@ -861,7 +861,7 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Entscheidung:** (Produkt-Lead, SR-24 Ergänzung E) Das Erklärfenster hat den Link „Im Sprachtrainer wiederholen“. Er öffnet den Sprachtrainer am frühesten Tag, an dem das Wort im Stundenplan liegt, sonst mit dem ganzen Modul. Die Messung zählt ihn als „Sprachtrainer geöffnet“ mit Ziel `vokabel`.
 - **Umsetzung:** Adresse `/fachsprache/sprachtrainer?vokabel=<Wort-Kennung>`; `vokabelEinstieg` in `src/lib/sprachtrainer.ts`. Das Modul ist wie ohne Angabe das aktuelle der Kohorte. Keine Migration (das Ziel ist ein freier Text).
 - **Status:** gültig, SR in Notion noch freizugeben
-- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `src/components/fachsprache/vokabel-fenster.tsx`
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `src/components/fachsprache/worterklaerung.tsx`
 
 ### 2026-12-14 – Vokabelklick F: Titel von Videos, Lektionen und Teilschritten
 
@@ -876,13 +876,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Umsetzung:** Parameter `zurueck` (nur Adressen `/content/<id>…`, geprüft in `zurueckZiel`, nie fremde Adressen); bleibt beim Umschalten von Reitern und in der Druckliste erhalten. Ohne Parameter wie bisher die Startseite.
 - **Folge:** Eine begonnene Übung setzt an der gespeicherten Stelle fort; der Wissens-Check beginnt neu (gemischt).
 - **Status:** gültig
-- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `page.tsx`, `src/components/fachsprache/vokabel-fenster.tsx`
+- **Belegt:** `src/lib/sprachtrainer.ts`, `src/app/(learner)/fachsprache/sprachtrainer/laden.ts`, `page.tsx`, `src/components/fachsprache/worterklaerung.tsx`
 
 ### 2026-12-14 – Vokabelklick F: Teilschritt-Box und Kompetenz-Panel
 
 - **Entscheidung:** (Produkt-Lead) Fachwörter sind auch in der Teilschritt-Box nach einem nicht bestandenen Test und im Seitenpanel der Kompetenzen antippbar: Titel (Kompetenzname) und Teilschritt-Namen. Das ersetzt die Zurückstellung des Kompetenz-Fensters vom selben Tag. Kompetenzliste, Programm und Stundenplan bleiben unmarkiert (antippbare Kacheln).
 - **Umsetzung:** Ort `kompetenz` (Titel) und `teilschritt`. Das Erklärfenster liegt im Panel, damit es darüber steht; Esc schließt zuerst das Erklärfenster. Die Wörter des Programms werden nur bei geöffnetem Panel geladen (`getVokabelnFuerProgramm`, eine Abfrage). Ein Wort in einer aufklappbaren Zeile öffnet das Erklärfenster, ohne die Zeile umzuschalten. Keine Migration.
-- **Status:** gültig
+- **Status:** teilweise ersetzt durch „Worterklärung klappt unter dem Satz auf“ (2026-12-22)
 - **Belegt:** `src/app/(learner)/kompetenzen/kompetenz-panel.tsx`, `kompetenz-detail.tsx`, `page.tsx`, `src/lib/queries/fachsprache.ts`, `teilschritt-auswertung.tsx`
 
 ### 2026-12-14 – Vokabelklick C: Hilfe und Kohorten-Chat
@@ -1108,6 +1108,14 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Begründung:** Der Fragenpool enthält nur Lektionen bis heute. Wer vorarbeitet, landete sonst auf „Noch keine Fragen“.
 - **Folgen:** Keine Migration. Schränkt den Verweis nach jedem Abschlusstest ein; der Wortlaut von SR-118 wird in Notion ergänzt.
 - **Belegt:** `src/lib/pruefungstrainer.ts` (`trainerVerweisHref`), `src/lib/queries/pruefungstrainer.ts` (`getLektionAb`), `src/app/(learner)/content/[lessonId]/page.tsx`
+
+## 2026-12-22 – Worterklärung klappt unter dem Satz auf
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-24) Die Erklärung zu einem Fachwort öffnet sich nicht mehr in einem Fenster, sondern klappt direkt unter dem Satz auf. Bei Titeln, Namen, Übungskarten und Chat-Nachrichten steht sie unter dem Element. Es ist immer nur eine Erklärung offen. Erneutes Antippen, „Schließen“ oder Esc klappt sie zu. Das angetippte Wort bleibt an seiner Stelle auf dem Bildschirm.
+- **Begründung:** Das Fenster verdeckte den Satz, den man gerade verstehen wollte.
+- **Folgen:** Keine Migration. Inhalt, Vorlesen, Link in den Sprachtrainer und Messung bleiben. Das Satzende wird im Text erkannt; Punkte nach Abkürzungen, einzelnen Buchstaben und Zahlen beenden keinen Satz. Endet der Satz erst hinter einer fetten Stelle oder einem Link, steht die Erklärung unter dem Absatz. Der Chat springt bei Nachrichten von anderen nicht ans Ende, solange dort eine Erklärung offen ist. In Fenstern schließt Esc zuerst die Erklärung.
+- **Belegt:** `src/components/fachsprache/vokabel-bereich.tsx`, `worterklaerung.tsx`, `wort-offen.ts`, `src/lib/vokabeln.ts` (`satzEnde`, Test), `src/app/vorschau/woerter/page.tsx`
 
 ## Offene technische Schulden
 

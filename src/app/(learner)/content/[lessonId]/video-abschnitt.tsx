@@ -1,6 +1,6 @@
 "use client";
 
-import { MarkierterText } from "@/components/fachsprache/vokabel-bereich";
+import { MarkierterText, VokabelPlatz } from "@/components/fachsprache/vokabel-bereich";
 import { useState, type ReactNode, type Ref } from "react";
 import { ExternalLink, Play, Video } from "lucide-react";
 
@@ -92,9 +92,11 @@ function VideoKarte({ video }: { video: LektionsVideo }) {
   return (
     <figure className="flex flex-col gap-2 rounded-karte bg-card p-4 shadow-card md:p-5">
       <figcaption className="flex flex-col gap-0.5">
-        <span className="text-[15px] font-semibold text-ink">
-          <MarkierterText text={video.titel} />
-        </span>
+        <VokabelPlatz>
+          <span className="text-[15px] font-semibold text-ink">
+            <MarkierterText text={video.titel} />
+          </span>
+        </VokabelPlatz>
         {ausschnitt && <span className="text-[13px] text-ink-muted">{ausschnitt}</span>}
       </figcaption>
       <VideoFlaeche url={video.url}>
