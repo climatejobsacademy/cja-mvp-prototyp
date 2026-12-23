@@ -1154,6 +1154,13 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Aufbau, Ablauf und Daten bleiben gleich, keine Migration. Videos laden weiterhin erst nach dem Klick.
 - **Belegt:** `src/app/(learner)/content/[lessonId]/`, `src/components/zaehlt-nicht-etikett.tsx`, `src/app/vorschau/lektion/bausteine/page.tsx`
 
+## 2026-12-23 – Praxisflow: eine Datei je Phase, alter Ablauf entfernt
+
+- **Status:** gültig
+- **Entscheidung:** Der Praxisflow lag in einer Datei mit 1.965 Zeilen. Stand und Navigation bleiben in `praxisflow-ablauf.tsx`, die Karten liegen je Phase in `phasen/`, die Reihenfolge der Schritte in `src/lib/praxisflow-weg.ts` (mit Unit-Test). Am Aussehen und an den Funktionen ändert sich nichts.
+- **Entscheidung:** Die Bearbeitung im früheren Ablauf (Version 1) ist aus der Oberfläche entfernt: Listen für Werkzeuge und Material, einzelne Arbeitsschritte abhaken, Codewort-Felder, Diktat. Sie war seit dem 14.12.2026 nicht mehr erreichbar. Begonnene alte Aufträge bleiben lesbar und melden für die Auswertung (SR-92) nur noch das Öffnen, keine Schritte; abgeschlossene zeigen weiter ihre Auftragsakte. Die Funktionen in der Datenbank bleiben unverändert.
+- **Vorschau:** `/vorschau/praxisflow` zeigt jeden Schritt mit Beispieldaten.
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

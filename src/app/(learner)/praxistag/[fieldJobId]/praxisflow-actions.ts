@@ -30,34 +30,20 @@ async function aufrufen<T>(fieldJobId: string, aufruf: (s: Awaited<ReturnType<ty
   return { ok: true, wert: data as T };
 }
 
-export async function planSpeichern(fieldJobId: string, werkzeuge: string[], materialien: string[], schritte: string[]) {
-  return aufrufen(fieldJobId, (s) =>
-    s.rpc("fn_praxis_plan_speichern", { p_job: fieldJobId, p_werkzeuge: werkzeuge, p_materialien: materialien, p_schritte: schritte })
-  );
-}
-
 export async function phaseWeiter(fieldJobId: string, von: PraxisPhase) {
   return aufrufen<PraxisPhase>(fieldJobId, (s) => s.rpc("fn_praxis_weiter", { p_job: fieldJobId, p_von: von }));
-}
-
-export async function zurueckZumPlan(fieldJobId: string) {
-  return aufrufen<PraxisPhase>(fieldJobId, (s) => s.rpc("fn_praxis_zurueck_zum_plan", { p_job: fieldJobId }));
-}
-
-export async function schrittAbhaken(fieldJobId: string, schrittId: string) {
-  return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_schritt_abhaken", { p_job: fieldJobId, p_schritt: schrittId }));
 }
 
 export async function kontrolleAbhaken(fieldJobId: string, punktId: string) {
   return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_kontrolle_abhaken", { p_job: fieldJobId, p_punkt: punktId }));
 }
 
-/** Kontrollieren (Variante B, SR-64): Deutung des Messwerts zu einem Prüfpunkt. */
+/** Bewerten (SR-64): Deutung des Messwerts zu einem Prüfpunkt. */
 export async function deutungSpeichern(fieldJobId: string, punktId: string, text: string) {
   return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_deutung_speichern", { p_job: fieldJobId, p_punkt: punktId, p_text: text }));
 }
 
-/** Bewerten (SR-64, 0073): Rückblick, alle fünf Phasen bestätigt. */
+/** Kontrollieren (SR-64, 0073): Rückblick, alle fünf Phasen bestätigt. */
 export async function rueckblickSpeichern(fieldJobId: string) {
   return aufrufen(fieldJobId, (s) =>
     s.rpc("fn_praxis_rueckblick_speichern", {
@@ -67,25 +53,8 @@ export async function rueckblickSpeichern(fieldJobId: string) {
   );
 }
 
-/** Plan-Freigabe der Trainer:in in Entscheiden (SR-65); ok mit wert false = Codewort falsch. */
-export async function planFreigeben(fieldJobId: string, codewort: string) {
-  return aufrufen<boolean>(fieldJobId, (s) => s.rpc("fn_praxis_gate", { p_job: fieldJobId, p_gate: "plan", p_codewort: codewort }));
-}
-
-/** Freigabe zum Zuschalten; ok mit wert false = Codewort falsch. */
-export async function zuschaltenFreigeben(fieldJobId: string, codewort: string) {
-  return aufrufen<boolean>(fieldJobId, (s) => s.rpc("fn_praxis_gate", { p_job: fieldJobId, p_gate: "zuschalten", p_codewort: codewort }));
-}
-
 export async function einschaetzen(fieldJobId: string, rolle: "selbst" | "peer", werte: Record<string, number>) {
   return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_einschaetzen", { p_job: fieldJobId, p_rolle: rolle, p_werte: werte }));
-}
-
-/** Trainer-Einschätzung nur mit Codewort im selben Aufruf; ok mit wert false = Codewort falsch. */
-export async function trainerEinschaetzen(fieldJobId: string, werte: Record<string, number>, codewort: string) {
-  return aufrufen<boolean>(fieldJobId, (s) =>
-    s.rpc("fn_praxis_trainer_einschaetzen", { p_job: fieldJobId, p_werte: werte, p_codewort: codewort })
-  );
 }
 
 export async function abschliessen(fieldJobId: string, naechstesMal: string) {
@@ -94,7 +63,6 @@ export async function abschliessen(fieldJobId: string, naechstesMal: string) {
   );
 }
 
-// ----- Version 2 (0094, SR-64)
 /** Unberührten Auftrag auf den neuen Ablauf stellen (idempotent). */
 export async function version2Starten(fieldJobId: string) {
   return aufrufen(fieldJobId, (s) => s.rpc("fn_praxis_version2_starten", { p_job: fieldJobId }));
