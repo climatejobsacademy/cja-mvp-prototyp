@@ -1,6 +1,6 @@
 # Hilfsunterlagen je Praxisaufgabe einspielen (SR-68)
 
-AfCJ hängt Dateien und Links an eine Praxisaufgabe. Sie gelten für alle Lernenden mit einem Praxisauftrag dieser Aufgabe gleich und erscheinen im Praxisflow in der Karte „Deine Hilfsunterlagen“ und unter „Unterlagen“ bei „Hilfen“. Die Unterlagen eines Labortags (SR-94) laufen über dieselbe Liste. Schema und Zugriff: Migration `0069`, `data-model.md`, `access-matrix.md`.
+AfCJ hängt Dateien und Links an eine Praxisaufgabe. Sie gelten für alle Lernenden mit einem Praxisauftrag dieser Aufgabe gleich und erscheinen im Praxisflow im Schritt „Das hilft dir bei der Arbeit“ und unter „Unterlagen“ bei „Hilfen“. Die Unterlagen eines Labortags (SR-94) laufen über dieselbe Liste. Schema und Zugriff: Migration `0069`, `data-model.md`, `access-matrix.md`.
 
 ## Vorlage
 

@@ -55,7 +55,7 @@ export function FokusRahmen({
           <div className="flex min-w-11 shrink-0 justify-end">{chat}</div>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-5 px-4 py-5 md:px-10 md:py-8 [&_*]:scroll-mt-20 [&_*]:scroll-mb-36">{children}</main>
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-5 px-4 py-5 md:px-10 md:py-8 [&_*]:scroll-mt-20 [&_*]:scroll-mb-48">{children}</main>
       {(aktion || nebenwege) && (
         // Kein <footer>: das ist die Aktionsleiste, nicht die Fußzeile der Website.
         // Tastatur: zuerst die Hauptaktion, dann die Nebenwege, am Laptop wie am Handy.

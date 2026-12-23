@@ -17,6 +17,12 @@ const datei = (id: string, art: PraxisflowDaten["dateien"][number]["art"], datei
 });
 
 const AUFTRAG = datei("d1", "auftrag", "Arbeitsauftrag.pdf");
+// Erfundenes Blatt als Bild, damit die Vorschau eines Fotos etwas zeigt.
+const FOTO = {
+  ...datei("d5", "auftrag", "Foto vom Auftrag.jpg"),
+  mimeType: "image/svg+xml",
+  url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#fff"/><text x="50" y="90" font-size="40" font-family="sans-serif">Arbeitsauftrag</text><path d="M50 150h500M50 200h500M50 250h380M50 330h500M50 380h500" stroke="#666" stroke-width="10"/><path d="M330 690c40-60 50 40 85-20s40 30 100-10" stroke="#222" stroke-width="8" fill="none"/></svg>')}`,
+};
 const HILFE = datei("d2", "hilfe", "Schaltplan Stern-Dreieck.pdf", true);
 const PLAN = datei("d3", "plan", "Mein Schaltplan.pdf");
 const PROTOKOLL = datei("d4", "protokoll", "Prüfprotokoll.pdf");
@@ -83,6 +89,9 @@ const KO = BOGEN.find((k) => k.ko)?.id ?? KRITERIUM;
 
 export const LAGEN: { id: string; titel: string; daten: PraxisflowDaten; start?: string; moment?: { von: Phase; ziel: string } }[] = [
   { id: "auftrag", titel: "Informieren: Auftrag hochladen", daten: daten({ dateien: [HILFE] }) },
+  { id: "auftrag-foto", titel: "Informieren: Foto prüfen", daten: daten({ dateien: [FOTO, HILFE] }), start: "auftrag" },
+  { id: "auftrag-pdf", titel: "Informieren: Auftrag als PDF", daten: daten({}), start: "auftrag" },
+  { id: "auftrag-mehrere", titel: "Informieren: Auftrag mit zwei Seiten", daten: daten({ dateien: [AUFTRAG, FOTO, HILFE] }), start: "auftrag" },
   { id: "auftragsblatt", titel: "Informieren: Auftragsblatt der Trainer:in", daten: daten({ dateien: [{ ...AUFTRAG, vonAfcj: true }, HILFE] }) },
   { id: "hilfen", titel: "Informieren: Hilfsunterlagen", daten: daten({}) },
   { id: "notizen", titel: "Informieren: Notizen", daten: daten({}), start: "notizen" },

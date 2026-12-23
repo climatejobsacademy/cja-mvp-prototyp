@@ -170,17 +170,21 @@ export const NOTEN_BESCHREIBUNGEN: Record<number, string> = {
 
 export const TEXTE = {
   hastDuAllesTitel: "Hast du alles?",
-  analyse: {
-    auftragTitel: "Auftrag erhalten",
-    auftragText:
-      "Foto oder Scan des unterschriebenen Arbeitsauftrags hochladen.",
+  informieren: {
+    auftragTitel: "Hast du deinen Auftrag?",
+    auftragText: "Fotografiere das ganze Blatt mit Unterschrift.",
+    lesbarTitel: "Kann man alles lesen?",
+    lesbarJa: "Ja, weiter",
+    lesbarNein: "Nein, neues Foto",
+    lesbarNeinDatei: "Nein, neue Datei",
     // SR-124, SR-88 (0112): Auftragsblatt von der Trainer:in statt eigenem Upload
-    auftragsblattText: "Hier ist dein Auftragsblatt. Lies es in Ruhe durch.",
-    ausgabe: "Ausgegeben",
-    frist: "Abgabe bis",
-    auftragWeiter: "Auftrag angenommen",
-    arbeitsauftrag:
-      "Baue den Übungsaufbau auf dem Werkstattbrett nach der Vorlage auf. Arbeite sauber und so, dass eine zweite Person jeden Schritt nachvollziehen kann. (Platzhalter)",
+    blattTitel: "Dein Auftrag ist da",
+    blattText: "Du brauchst kein Foto. Lies dein Blatt in Ruhe durch.",
+    hilfenTitel: "Das hilft dir bei der Arbeit",
+    eigeneHilfen: "Hast du noch etwas?",
+    eigeneHilfenText: "Zum Beispiel das Handbuch von einem Schalter.",
+    notizenTitel: "Was willst du dir merken?",
+    notizenText: "Schreib auf, was dir wichtig ist. Das ist freiwillig.",
   },
   planen: {
     unterschritt: (nr: number, gesamt: number) => `Schritt ${nr} von ${gesamt}`,

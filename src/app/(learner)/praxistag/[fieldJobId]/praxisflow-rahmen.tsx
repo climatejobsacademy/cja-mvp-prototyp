@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Abschluss } from "@/components/lernen/abschluss";
 import { FokusRahmen } from "@/components/lernen/fokus-rahmen";
@@ -10,6 +10,7 @@ import { PHASEN, TEXTE } from "@/lib/praxisflow-inhalte";
 import { phasenName, type Phase } from "@/lib/praxisflow-weg";
 
 import { ChatImFokus } from "../../content/[lessonId]/fokus-seite";
+import { FussKontext } from "./praxisflow-schritt";
 
 // Rahmen des Praxisauftrags (SR-64): wie in der Lektion eine Sache zur Zeit.
 // Oben Schließen, „2 von 6“ und Chat, unten „Unterlagen“ und „Alle Phasen“.
@@ -73,6 +74,7 @@ export function PraxisRahmen({
   hinweise: ReactNode;
   children: ReactNode;
 }) {
+  const [fuss, setFuss] = useState<HTMLElement | null>(null);
   const nr = PHASEN.findIndex((p) => p.id === angezeigt) + 1;
   const weg = <Weg name="Phasen im Praxisauftrag" schritte={phasenWeg(erreicht, angezeigt, onPhase)} />;
   const grund = sperrGrund(erreicht, planFrei);
@@ -88,7 +90,8 @@ export function PraxisRahmen({
             Zurück zur Aufgabe <ArrowRight aria-hidden="true" />
           </Knopf>
         ) : (
-          aktion
+          // Leer, solange ein Schritt seine Knöpfe noch in der Karte hat
+          (aktion ?? <div ref={setFuss} className="flex flex-col gap-2 md:flex-row-reverse md:[&>*]:w-auto md:[&>*]:shrink-0" />)
         )
       }
       nebenwege={
@@ -128,7 +131,7 @@ export function PraxisRahmen({
           )}
           {/* Bleibt im Hintergrund bestehen, damit Eingaben und Uploads nicht abbrechen */}
           <div className={alleOffen ? "hidden" : "flex min-w-0 flex-col gap-5"}>
-            {children}
+            <FussKontext.Provider value={fuss}>{children}</FussKontext.Provider>
             {moment && <div className="min-[1024px]:hidden">{weg}</div>}
           </div>
         </div>
