@@ -48,7 +48,16 @@ Unklarheiten liest du die betroffenen Dateien mit Read nach.
    kein Fortschritt („erledigt“, „offen“, „in Arbeit“), keine Kalenderdaten für
    geplante Arbeit, Rollen statt Namen, neue Datei mit einem Satz im Index,
    Entscheidungseinträge mit Datum und Status `gültig` oder `ersetzt`.
-6. Production (CLAUDE.md, „Environments“; docs/release.md, „Regeln“): nichts
+6. Gestaltung (docs/design-lernende.md, nur bei Änderungen unter
+   `src/app/(learner)` und an Bausteinen, die dort erscheinen; Begriffe:
+   docs/design-specifications.md, Abschnitt 1.3): höchstens eine Hauptaktion in
+   Lime und eine große farbige Fläche je Ansicht, Bausteine aus
+   `src/components/lernen` statt eigener Knöpfe und Listen (sofern der Ordner im
+   Branch liegt), Farben nur über Tokens, Text ab 16 px, Tippflächen ab 44 px,
+   Status nie nur in Farbe. Im Trainer-Bereich kein Lila und keine
+   Lernenden-Bausteine. Bestehende Stellen, die der Diff nicht anfasst, sind
+   kein Befund.
+7. Production (CLAUDE.md, „Environments“; docs/release.md, „Regeln“): nichts
    gegen Production ohne ausdrückliche Freigabe, jede Datenbankaktion nennt
    `--project-ref`.
 
