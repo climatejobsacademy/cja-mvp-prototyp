@@ -1127,6 +1127,15 @@ einen neuen Eintrag, und der alte wird auf `ersetzt` gesetzt, nicht gelöscht.
 - **Folgen:** Keine Migration. Text ab 16 px; `ProgrammZeile`, `ModulZeichen` und `LeerHinweis` sind damit auf allen Lernenden-Seiten größer und dunkel, der Labortag bleibt. Die Lernaktivitäten nennen nur noch das Modul, nicht mehr zusätzlich seinen Namen.
 - **Belegt:** `src/app/(learner)/kompetenzen/`, `src/components/fortschritts-ring.tsx`, `src/app/vorschau/kompetenzen/page.tsx`
 
+## 2026-12-23 – Stundenplan: gleicher Aufbau, größere Schrift
+
+- **Status:** gültig
+- **Entscheidung:** (Produkt-Lead, SR-13, SR-68) Aufbau, Zustände und Wege im Stundenplan bleiben. Titel, Umschalter, Tage, Selbstlern- und Sprachtrainer-Zeilen haben Text ab 16 px in dunkler Farbe, Umschalter, Pfeile und Tage sind mindestens 44 px hoch. 14 px steht nur im Raster: Uhrzeiten, Zusatzzeilen und Knöpfe in den Blöcken der Woche, Titel gleichzeitiger Termine, Monatseinträge am Laptop. Vergangenes ohne Abschluss bleibt gedämpft, weil SR-13 drei unterscheidbare Zustände verlangt. Eine Stunde ist am Handy 80 px und in der Tagesansicht am Laptop 72 px hoch.
+- **Zwei Termine zur gleichen Zeit:** In der Woche und am Handy zeigen die Blöcke Symbol, Uhrzeit und Titel, bei offenem Live-Raum dazu „Live“. Trainer:in und Ort stehen für Bildschirmleser weiter im Link und sichtbar in der Tagesansicht am Laptop. In schmalen Spalten stehen Beginn und Ende untereinander.
+- **Begründung:** Die Schrift war mit 11 bis 13 px zu klein und oft grau, Titel waren bei gleichzeitigen Terminen abgeschnitten.
+- **Folgen:** Keine Migration. Die Tagesansicht am Handy ist länger als vorher.
+- **Belegt:** `src/app/(learner)/schedule/`, `src/app/vorschau/stundenplan/page.tsx`
+
 ## Offene technische Schulden
 
 Diese Punkte sind keine Entscheidungen, sondern bekannte Lücken; was daraus wird, steht in Asana.

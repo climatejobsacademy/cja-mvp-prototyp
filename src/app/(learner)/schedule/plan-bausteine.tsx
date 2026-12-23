@@ -55,7 +55,7 @@ const TAGESTYP: Record<Tagestyp, { text: string; farbe: string }> = {
  */
 export function AbweichungsLabel({ typ, haupt }: { typ: Tagestyp | null; haupt: Tagestyp | null }) {
   if (!typ || typ === haupt) return null;
-  return <span className={cn("text-xs font-semibold", TAGESTYP[typ].farbe)}>{TAGESTYP[typ].text}</span>;
+  return <span className={cn("text-[16px] font-semibold", TAGESTYP[typ].farbe)}>{TAGESTYP[typ].text}</span>;
 }
 
 /**
@@ -99,13 +99,12 @@ export function FlexChip({ chip }: { chip: Chip }) {
       title={chip.volltitel}
       aria-label={`Selbstlernen, flexibel, ${chip.festigen ? "Wissen festigen: " : ""}${chip.volltitel}, ${status}`}
       className={cn(
-        "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-[13px] leading-snug font-semibold outline-none transition-[box-shadow] duration-150 hover:shadow-card focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
-        chip.erledigt ? "text-ink-muted" : "text-ink"
+        "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-[16px] leading-snug font-semibold text-ink outline-none transition-[box-shadow] duration-150 hover:shadow-card focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none"
       )}
     >
       <BookOpen className="size-4 shrink-0 text-self" aria-hidden="true" />
       {/* Thema als Titel bzw. "Wissen festigen" (Geschäftsführung 2026-10-16, wie demo). */}
-      <span className="min-w-0 flex-1 truncate">{chip.titel}</span>
+      <span className="min-w-0 flex-1 break-words hyphens-auto">{chip.titel}</span>
       {chip.erledigt ? (
         <GeschafftZeichen klein />
       ) : chip.begonnen ? (
@@ -132,21 +131,18 @@ export function FlexLeiste({ chip, gross }: { chip: Chip; gross: boolean }) {
       title={chip.festigen ? chip.volltitel : undefined}
       aria-label={`Selbstlernen, flexibel, ${chip.festigen ? "Wissen festigen: " : ""}${chip.volltitel}${chip.erledigt ? ", erledigt" : chip.begonnen ? ", weiterlernen" : ""}`}
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold outline-none transition-[box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
-        chip.erledigt
-          ? "border border-line bg-card text-ink-muted hover:shadow-card"
-          : "border border-line bg-card text-ink hover:shadow-card"
+        "flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-card px-3 py-2 text-[17px] leading-snug font-semibold text-ink outline-none hover:shadow-card transition-[box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none"
       )}
     >
       <BookOpen className="size-4 shrink-0 text-self" aria-hidden="true" />
-      <span className="min-w-0 flex-1">{chip.titel}</span>
+      <span className="min-w-0 flex-1 basis-36 break-words hyphens-auto">{chip.titel}</span>
       {/* "Weiterlernen" nur, wenn schon begonnen; sonst nur der Pfeil (Geschäftsführung 2026-10-20, Handy und Laptop gleich). */}
       {chip.erledigt ? (
         <GeschafftZeichen klein />
       ) : (
-        <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1 text-xs font-bold">
+        <span aria-hidden="true" className="ml-auto inline-flex shrink-0 items-center gap-1 text-[16px] font-bold">
           {chip.begonnen && "Weiterlernen"}
-          <ArrowRight className="size-3.5" aria-hidden="true" />
+          <ArrowRight className="size-5" aria-hidden="true" />
         </span>
       )}
     </Link>
@@ -171,7 +167,7 @@ export function GanztagsLeiste({ tag: g, gross }: { tag: Ganztag; gross: boolean
   const klasse = cn(
     "flex min-w-0 items-start gap-2 rounded-xl px-3 py-2 font-semibold outline-none",
     g.href && "transition-[box-shadow] duration-150 hover:shadow-card focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none",
-    gross ? "text-sm" : "text-[13px] leading-snug",
+    gross ? "text-[17px] leading-snug" : "text-[16px] leading-snug",
     zurueck
       ? "border border-line bg-card text-ink-muted"
       : geschafft
@@ -188,9 +184,9 @@ export function GanztagsLeiste({ tag: g, gross }: { tag: Ganztag; gross: boolean
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="hyphens-auto break-words">{g.titel}</span>
         {g.sammel && <FortschrittZeile f={g.sammel} klein={!gross} className="my-0.5" />}
-        <span className="text-xs font-normal text-ink-muted">{g.labor ? "Labortag · ganztägig" : "Ganztägig"}{g.ort ? ` · ${g.ort}` : ""}</span>
+        <span className="text-[14px] font-normal">{g.labor ? "Labortag · ganztägig" : "Ganztägig"}{g.ort ? ` · ${g.ort}` : ""}</span>
         {/* Begleitende Person des Praxistags (SR-78). */}
-        {g.trainer && <TrainerZeile art="praxis" trainer={g.trainer} zweite={g.trainer2} klein className="mt-1 font-normal text-ink-muted" />}
+        {g.trainer && <TrainerZeile art="praxis" trainer={g.trainer} zweite={g.trainer2} klein className="mt-1 text-[14px] font-normal" />}
       </span>
       {geschafft && <GeschafftZeichen wort={gross} klein={!gross} className="mt-0.5" />}
     </>
@@ -240,7 +236,7 @@ function FreiFlaeche({ eintrag: e, von, bis, gross }: { eintrag: SonderEintrag; 
     <div
       role="group"
       aria-label={`${text}${titelIstArt ? "" : `: ${e.titel}`}${e.thema ? `, ${e.thema}` : ""}${e.start && e.ende ? `, ${sonderZeit(e)}` : ""}`}
-      className="absolute flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-center text-ink-muted"
+      className="absolute flex flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-center text-ink"
       style={{
         top: `calc(${prozent(start, von, bis)} + 2px)`,
         height: `calc(${((ende - start) / (bis - von)) * 100}% - 4px)`,
@@ -252,7 +248,7 @@ function FreiFlaeche({ eintrag: e, von, bis, gross }: { eintrag: SonderEintrag; 
       <span className="flex size-9 items-center justify-center rounded-full bg-card shadow-card">
         <Icon className="size-[18px]" aria-hidden="true" />
       </span>
-      <span className={cn("rounded-md bg-card/90 px-1.5 leading-snug font-semibold", gross ? "text-sm" : "text-xs")}>
+      <span className={cn("rounded-md bg-card/90 px-1.5 leading-snug font-semibold", gross ? "text-[17px]" : "text-[16px]")}>
         <span className="block text-ink">{text}</span>
         {!titelIstArt && <span className="block font-normal hyphens-auto break-words">{e.titel}</span>}
       </span>
@@ -287,15 +283,15 @@ export function SonderLeiste({ eintrag: e, gross, vorbei }: { eintrag: SonderEin
       aria-label={`${text}${titelIstArt ? "" : `: ${e.titel}`}${e.thema ? `, ${e.thema}` : ""}, ${sonderZeit(e)}`}
       className={cn(
         "flex min-w-0 items-start gap-2 rounded-xl px-3 py-2 font-semibold",
-        gross ? "text-sm" : "text-[13px] leading-snug",
+        gross ? "text-[17px] leading-snug" : "text-[16px] leading-snug",
         vorbei || ruhig ? "border border-line bg-card text-ink-muted" : "border-l-[3px] border-l-brand bg-brand-tint text-ink"
       )}
     >
       <Icon className={cn("mt-px size-4 shrink-0", vorbei || ruhig ? "text-ink-muted" : "text-brand")} aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="hyphens-auto break-words">{titelIstArt ? text : e.titel}</span>
-        {e.thema && <span className="text-xs font-normal">{e.thema}</span>}
-        <span className="text-xs font-normal text-ink-muted">
+        {e.thema && <span className="text-[16px] font-normal">{e.thema}</span>}
+        <span className="text-[14px] font-normal">
           {titelIstArt ? "" : `${text} · `}
           {sonderZeit(e)}
         </span>
@@ -319,7 +315,7 @@ export function StundenSpalte({ von, bis, hoehe }: { von: number; bis: number; h
       {stundenListe.map((h) => (
         <span
           key={h}
-          className="absolute right-2.5 -translate-y-1/2 text-[11px] text-ink-subtle tabular-nums"
+          className="absolute right-2 -translate-y-1/2 text-[14px] text-ink tabular-nums"
           style={{ top: prozent(h, von, bis) }}
         >
           {String(h).padStart(2, "0")}:00
@@ -380,6 +376,7 @@ export function TagSpalte({
             key={b.id}
             block={b}
             gross={gross}
+            eng={!gross && spalten > 1}
             style={{
               top: `calc(${prozent(stunden(b.start), von, bis)} + 2px)`,
               height: `max(calc(${anteil * 100}% - 4px), 28px)`,
@@ -396,7 +393,7 @@ export function TagSpalte({
 
 /**
  * Monatsansicht (Punkt 11): kurze Tags je Tag -- "Sprachtrainer", "13:00 Live", "Praxis",
- * "Selbstlernen"; erledigt grau mit Häkchen. Der volle Titel steht im
+ * "Selbstlernen"; erledigt mit Häkchen. Der volle Titel steht im
  * Tooltip und im Screenreader-Text.
  */
 export function MonatsTags({ tag }: { tag: TagModell }) {
@@ -452,11 +449,11 @@ export function MonatsTags({ tag }: { tag: TagModell }) {
           key={t.id}
           title={t.lang}
           className={cn(
-            "flex min-w-0 items-center gap-1.5 text-xs",
-            t.erledigt ? "font-medium text-ink" : t.vorbei ? "text-ink-muted" : "font-medium text-ink"
+            "flex min-w-0 items-center gap-1.5 text-[14px]",
+            t.vorbei && !t.erledigt ? "text-ink-muted" : "font-medium text-ink"
           )}
         >
-          <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", t.punkt)} />
+          <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", t.punkt)} />
           <span aria-hidden="true" className="truncate">
             {t.text}
           </span>
