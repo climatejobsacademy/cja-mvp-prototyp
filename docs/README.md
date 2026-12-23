@@ -49,6 +49,7 @@ Statusdokumente („Stand vom …“, „offen“, „erledigt“) gehören nich
 | Datei | Zweck |
 |---|---|
 | `design-specifications.md` | Design-Tokens, Abläufe, Begriffsliste und Grundsätze für Dienste mit Personendaten. |
+| `design-lernende.md` | Regeln, Maße und Bausteine der Lernenden-Oberfläche; gilt dort vor `design-specifications.md`, Abschnitt 1. |
 | `design_handoff_lernplattform/` | HTML-Referenzen und Auftrag der Design-Übergabe; Vorlage, kein Produktionscode. |
 
 **Betrieb und Release**
