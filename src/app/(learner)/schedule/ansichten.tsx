@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { Titel } from "@/components/lernen/text";
 import { GeschafftZeichen } from "@/components/geschafft-zeichen";
 
 import { datumLang, plusTage, wochentagLang } from "@/lib/date";
@@ -35,23 +36,23 @@ export type Ansicht = "tag" | "woche" | "monat";
 // Punkt 5: Pfeile ohne Rahmen.
 const PFEIL =
   "inline-flex size-11 items-center justify-center rounded-full text-ink outline-none transition-[background-color] duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand motion-reduce:transition-none";
-// Punkt 5: "Heute" als Textlink (seit dem visuellen Update ohne Unterstreichung).
+// Punkt 5: "Heute" als Textlink.
 const HEUTE_LINK =
-  "rounded-sm text-sm font-semibold text-ink outline-none hover:text-brand focus-visible:ring-2 focus-visible:ring-brand";
+  "inline-flex min-h-11 items-center rounded-sm text-[16px] font-semibold text-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand";
 // Rasterhöhe: Desktop passt sich dem Fenster an, damit Woche bzw. Tag ohne
 // Scrollen ganz sichtbar sind (Entscheidung Geschäftsführung 2026-10-10); der Abzug ist
-// die Höhe von Kopf, Steuerleiste und Tageskopf. Mobil fest 48 px/Stunde.
+// die Höhe von Kopf, Steuerleiste und Tageskopf. Mobil fest 80 px/Stunde.
 // Ergänzt Geschäftsführung 2026-10-16: Damit jeder Block einheitlich alles zeigt (Zeit,
 // Titel, Trainer:in, Aktion), wird das Raster höher, sobald der kürzeste
 // Termin der Woche sonst weniger als BLOCK_MIN px hätte -- dann scrollt die
 // Seite statt die Blöcke zu quetschen.
-const BLOCK_MIN = 140;
+const BLOCK_MIN = 188;
 const wochenHoehe = (von: number, bis: number, kuerzesterTermin: number) =>
   `max(300px, calc(100dvh - 400px), ${Math.ceil(((bis - von) * BLOCK_MIN) / kuerzesterTermin)}px)`;
 // Tagesansicht Desktop (Wunsch Geschäftsführung 2026-10-10): schmal und lang -- immer
-// 07-19 Uhr (bei früheren/späteren Terminen mehr), feste 56 px pro Stunde.
-const tagesHoehe = (von: number, bis: number) => `${(bis - von) * 56}px`;
-const mobilHoehe = (von: number, bis: number) => `${(bis - von) * 48}px`;
+// 07-19 Uhr (bei früheren/späteren Terminen mehr), feste 72 px pro Stunde.
+const tagesHoehe = (von: number, bis: number) => `${(bis - von) * 72}px`;
+const mobilHoehe = (von: number, bis: number) => `${(bis - von) * 80}px`;
 
 const kurzname = (datum: string) =>
   new Date(`${datum}T00:00:00Z`).toLocaleDateString("de-DE", { weekday: "short", timeZone: "UTC" }).replace(".", "");
@@ -65,7 +66,7 @@ const tagZahl = (datum: string) => String(Number(datum.slice(8, 10)));
 function HeuteLink({ href, className }: { href: string | null; className?: string }) {
   if (!href) {
     return (
-      <span aria-disabled="true" title="Du siehst schon heute" className={cn("text-sm font-semibold text-ink-muted/60", className)}>
+      <span aria-disabled="true" title="Du siehst schon heute" className={cn("inline-flex min-h-11 items-center text-[16px] text-ink-muted", className)}>
         Heute
       </span>
     );
@@ -84,8 +85,8 @@ function AnsichtUmschalter({ aktiv, href }: { aktiv: Ansicht; href: (a: Ansicht)
       href={href(a)}
       aria-current={aktiv === a ? "true" : undefined}
       className={cn(
-        "rounded-full px-3.5 py-[7px] text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand",
-        aktiv === a ? "bg-white font-semibold text-ink shadow-segment" : "text-ink-muted hover:text-ink"
+        "inline-flex min-h-11 items-center rounded-full px-4 text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-brand",
+        aktiv === a ? "bg-white font-semibold text-ink shadow-segment" : "text-ink hover:bg-white/60"
       )}
     >
       {text}
@@ -132,7 +133,7 @@ export function Steuerleiste({
       <h2 className="ml-2 text-xl font-bold" aria-live="polite">
         {titel}
       </h2>
-      <span className="ml-2.5 inline-flex items-center gap-2 text-sm text-ink-muted">{zusatz}</span>
+      <span className="ml-2.5 inline-flex items-center gap-2 text-[16px]">{zusatz}</span>
       <div className="ml-auto">
         <AnsichtUmschalter aktiv={ansicht} href={umschalterHref} />
       </div>
@@ -146,7 +147,7 @@ function DatumsKreis({ datum, heute, klein = false }: { datum: string; heute: bo
     <span
       className={cn(
         "flex shrink-0 items-center justify-center rounded-full font-heading",
-        klein ? "size-7 text-[15px]" : "size-8 text-lg",
+        klein ? "size-8 text-[17px]" : "size-9 text-[19px]",
         heute && "bg-brand text-white"
       )}
     >
@@ -173,7 +174,7 @@ export function WochenAnsicht({
   const bereich = stundenBereich(bloecke);
   const { von } = bereich;
   const { bis } = bereich;
-  const raster = "grid grid-cols-[64px_repeat(5,minmax(0,1fr))]";
+  const raster = "grid grid-cols-[72px_repeat(5,minmax(0,1fr))]";
   const heute = (t: TagModell) => t.heute && "bg-heute-flaeche";
   const kuerzester = Math.min(bis - von, ...bloecke.map((b) => stunden(b.ende) - stunden(b.start)).filter((d) => d > 0));
   const hoehe = wochenHoehe(von, bis, kuerzester);
@@ -186,10 +187,10 @@ export function WochenAnsicht({
             <Link
               href={tagHref(t.datum)}
               aria-label={`${datumLang(t.datum)}${tagErledigt(t) ? ", alles erledigt" : ""}, Tagesansicht öffnen`}
-              className="flex items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="flex min-h-11 items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <DatumsKreis datum={t.datum} heute={t.heute} />
-              <span className={cn("text-xs font-semibold tracking-[0.06em] uppercase", !t.heute && "text-ink-muted")}>
+              <span className="text-[16px] font-semibold">
                 {kurzname(t.datum)}
               </span>
               {tagErledigt(t) && <GeschafftZeichen klein />}
@@ -219,7 +220,7 @@ export function WochenAnsicht({
       {/* Praxistage ohne Uhrzeit (SR-13) und Sondertermine (0087): über dem Raster */}
       {tage.some((t) => t.ganztags.length > 0 || t.sonder.some((e) => !imRaster(e))) && (
         <div className={raster}>
-          <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
+          <div className="pt-2.5 pr-2 text-right text-[14px] break-words hyphens-auto">
             Ganztägig
           </div>
           {tage.map((t) => (
@@ -263,7 +264,7 @@ export function WochenAnsicht({
 /** Zeilenkopf der flexiblen Zeilen ohne Uhrzeit („Start“ oben, „Flexibel“ unten, 15.12.2026): gleiche Schrift wie die Uhrzeiten, eine Zeile. */
 function FlexKopf({ titel }: { titel: string }) {
   return (
-    <div className="flex justify-end pt-2.5 pr-2.5 text-[11px] whitespace-nowrap text-ink-subtle">{titel}</div>
+    <div className="flex justify-end pt-3 pr-2 text-[14px] whitespace-nowrap">{titel}</div>
   );
 }
 
@@ -298,11 +299,11 @@ export function TagesListe({
               aria-label={`${datumLang(t.datum)}${t.heute ? ", heute" : ""}${erledigt ? ", alles erledigt" : ""}`}
               className={cn(
                 "flex rounded-xl text-ink outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
-                quer ? "flex-col items-center gap-1 py-1.5" : "items-center gap-3 px-2 py-1.5"
+                quer ? "flex-col items-center gap-1 py-1.5" : "min-h-11 items-center gap-3 px-2 py-1"
               )}
             >
               {quer && (
-                <span className={cn("text-[11px] font-semibold tracking-[0.06em] uppercase", !aktiv && "text-ink-muted")}>
+                <span className={cn("text-[16px]", aktiv && "font-bold")}>
                   {kurzname(t.datum)}
                 </span>
               )}
@@ -313,7 +314,7 @@ export function TagesListe({
                 </span>
               ) : (
                 <>
-                  <span className={cn("text-sm", aktiv ? "font-bold" : "font-medium")}>{wochentagLang(t.datum)}</span>
+                  <span className={cn("text-[17px]", aktiv ? "font-bold" : "font-medium")}>{wochentagLang(t.datum)}</span>
                   <AbweichungsLabel typ={t.typ} haupt={haupt} />
                   {erledigt && <GeschafftZeichen className="ml-auto" />}
                 </>
@@ -330,7 +331,7 @@ export function TagesListe({
 export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; jetzt: string; simuliert: boolean; mobil: boolean }) {
   const bereich = stundenBereich(tag.bloecke);
   const { von, bis } = bereich;
-  const raster = mobil ? "grid grid-cols-[48px_minmax(0,1fr)]" : "grid grid-cols-[64px_minmax(0,1fr)]";
+  const raster = mobil ? "grid grid-cols-[56px_minmax(0,1fr)]" : "grid grid-cols-[72px_minmax(0,1fr)]";
   const hoehe = mobil ? mobilHoehe(von, bis) : tagesHoehe(von, bis);
   return (
     <div className="flex flex-col gap-3 text-ink">
@@ -346,7 +347,7 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
       )}
       {(tag.ganztags.length > 0 || tag.sonder.some((e) => !imRaster(e))) && (
         <div className={raster}>
-          <div className="pt-2.5 pr-2.5 text-right text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">
+          <div className="pt-2.5 pr-2 text-right text-[14px] break-words hyphens-auto">
             {mobil ? "" : "Ganztägig"}
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
@@ -374,7 +375,7 @@ export function TagesKarte({ tag, jetzt, simuliert, mobil }: { tag: TagModell; j
         </div>
       )}
       {tag.bloecke.length === 0 && tag.ganztags.length === 0 && tag.chips.length === 0 && tag.fachsprache.length === 0 && tag.sonder.length === 0 && (
-        <p className="text-center text-sm text-ink-muted">An diesem Tag ist nichts geplant.</p>
+        <p className="text-[17px]">An diesem Tag ist nichts geplant.</p>
       )}
     </div>
   );
@@ -399,9 +400,9 @@ export function TagesAnsicht({
   tagHref: (datum: string) => string;
 }) {
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="grid items-start gap-10 lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="flex flex-col gap-2">
-        <span className="px-2 text-[13px] font-semibold text-ink-muted">{wochenText}</span>
+        <span className="px-2 text-[16px] font-bold">{wochenText}</span>
         <TagesListe tage={tage} gewaehlt={tag.datum} haupt={haupt} quer={false} tagHref={tagHref} />
       </aside>
       <TagesKarte tag={tag} jetzt={jetzt} simuliert={simuliert} mobil={false} />
@@ -410,8 +411,7 @@ export function TagesAnsicht({
 }
 
 /**
- * Punkt 11: Monatsraster (nur Desktop) -- Mo–Fr breit, Sa/So schmal und
- * grau, links "Woche n". Klick auf einen Tag öffnet die Tagesansicht.
+ * Punkt 11: Monatsraster (nur Desktop) -- Mo–Fr breit, Sa/So schmal, links "Woche n". Klick auf einen Tag öffnet die Tagesansicht.
  */
 export function MonatsAnsicht({
   wochen,
@@ -432,10 +432,10 @@ export function MonatsAnsicht({
     <div className="text-ink">
       <div className={raster}>
         <div />
-        {kopf.map((t, i) => (
+        {kopf.map((t) => (
           <div
             key={t.datum}
-            className={cn("px-2 pb-2 text-xs font-semibold tracking-[0.06em] uppercase", i < 5 ? "text-ink-muted" : "text-ink-muted/70")}
+            className="px-2 pb-2 text-[16px] font-semibold"
           >
             {kurzname(t.datum)}
           </div>
@@ -445,9 +445,8 @@ export function MonatsAnsicht({
         const nr = wocheNr(woche[0].datum);
         return (
           <div key={woche[0].datum} className={cn(raster, "border-t border-line")}>
-            <div className="pt-2.5 text-xs font-semibold text-ink-muted">{nr ? `Woche ${nr}` : ""}</div>
-            {woche.map((t, i) => {
-              const wochenende = i >= 5;
+            <div className="pt-3 text-[14px] font-semibold">{nr ? `Woche ${nr}` : ""}</div>
+            {woche.map((t) => {
               const fremd = !t.datum.startsWith(monat);
               return (
                 <Link
@@ -458,10 +457,10 @@ export function MonatsAnsicht({
                   className={cn(
                     "flex min-h-[104px] min-w-0 flex-col gap-1.5 rounded-lg p-1.5 outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-brand",
                     t.heute && "bg-heute-flaeche",
-                    fremd && "opacity-50"
+                    fremd && "opacity-60"
                   )}
                 >
-                  <span className={cn("flex items-center gap-1.5 self-start", wochenende && !t.heute && "text-ink-muted")}>
+                  <span className="flex items-center gap-1.5 self-start">
                     <DatumsKreis datum={t.datum} heute={t.heute} klein />
                     {tagErledigt(t) && <GeschafftZeichen klein />}
                   </span>
@@ -506,14 +505,14 @@ export function MobilAnsicht({
 }) {
   return (
     <div className="flex flex-col gap-4 text-ink">
-      <div className="flex items-end justify-between">
-        <h1 className="font-heading text-[34px] leading-none">Stundenplan</h1>
+      <div className="flex items-center justify-between gap-3">
+        <Titel>Stundenplan</Titel>
         <HeuteLink href={heuteHref} />
       </div>
       <div className="self-start">
         <AnsichtUmschalter aktiv="tag" href={umschalterHref} />
       </div>
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between text-[17px]">
         <Link href={zurueckHref} aria-label="Vorherige Woche" className={PFEIL}>
           <ChevronLeft className="size-5" aria-hidden="true" />
         </Link>
@@ -524,7 +523,7 @@ export function MobilAnsicht({
       </div>
       <TagesListe tage={tage} gewaehlt={tag.datum} haupt={haupt} quer tagHref={tagHref} />
       <div className="flex items-center gap-2">
-        <h2 className="text-base font-bold">{datumLang(tag.datum)}</h2>
+        <h2 className="text-[19px] font-bold">{datumLang(tag.datum)}</h2>
         <AbweichungsLabel typ={tag.typ} haupt={haupt} />
       </div>
       <TagesKarte tag={tag} jetzt={jetzt} simuliert={simuliert} mobil />
@@ -583,18 +582,18 @@ export function MobilWoche({ tage, tagHref }: { tage: TagModell[]; tagHref: (dat
               )}
             >
               <span className="flex w-10 shrink-0 flex-col items-center gap-0.5">
-                <span className="text-xs font-semibold text-ink-muted uppercase">{kurzname(t.datum)}</span>
+                <span className="text-[16px] font-semibold">{kurzname(t.datum)}</span>
                 <DatumsKreis datum={t.datum} heute={t.heute} klein />
               </span>
               {zeilen.length === 0 ? (
-                <span className="self-center text-sm text-ink-muted">Nichts geplant</span>
+                <span className="self-center text-[16px]">Nichts geplant</span>
               ) : (
                 <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
                   {zeilen.map((z) => (
-                    <li key={z.id} className={cn("flex min-w-0 items-center gap-2 text-[14px]", "text-ink")}>
-                      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", PUNKT[z.art])} />
-                      {z.zeit && <span className="shrink-0 tabular-nums text-ink-muted">{z.zeit}</span>}
-                      <span className="min-w-0 truncate font-medium">{z.text}</span>
+                    <li key={z.id} className={"flex min-w-0 items-start gap-2 text-[16px] leading-snug text-ink"}>
+                      <span aria-hidden="true" className={cn("mt-[7px] size-2 shrink-0 rounded-full", PUNKT[z.art])} />
+                      {z.zeit && <span className="shrink-0 tabular-nums">{z.zeit}</span>}
+                      <span className="min-w-0 flex-1 font-semibold break-words hyphens-auto">{z.text}</span>
                       {z.erledigt && <GeschafftZeichen klein />}
                     </li>
                   ))}
@@ -623,7 +622,7 @@ export function MobilMonat({
     <div className="flex flex-col gap-3 rounded-2xl bg-card p-3 text-ink shadow-card">
       <div className="grid grid-cols-7 text-center">
         {kopf.map((t) => (
-          <span key={t.datum} className="pb-1 text-[11px] font-semibold text-ink-muted uppercase">
+          <span key={t.datum} className="pb-1 text-[16px] font-semibold">
             {kurzname(t.datum)}
           </span>
         ))}
@@ -647,7 +646,7 @@ export function MobilMonat({
                 <DatumsKreis datum={t.datum} heute={t.heute} klein />
                 <span className="flex gap-0.5" aria-hidden="true">
                   {arten.map((a) => (
-                    <span key={a} className={cn("size-1.5 rounded-full", PUNKT[a])} />
+                    <span key={a} className={cn("size-2 rounded-full", PUNKT[a])} />
                   ))}
                 </span>
               </Link>
@@ -655,7 +654,7 @@ export function MobilMonat({
           })}
         </div>
       ))}
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-line pt-2.5 text-xs text-ink-muted">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[16px]">
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-brand" aria-hidden="true" />Live</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-praxis" aria-hidden="true" />Praxis</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-self" aria-hidden="true" />Selbstlernen</span>
@@ -686,14 +685,14 @@ export function MobilKopf({
 }) {
   return (
     <div className="flex flex-col gap-3 text-ink">
-      <div className="flex items-end justify-between">
-        <h1 className="font-heading text-[34px] leading-none">Stundenplan</h1>
+      <div className="flex items-center justify-between gap-3">
+        <Titel>Stundenplan</Titel>
         <HeuteLink href={heuteHref} />
       </div>
       <div className="self-start">
         <AnsichtUmschalter aktiv={ansicht} href={umschalterHref} />
       </div>
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between text-[17px]">
         <Link href={zurueckHref} aria-label={zurueckLabel} className={PFEIL}>
           <ChevronLeft className="size-5" aria-hidden="true" />
         </Link>

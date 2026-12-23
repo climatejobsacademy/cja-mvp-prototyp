@@ -1,5 +1,6 @@
 import { FlaskConical } from "lucide-react";
 
+import { Titel } from "@/components/lernen/text";
 import { ModulZeichen } from "@/components/modul-zeichen";
 import { ProgrammZeile } from "@/components/programm-zeile";
 import { datumKurz, datumLang, heuteInBerlin, jetztInBerlin, montagDerWoche, plusTage } from "@/lib/date";
@@ -120,7 +121,7 @@ export default async function SchedulePage({
   return (
     <div data-breit className="flex flex-col gap-5">
       {simuliert && (
-        <p className="inline-flex items-center gap-2 self-start rounded-full bg-brand-tint px-3 py-1 text-[13px] text-ink">
+        <p className="inline-flex items-center gap-2 self-start rounded-full bg-brand-tint px-3 py-1 text-[16px] text-ink">
           <FlaskConical className="size-4 shrink-0 text-brand" aria-hidden="true" />
           Testansicht: simulierte Zeit {datumKurz(heute)}, {jetzt.slice(11, 16)} Uhr
         </p>
@@ -128,9 +129,9 @@ export default async function SchedulePage({
 
       {/* Desktop (ab 768 px): Woche, Tag oder Monat */}
       <div className="hidden flex-col gap-6 md:flex">
-        <div className="flex flex-col gap-2 text-ink">
+        <div className="flex flex-col gap-1 text-ink">
           <ProgrammZeile name={learner.programmeName} />
-          <h1 className="font-heading text-[52px] leading-none">Stundenplan</h1>
+          <Titel>Stundenplan</Titel>
           {wochenModule.length > 0 && (
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {wochenModule.map((m) => (

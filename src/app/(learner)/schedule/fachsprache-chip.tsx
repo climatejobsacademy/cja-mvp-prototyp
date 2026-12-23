@@ -55,15 +55,13 @@ export function FachspracheChip({ eintrag, mitTitel }: { eintrag: EinstiegEintra
       title={istWarmup(eintrag) ? `Sprachtrainer${zusatz(eintrag)}` : eintrag.titel}
       aria-label={beschriftung(eintrag, mitTitel)}
       className={cn(
-        "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-line px-3 py-2 text-[13px] leading-snug font-semibold transition-[box-shadow] duration-150 hover:shadow-card motion-reduce:transition-none",
+        "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-line px-3 py-2 text-[16px] leading-snug font-semibold text-ink transition-[box-shadow] duration-150 hover:shadow-card motion-reduce:transition-none",
         istWarmup(eintrag) && !eintrag.erledigt ? "bg-self-tint" : "bg-card",
-        eintrag.erledigt ? "text-ink-muted" : "text-ink",
         FOKUS
       )}
     >
       <Symbol e={eintrag} />
-      {/* Eine Zeile, auch mit Haken (15.12.2026: „Wörter des Tages“ brach um, jetzt „Sprachtrainer“). */}
-      <span className="min-w-0 flex-1 truncate">{text}</span>
+      <span className="min-w-0 flex-1 break-words hyphens-auto">{text}</span>
       {eintrag.erledigt && <GeschafftZeichen klein />}
     </Link>
   );
@@ -80,17 +78,17 @@ export function FachspracheLeiste({ eintrag, gross, mitTitel }: { eintrag: Einst
       aria-label={beschriftung(eintrag, mitTitel)}
       style={{ marginLeft: rand.links, marginRight: rand.rechts }}
       className={cn(
-        "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-l-[3px] border-line px-3 py-2 text-[13px] font-semibold transition-[box-shadow] duration-150 hover:shadow-card motion-reduce:transition-none",
-        eintrag.erledigt ? "border-l-progress bg-card text-ink-muted" : "border-l-self bg-self-tint text-ink",
+        "flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-l-[3px] border-line px-3 py-2 text-[17px] leading-snug font-semibold text-ink transition-[box-shadow] duration-150 hover:shadow-card motion-reduce:transition-none",
+        eintrag.erledigt ? "border-l-progress bg-card" : "border-l-self bg-self-tint",
         FOKUS
       )}
     >
       <Symbol e={eintrag} />
       <span className="min-w-0 flex-1">
         {name}
-        <span className="font-normal text-ink-muted">{zusatz(eintrag)}</span>
+        <span className="font-normal">{zusatz(eintrag)}</span>
       </span>
-      {eintrag.erledigt && <GeschafftZeichen wort={gross} klein={!gross} />}
+      {eintrag.erledigt && <GeschafftZeichen wort={gross} klein={!gross} className="text-[16px]" />}
     </Link>
   );
 }
