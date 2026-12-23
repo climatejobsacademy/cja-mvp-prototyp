@@ -1,21 +1,29 @@
-import { ArrowRight, Check, CircleAlert, KeyRound, UserRound, Users } from "lucide-react";
+"use client";
 
-import { FreigabeAnfrage } from "@/components/praxisflow/freigabe-anfrage";
-import { FOKUS, SEKUNDAER } from "@/components/praxisflow/stile";
-import {
-  BEWERTUNGSBOGEN_STANDARD as BOGEN,
-  JA_NEIN_BESCHREIBUNGEN,
-  NOTEN_BESCHREIBUNGEN,
-  TEXTE,
-} from "@/lib/praxisflow-inhalte";
+import { ArrowRight, Check, ChevronDown, ClipboardCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { Knopf, KnopfLink } from "@/components/lernen/knopf";
+import { Text, UMBRUCH } from "@/components/lernen/text";
+import { Weg } from "@/components/lernen/weg";
+import { Liste, ZEILE_ANTIPPBAR, ZEILE_STIL } from "@/components/lernen/zeile";
+import { useFreigabe } from "@/components/praxisflow/freigabe-anfrage";
+import { BEWERTUNGSBOGEN_STANDARD as BOGEN, NOTEN_BESCHREIBUNGEN, TEXTE } from "@/lib/praxisflow-inhalte";
+import type { PraxisflowDaten } from "@/lib/praxisflow-shared";
 import { cn } from "@/lib/utils";
 
 import { einschaetzen, freigabeAnfragen } from "../praxisflow-actions";
 import type { Flow } from "../praxisflow-flow";
-import { GROSS, Karte, ReflexionSchritte, Uebergabe } from "../praxisflow-karten";
+import { FreigabeAnsicht, Wartet, werPrueft } from "../praxisflow-freigabe";
+import { PunkteTabelle } from "../praxisflow-punkte";
+import type { Zurueck } from "../praxisflow-rahmen";
+import { Schritt, UploadFehler, useFokusNach } from "../praxisflow-schritt";
 
 // Reflexion nach den sechs Phasen (SR-89): du, eine Person aus deiner Gruppe,
 // deine Trainer:in (im Trainer-Bereich), dann das Ergebnis.
+
+const T = TEXTE.einschaetzung;
+const JA_NEIN: Record<number, string> = { 10: "Ja", 0: "Nein" };
 
 export type Einschaetzungen = Record<"selbst" | "peer", Record<string, number>>;
 
@@ -25,6 +33,7 @@ export function Reflexion({
   id,
   werte,
   setWerte,
+  zurueck,
   abschlussAusloesen,
 }: {
   flow: Flow;
@@ -32,172 +41,291 @@ export function Reflexion({
   id: string;
   werte: Einschaetzungen;
   setWerte: React.Dispatch<React.SetStateAction<Einschaetzungen>>;
+  /** Seite, von der die Person kam; beim Warten kann sie dorthin gehen */
+  zurueck: Zurueck;
   abschlussAusloesen: () => void;
 }) {
-  const { daten, f, k, laeuft, gehe, naechster, aktion } = flow;
+  const { daten, f, gehe, naechster } = flow;
+  // Die Kopfleiste nennt schon „Reflexion“
+  const k = { ...flow.k, phase: "", von: 1 };
+  const fertig = {
+    selbst: !!f.einschaetzung?.selbst || Object.keys(werte.selbst).length === BOGEN.length,
+    peer: !!f.einschaetzung?.peer || Object.keys(werte.peer).length === BOGEN.length,
+  };
   if (art === "uebergabe-selbst") {
     return (
-      <Uebergabe {...k} ton="lime" icon={UserRound} frage="Jetzt bist du dran" hinweis="Wie gut ist dir der Auftrag gelungen? Freiwillig.">
-        <div className="flex flex-col gap-3">
-          <ReflexionSchritte aktiv={0} />
-          <button type="button" onClick={() => gehe(naechster())} className={cn(GROSS, "bg-ink text-white hover:brightness-110")}>
-            Ich schätze mich ein <ArrowRight aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => gehe("uebergabe-peer")} className={cn(SEKUNDAER, "sm:self-center")}>
-            Überspringen
-          </button>
-        </div>
-      </Uebergabe>
+      <Schritt
+        k={k}
+        frage={T.selbstTitel}
+        text={T.selbstText}
+        aktionen={
+          <>
+            <Knopf art="haupt" breit onClick={() => gehe(naechster())}>
+              Ich schätze mich ein <ArrowRight aria-hidden="true" />
+            </Knopf>
+            <Knopf art="neben" breit onClick={() => gehe("uebergabe-peer")}>
+              Überspringen
+            </Knopf>
+          </>
+        }
+      >
+        <DreiPersonen daten={daten} dran={0} fertig={fertig} />
+      </Schritt>
     );
   }
   if (art === "uebergabe-peer") {
     return (
-      <Uebergabe {...k} ton="weiss" icon={Users} frage="Gib das Gerät einer Person aus deiner Gruppe" hinweis="Freiwillig. Danach bekommst du das Gerät zurück.">
-        <div className="flex flex-col gap-3">
-          <ReflexionSchritte aktiv={1} />
-          <button type="button" onClick={() => gehe(naechster())} className={GROSS}>
-            Ich bin dran <ArrowRight aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => gehe("uebergabe-trainer")} className={cn(SEKUNDAER, "sm:self-center")}>
-            Überspringen
-          </button>
-        </div>
-      </Uebergabe>
+      <Schritt
+        k={k}
+        frage={T.gruppeTitel}
+        text={T.gruppeText}
+        aktionen={
+          <>
+            <Knopf art="haupt" breit onClick={() => gehe(naechster())}>
+              Ich bin aus der Gruppe <ArrowRight aria-hidden="true" />
+            </Knopf>
+            <Knopf art="neben" breit onClick={() => gehe("uebergabe-trainer")}>
+              Überspringen
+            </Knopf>
+          </>
+        }
+      >
+        <DreiPersonen daten={daten} dran={1} fertig={fertig} />
+      </Schritt>
     );
   }
   if (art === "uebergabe-trainer") {
-    const eingeschaetzt = !!f.einschaetzung?.trainer;
-    return (
-      <Uebergabe
-        {...k}
-        ton="trainer"
-        icon={KeyRound}
-        frage={eingeschaetzt ? "Deine Trainer:in hat dich eingeschätzt" : "Jetzt ist deine Trainer:in dran"}
-        hinweis={eingeschaetzt ? "Schau dir das Ergebnis an." : "Sie schätzt deine Arbeit im Trainer-Bereich ein."}
-      >
-        <div className="flex flex-col gap-3">
-          <ReflexionSchritte aktiv={2} />
-          {eingeschaetzt ? (
-            <button type="button" onClick={() => gehe("ergebnis")} className={GROSS}>
-              Zum Ergebnis <ArrowRight aria-hidden="true" />
-            </button>
-          ) : (
-            <FreigabeAnfrage
-              automatisch
-              angefragt={daten.angefragt.includes("bewertung")}
-              buttonText="Einschätzung anfragen"
-              wartenText="Sobald sie fertig ist, geht es hier weiter."
-              anfragen={() => freigabeAnfragen(daten.fieldJobId, "bewertung")}
-            />
-          )}
-        </div>
-      </Uebergabe>
-    );
+    return <TrainerDran flow={flow} k={k} fertig={fertig} geradeGruppe={Object.keys(werte.peer).length === BOGEN.length} zurueck={zurueck} />;
   }
-  if (art === "selbst" || art === "peer") {
-    const rolle = art;
-    const kriterium = BOGEN.find((x) => x.id === id);
-    if (!kriterium) return null;
-    const nr = BOGEN.findIndex((x) => x.id === id);
-    const letzter = nr === BOGEN.length - 1;
-    const wer = { selbst: TEXTE.bewerten.selbstText, peer: TEXTE.bewerten.peerText }[rolle];
-    const titel = { selbst: "Deine Einschätzung", peer: "Einschätzung Peer" }[rolle];
-    // Karten neutral; wer dran ist, zeigt ein Badge (du: Lime, Peer: neutral, Trainer:in: Coral hell).
-    const ton = "weiss";
-    const beschreibung = kriterium.skala.length === 2 ? JA_NEIN_BESCHREIBUNGEN : NOTEN_BESCHREIBUNGEN;
-    const wert = werte[rolle][kriterium.id];
-    const zurueckZu = nr > 0 ? `${rolle}:${BOGEN[nr - 1].id}` : undefined;
-    const waehlen = (p: number) => {
-      const neu = { ...werte[rolle], [kriterium.id]: p };
-      setWerte((w) => ({ ...w, [rolle]: neu }));
-      if (!letzter) {
-        setTimeout(() => gehe(naechster()), 180);
-        return;
-      }
-      aktion(() => einschaetzen(daten.fieldJobId, rolle, neu), () => gehe(naechster()));
-    };
-    return (
-      <Karte {...k} phase={`${k.phase} · ${titel}`} frage={kriterium.titel} hinweis={wer} ton={ton} zurueck={zurueckZu ? () => gehe(zurueckZu) : undefined}>
-        <div className="flex flex-wrap gap-2">
-          {rolle === "peer" && (
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-subtle px-2.5 py-0.5 text-xs font-bold text-ink">
-              <Users className="size-3.5" aria-hidden="true" /> Peer
-            </span>
-          )}
-          {rolle === "selbst" && (
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-lime px-2.5 py-0.5 text-xs font-bold text-on-lime">
-              <UserRound className="size-3.5" aria-hidden="true" /> Du bist dran
-            </span>
-          )}
-          {kriterium.ko && <span className="w-fit rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-semibold text-ink">{TEXTE.bewerten.ko}</span>}
-        </div>
-        <ul className="flex flex-col gap-2">
-          {kriterium.skala.map((p) => (
-            <li key={p}>
-              <button
-                type="button"
-                disabled={laeuft}
-                aria-pressed={wert === p}
-                onClick={() => waehlen(p)}
-                className={cn("flex min-h-14 w-full items-center gap-4 rounded-zeile px-4 py-2.5 text-left text-ink", wert === p ? "bg-brand text-white" : "bg-white hover:bg-subtle", FOKUS)}
-              >
-                <span className="w-10 shrink-0 text-center text-[22px] font-bold tabular-nums">{p}</span>
-                <span className={cn("text-[15px]", wert === p ? "text-white" : "text-ink")}>{beschreibung[p]}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Karte>
-    );
-  }
-  if (art === "ergebnis") {
-    const e = f.einschaetzung ?? {};
-    const selbst = e.selbst ?? {};
-    const peer = e.peer ?? {};
-    const trainer = e.trainer ?? {};
-    const ko = BOGEN.some((x) => x.ko && trainer[x.id] === 0);
-    // Nur abgegebene Einschätzungen vergleichen; Selbst und Peer sind freiwillig.
-    const unterschiede = BOGEN.filter(
-      (x) => (selbst[x.id] !== undefined && selbst[x.id] !== trainer[x.id]) || (peer[x.id] !== undefined && peer[x.id] !== trainer[x.id])
-    );
-    return (
-      <Karte
-        {...k}
-        frage={ko ? TEXTE.bewerten.nacharbeitTitel : "Gut gemacht"}
-        hinweis={
-          ko
-            ? TEXTE.bewerten.nacharbeitText
-            : unterschiede.length === 0
-              ? "Ihr wart euch überall einig."
-              : "Hier wart ihr euch nicht einig. Sprich mit deiner Trainer:in darüber."
-        }
-      >
-        <p className="text-sm text-ink-muted">Gib das Gerät zurück an die Person, die den Auftrag gemacht hat.</p>
-        <ul className="flex flex-col gap-2">
-          {BOGEN.map((x) => (
-            <li key={x.id} className={cn("flex flex-col gap-1 rounded-zeile px-4 py-3", x.ko && trainer[x.id] === 0 ? "border border-destructive/40 bg-destructive/10" : "bg-subtle")}>
-              <span className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
-                {x.titel}
-                {x.ko && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-ink">{TEXTE.bewerten.ko}</span>}
-                {x.ko && trainer[x.id] === 0 && (
-                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink">
-                    <CircleAlert className="size-4 text-destructive" aria-hidden="true" /> nicht erfüllt
-                  </span>
-                )}
-              </span>
-              <span className="flex gap-4 text-sm text-ink-muted tabular-nums">
-                <span>Du: {selbst[x.id] ?? "–"}</span>
-                <span>Peer: {peer[x.id] ?? "–"}</span>
-                <span className="font-semibold text-ink">Trainer:in: {trainer[x.id] ?? "–"}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <button type="button" disabled={laeuft} onClick={() => abschlussAusloesen()} className={GROSS}>
-          {ko ? TEXTE.bewerten.nacharbeitButton : "Auftrag abschließen"} {!ko ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
-        </button>
-      </Karte>
-    );
-  }
+  if (art === "selbst" || art === "peer") return <Kriterium flow={flow} rolle={art} id={id} werte={werte} setWerte={setWerte} />;
+  if (art === "ergebnis") return <Ergebnis flow={flow} k={k} abschlussAusloesen={abschlussAusloesen} />;
   return null;
 }
+
+/** Wer die Arbeit einschätzt; Übersprungenes bekommt keinen Haken. */
+function DreiPersonen({ daten, dran, fertig }: { daten: PraxisflowDaten; dran: 0 | 1 | 2; fertig: { selbst: boolean; peer: boolean } }) {
+  const wer = werPrueft(daten);
+  const freiwillig = (nr: 0 | 1, erledigt: boolean) =>
+    ({ stand: erledigt ? "erledigt" : nr === dran ? "aktuell" : "offen", zusatz: erledigt ? undefined : nr < dran ? "Übersprungen" : "Freiwillig" }) as const;
+  return (
+    <Weg
+      name="Einschätzung in drei Schritten"
+      schritte={[
+        { titel: "Du", ...freiwillig(0, fertig.selbst) },
+        { titel: "Eine Person aus deiner Gruppe", ...freiwillig(1, fertig.peer) },
+        { titel: wer === "Deine Trainer:in" ? wer : `${wer}, deine Trainer:in`, stand: dran === 2 ? "aktuell" : "offen" },
+      ]}
+    />
+  );
+}
+
+function Kriterium({
+  flow,
+  rolle,
+  id,
+  werte,
+  setWerte,
+}: {
+  flow: Flow;
+  rolle: "selbst" | "peer";
+  id: string;
+  werte: Einschaetzungen;
+  setWerte: React.Dispatch<React.SetStateAction<Einschaetzungen>>;
+}) {
+  const { daten, k, laeuft, gehe, naechster, aktion } = flow;
+  const nr = BOGEN.findIndex((x) => x.id === id);
+  const kriterium = BOGEN[nr];
+  // Kurz die Auswahl zeigen, dann weiter; ein zweiter Tipp in der Zeit zählt nicht.
+  const gewaehlt = useRef(false);
+  if (!kriterium) return null;
+  const texte = kriterium.skala.length === 2 ? JA_NEIN : NOTEN_BESCHREIBUNGEN;
+  const wert = werte[rolle][kriterium.id];
+  const waehlen = (punkte: number) => {
+    if (gewaehlt.current) return;
+    const neu = { ...werte[rolle], [kriterium.id]: punkte };
+    setWerte((w) => ({ ...w, [rolle]: neu }));
+    if (nr === BOGEN.length - 1) {
+      aktion(() => einschaetzen(daten.fieldJobId, rolle, neu), () => gehe(naechster()));
+      return;
+    }
+    gewaehlt.current = true;
+    setTimeout(() => gehe(naechster()), 180);
+  };
+  return (
+    <Schritt
+      k={{ ...k, phase: rolle === "selbst" ? "Deine Einschätzung" : "Einschätzung der Gruppe", nr: nr + 1, von: BOGEN.length }}
+      frage={kriterium.frage}
+      aktionen={
+        nr > 0 && (
+          <Knopf art="neben" breit disabled={laeuft} onClick={() => gehe(`${rolle}:${BOGEN[nr - 1].id}`)}>
+            Zurück
+          </Knopf>
+        )
+      }
+    >
+      <Liste>
+        {kriterium.skala.map((p) => (
+          <button key={p} type="button" disabled={laeuft} aria-pressed={wert === p} onClick={() => waehlen(p)} className={cn(ZEILE_STIL, ZEILE_ANTIPPBAR, wert === p && "bg-brand-tint hover:bg-brand-tint")}>
+            <span className="w-8 shrink-0 text-[19px] font-bold tabular-nums">
+              {p}
+              <span className="sr-only"> Punkte:</span>
+            </span>
+            <span className={cn(UMBRUCH, "flex-1 text-[17px]")}>{texte[p]}</span>
+            {wert === p && <Check className="size-5 shrink-0 text-brand" strokeWidth={3} aria-hidden="true" />}
+          </button>
+        ))}
+      </Liste>
+    </Schritt>
+  );
+}
+
+/** Die Anfrage geht beim Öffnen von selbst raus; danach warten bis zur Einschätzung im Trainer-Bereich. */
+function TrainerDran({
+  flow,
+  k,
+  fertig,
+  geradeGruppe,
+  zurueck,
+}: {
+  flow: Flow;
+  k: Flow["k"];
+  fertig: { selbst: boolean; peer: boolean };
+  /** Die Person aus der Gruppe hat das Handy noch in der Hand */
+  geradeGruppe: boolean;
+  zurueck: Zurueck;
+}) {
+  const { daten, f, gehe } = flow;
+  const wer = werPrueft(daten);
+  const da = !!f.einschaetzung?.trainer;
+  const angefragt = daten.angefragt.includes("bewertung");
+  const { laeuft, fehler, schicken } = useFreigabe(angefragt, () => freigabeAnfragen(daten.fieldJobId, "bewertung"));
+  const gestartet = useRef(false);
+  // Der Knopf bleibt stehen, bis die Anfrage durch ist; sonst ginge der Fokus verloren.
+  const [nochmal, setNochmal] = useState(false);
+  useFokusNach(laeuft);
+  // Ohne Abbruch: Die Anfrage ist auf dem Server idempotent, der Ref verhindert Doppelaufrufe.
+  useEffect(() => {
+    if (da || angefragt || gestartet.current) return;
+    gestartet.current = true;
+    void schicken();
+    // schicken ändert sich je Render; einmal beim Anzeigen genügt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [da, angefragt]);
+
+  if (da) {
+    return (
+      <FreigabeAnsicht sicht="eingeschaetzt">
+        <Schritt
+          k={k}
+          frage="Deine Einschätzung ist da"
+          aktionen={
+            <Knopf art="haupt" breit onClick={() => gehe("ergebnis")}>
+              Zum Ergebnis <ArrowRight aria-hidden="true" />
+            </Knopf>
+          }
+        />
+      </FreigabeAnsicht>
+    );
+  }
+  return (
+    <FreigabeAnsicht sicht="einschaetzung-wartet">
+      <Schritt
+        k={k}
+        frage={`${wer} schätzt deine Arbeit ein`}
+        text={fehler ? undefined : T.trainerText}
+        aktionen={
+          <>
+            {(fehler || (nochmal && !angefragt)) && (
+              <Knopf
+                art="haupt"
+                breit
+                disabled={laeuft}
+                onClick={() => {
+                  setNochmal(true);
+                  void schicken();
+                }}
+              >
+                Noch einmal versuchen
+              </Knopf>
+            )}
+            <KnopfLink art="neben" breit href={zurueck.href}>
+              {zurueck.label}
+            </KnopfLink>
+          </>
+        }
+      >
+        {geradeGruppe && <Text className="font-semibold">{T.zurueckgeben}</Text>}
+        {fehler ? <UploadFehler fehler={[fehler]} /> : <Wartet titel={`Wartet auf ${werPrueft(daten, true)}`} />}
+        <DreiPersonen daten={daten} dran={2} fertig={fertig} />
+      </Schritt>
+    </FreigabeAnsicht>
+  );
+}
+
+function Ergebnis({ flow, k, abschlussAusloesen }: { flow: Flow; k: Flow["k"]; abschlussAusloesen: () => void }) {
+  const { daten, f, laeuft } = flow;
+  const [alleOffen, setAlleOffen] = useState(false);
+  const { selbst, peer, trainer = {} } = f.einschaetzung ?? {};
+  const durchgefallen = BOGEN.filter((x) => x.ko && trainer[x.id] === 0);
+  const tabelle = <PunkteTabelle einschaetzung={{ selbst, peer, trainer }} />;
+
+  if (durchgefallen.length > 0) {
+    return (
+      <Schritt
+        k={k}
+        frage={T.koTitel}
+        aktionen={
+          <Knopf art="haupt" breit disabled={laeuft} onClick={abschlussAusloesen}>
+            Neu beginnen <ArrowRight aria-hidden="true" />
+          </Knopf>
+        }
+      >
+        <div className="flex flex-col gap-1 rounded-zeile bg-praxis-tint px-4 py-3">
+          {durchgefallen.map((x) => (
+            <Text key={x.id} className="font-bold">
+              {x.kurz}: nicht erfüllt
+            </Text>
+          ))}
+          <Text>{T.koText}</Text>
+        </div>
+        <Text>{T.koWeiter}</Text>
+        <Liste>
+          <button type="button" aria-expanded={alleOffen} onClick={() => setAlleOffen(!alleOffen)} className={cn(ZEILE_STIL, ZEILE_ANTIPPBAR)}>
+            <span className="flex size-7 shrink-0 items-center justify-center text-self">
+              <ClipboardCheck className="size-6" aria-hidden="true" />
+            </span>
+            <span className={cn(UMBRUCH, "flex-1 text-[17px] font-semibold")}>Alle Einschätzungen</span>
+            <ChevronDown className={cn("size-5 shrink-0", alleOffen && "rotate-180")} aria-hidden="true" />
+          </button>
+        </Liste>
+        {alleOffen && tabelle}
+      </Schritt>
+    );
+  }
+
+  // Nur abgegebene Einschätzungen vergleichen; du und die Gruppe sind freiwillig.
+  const andere = [selbst, peer].filter((x) => x !== undefined);
+  const uneinig = BOGEN.filter((x) => andere.some((e) => e[x.id] !== undefined && e[x.id] !== trainer[x.id])).length;
+  const text =
+    andere.length === 0
+      ? "Das sind die Punkte deiner Trainer:in."
+      : uneinig === 0
+        ? "Ihr wart euch überall einig."
+        : `Bei ${uneinig === 1 ? "einer Frage" : `${uneinig} Fragen`} wart ihr euch nicht einig. Sprich mit ${werMit(daten)} darüber.`;
+  return (
+    <Schritt
+      k={k}
+      frage="Gut gemacht!"
+      text={text}
+      aktionen={
+        <Knopf art="haupt" breit disabled={laeuft} onClick={abschlussAusloesen}>
+          <Check aria-hidden="true" /> Auftrag abschließen
+        </Knopf>
+      }
+    >
+      {tabelle}
+    </Schritt>
+  );
+}
+
+const werMit = (daten: PraxisflowDaten) => (daten.trainer && !daten.trainer2 ? daten.trainer.name : "deiner Trainer:in");

@@ -42,7 +42,7 @@ export function FokusRahmen({
   children: ReactNode;
 }) {
   return (
-    <div data-fokus data-fokus-rahmen className="flex min-h-dvh w-full flex-col bg-page text-ink">
+    <div data-fokus data-fokus-rahmen className="flex min-h-dvh w-full flex-col bg-page text-ink print:block print:bg-white">
       <header className="sticky top-0 z-20 border-b border-line bg-white print:hidden [@media(max-height:480px)]:static">
         <div className="mx-auto flex min-h-15 w-full max-w-[1120px] items-center gap-2 px-2 py-1 md:grid md:min-h-17 md:grid-cols-[minmax(max-content,1fr)_minmax(0,36rem)_minmax(max-content,1fr)] md:px-10">
           <Link
@@ -59,11 +59,11 @@ export function FokusRahmen({
           <div className="flex min-w-11 shrink-0 justify-end">{chat}</div>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-5 px-4 py-5 md:px-10 md:py-8 [&_*]:scroll-mt-20 [&_*]:scroll-mb-48">{children}</main>
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-5 px-4 py-5 md:px-10 md:py-8 print:block [&_*]:scroll-mt-20 [&_*]:scroll-mb-48">{children}</main>
       {(aktion || nebenwege) && (
         // Kein <footer>: das ist die Aktionsleiste, nicht die Fußzeile der Website.
         // Tastatur: zuerst die Hauptaktion, dann die Nebenwege, am Laptop wie am Handy.
-        <div className="sticky bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] print:hidden [@media(max-height:480px)]:static">
+        <div className="sticky bottom-0 z-20 has-[[data-fuss-allein]:empty]:hidden border-t border-line bg-white pb-[env(safe-area-inset-bottom)] print:hidden [@media(max-height:480px)]:static">
           <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-1 px-4 py-3 md:flex-row-reverse md:items-center md:justify-between md:px-10">
             {aktion && <div className="flex flex-col md:min-w-64">{aktion}</div>}
             {nebenwege && <div className="flex justify-between gap-6 md:mr-auto">{nebenwege}</div>}

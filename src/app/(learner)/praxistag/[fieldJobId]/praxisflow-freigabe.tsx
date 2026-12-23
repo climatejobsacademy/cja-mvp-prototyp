@@ -25,7 +25,7 @@ export function freigegebenText(am: string): string {
   return `Freigegeben am ${zeit.slice(8, 10)}.${zeit.slice(5, 7)}. um ${zeit.slice(11, 16)} Uhr`;
 }
 
-const ANSAGE: Partial<Record<string, string>> = { wartet: "Wartet auf Freigabe", "nicht-frei": "Nicht freigegeben", frei: "Freigegeben" };
+const ANSAGE: Partial<Record<string, string>> = { wartet: "Wartet auf Freigabe", "nicht-frei": "Nicht freigegeben", frei: "Freigegeben", eingeschaetzt: "Die Einschätzung ist da" };
 
 /**
  * Rahmen um die Ansichten eines Gates. Wechselt die Ansicht, geht der Fokus zur
@@ -48,10 +48,10 @@ export function FreigabeAnsicht({ sicht, children }: { sicht: string; children: 
   );
 }
 
-export function Wartet() {
+export function Wartet({ titel = "Wartet auf Freigabe" }: { titel?: string }) {
   return (
     <Liste>
-      <Zeile icon={Clock} titel="Wartet auf Freigabe" />
+      <Zeile icon={Clock} titel={titel} />
     </Liste>
   );
 }

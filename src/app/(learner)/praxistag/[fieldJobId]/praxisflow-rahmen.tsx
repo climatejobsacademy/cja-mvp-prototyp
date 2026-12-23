@@ -16,6 +16,9 @@ import { FussKontext } from "./praxisflow-schritt";
 // Oben Schließen, „2 von 6“ und Chat, unten „Unterlagen“ und „Alle Phasen“.
 // Am Laptop stehen die Phasen links, am Handy öffnet „Alle Phasen“ sie.
 
+/** Die Fußleiste, in die ein Schritt seine Knöpfe setzt */
+const FUSS_STIL = "flex flex-col gap-2 md:flex-row-reverse md:[&>*]:w-auto md:[&>*]:shrink-0";
+
 export type Zurueck = { href: string; label: string };
 
 /** Die sechs Phasen mit Stand. `erreicht` ist die Phase, in der der Auftrag gerade ist (6 = alle geschafft). */
@@ -94,8 +97,7 @@ export function PraxisRahmen({
             Zurück zur Aufgabe <ArrowRight aria-hidden="true" />
           </Knopf>
         ) : (
-          // Leer, solange ein Schritt seine Knöpfe noch in der Karte hat
-          (aktion ?? <div ref={setFuss} className="flex flex-col gap-2 md:flex-row-reverse md:[&>*]:w-auto md:[&>*]:shrink-0" />)
+          (aktion ?? <div ref={setFuss} className={FUSS_STIL} />)
         )
       }
       nebenwege={
@@ -147,10 +149,13 @@ export function PraxisRahmen({
 }
 
 /** Rahmen ohne Phasen: Reflexion, Abschluss, Laden und alte Aufträge. */
-export function SchlichterRahmen({ ort, zurueck, children }: { ort: string; zurueck: Zurueck; children: ReactNode }) {
+export function SchlichterRahmen({ ort, zurueck, mitFuss = false, children }: { ort: string; zurueck: Zurueck; /** Der Inhalt setzt Knöpfe in die Fußleiste */ mitFuss?: boolean; children: ReactNode }) {
+  const [fuss, setFuss] = useState<HTMLElement | null>(null);
   return (
-    <FokusRahmen zurueck={zurueck.href} zurueckZu={zurueck.label} ort={ort} chat={<ChatImFokus />}>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">{children}</div>
+    <FokusRahmen zurueck={zurueck.href} zurueckZu={zurueck.label} ort={ort} chat={<ChatImFokus />} aktion={mitFuss && <div ref={setFuss} data-fuss-allein className={FUSS_STIL} />}>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 print:block">
+        <FussKontext.Provider value={fuss}>{children}</FussKontext.Provider>
+      </div>
     </FokusRahmen>
   );
 }

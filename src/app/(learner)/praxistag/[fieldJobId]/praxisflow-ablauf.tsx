@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert } from "lucide-react";
 
 import { Knopf } from "@/components/lernen/knopf";
 import { Text, Titel } from "@/components/lernen/text";
@@ -18,7 +18,6 @@ import {
   type ArbeitsZeile,
   type MaterialZeile,
 } from "@/components/praxisflow/plan-tabellen";
-import { PlanUebersicht } from "@/components/praxisflow/plan-uebersicht";
 import type { PraxisFortschritt } from "@/lib/database.types";
 import { ereignisseMelden, type Einstieg } from "@/lib/praxisflow-ereignis";
 import { PHASEN, TEXTE } from "@/lib/praxisflow-inhalte";
@@ -34,7 +33,8 @@ import { Kontrollieren } from "./phasen/kontrollieren";
 import { Planen } from "./phasen/planen";
 import { Reflexion, type Einschaetzungen } from "./phasen/reflexion";
 import { Rueckblick, type RueckblickWerte } from "./phasen/rueckblick";
-import { abschliessen, notizenSpeichern, phaseWeiter, plan2Speichern, version2Starten } from "./praxisflow-actions";
+import { abschliessen, deutungSpeichern, notizenSpeichern, phaseWeiter, plan2Speichern, version2Starten } from "./praxisflow-actions";
+import { AlterPlan } from "./praxisflow-akte";
 import { Fertig } from "./praxisflow-fertig";
 import type { Flow } from "./praxisflow-flow";
 import type { PlanEingaben } from "./praxisflow-plan";
@@ -44,13 +44,10 @@ import { Unterlagen } from "./praxisflow-unterlagen";
 
 // Geführter Praxisflow (SR-64, SR-65, SR-88, SR-89, SR-90): die Ansicht
 // "Jetzt dran" aus dem Prototyp auf `demo`, mit Stand auf dem Server. Jeder
-// Schritt ist eine Karte; was zählt (Phase, Plan, Haken, Freigaben,
+// Schritt ist eine Ansicht; was zählt (Phase, Plan, Haken, Freigaben,
 // Einschätzungen), schreibt nur die Datenbank über fn_praxis_*. Lokal sind
 // nur die Position innerhalb einer Phase und noch nicht abgeschickte
 // Eingaben (Tabellen beim Planen, Punkte einer Einschätzung).
-//
-// Farben, je eine Bedeutung: Weiß du arbeitest, Lime du bist dran, Lila
-// eine Person aus deiner Gruppe, Coral deine Trainer:in, Dunkelgrün geschafft.
 //
 // Hier stehen Stand und Navigation, die Karten je Phase in ./phasen.
 
@@ -116,7 +113,6 @@ export function PraxisflowAblauf({
   const v2 = daten.ablauf === "v2";
   const [position, setPosition] = useState<string>(() => start ?? startPosition(daten));
   const [meldung, setMeldung] = useState<string | null>(null);
-  const [protokollOffen, setProtokollOffen] = useState(false);
   // Ende einer Phase: immer derselbe große Moment, dann weiter (ein Muster für alle Phasen).
   const [phasenMoment, setPhasenMoment] = useState<{ von: Phase; ziel: string } | null>(moment ?? null);
   const [alleOffen, setAlleOffen] = useState(false);
@@ -160,6 +156,19 @@ export function PraxisflowAblauf({
   if ((f.notizen ?? "") !== notizenBasis) {
     setNotizenBasis(f.notizen ?? "");
     if (normal(notizen) === normal(notizenBasis)) setNotizen(f.notizen ?? "");
+  }
+
+  // Deutungen je Prüfung abgleichen
+  const deutungenServer = JSON.stringify((f.deutungen ?? []).map((d) => [d.id, d.text]));
+  const [deutungenBasis, setDeutungenBasis] = useState(deutungenServer);
+  if (deutungenServer !== deutungenBasis) {
+    const alt: Record<string, string> = Object.fromEntries(JSON.parse(deutungenBasis));
+    setDeutungenBasis(deutungenServer);
+    setDeutungen((lokal) => {
+      const neu = { ...lokal };
+      for (const d of f.deutungen ?? []) if (normal(lokal[d.id]) === normal(alt[d.id])) neu[d.id] = d.text;
+      return neu;
+    });
   }
 
   // Unberührter Auftrag: auf den neuen Ablauf stellen; die Seite lädt danach neu.
@@ -294,17 +303,33 @@ export function PraxisflowAblauf({
   const planWartet = daten.angefragt.includes("plan");
   const planBearbeitbar = v2 && !f.plan_freigegeben_am && !planWartet && (daten.phase === "planen" || daten.phase === "entscheiden");
   const planUnveraendert = planLokal === planServer;
+  /** Hat diese Deutung Text, der noch nicht gespeichert ist? Nach Bewerten lässt die Datenbank nichts mehr zu (0094). */
+  function deutungOffen(id: string): boolean {
+    const text = (deutungen[id] ?? "").trim();
+    return daten.phase === "bewerten" && text !== "" && text !== (f.deutungen ?? []).find((d) => d.id === id)?.text.trim();
+  }
   /** Was im aktuellen Schritt noch nicht gespeichert ist, sonst null */
-  function ungesichert(): "plan" | "notizen" | null {
-    const art = aktuell.id.split(":")[0];
+  function ungesichert(): "plan" | "notizen" | "deutung" | null {
+    const [art, id = ""] = aktuell.id.split(":");
+    if (art === "deuten" && deutungOffen(id)) return "deutung";
     if (["materialplan", "arbeitsplan", "plan-pruefen"].includes(art) && planBearbeitbar && !planUnveraendert) return "plan";
     if (art === "notizen" && daten.phase !== "abgeschlossen" && normal(notizen) !== normal(f.notizen)) return "notizen";
     return null;
   }
+  /** Notizen oder die Deutung im aktuellen Schritt speichern */
+  function textSpeichern(was: "notizen" | "deutung"): Promise<AktionErgebnis<unknown>> {
+    if (was === "notizen") return notizenSpeichern(daten.fieldJobId, notizen);
+    const id = aktuell.id.split(":")[1];
+    return deutungSpeichern(daten.fieldJobId, id, deutungen[id]);
+  }
   function verlassen(ziel: string) {
     const was = ungesichert();
+    // Leer lässt sich eine Deutung nicht speichern: wieder zeigen, was gespeichert ist.
+    const [art, id = ""] = aktuell.id.split(":");
+    const gespeichert = art === "deuten" && !(deutungen[id] ?? "").trim() && (f.deutungen ?? []).find((d) => d.id === id)?.text;
+    if (gespeichert) setDeutungen((d) => ({ ...d, [id]: gespeichert }));
     if (!was) return gehe(ziel);
-    aktion<unknown>(() => (was === "plan" ? planSpeichern() : notizenSpeichern(daten.fieldJobId, notizen)), () => gehe(ziel));
+    aktion<unknown>(() => (was === "plan" ? planSpeichern() : textSpeichern(was)), () => gehe(ziel));
   }
   /** „Schließen“: erst sichern, dann zur Seite davor. Neuer Tab und Ähnliches bleibt beim Browser. */
   function schliessen(e: MouseEvent<HTMLAnchorElement>) {
@@ -323,11 +348,12 @@ export function PraxisflowAblauf({
       const zuLangsam = new Promise<AktionErgebnis<unknown>>((fertig) => setTimeout(() => fertig({ ok: false, fehler: KEINE_VERBINDUNG }), 10_000));
       const r = await Promise.race([
         zuLangsam,
-        versuchen<unknown>(() =>
-          ungesichert() === "notizen"
-            ? notizenSpeichern(daten.fieldJobId, notizen)
-            : planSpeichern(material.filter(materialZeileFertig), arbeit.filter(arbeitsZeileFertig))
-        ),
+        versuchen<unknown>(() => {
+          const was = ungesichert();
+          return was === "notizen" || was === "deutung"
+            ? textSpeichern(was)
+            : planSpeichern(material.filter(materialZeileFertig), arbeit.filter(arbeitsZeileFertig));
+        }),
       ]);
       if (r.ok) return router.push(zurueck.href);
       setSchliesst(false);
@@ -421,12 +447,11 @@ export function PraxisflowAblauf({
             id={id}
             deutungen={deutungen}
             setDeutungen={setDeutungen}
-            protokollOffen={protokollOffen}
-            setProtokollOffen={setProtokollOffen}
+            gespeichert={!deutungOffen(id)}
           />
         );
       case "reflexion":
-        return <Reflexion flow={flow} art={art} id={id} werte={werte} setWerte={setWerte} abschlussAusloesen={abschlussAusloesen} />;
+        return <Reflexion flow={flow} art={art} id={id} werte={werte} setWerte={setWerte} zurueck={zurueck} abschlussAusloesen={abschlussAusloesen} />;
     }
   }
 
@@ -452,7 +477,7 @@ export function PraxisflowAblauf({
         <Text>
           Du hast ihn nach dem alten Ablauf begonnen. Er lässt sich nicht weiterführen, deine Eingaben und Dateien bleiben. Fragen? Melde dich bei der Academy for Climate Jobs.
         </Text>
-        <PlanUebersicht werkzeuge={f.werkzeuge ?? []} materialien={f.materialien ?? []} schritte={f.schritte ?? []} />
+        <AlterPlan f={f} />
       </SchlichterRahmen>
     );
   }
@@ -473,20 +498,10 @@ export function PraxisflowAblauf({
 
   // Die Reflexion und der Abschluss sind ein eigener Screen ohne Phasen und Unterlagen,
   // damit man optisch nicht mehr in der Handlung steckt (Rückmeldung 14.12.2026).
-  if (v2 && !phasenMoment && (reflexion || aktuell.id === "fertig")) {
+  if (!phasenMoment && (reflexion || aktuell.id === "fertig")) {
     return (
-      <SchlichterRahmen ort={aktuell.id === "fertig" ? "Praxisauftrag" : TEXTE.rueckblick.reflexion} zurueck={zurueck}>
-        {aktuell.id === "fertig" ? (
-          <h1 className="sr-only">{daten.titel}</h1>
-        ) : (
-          <header className="flex flex-col items-center gap-3 py-2 text-center">
-            <span className="flex size-14 items-center justify-center rounded-full bg-white text-ink" aria-hidden="true">
-              <Sparkles className="size-7" />
-            </span>
-            <Titel>{TEXTE.rueckblick.reflexion}</Titel>
-            <Text className="max-w-md">Dein Auftrag ist erledigt. Jetzt schaust du mit deiner Gruppe und deiner Trainer:in zurück.</Text>
-          </header>
-        )}
+      <SchlichterRahmen mitFuss ort={aktuell.id === "fertig" ? "Praxisauftrag" : TEXTE.rueckblick.reflexion} zurueck={zurueck}>
+        <h1 className="sr-only">{daten.titel}</h1>
         {hinweise}
         <div key={aktuell.id}>{karte()}</div>
       </SchlichterRahmen>

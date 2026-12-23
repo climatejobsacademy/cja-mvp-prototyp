@@ -38,7 +38,7 @@ export function ZeileInhalt({ titel, angabe, icon: Icon, erledigt = false, zusat
   return (
     <>
       {erledigt ? (
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-self text-white">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-self text-white [print-color-adjust:exact]">
           <Check className="size-4" strokeWidth={3} aria-hidden="true" />
         </span>
       ) : (
@@ -50,7 +50,7 @@ export function ZeileInhalt({ titel, angabe, icon: Icon, erledigt = false, zusat
       )}
       <span className={cn(UMBRUCH, "flex-1 text-[17px] font-semibold")}>
         {titel}
-        {erledigt && angabe && <span className="sr-only">, erledigt</span>}
+        {erledigt && (angabe || ohneAngabe) && <span className="sr-only">, erledigt</span>}
         {zusatz && <span className="block text-[16px] font-normal">{zusatz}</span>}
       </span>
       {!ohneAngabe && (angabe || erledigt) && <Angabe>{angabe ?? "Erledigt"}</Angabe>}
